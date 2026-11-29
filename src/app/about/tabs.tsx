@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { GoogleSignIn } from "@/app/login/google-button";
 import { SupportRequests } from "@/app/about/support-requests";
@@ -136,7 +136,16 @@ function HelpContent({ user }: { user: boolean }) {
 }
 
 /* ── Combined page ───────────────────────────────────────── */
-export function AboutHelpTabs({ user, requests = [] }: { user: boolean; requests?: MemberSupportRequest[] }) {
+export function AboutHelpTabs({
+  user,
+  requests = [],
+  requestsLoaded = false,
+}: {
+  user: boolean;
+  requests?: MemberSupportRequest[];
+  requestsLoaded?: boolean;
+}) {
+  const router = useRouter();
   const params  = useSearchParams();
   const [tab, setTab] = useState<Tab>(() => parseTab(params.get("tab")));
 
@@ -145,6 +154,10 @@ export function AboutHelpTabs({ user, requests = [] }: { user: boolean; requests
   }, [params]);
 
   const switchTab = (t: Tab) => {
+    if (t === "requests" && user && !requestsLoaded) {
+      router.push("/about?tab=requests");
+      return;
+    }
     setTab(t);
     const url = new URL(window.location.href);
     t === "about" ? url.searchParams.delete("tab") : url.searchParams.set("tab", t);

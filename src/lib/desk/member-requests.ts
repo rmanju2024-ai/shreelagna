@@ -32,20 +32,14 @@ export async function loadMemberSupportRequests(
   const rows: MemberSupportRequest[] = [];
 
   for (const cols of [COLS, COLS_MIN]) {
-    const owned = await queryTickets(db, cols, (q) => q.eq("created_by", user.id));
-    if (!owned.error) rows.push(...owned.data);
-    else if (!/created_by|column|schema/i.test(String(owned.error.message ?? ""))) {
-      continue;
+    const owned = await queryTickets(db, cols, (q) =>
+      email ? q.or(`created_by.eq.${user.id},email.ilike.${email}`) : q.eq("created_by", user.id),
+    );
+    if (!owned.error) {
+      rows.push(...owned.data);
+      break;
     }
-    if (email) {
-      const byMail = await queryTickets(db, cols, (q) => q.ilike("email", email));
-      if (!byMail.error) {
-        rows.push(...byMail.data);
-        break;
-      }
-      continue;
-    }
-    if (rows.length || !owned.error) break;
+    if (!/column|schema/i.test(String(owned.error.message ?? ""))) break;
   }
 
   return unique(rows);

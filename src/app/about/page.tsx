@@ -17,10 +17,10 @@ export default async function AboutPage({
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
-  const [{ supabase, user }] = await Promise.all([getAuth(), searchParams]);
+  const [{ supabase, user }, { tab }] = await Promise.all([getAuth(), searchParams]);
   const db = createServiceClient() ?? supabase;
   const requests =
-    user && db ? await loadMemberSupportRequests(db, user).catch(() => []) : [];
+    tab === "requests" && user && db ? await loadMemberSupportRequests(db, user).catch(() => []) : [];
 
   return (
     <PageShell>
@@ -32,7 +32,7 @@ export default async function AboutPage({
         />
         {/* Suspense required because AboutHelpTabs uses useSearchParams() */}
         <Suspense>
-          <AboutHelpTabs user={!!user} requests={requests} />
+          <AboutHelpTabs user={!!user} requests={requests} requestsLoaded={tab === "requests"} />
         </Suspense>
       </div>
     </PageShell>

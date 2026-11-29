@@ -36,7 +36,7 @@ export default async function PlansPage({
     fetchPlans(db),
     fetchPendingPlanCode(db, me.id, working.id),
   ]);
-  const quota = await loadInterestQuota(db, me, access, [working.id]);
+  const quota = await loadInterestQuota(db, me, access, [working.id], plans);
   const { data: touchRows } = quota.touchedIds.length
     ? await db.from("profiles").select("id, subject_full_name, member_code").in("id", quota.touchedIds)
     : { data: [] as { id: string; subject_full_name?: string | null; member_code?: string | null }[] };

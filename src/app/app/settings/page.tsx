@@ -22,7 +22,10 @@ export default async function SettingsPage({
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
 
-  const working = await requireWorkingProfile(supabase, me);
+  const [working, scene] = await Promise.all([
+    requireWorkingProfile(supabase, me),
+    cookies().then((jar) => parseScene(jar.get(SCENE_COOKIE)?.value)),
+  ]);
   const { data: profile } = await supabase
     .from("profiles")
     .select(
@@ -38,7 +41,6 @@ export default async function SettingsPage({
     displayFirstName(listed?.subject_full_name ?? "This profile") +
     (listed?.member_code ? ` · ${listed.member_code}` : "");
   const canPause = profile.status === "active" || profile.status === "hidden";
-  const scene = parseScene((await cookies()).get(SCENE_COOKIE)?.value);
 
   return (
     <PageShell>

@@ -14,6 +14,7 @@ import { istDayStart } from "@/lib/time/ist";
 
 type Query = {
   eq: (col: string, value: string) => Query;
+  gte: (col: string, value: string) => Query;
   in: (col: string, value: string[]) => Query & PromiseLike<{ data: unknown[] | null; error?: unknown }>;
   order: (col: string, opts: { ascending: boolean }) => Query & PromiseLike<{ data: unknown[] | null; error?: unknown }>;
   limit: (n: number) => Query;
@@ -108,40 +109,40 @@ export async function loadInterestQuota(
   me: { id: string; role?: string | null; welcome_started_at?: string | null; welcome_days?: number | null },
   access: Membership,
   profileIds: string[],
+  knownPlans?: PlanCard[],
 ): Promise<InterestQuota> {
-  const plan = access.planCode && access.planCode !== "welcome" ? await fetchPlanByCode(db, access.planCode) : null;
-  const bonus = await readInterestBonus(db, me.id);
+  const known = access.planCode ? knownPlans?.find((plan) => plan.code === access.planCode) : null;
+  const [plan, bonus, paid, bornAt] = await Promise.all([
+    known || !access.planCode || access.planCode === "welcome" ? Promise.resolve(known ?? null) : fetchPlanByCode(db, access.planCode),
+    readInterestBonus(db, me.id),
+    access.kind === "paid" && profileIds[0] ? fetchPaidMembership(db, me.id, profileIds[0]) : Promise.resolve(null),
+    access.kind === "welcome" && profileIds[0]
+      ? asDb(db).from("profiles").select("created_at").eq("id", profileIds[0]).maybeSingle().then(
+          (row) => (row.data as { created_at?: string | null } | null)?.created_at ?? null,
+          () => null,
+        )
+      : Promise.resolve(null),
+  ]);
   const limit = withBonusSlots(interestLimitFor(access.kind, plan?.interestLimit), bonus);
   if (!profileIds.length) return resolveQuota(limit, 0);
-  const paid = access.kind === "paid" ? await fetchPaidMembership(db, me.id, profileIds[0]) : null;
-  let welcomeStartedAt = me.welcome_started_at;
-  if (access.kind === "welcome" && profileIds[0]) {
-    try {
-      const { data: born } = await asDb(db)
-        .from("profiles")
-        .select("created_at")
-        .eq("id", profileIds[0])
-        .maybeSingle();
-      const at = (born as { created_at?: string | null } | null)?.created_at;
-      if (at) welcomeStartedAt = at;
-    } catch {
-      /* keep account welcome date */
-    }
-  }
+  let welcomeStartedAt = bornAt || me.welcome_started_at;
   const since = quotaWindowStart(access.kind, {
     welcomeStartedAt,
     paidStartsAt: paid?.starts_at,
   });
   try {
+    const sinceIso = since ? since.toISOString() : null;
+    const interestQuery = asDb(db)
+      .from("interests")
+      .select("from_profile_id, to_profile_id, created_at")
+      .in("from_profile_id", profileIds);
+    const viewQuery = asDb(db)
+      .from("contact_views")
+      .select("viewer_profile_id, viewed_profile_id, created_at")
+      .in("viewer_profile_id", profileIds);
     const [interests, views] = await Promise.all([
-      asDb(db)
-        .from("interests")
-        .select("from_profile_id, to_profile_id, created_at")
-        .in("from_profile_id", profileIds),
-      asDb(db)
-        .from("contact_views")
-        .select("viewer_profile_id, viewed_profile_id, created_at")
-        .in("viewer_profile_id", profileIds),
+      sinceIso ? interestQuery.gte("created_at", sinceIso) : interestQuery,
+      sinceIso ? viewQuery.gte("created_at", sinceIso) : viewQuery,
     ]);
     if (interests.error || views.error) return resolveQuota(limit, limit ?? 0);
     const interestRows = (interests.data ?? []) as {
