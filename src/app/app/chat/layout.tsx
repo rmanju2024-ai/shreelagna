@@ -1,10 +1,12 @@
 import { Suspense } from "react";
+import { redirectHouseFromMemberSurface } from "@/lib/profile/member-surface";
 import { ChatSidebar, ChatSidebarSkeleton } from "@/app/app/chat/chat-sidebar";
 import { ChatFrame } from "@/app/app/chat/chat-thread-list";
 import { InboxSwitcher } from "@/components/inbox-switcher";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 
-export default function ChatLayout({ children }: { children: React.ReactNode }) {
+export default async function ChatLayout({ children }: { children: React.ReactNode }) {
+  await redirectHouseFromMemberSurface();
   return (
     <PageShell>
       <div className="inbox-unified">

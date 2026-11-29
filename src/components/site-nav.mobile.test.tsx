@@ -78,9 +78,11 @@ describe("mobile primary navigation", () => {
     expect(nav.className).toContain("is-mobile-dock");
     expect(nav.style.position).toBe("fixed");
     expect(nav.style.bottom).toBe("var(--mobile-dock-shift, 0px)");
-    for (const label of ["Home", "Discover", "Inbox", "Account", "Desk", "More"]) {
+    for (const label of ["Home", "Account", "Desk", "More"]) {
       expect(nav.textContent).toContain(label);
     }
+    expect(nav.textContent).not.toContain("Discover");
+    expect(nav.textContent).not.toContain("Inbox");
     expect(screen.getByRole("link", { name: "Desk" }).getAttribute("href")).toBe("/desk");
   });
 });

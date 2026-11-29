@@ -73,9 +73,11 @@ function GreetingJewel({ mark }: { mark: GreetingMark }) {
 export function BannerGreetingTagline({
   name,
   mark,
+  holdName = false,
 }: {
   name: string;
   mark: "admin" | "staff" | "member";
+  holdName?: boolean;
 }) {
   const [g, setG] = useState<Greeting | null>(null);
   useEffect(() => { setG(getGreeting()); }, []);
@@ -97,7 +99,7 @@ export function BannerGreetingTagline({
           "Welcome back"
         )}
       </span>
-      <strong className="home-greeting-name">{name}</strong>
+      {holdName ? null : <strong className="home-greeting-name">{name}</strong>}
       {mark !== "member" ? <span className="home-greeting-role">{roleLabel}</span> : null}
     </p>
   );

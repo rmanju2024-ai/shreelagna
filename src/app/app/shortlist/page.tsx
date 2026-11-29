@@ -8,10 +8,12 @@ import { displayFirstName, maritalLabel } from "@/lib/profile/options";
 import { createServiceClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { redirectHouseFromMemberSurface } from "@/lib/profile/member-surface";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { profileOpenHref } from "@/lib/ui/dismiss";
 
 export default async function ShortlistPage({ searchParams }: { searchParams: Promise<{ safety?: string }> }) {
+  await redirectHouseFromMemberSurface();
   const { safety } = await searchParams;
   const { supabase, user } = await getAuth();
   if (!supabase || !user) redirect("/login?next=/app/shortlist");

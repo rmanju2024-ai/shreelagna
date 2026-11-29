@@ -23,6 +23,7 @@ import { profileOpenHref } from "@/lib/ui/dismiss";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { redirect } from "next/navigation";
+import { redirectHouseFromMemberSurface } from "@/lib/profile/member-surface";
 
 function nestedName(value: unknown): string | null {
   if (Array.isArray(value) && value[0] && typeof value[0] === "object" && "name" in value[0]) {
@@ -66,6 +67,7 @@ export default async function InterestsPage() {
 }
 
 export async function InterestsView({ only }: { only?: SectionId } = {}) {
+  await redirectHouseFromMemberSurface();
   const { supabase, user } = await getAuth();
   if (!supabase || !user) redirect("/login?next=/app/interests");
   const me = await ensureAppUser(supabase, user);

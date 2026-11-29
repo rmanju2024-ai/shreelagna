@@ -147,7 +147,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
   }
   return (
     <div className="home-family">
-      <BannerGreeting asMember />
+      <BannerGreeting asMember holdName />
       {needPick || pick ? (
         <p className="home-invite-line home-invite-pick">Choose a bride or groom</p>
       ) : null}

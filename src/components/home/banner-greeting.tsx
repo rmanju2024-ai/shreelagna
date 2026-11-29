@@ -3,7 +3,7 @@ import { houseRoleMark } from "@/lib/desk/access";
 import { BannerGreetingTagline } from "./banner-greeting-card";
 
 /** Server component — fetches member data, renders the time greeting */
-export async function BannerGreeting({ asMember = false }: { asMember?: boolean } = {}) {
+export async function BannerGreeting({ asMember = false, holdName = false }: { asMember?: boolean; holdName?: boolean } = {}) {
   try {
     const { user, supabase } = await getAuth();
     if (!user || !supabase) return null;
@@ -35,7 +35,7 @@ export async function BannerGreeting({ asMember = false }: { asMember?: boolean 
 
     const firstName = fullName.split(/\s+/)[0];
 
-    return <BannerGreetingTagline name={firstName} mark={mark} />;
+    return <BannerGreetingTagline name={firstName} mark={mark} holdName={holdName} />;
   } catch {
     return null;
   }

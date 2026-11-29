@@ -249,8 +249,10 @@ export function HeaderNav({
     >
       <div className="site-nav-row">
         <NavChip item={{ href: "/", label: "Home", icon: "home" }} overlay={overlay} current={pathMatches(pathname, "/", tab)} />
+        {staff ? null : (
         <NavChip item={{ href: needsProfile ? "/app/profiles/new?from=discover" : "/browse", label: "Discover", icon: "browse" }} overlay={overlay} current={!needsProfile && pathMatches(pathname, "/browse", tab)} />
-        {user ? (
+        )}
+        {user && !staff ? (
           <NavChip
             item={{
               href: needsProfile ? "/app/profiles/new?from=inbox" : "/app/chat",
