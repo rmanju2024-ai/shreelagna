@@ -25,7 +25,9 @@ export default async function NewProfilePage({
   const house = isStaffRole(me.role);
   if (house) await parkHouseProfiles(supabase, me.id, me.role);
   const listed = await listOwnProfiles(supabase, me.id);
-  if (house && listed[0]?.id) redirect(`/app/profiles/${listed[0].id}?edit=1`);
+  if (house) {
+    /* Desk logins stay on this notice. Existing profiles are hidden, not opened. */
+  }
   const draftRow = draft ? listed.find((row) => row.id === draft) : undefined;
   if (!draftRow && !canAddProfile(listed.length)) {
     redirect(listed[0]?.id ? `/app/profiles/${listed[0].id}` : "/");
@@ -49,15 +51,15 @@ export default async function NewProfilePage({
         </aside>
         <div>
           {house ? (
-            <section className="first-gate" aria-label="Desk logins do not create a profile">
-              <div className="first-gate-body">
-                <h2>This login does not create a profile</h2>
-                <p className="first-gate-lead">
-                  Staff and admin use the desk to review other families. This Gmail should not have a bride or groom
-                  profile tagged to it. If this person is seeking a match, use a separate member Gmail. That account is
-                  reviewed like any other family.
-                </p>
-              </div>
+            <section className="house-hold" aria-label="Desk logins do not create a profile">
+              <p className="house-hold-kicker">House login</p>
+              <h2>This login cannot hold a profile</h2>
+              <p>
+                Staff and admin review other families from the desk. A bride or groom profile is not created on this Gmail.
+                {listed.length
+                  ? " A profile already saved here is hidden. It is not shown on Home, Discover, or to other families."
+                  : " Use a separate member Gmail if this person is seeking a match."}
+              </p>
             </section>
           ) : listed.length === 0 ? (
             <FirstProfileGate from={firstProfileFrom(from)} />

@@ -40,7 +40,7 @@ export default async function ProfilePage({
     }
     if (peek && peek.created_by === me.id && house) {
       await parkHouseProfiles(db, me.id, me.role);
-      redirect(`/app/profiles/${peek.id}?edit=1`);
+      redirect("/");
     }
     if (peek && peek.created_by === me.id) {
       const { BrowseProfileView } = await import("@/app/browse/browse-profile-view");
@@ -85,7 +85,10 @@ export default async function ProfilePage({
 
   if (!profile) notFound();
   const own = profile.created_by === me.id;
-  if (own && house) await parkHouseProfiles(db, me.id, me.role);
+  if (own && house) {
+    await parkHouseProfiles(db, me.id, me.role);
+    redirect("/");
+  }
   const { data: owner } = own
     ? { data: { id: me.id, email: me.email, role: me.role } }
     : await db.from("app_users").select("id, email, role").eq("id", profile.created_by).maybeSingle();

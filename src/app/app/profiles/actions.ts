@@ -108,7 +108,7 @@ async function writeCompleteness(
   supabase: Awaited<ReturnType<typeof createClient>>,
   profileId: string,
   emailOtpVerified: boolean,
-  opts?: { contentChanged?: boolean; actorUserId?: string | null; actorRole?: string | null; keepDraft?: boolean },
+  opts?: { contentChanged?: boolean; actorUserId?: string | null; actorRole?: string | null; keepHidden?: boolean },
 ) {
   const { data: photos } = await supabase
     .from("media")
@@ -136,7 +136,7 @@ async function writeCompleteness(
     smsOtpRequired: smsOtpRequiredFromEnv(),
   });
   const previous = typeof saved.status === "string" ? saved.status : null;
-  const status = opts?.keepDraft ? "draft" : nextReviewStatus(previous, complete, opts);
+  const status = opts?.keepHidden ? "hidden" : nextReviewStatus(previous, complete, opts);
   await supabase
     .from("profiles")
     .update({
@@ -494,7 +494,7 @@ export async function saveProfile(formData: FormData) {
     contentChanged: !houseEdit && section === "about",
     actorUserId: me.id,
     actorRole: me.role,
-    keepDraft: !houseEdit && isStaffRole(me.role),
+    keepHidden: !houseEdit && isStaffRole(me.role),
   });
   if (!editingId && profileId) {
     await writeAudit({

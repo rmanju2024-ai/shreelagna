@@ -59,7 +59,25 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
   if (!me) return null;
 
   const house = isStaffRole(me.role);
-  if (house) await parkHouseProfiles(supabase, me.id, me.role);
+  if (house) {
+    await parkHouseProfiles(supabase, me.id, me.role);
+    const held = await listOwnProfiles(supabase, me.id);
+    return (
+      <div className="home-family">
+        <BannerGreeting asMember />
+        <section className="house-hold" aria-label="Desk logins do not create a profile">
+          <p className="house-hold-kicker">House login</p>
+          <h2>This login cannot hold a profile</h2>
+          <p>
+            Staff and admin review other families from the desk. A bride or groom profile is not created on this Gmail.
+            {held.length
+              ? " A profile already saved here is hidden. It is not shown on Home, Discover, or to other families."
+              : " Use a separate member Gmail if this person is seeking a match."}
+          </p>
+        </section>
+      </div>
+    );
+  }
   const listed = await listOwnProfiles(supabase, me.id);
   const ids = listed.map((row) => row.id);
   const working = workingProfileId(me.active_profile_id, ids);
@@ -70,18 +88,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
     return (
       <div className="home-family">
         <BannerGreeting asMember />
-        {house ? (
-          <section className="first-gate is-compact" aria-label="Desk logins do not create a profile">
-            <div className="first-gate-body">
-              <h2>This login does not create a profile</h2>
-              <p className="first-gate-lead">
-                Staff and admin review other families from the desk. This Gmail should not have a bride or groom profile tagged to it. Use a separate member Gmail if this person is seeking a match.
-              </p>
-            </div>
-          </section>
-        ) : (
-          <FirstProfileGate compact />
-        )}
+        <FirstProfileGate compact />
       </div>
     );
   }
