@@ -3200,6 +3200,43 @@ button.field-help-btn,
   text-decoration: none;
   border-bottom: 1px solid rgb(184 137 76 / 55%);
 }
+.home-family .home-greeting-chip {
+  box-shadow:
+    inset 0 1px 0 rgb(255 236 210 / 55%),
+    inset 0 -3px 0 #4a100e,
+    0 8px 0 rgb(42 9 8 / 18%),
+    0 16px 28px -12px rgb(80 16 12 / 55%);
+}
+.home-family-cta {
+  margin-top: 0.35rem;
+  padding: 0.15rem 0 0.1rem;
+}
+.home-family-cta .btn-3d {
+  min-height: 2.7rem;
+  padding: 0.55rem 1.25rem;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  letter-spacing: 0.01em;
+}
+.home-family-cta .btn-3d-maroon {
+  background: linear-gradient(180deg, #c45258 0%, #8c2a32 46%, #5c1418 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 220 210 / 55%),
+    inset 0 -3px 0 #3a0c0e,
+    0 7px 0 #3a0c0e,
+    0 14px 22px -10px rgb(111 29 27 / 65%) !important;
+}
+.home-family-cta .btn-3d-ivory {
+  background: linear-gradient(180deg, #fffdf8 0%, #f6e7cb 100%) !important;
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -3px 0 #e4c98a,
+    0 6px 0 #c9ae72,
+    0 12px 18px -12px rgb(63 14 13 / 45%) !important;
+}
+.home-family-cta .btn-3d:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
 .home-family-grid {
   list-style: none;
   margin: 0;
@@ -3222,8 +3259,10 @@ button.field-help-btn,
   border: 1px solid rgb(184 137 76 / 55%);
   box-shadow:
     inset 0 1px 0 #fff,
-    inset 0 0 0 1px rgb(255 248 230 / 70%),
-    0 18px 36px -24px rgb(63 14 13 / 55%);
+    inset 0 0 0 1px rgb(255 248 230 / 80%),
+    0 1px 0 rgb(255 248 230 / 90%),
+    0 22px 40px -22px rgb(63 14 13 / 50%),
+    0 8px 0 rgb(212 168 90 / 12%);
 }
 .home-family-card.is-on {
   border-color: rgb(184 137 76 / 70%);
@@ -3409,7 +3448,11 @@ button.field-help-btn,
 }
 .home-profile-kind.is-bride {
   color: #6f1d1b;
-  background: rgb(255 220 210 / 75%);
+  background: linear-gradient(180deg, #ffe4dc, #f6c7bb);
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 rgb(194 120 110 / 35%);
+}
+.home-profile-kind.is-groom {
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 rgb(90 120 180 / 28%);
 }
 .home-family-grid.is-solo {
   grid-template-columns: minmax(0, 1fr);
@@ -3428,7 +3471,12 @@ button.field-help-btn,
 }
 .home-profile-status.is-active {
   color: #1f5a32;
-  background: rgb(196 230 196 / 75%);
+  background: linear-gradient(180deg, #e7f6e4, #b7e0b4);
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 rgb(70 140 80 / 28%);
+}
+.home-profile-kind.is-groom {
+  background: linear-gradient(180deg, #e7eefc, #c5d4f5);
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 rgb(90 120 180 / 28%);
 }
 .home-profile-status.is-pending_review,
 .home-profile-status.is-on_hold {
@@ -3443,7 +3491,6 @@ button.field-help-btn,
 }
 .home-profile-kind.is-groom {
   color: #1d3a6f;
-  background: rgb(210 225 255 / 75%);
 }
 .home-profile-on {
   font-weight: 700;
