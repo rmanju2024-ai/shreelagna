@@ -116,7 +116,7 @@ export async function AlertsFeed() {
           return <li key={note.id}>{openHref ? <Link href={openHref} className={`alert-card${unread ? " is-new" : ""}`}>{inner}</Link> : <div className={`alert-card${unread ? " is-new" : ""}`}>{inner}</div>}</li>;
         })}
       </ul>
-      {!shownAlerts.length ? <div className="sx-empty alerts-genz-empty"><span aria-hidden>✨</span><div><h3>No alerts yet</h3><p>Alerts stay for six months, newest first. Nothing here is deleted when you read it. Chat stays in Chats.</p></div></div> : null}
+      {!shownAlerts.length ? <div className="sx-empty alerts-genz-empty"><span aria-hidden>✦</span><div><h3>No alerts yet</h3></div></div> : null}
     </div>
   );
 }

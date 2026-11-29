@@ -5,6 +5,29 @@ import { unreadNoticeBadge } from "@/lib/notices/unread-badge";
 
 export type InboxTab = "chats" | "likes" | "alerts";
 
+function TabIcon({ id }: { id: InboxTab }) {
+  if (id === "chats") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6A2.5 2.5 0 0 1 16.5 15H12l-3.2 2.6c-.7.55-1.8.05-1.8-.8V15H7.5A2.5 2.5 0 0 1 5 12.5v-6Z" />
+      </svg>
+    );
+  }
+  if (id === "likes") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 19.2s-6.4-3.9-6.4-8.1A3.5 3.5 0 0 1 12 8.6a3.5 3.5 0 0 1 6.4 2.5c0 4.2-6.4 8.1-6.4 8.1Z" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 4.2a5 5 0 0 0-5 5v2.4c0 .7-.2 1.3-.6 1.9L5.2 15.2A1 1 0 0 0 6 16.8h12a1 1 0 0 0 .8-1.6l-1.2-1.7c-.4-.6-.6-1.2-.6-1.9V9.2a5 5 0 0 0-5-5Z" />
+      <path d="M10 18.2a2 2 0 0 0 4 0" />
+    </svg>
+  );
+}
+
 const TABS: { id: InboxTab; href: string; label: string; countKey: "chatUnread" | "likesPending" | "alertUnread" }[] = [
   { id: "chats", href: "/app/chat", label: "Chats", countKey: "chatUnread" },
   { id: "likes", href: "/app/interests", label: "Interests", countKey: "likesPending" },
@@ -34,7 +57,8 @@ export function InboxSwitcherNav({
               aria-current={tab.id === active ? "page" : undefined}
               scroll={false}
             >
-              {tab.label}
+              <TabIcon id={tab.id} />
+              <span>{tab.label}</span>
               {mark ? <b className="inbox-switcher-badge">{mark}</b> : null}
             </Link>
           );

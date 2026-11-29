@@ -332,6 +332,10 @@ main { animation: gz-rise 0.35s ease both; }
   box-shadow: inset 0 1px 0 #fff, 0 12px 24px -18px rgb(63 14 13 / 45%);
 }
 .inbox-unified .inbox-switcher a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   min-height: 2.7rem;
   border-radius: 0.85rem;
   color: #6f1d1b;
@@ -340,6 +344,15 @@ main { animation: gz-rise 0.35s ease both; }
     inset 0 1px 0 #fff,
     inset 0 -3px 0 #e4c98a,
     0 5px 0 #c9ae72;
+}
+.inbox-unified .inbox-switcher a svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: none;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
 }
 .inbox-unified .inbox-switcher a.is-on {
   color: #fff8e7 !important;
