@@ -1,6 +1,7 @@
+import { Suspense } from "react";
 import { AlertsFeed } from "@/app/app/alerts/alerts-feed";
 import { redirectHouseFromMemberSurface } from "@/lib/profile/member-surface";
-import { InboxSwitcher } from "@/components/inbox-switcher";
+import { InboxSwitcher, InboxSwitcherNav } from "@/components/inbox-switcher";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 
 export default async function AlertsPage() {
@@ -8,7 +9,9 @@ export default async function AlertsPage() {
   return (
     <PageShell>
       <div className="inbox-unified is-alerts">
-        <InboxSwitcher active="alerts" />
+        <Suspense fallback={<InboxSwitcherNav active="alerts" />}>
+          <InboxSwitcher active="alerts" />
+        </Suspense>
         <section className="inbox-alerts-panel" aria-label="Alerts">
           <AlertsFeed />
         </section>

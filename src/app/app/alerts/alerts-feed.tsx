@@ -32,38 +32,6 @@ export async function AlertsFeed() {
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
   const media = createServiceClient() ?? supabase;
-  const { data: ownProfile } = await media
-    .from("profiles")
-    .select("notify_profile_views")
-    .eq("id", working.id)
-    .maybeSingle();
-  if (canAlertProfileView(ownProfile)) {
-    const { data: views } = await media
-      .from("profile_views")
-      .select("viewer_profile_id")
-      .eq("viewed_profile_id", working.id)
-      .order("viewed_at", { ascending: false })
-      .limit(30);
-    const viewerIds = [...new Set((views ?? []).map((row) => String(row.viewer_profile_id)).filter(Boolean))];
-    const { data: viewers } = viewerIds.length
-      ? await media.from("profiles").select("id, subject_full_name").in("id", viewerIds)
-      : { data: [] as { id: string; subject_full_name?: string | null }[] };
-    const viewerName = new Map(
-      (viewers ?? []).map((row) => [String(row.id), displayFirstName(row.subject_full_name ?? "") || "Someone"]),
-    );
-    for (const viewerId of viewerIds) {
-      const copy = profileViewedCopy(viewerName.get(viewerId) || "Someone");
-      await recordCollapsibleNotice(media, {
-        userId: me.id,
-        kind: copy.kind,
-        title: copy.title,
-        body: copy.body,
-        href: `/browse/${viewerId}`,
-        matchProfileId: viewerId,
-        forProfileId: working.id,
-      });
-    }
-  }
   const since = new Date();
   since.setMonth(since.getMonth() - 6);
   const { data: notices } = await media
@@ -77,13 +45,15 @@ export async function AlertsFeed() {
   const listed = [...scoped].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   const profileIds = [...new Set(listed.map((row) => row.match_profile_id).filter(Boolean))] as string[];
   // Independent lookups run together instead of one after another.
-  const [{ data: visibleProfiles }, { data: photos }] = profileIds.length
-    ? await Promise.all([
-        supabase.from("profiles").select("id, status").in("id", profileIds),
-        media.from("media").select("profile_id, storage_path, created_at").eq("kind", "photo").eq("status", "approved").in("profile_id", profileIds).order("created_at"),
-      ])
-    : [{ data: [] as { id: string }[] }, { data: [] as { profile_id: string; storage_path: string | null }[] }];
-  const blocked = await loadBlockedProfileIds(media, [working.id]);
+  const [{ data: visibleProfiles }, { data: photos }, blocked] = await Promise.all([
+    profileIds.length
+      ? supabase.from("profiles").select("id, status").in("id", profileIds)
+      : Promise.resolve({ data: [] as { id: string; status?: string }[] }),
+    profileIds.length
+      ? media.from("media").select("profile_id, storage_path, created_at").eq("kind", "photo").eq("status", "approved").in("profile_id", profileIds).order("created_at")
+      : Promise.resolve({ data: [] as { profile_id: string; storage_path: string | null }[] }),
+    loadBlockedProfileIds(media, [working.id]),
+  ]);
   const hidden = new Set(
     (visibleProfiles ?? [])
       .filter((row) => !noticeProfileListed((row as { status?: string }).status) || blocked.has(row.id))
@@ -98,6 +68,34 @@ export async function AlertsFeed() {
     let mark = media.from("notices").update({ read_at: readAt }).eq("user_id", me.id).neq("kind", "chat").is("read_at", null);
     if (working.listed.length > 1) mark = mark.eq("for_profile_id", working.id);
     await mark;
+    const { data: ownProfile } = await media.from("profiles").select("notify_profile_views").eq("id", working.id).maybeSingle();
+    if (!canAlertProfileView(ownProfile)) return;
+    const { data: views } = await media
+      .from("profile_views")
+      .select("viewer_profile_id")
+      .eq("viewed_profile_id", working.id)
+      .order("viewed_at", { ascending: false })
+      .limit(30);
+    const viewerIds = [...new Set((views ?? []).map((row) => String(row.viewer_profile_id)).filter(Boolean))];
+    if (!viewerIds.length) return;
+    const { data: viewers } = await media.from("profiles").select("id, subject_full_name").in("id", viewerIds);
+    const viewerName = new Map(
+      (viewers ?? []).map((row) => [String(row.id), displayFirstName(row.subject_full_name ?? "") || "Someone"]),
+    );
+    await Promise.all(
+      viewerIds.map((viewerId) => {
+        const copy = profileViewedCopy(viewerName.get(viewerId) || "Someone");
+        return recordCollapsibleNotice(media, {
+          userId: me.id,
+          kind: copy.kind,
+          title: copy.title,
+          body: copy.body,
+          href: `/browse/${viewerId}`,
+          matchProfileId: viewerId,
+          forProfileId: working.id,
+        });
+      }),
+    );
   });
   const shownAlerts = alerts; // unread ones stay highlighted this visit
   return (
