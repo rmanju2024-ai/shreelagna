@@ -131,9 +131,16 @@ export function InboxBoard({
     }
   }
 
+  const ordered = [...SECTIONS].sort((a, b) => {
+    const aEmpty = notes[a.id].length === 0;
+    const bEmpty = notes[b.id].length === 0;
+    if (aEmpty === bEmpty) return 0;
+    return aEmpty ? 1 : -1;
+  });
+
   return (
     <article className="sx-feed inbox-modern is-board">
-      {SECTIONS.map((section) => (
+      {ordered.map((section) => (
         <LikesSection
           key={section.id}
           section={section}
