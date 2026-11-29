@@ -37,11 +37,16 @@ function orderedPair(a: string, b: string): [string, string] {
   return orderedProfilePair(a, b);
 }
 
-export async function expireStaleInterests() {
+export async function expireStaleInterests(profileId?: string) {
   const { supabase } = await requireMember();
   const rpc = await supabase.rpc("expire_stale_interests");
   if (!rpc.error) return;
-  const { data } = await supabase.from("interests").select("id, created_at, status").eq("status", "pending");
+  if (!profileId) return;
+  const { data } = await supabase
+    .from("interests")
+    .select("id, created_at, status")
+    .eq("status", "pending")
+    .or(`from_profile_id.eq.${profileId},to_profile_id.eq.${profileId}`);
   const stale = (data ?? []).filter((row) => isStalePending(row.created_at));
   if (!stale.length) return;
   await supabase

@@ -1552,13 +1552,11 @@ body > .nav-menu {
   .theme-quick-trigger b { display: none; }
   .theme-quick-menu { position: fixed; top: 7.3rem; right: 0.5rem; }
 
-  /* Consistent page gutters regardless of the desktop container used. */
+  /* The shell already insets the page to the header. A second gutter on every
+     child pushed titles off the logo. */
   .site-head-inner, main > div, main > section, .sx-stage, .desk-stage,
   .settings-page, .plans-stage, .portrait-page, .browse-profile-view {
     max-width: 100%;
-  }
-  main > div:not(.wc-shell), main > section:not(:first-child) {
-    padding-inline: clamp(0.65rem, 3vw, 1rem);
   }
 
   /* Compact header: crest + profile identity; primary actions stay in the bottom navigation. */
@@ -1975,6 +1973,9 @@ html[data-scene="rain"] .app-main {
   .desk-break-card, .browse-profile-missing
 ) {
   border-radius: clamp(1rem, 2vw, 1.5rem);
+}
+.browse-profile-missing {
+  padding: 1.25rem 1.35rem 1.45rem;
 }
 
 /* Gradient accent makes separate page families feel like one product. */
@@ -3397,7 +3398,7 @@ button.field-help-btn,
 }
 .home-family-place {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   width: 100%;
@@ -3408,11 +3409,18 @@ button.field-help-btn,
 }
 .home-family-place span:last-child {
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   font-size: 0.72rem;
   text-transform: uppercase;
-  color: #a07830;
-  font-weight: 700;
+  color: #6f1d1b;
+  font-weight: 800;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffdf8 0%, #f3e0b4 100%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 3px 0 rgb(184 137 76 / 45%),
+    0 6px 10px -6px rgb(63 14 13 / 45%);
 }
 .home-family-plan {
   display: flex;
@@ -3478,11 +3486,19 @@ button.field-help-btn,
 }
 .home-family-meta dd {
   margin: 0;
+  min-width: 1.85rem;
+  padding: 0.18rem 0.45rem 0.28rem;
+  border-radius: 0.7rem;
   font-family: var(--font-british), Georgia, serif;
-  font-weight: 600;
-  font-size: 1.35rem;
+  font-weight: 700;
+  font-size: 1.2rem;
   line-height: 1;
   color: #6f1d1b;
+  background: linear-gradient(180deg, #fffdf8 0%, #f6e4c0 100%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 3px 0 rgb(184 137 76 / 50%),
+    0 7px 12px -8px rgb(63 14 13 / 50%);
 }
 .home-family-meta .btn-3d,
 .home-family-meta form,
@@ -4476,12 +4492,12 @@ html[data-scene="rain"] .home-greeting-role {
 .home-family-pic {
   box-sizing: border-box;
   width: 100% !important;
-  height: 100% !important;
+  height: 10.4rem !important;
   min-width: 0;
-  min-height: 13.5rem;
+  min-height: 0;
   max-width: none;
-  max-height: none;
-  align-self: stretch;
+  max-height: 10.4rem;
+  align-self: start;
   border-radius: 1.15rem;
   padding: 0.32rem;
   overflow: hidden;
@@ -4527,7 +4543,8 @@ html[data-scene="rain"] .home-greeting-role {
     align-items: stretch;
   }
   .home-family-pic {
-    min-height: 10.4rem;
+    height: 8.2rem !important;
+    max-height: 8.2rem;
     padding: 0.2rem;
     border-radius: 0.9rem;
   }
@@ -4562,7 +4579,7 @@ html[data-scene="rain"] .home-greeting-role {
     letter-spacing: 0.04em;
     font-size: 0.52rem;
   }
-  .home-family-meta dd { font-size: 1.05rem; }
+  .home-family-meta dd { font-size: 1rem; min-width: 1.5rem; padding: 0.12rem 0.32rem 0.2rem; }
 }
 
 /* House premium heads (member, desk queues, public). Staff review peek keeps its own chrome. */

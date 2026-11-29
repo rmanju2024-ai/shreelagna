@@ -23,6 +23,9 @@ import { profileOpenHref } from "@/lib/ui/dismiss";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { Suspense } from "react";
+import { InboxSwitcherNav } from "@/components/inbox-switcher";
 import { redirectHouseFromMemberSurface } from "@/lib/profile/member-surface";
 
 function nestedName(value: unknown): string | null {
@@ -73,51 +76,29 @@ export async function InterestsView({ only }: { only?: SectionId } = {}) {
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
 
-  const [, working] = await Promise.all([
-    expireStaleInterests(),
-    requireWorkingProfile(supabase, me),
-  ]);
+  const working = await requireWorkingProfile(supabase, me);
   const ids = [working.id];
   const idSet = new Set(ids);
+  after(() => expireStaleInterests(working.id));
 
-  // Start every query that only needs this member's profile ids now, so they run together.
   type ViewRow = { viewer_profile_id: string; viewed_profile_id: string; viewed_at: string };
-  const archivedPromise = supabase
-    .from("interest_archive")
-    .select("id, from_profile_id, to_profile_id, from_user_id, to_user_id, from_name, to_name, status, created_at, closed_at")
-    .or(`from_user_id.eq.${me.id},to_user_id.eq.${me.id}`)
-    .order("closed_at", { ascending: false });
-  const viewsPromise = ids.length
-    ? supabase.from("profile_views").select("viewer_profile_id, viewed_profile_id, viewed_at").in("viewed_profile_id", ids).order("viewed_at", { ascending: false }).limit(30)
-    : Promise.resolve({ data: [] as ViewRow[] });
-  const visitsPromise = ids.length
-    ? supabase.from("profile_views").select("viewer_profile_id, viewed_profile_id, viewed_at").in("viewer_profile_id", ids).order("viewed_at", { ascending: false }).limit(30)
-    : Promise.resolve({ data: [] as ViewRow[] });
-
-  let received: InterestRow[] = [];
-  let sent: InterestRow[] = [];
-  if (ids.length) {
-    const [rec, sen] = await Promise.all([
-      supabase.from("interests").select("id, created_at, from_profile_id, to_profile_id, status, decline_reason").in("to_profile_id", ids).order("created_at", { ascending: false }),
-      supabase.from("interests").select("id, created_at, from_profile_id, to_profile_id, status, decline_reason").in("from_profile_id", ids).order("created_at", { ascending: false }),
-    ]);
-    if (rec.error || sen.error) {
-      const rec2 = await supabase.from("interests").select("id, created_at, from_profile_id, to_profile_id").in("to_profile_id", ids);
-      const sen2 = await supabase.from("interests").select("id, created_at, from_profile_id, to_profile_id").in("from_profile_id", ids);
-      received = rec2.data ?? [];
-      sent = sen2.data ?? [];
-    } else {
-      received = rec.data ?? [];
-      sent = sen.data ?? [];
-    }
-  }
-
-  const [archivedQuery, { data: viewsAll }, { data: visitsAll }, blocked] = await Promise.all([
-    archivedPromise,
-    viewsPromise,
-    visitsPromise,
+  const [rec, sen, archivedQuery, viewsResult, visitsResult, blocked] = await Promise.all([
+    supabase.from("interests").select("id, created_at, from_profile_id, to_profile_id, status, decline_reason").in("to_profile_id", ids).order("created_at", { ascending: false }),
+    supabase.from("interests").select("id, created_at, from_profile_id, to_profile_id, status, decline_reason").in("from_profile_id", ids).order("created_at", { ascending: false }),
+    supabase
+      .from("interest_archive")
+      .select("id, from_profile_id, to_profile_id, from_user_id, to_user_id, from_name, to_name, status, created_at, closed_at")
+      .or(`from_user_id.eq.${me.id},to_user_id.eq.${me.id}`)
+      .order("closed_at", { ascending: false })
+      .limit(40),
+    supabase.from("profile_views").select("viewer_profile_id, viewed_profile_id, viewed_at").in("viewed_profile_id", ids).order("viewed_at", { ascending: false }).limit(30),
+    supabase.from("profile_views").select("viewer_profile_id, viewed_profile_id, viewed_at").in("viewer_profile_id", ids).order("viewed_at", { ascending: false }).limit(30),
     loadBlockedProfileIds(createServiceClient() ?? supabase, ids),
   ]);
+  let received: InterestRow[] = rec.error ? [] : (rec.data ?? []);
+  let sent: InterestRow[] = sen.error ? [] : (sen.data ?? []);
+  const viewsAll = (viewsResult.data ?? []) as ViewRow[];
+  const visitsAll = (visitsResult.data ?? []) as ViewRow[];
   const other = (a: string, b: string) => (idSet.has(a) ? b : a);
   const views = (viewsAll ?? []).filter((v) => !blocked.has(v.viewer_profile_id));
   const visits = (visitsAll ?? []).filter((v) => !blocked.has(v.viewed_profile_id));
@@ -293,7 +274,11 @@ export async function InterestsView({ only }: { only?: SectionId } = {}) {
 
   return (
     <PageShell>
-      <div className="inbox-unified"><InboxSwitcher active="likes" /></div>
+      <div className="inbox-unified">
+        <Suspense fallback={<InboxSwitcherNav active="likes" />}>
+          <InboxSwitcher active="likes" />
+        </Suspense>
+      </div>
       <div className="sx-stage">
       <header className="sx-hero is-inbox is-house">
         <div className="sx-hero-copy">

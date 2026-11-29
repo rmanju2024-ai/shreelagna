@@ -54,12 +54,14 @@ function asProfileType(value: unknown): ProfileType | null {
 
 function UnavailableBrowse() {
   return (
-    <div className="browse-profile-missing">
-      <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent)]">Search</p>
-      <h1 className="mt-2 font-[family-name:var(--font-display)] text-4xl">Profile not available</h1>
-      <p className="mt-4 max-w-xl text-sm text-[var(--muted)]">
-        This profile cannot be opened. It may be paused, removed, or no longer on Search.
-      </p>
+    <div className="browse-profile-view">
+      <div className="browse-profile-missing">
+        <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent)]">Search</p>
+        <h1 className="mt-2 font-[family-name:var(--font-display)] text-4xl">Profile not available</h1>
+        <p className="mt-4 max-w-xl text-sm text-[var(--muted)]">
+          This profile cannot be opened. It may be paused, removed, or no longer on Search.
+        </p>
+      </div>
     </div>
   );
 }

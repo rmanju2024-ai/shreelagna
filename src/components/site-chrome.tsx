@@ -18,7 +18,7 @@ import { SyncSession } from "@/components/sync-session";
 import { parseScene, SCENE_COOKIE } from "@/lib/ui/scenes";
 
 export const pageInner = "mx-auto w-full max-w-[115rem] px-6 sm:px-8 lg:px-12";
-export const pageFull = "mx-auto w-full px-4 sm:px-6 lg:px-8";
+export const pageFull = pageInner;
 
 export async function readScene() {
   return parseScene((await cookies()).get(SCENE_COOKIE)?.value);
