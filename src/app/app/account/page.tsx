@@ -67,8 +67,10 @@ export default async function AccountHubPage() {
     loadMemberSupportRequests(db, { id: me.id || user.id, email: me.email ?? user.email }).catch(() => []),
   ]);
   const access = workingMem.access;
-  const pendingCode = await fetchPendingPlanCode(db, me.id, workingMem.profileId);
-  const quota = await loadInterestQuota(db, me, access, workingMem.profileId ? [workingMem.profileId] : []);
+  const [pendingCode, quota] = await Promise.all([
+    fetchPendingPlanCode(db, me.id, workingMem.profileId),
+    loadInterestQuota(db, me, access, workingMem.profileId ? [workingMem.profileId] : [], plans),
+  ]);
   const ownerName = accountOwnerName(mineRows.data ?? [], me.active_profile_id, me.display_name);
   const inboxCounts: Record<string, number> = {
     ...accountInboxCounts(inbox),

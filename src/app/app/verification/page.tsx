@@ -1,4 +1,5 @@
 import { BackToAccount } from "@/components/back-to-account";
+import { Suspense } from "react";
 import Link from "next/link";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
@@ -36,6 +37,69 @@ function stepOf(status: string, files: number) {
   return files ? 2 : 1;
 }
 
+async function VerificationCases({ profileId }: { profileId: string }) {
+  const { supabase } = await getAuth();
+  if (!supabase) return null;
+  const { data: cases } = await supabase
+    .from("profile_verification_cases")
+    .select("id, document_type, status, created_at, recheck_due_at, rejection_reason")
+    .eq("profile_id", profileId)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  const store = cases?.length ? await evidenceStore() : null;
+  const counts = store
+    ? await Promise.all(
+        (cases ?? []).map(async (item) => {
+          const listed = await store.storage.from(EVIDENCE_BUCKET).list(evidenceFolder(profileId, item.id));
+          return [item.id, listed?.data?.length ?? 0] as const;
+        }),
+      )
+    : [];
+  const fileCount = new Map(counts);
+  return (
+    <>
+      <h2>Your requests</h2>
+      {cases?.length ? (
+        <ul className="verify-cases">
+          {cases.map((item) => {
+            const files = fileCount.get(item.id) ?? 0;
+            const step = stepOf(item.status, files);
+            const open = ["requested", "in_review", "appealed"].includes(item.status);
+            return (
+              <li key={item.id} className={`${cardClass} verify-case`}>
+                <div className="verify-case-head">
+                  <b>{item.document_type[0].toUpperCase() + item.document_type.slice(1)} check</b>
+                  <span className="verify-status">{item.status.replace(/_/g, " ")}</span>
+                </div>
+                <ol className="verify-steps" aria-label="Progress">
+                  {STEPS.map((label, index) => (
+                    <li key={label} className={index < step ? "is-done" : index === step ? "is-now" : undefined}>{label}</li>
+                  ))}
+                </ol>
+                {item.status === "rejected" && item.rejection_reason ? <p className="verify-note">Reason: {item.rejection_reason}</p> : null}
+                {item.status === "approved" ? <p className="verify-note is-ok">Verified. {EVIDENCE_RETENTION_NOTICE} Re-check due {item.recheck_due_at ? new Date(item.recheck_due_at).toLocaleDateString("en-IN") : "in 2 years"}.</p> : null}
+                {open ? (
+                  <form action={uploadVerificationEvidence} className="verify-upload">
+                    <input type="hidden" name="case_id" value={item.id} />
+                    <label>
+                      <span>{files ? `Add another document (${files}/${EVIDENCE_MAX_FILES} uploaded)` : "Upload your document"} · PDF, JPG or PNG, max 5 MB</span>
+                      <input type="file" name="file" accept="application/pdf,image/jpeg,image/png" required />
+                    </label>
+                    <button className={btnPrimary}>Upload</button>
+                  </form>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="verify-safe">No requests yet.</p>
+      )}
+      <p className="verify-safe">Rejected? <Link href="/contact">Contact Support</Link> with your profile ID to appeal.</p>
+    </>
+  );
+}
+
 export default async function MemberVerificationPage({ searchParams }: { searchParams: Promise<{ upload?: string }> }) {
   const { upload } = await searchParams;
   const { supabase, user } = await getAuth();
@@ -43,13 +107,6 @@ export default async function MemberVerificationPage({ searchParams }: { searchP
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
-  const { data: cases } = await supabase.from("profile_verification_cases").select("id, document_type, status, created_at, recheck_due_at, rejection_reason").eq("profile_id", working.id).order("created_at", { ascending: false }).limit(20);
-  const store = cases?.length ? await evidenceStore() : null;
-  const fileCount = new Map<string, number>();
-  for (const item of cases ?? []) {
-    const listed = store ? await store.storage.from(EVIDENCE_BUCKET).list(evidenceFolder(working.id, item.id)) : null;
-    fileCount.set(item.id, listed?.data?.length ?? 0);
-  }
   return (
     <PageShell><BackToAccount />
       <section className="sx-stage public-stage verify-page">
@@ -77,44 +134,9 @@ export default async function MemberVerificationPage({ searchParams }: { searchP
             ))}
           </div>
 
-          <h2>Your requests</h2>
-          {cases?.length ? (
-            <ul className="verify-cases">
-              {cases.map((item) => {
-                const files = fileCount.get(item.id) ?? 0;
-                const step = stepOf(item.status, files);
-                const open = ["requested", "in_review", "appealed"].includes(item.status);
-                return (
-                  <li key={item.id} className={`${cardClass} verify-case`}>
-                    <div className="verify-case-head">
-                      <b>{item.document_type[0].toUpperCase() + item.document_type.slice(1)} check</b>
-                      <span className="verify-status">{item.status.replace(/_/g, " ")}</span>
-                    </div>
-                    <ol className="verify-steps" aria-label="Progress">
-                      {STEPS.map((label, index) => (
-                        <li key={label} className={index < step ? "is-done" : index === step ? "is-now" : undefined}>{label}</li>
-                      ))}
-                    </ol>
-                    {item.status === "rejected" && item.rejection_reason ? <p className="verify-note">Reason: {item.rejection_reason}</p> : null}
-                    {item.status === "approved" ? <p className="verify-note is-ok">Verified. {EVIDENCE_RETENTION_NOTICE} Re-check due {item.recheck_due_at ? new Date(item.recheck_due_at).toLocaleDateString("en-IN") : "in 2 years"}.</p> : null}
-                    {open ? (
-                      <form action={uploadVerificationEvidence} className="verify-upload">
-                        <input type="hidden" name="case_id" value={item.id} />
-                        <label>
-                          <span>{files ? `Add another document (${files}/${EVIDENCE_MAX_FILES} uploaded)` : "Upload your document"} · PDF, JPG or PNG, max 5 MB</span>
-                          <input type="file" name="file" accept="application/pdf,image/jpeg,image/png" required />
-                        </label>
-                        <button className={btnPrimary}>Upload</button>
-                      </form>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="verify-safe">No requests yet.</p>
-          )}
-          <p className="verify-safe">Rejected? <Link href="/contact">Contact Support</Link> with your profile ID to appeal.</p>
+          <Suspense fallback={<p className="verify-safe">Loading your requests…</p>}>
+            <VerificationCases profileId={working.id} />
+          </Suspense>
         </div>
       </section>
     </PageShell>
