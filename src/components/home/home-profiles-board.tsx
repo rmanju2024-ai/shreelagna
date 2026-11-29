@@ -26,7 +26,7 @@ function listingTitle(status: string | null | undefined) {
     case "pending_review":
       return "In review";
     case "active":
-      return "Live";
+      return "Live Profile";
     case "hidden":
       return "Paused";
     case "on_hold":
