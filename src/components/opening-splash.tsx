@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 function installedApp() {
   return (
@@ -9,22 +9,24 @@ function installedApp() {
   );
 }
 
-/** First screen of the installed app: name and tagline, not the heart alone. */
+/** First screen of the installed app: same heart, name, and tagline as the homepage. */
 export function OpeningSplash() {
-  const [on, setOn] = useState(false);
-
   useEffect(() => {
-    if (!installedApp()) return;
-    setOn(true);
-    const timer = window.setTimeout(() => setOn(false), 1600);
+    const root = document.documentElement;
+    if (!installedApp()) {
+      delete root.dataset.opening;
+      return;
+    }
+    root.dataset.opening = "1";
+    const timer = window.setTimeout(() => {
+      delete root.dataset.opening;
+    }, 1600);
     return () => window.clearTimeout(timer);
   }, []);
 
-  if (!on) return null;
-
   return (
     <div className="opening-splash" role="status" aria-label="Marriage Connect.in">
-      <svg width="120" height="112" viewBox="0 0 72 68" aria-hidden>
+      <svg width="112" height="104" viewBox="0 0 72 68" aria-hidden>
         <path d="M36 60 C22 52 6 40 4 24 3 13 11 5 20 5 26 5 31 9 36 16" fill="#a02030" />
         <path d="M36 60 C50 52 66 40 68 24 69 13 61 5 52 5 46 5 41 9 36 16" fill="#e8b23a" />
       </svg>

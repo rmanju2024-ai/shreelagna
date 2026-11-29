@@ -39,7 +39,7 @@ export async function ProfileEditScreen({
   nextHref,
 }: {
   profile: Record<string, unknown> & { id: string; subject_full_name: string; profile_type: string };
-  me: { id: string; email?: string | null };
+  me: { id: string; email?: string | null; role?: string | null };
   photos: { id: string; kind: string; storage_path: string }[];
   video: { id: string; kind: string; storage_path: string } | null;
   audio: { id: string; kind: string; storage_path: string } | null;
@@ -74,6 +74,10 @@ export async function ProfileEditScreen({
         <h1 className="mt-2 font-[family-name:var(--font-british)] text-4xl">{profile.subject_full_name}</h1>
         {staffEdit ? (
           <p className="mt-3 text-sm font-medium text-[#6f1d1b]">You are editing their house file. This is not your personal profile.</p>
+        ) : me.role === "service" || me.role === "admin" ? (
+          <p className="mt-3 text-sm font-medium text-[#6f1d1b]">
+            This desk login should not carry a listed profile. The file stays in edit and is not shown to families. Use a separate member Gmail if this person is seeking a match.
+          </p>
         ) : null}
         {saved ? (
           <p className="mt-3 text-sm font-medium text-emerald-800">

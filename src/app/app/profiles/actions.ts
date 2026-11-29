@@ -108,7 +108,7 @@ async function writeCompleteness(
   supabase: Awaited<ReturnType<typeof createClient>>,
   profileId: string,
   emailOtpVerified: boolean,
-  opts?: { contentChanged?: boolean; actorUserId?: string | null; actorRole?: string | null },
+  opts?: { contentChanged?: boolean; actorUserId?: string | null; actorRole?: string | null; keepDraft?: boolean },
 ) {
   const { data: photos } = await supabase
     .from("media")
@@ -136,7 +136,7 @@ async function writeCompleteness(
     smsOtpRequired: smsOtpRequiredFromEnv(),
   });
   const previous = typeof saved.status === "string" ? saved.status : null;
-  const status = nextReviewStatus(previous, complete, opts);
+  const status = opts?.keepDraft ? "draft" : nextReviewStatus(previous, complete, opts);
   await supabase
     .from("profiles")
     .update({
@@ -467,6 +467,9 @@ export async function saveProfile(formData: FormData) {
       bounceSave(saveErrorMessage(lastError));
     }
   } else {
+    if (isStaffRole(me.role)) {
+      redirect("/app/profiles/new?error=" + encodeURIComponent("A staff or admin login cannot create a profile. Use a separate member Gmail."));
+    }
     const { allocateMemberCode } = await import("@/lib/profile/member-code");
     const inserted = await insertOwnProfile(
       supabase,
@@ -491,6 +494,7 @@ export async function saveProfile(formData: FormData) {
     contentChanged: !houseEdit && section === "about",
     actorUserId: me.id,
     actorRole: me.role,
+    keepDraft: !houseEdit && isStaffRole(me.role),
   });
   if (!editingId && profileId) {
     await writeAudit({

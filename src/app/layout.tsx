@@ -48,7 +48,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#f4eadc",
+  themeColor: "#fffaf2",
   interactiveWidget: "resizes-content",
 };
 
@@ -59,6 +59,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${sourceSerif.variable} ${playfair.variable} h-full antialiased`}
     >
       <body className="min-h-dvh w-full overflow-x-clip">
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)document.documentElement.dataset.opening='1'}catch(e){}",
+          }}
+        />
         <OpeningSplash />
         <ChromeLayout>{children}</ChromeLayout>
         <Butterflies />

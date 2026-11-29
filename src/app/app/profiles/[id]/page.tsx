@@ -2,6 +2,7 @@ import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ProfilePortrait } from "@/app/app/profiles/profile-portrait";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { canEditMemberProfile, isStaffRole } from "@/lib/desk/access";
+import { parkHouseProfiles } from "@/lib/profile/house-account";
 import { isProfileEditTarget, portraitTabForSection } from "@/lib/profile/sections";
 import { createServiceClient } from "@/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
@@ -36,6 +37,10 @@ export default async function ProfilePage({
     let peek = (await db.from("profiles").select("id, created_by").eq("id", id).maybeSingle()).data;
     if (!peek && /^(SL\d{6,}|MC-[A-Z]{2}-[FMX]-\d{6,8})$/i.test(id)) {
       peek = (await db.from("profiles").select("id, created_by").eq("member_code", id.toUpperCase()).maybeSingle()).data;
+    }
+    if (peek && peek.created_by === me.id && house) {
+      await parkHouseProfiles(db, me.id, me.role);
+      redirect(`/app/profiles/${peek.id}?edit=1`);
     }
     if (peek && peek.created_by === me.id) {
       const { BrowseProfileView } = await import("@/app/browse/browse-profile-view");
@@ -80,6 +85,7 @@ export default async function ProfilePage({
 
   if (!profile) notFound();
   const own = profile.created_by === me.id;
+  if (own && house) await parkHouseProfiles(db, me.id, me.role);
   const { data: owner } = own
     ? { data: { id: me.id, email: me.email, role: me.role } }
     : await db.from("app_users").select("id, email, role").eq("id", profile.created_by).maybeSingle();

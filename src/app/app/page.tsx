@@ -1,6 +1,8 @@
 import { BackToAccount } from "@/components/back-to-account";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
+import { isStaffRole } from "@/lib/desk/access";
+import { parkHouseProfiles } from "@/lib/profile/house-account";
 import { btnPrimary, cardClass } from "@/lib/ui/classes";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -19,11 +21,13 @@ export default async function AppHome() {
     .eq("created_by", me.id)
     .order("updated_at", { ascending: false });
 
+  if (isStaffRole(me.role)) await parkHouseProfiles(supabase, me.id, me.role);
   const ids = (profiles ?? []).map((p) => p.id);
+  const house = isStaffRole(me.role);
   if (ids.length > 1) {
     const chosen = me.active_profile_id && ids.includes(me.active_profile_id) ? me.active_profile_id : null;
     if (!chosen) redirect("/?pick=1");
-    redirect(`/app/profiles/${chosen}`);
+    redirect(`/app/profiles/${chosen}${house ? "?edit=1" : ""}`);
   }
   const only = ids[0];
   if (only) {
@@ -32,7 +36,7 @@ export default async function AppHome() {
         await supabase.from("app_users").update({ active_profile_id: only }).eq("id", me.id);
       });
     }
-    redirect(`/app/profiles/${only}`);
+    redirect(`/app/profiles/${only}${house ? "?edit=1" : ""}`);
   }
 
   return (

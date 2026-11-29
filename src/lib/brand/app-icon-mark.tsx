@@ -1,7 +1,10 @@
-/** Launcher icon and install splash. Heart logo, never the letters MC. */
+/** Launcher icon and install splash. Heart logo, never the letters MC.
+ *  The 512 splash keeps the heart, name, and tagline inside the center
+ *  circle Android shows on open, so it matches the homepage lockup.
+ */
 export function AppIconMark({ size }: { size: number }) {
   const splash = size >= 512;
-  const heart = Math.round(size * (splash ? 0.34 : 0.62));
+  const heart = Math.round(size * (splash ? 0.2 : 0.62));
   return (
     <div
       style={{
@@ -19,7 +22,7 @@ export function AppIconMark({ size }: { size: number }) {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          width: splash ? "86%" : "70%",
+          width: splash ? "58%" : "70%",
         }}
       >
         <svg width={heart} height={Math.round(heart * 0.94)} viewBox="0 0 72 68">
@@ -31,23 +34,23 @@ export function AppIconMark({ size }: { size: number }) {
             style={{
               display: "flex",
               alignItems: "baseline",
-              marginTop: 28,
+              marginTop: 10,
               color: "#6f1d1b",
-              fontSize: 42,
+              fontSize: 26,
               fontFamily: "Georgia, serif",
             }}
           >
             <span>Marriage Connect</span>
-            <span style={{ marginLeft: 8, color: "#1f8a32", fontSize: 36 }}>.in</span>
+            <span style={{ marginLeft: 4, color: "#1f8a32", fontSize: 22 }}>.in</span>
           </div>
         ) : null}
         {splash ? (
           <div
             style={{
               display: "flex",
-              marginTop: 14,
+              marginTop: 4,
               color: "#8a5a18",
-              fontSize: 22,
+              fontSize: 15,
               fontFamily: "Georgia, serif",
               fontStyle: "italic",
             }}

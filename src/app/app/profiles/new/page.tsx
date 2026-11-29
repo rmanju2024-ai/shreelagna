@@ -2,6 +2,8 @@ import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { KalyanBanner } from "@/components/home/kalyan-banner";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { canAddProfile } from "@/lib/profile/caps";
+import { isStaffRole } from "@/lib/desk/access";
+import { parkHouseProfiles } from "@/lib/profile/house-account";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { loadFaithCatalog, loadFormLists } from "@/lib/profile/load-form-lists";
 import { redirect } from "next/navigation";
@@ -20,7 +22,10 @@ export default async function NewProfilePage({
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
 
+  const house = isStaffRole(me.role);
+  if (house) await parkHouseProfiles(supabase, me.id, me.role);
   const listed = await listOwnProfiles(supabase, me.id);
+  if (house && listed[0]?.id) redirect(`/app/profiles/${listed[0].id}?edit=1`);
   const draftRow = draft ? listed.find((row) => row.id === draft) : undefined;
   if (!draftRow && !canAddProfile(listed.length)) {
     redirect(listed[0]?.id ? `/app/profiles/${listed[0].id}` : "/");
@@ -43,8 +48,22 @@ export default async function NewProfilePage({
           </div>
         </aside>
         <div>
-          {listed.length === 0 ? <FirstProfileGate from={firstProfileFrom(from)} /> : null}
+          {house ? (
+            <section className="first-gate" aria-label="Desk logins do not create a profile">
+              <div className="first-gate-body">
+                <h2>This login does not create a profile</h2>
+                <p className="first-gate-lead">
+                  Staff and admin use the desk to review other families. This Gmail should not have a bride or groom
+                  profile tagged to it. If this person is seeking a match, use a separate member Gmail. That account is
+                  reviewed like any other family.
+                </p>
+              </div>
+            </section>
+          ) : listed.length === 0 ? (
+            <FirstProfileGate from={firstProfileFrom(from)} />
+          ) : null}
           {saved ? <p className="profile-wizard-saved">This step is saved. You can leave and come back.</p> : null}
+          {house ? null : (
           <ProfileForm
             key={`${draftRow?.id ?? "new"}-${step ?? "1"}`}
             error={error}
@@ -56,6 +75,7 @@ export default async function NewProfilePage({
             lists={lists}
             another={listed.length > 0}
           />
+          )}
         </div>
       </div>
     </PageShell>

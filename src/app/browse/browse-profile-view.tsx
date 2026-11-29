@@ -841,10 +841,19 @@ export async function BrowseProfileView({
     { k: "Employed in", v: hopeDisplay(hopeValues(profile, "pref_employed"), "Any") },
     { k: "Income", v: hopeDisplay(hopeValues(profile, "pref_incomes"), "Any") },
     { k: "Diet", v: hopeDisplay(hopeValues(profile, "pref_diets"), "Any") },
-    { k: "Horoscope", v: kundali?.total != null ? `${kundali.total}/${kundali.max ?? 36}` : dash(profile.pref_horoscope) },
+    {
+      k: "Horoscope",
+      v:
+        staffPreview || kundali?.total == null
+          ? dash(profile.pref_horoscope)
+          : `${kundali.total}/${kundali.max ?? 36}`,
+    },
   ].map((item) => ({
     ...item,
-    fit: theyAsk ? theyAsk[hopeKey[item.k as keyof typeof hopeKey]]?.match ?? null : null,
+    fit:
+      staffPreview || !theyAsk
+        ? null
+        : theyAsk[hopeKey[item.k as keyof typeof hopeKey]]?.match ?? null,
   }));
   const fitScore = theyAsk ? preferenceFitScore(Object.values(theyAsk)) : null;
 

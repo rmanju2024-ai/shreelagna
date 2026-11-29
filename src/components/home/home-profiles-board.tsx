@@ -6,6 +6,8 @@ import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
 import { resolveMembership, type Membership, type PaidRow } from "@/lib/membership/access";
 import { canAddProfile, MAX_PROFILES_PER_ACCOUNT } from "@/lib/profile/caps";
+import { isStaffRole } from "@/lib/desk/access";
+import { parkHouseProfiles } from "@/lib/profile/house-account";
 import { displayFirstName, profileKindLabel } from "@/lib/profile/options";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { workingProfileId } from "@/lib/profile/working-profile";
@@ -56,6 +58,8 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
   const me = await ensureAppUser(supabase, user);
   if (!me) return null;
 
+  const house = isStaffRole(me.role);
+  if (house) await parkHouseProfiles(supabase, me.id, me.role);
   const listed = await listOwnProfiles(supabase, me.id);
   const ids = listed.map((row) => row.id);
   const working = workingProfileId(me.active_profile_id, ids);
@@ -66,7 +70,18 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
     return (
       <div className="home-family">
         <BannerGreeting asMember />
-        <FirstProfileGate compact />
+        {house ? (
+          <section className="first-gate is-compact" aria-label="Desk logins do not create a profile">
+            <div className="first-gate-body">
+              <h2>This login does not create a profile</h2>
+              <p className="first-gate-lead">
+                Staff and admin review other families from the desk. This Gmail should not have a bride or groom profile tagged to it. Use a separate member Gmail if this person is seeking a match.
+              </p>
+            </div>
+          </section>
+        ) : (
+          <FirstProfileGate compact />
+        )}
       </div>
     );
   }
@@ -149,23 +164,25 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
             <li key={row.id} className={`home-family-card${on ? " is-on" : ""}${bride ? " is-bride" : " is-groom"}`}>
               <div className="home-family-pic">
                 {photo ? (
-                  <img src={photo} alt={name} width={56} height={56} />
+                  <img src={photo} alt={name} width={120} height={148} />
                 ) : (
                   <span aria-hidden>{name.slice(0, 1)}</span>
                 )}
               </div>
               <div className="home-family-meta">
-                <span className={`home-profile-kind is-${bride ? "bride" : "groom"}`}>
-                  {profileKindLabel(row.profile_type)}
-                </span>
-                <span className={`home-profile-status is-${row.status || "draft"}`}>
-                  {listingTitle(row.status)}
-                </span>
-                <Link href={`/app/profiles/${row.id}`} className="home-family-name">
+                <div className="home-family-badges">
+                  <span className={`home-profile-kind is-${bride ? "bride" : "groom"}`}>
+                    {profileKindLabel(row.profile_type)}
+                  </span>
+                  <span className={`home-profile-status is-${row.status || "draft"}`}>
+                    {listingTitle(row.status)}
+                  </span>
+                </div>
+                <Link href={house ? `/app/profiles/${row.id}?edit=1` : `/app/profiles/${row.id}`} className="home-family-name">
                   {name}
                 </Link>
-                <p>
-                  {row.current_city || "City not set"}
+                <p className="home-family-place">
+                  <span>{row.current_city || "City not set"}</span>
                   {row.member_code ? <span>{row.member_code}</span> : null}
                 </p>
                 <p className="home-family-plan">
@@ -210,13 +227,15 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       </ul>
       {solo ? (
         <div className="home-invite-actions home-family-cta">
-          <Link href={`/app/profiles/${listed[0].id}`} className={btnHero}>
-            Open profile
+          <Link href={house ? `/app/profiles/${listed[0].id}?edit=1` : `/app/profiles/${listed[0].id}`} className={btnHero}>
+            {house ? "Edit profile" : "Open profile"}
           </Link>
+          {house ? null : (
           <Link href="/browse" className={btnHeroGhost}>
             Find a match
           </Link>
-          {room ? (
+          )}
+          {room && !house ? (
             <Link href="/app/profiles/new" className={btnGhost}>
               Add another
             </Link>
@@ -225,7 +244,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       ) : null}
       <p className="home-family-cap">
         {listed.length} of {MAX_PROFILES_PER_ACCOUNT} profiles
-        {room ? (
+        {room && !house ? (
           <>
             {" · "}
             <Link href="/app/profiles/new">Add another</Link>
