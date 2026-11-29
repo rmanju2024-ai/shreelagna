@@ -4935,3 +4935,99 @@ html[data-scene="rain"] .home-greeting-role {
   }
 }
 
+/* One button colour and one page wash for every screen. */
+html {
+  --btn-fill: linear-gradient(180deg, #c45258 0%, #8c2a32 48%, #5c1418 100%);
+  --btn-ink: #fff8e7;
+  --btn-edge: #3a0c0e;
+  --btn-soft: linear-gradient(180deg, #fffdf8 0%, #f6e7cb 100%);
+  --btn-soft-ink: #6f1d1b;
+}
+html[data-scene="wedding"] {
+  --grad-brand: linear-gradient(180deg, #c45258 0%, #8c2a32 48%, #5c1418 100%);
+}
+html[data-scene="dusk"] {
+  --btn-fill: linear-gradient(180deg, #d46a8a, #8a2848 70%, #5c1830);
+  --btn-ink: #fff8f4;
+  --btn-edge: #5c1830;
+  --btn-soft: linear-gradient(180deg, #fff6f8, #f3d4dc);
+  --btn-soft-ink: #5c1838;
+  --grad-brand: linear-gradient(180deg, #d46a8a, #8a2848 70%, #5c1830);
+}
+html[data-scene="rain"] {
+  --btn-fill: linear-gradient(180deg, #5aa86a, #2f7a4a 58%, #163c28);
+  --btn-ink: #f7fff8;
+  --btn-edge: #163c28;
+  --btn-soft: linear-gradient(180deg, #f7fff8, #d7f0dc);
+  --btn-soft-ink: #163c28;
+  --grad-brand: linear-gradient(180deg, #5aa86a, #2f7a4a 58%, #163c28);
+}
+html[data-scene="wedding"] body,
+.page-scene.is-wedding {
+  background:
+    radial-gradient(42rem 28rem at 100% 0%, rgb(212 168 90 / 28%), transparent 52%),
+    radial-gradient(36rem 24rem at 0% 20%, rgb(111 29 27 / 10%), transparent 50%),
+    linear-gradient(180deg, #fffaf2, #f6ead6);
+}
+html[data-scene="dusk"] body,
+.page-scene.is-dusk,
+html[data-scene="rain"] body,
+.page-scene.is-rain {
+  background-attachment: fixed;
+}
+html[data-scene="dusk"] header.sticky,
+html[data-scene="dusk"] header.absolute {
+  background: linear-gradient(180deg, #fff6f8, #f6dce4) !important;
+}
+html[data-scene="dusk"] :is(
+  .btn-3d-maroon,
+  .home-family-cta .btn-3d-maroon,
+  .inbox-unified .inbox-switcher a.is-on,
+  .list-card-btn,
+  .account-pulse-plan .browse-kicker,
+  .plans-btn.is-primary,
+  .pl-cta,
+  .promo-cta,
+  .report-send,
+  .ph-primary,
+  .pv-btn-shortlist,
+  .pr-btn-shortlist,
+  .pr2-btn-primary,
+  .install-app-go,
+  .account-hub-badge,
+  .inbox-switcher-badge
+),
+html[data-scene="rain"] :is(
+  .btn-3d-maroon,
+  .home-family-cta .btn-3d-maroon,
+  .inbox-unified .inbox-switcher a.is-on,
+  .list-card-btn,
+  .account-pulse-plan .browse-kicker,
+  .plans-btn.is-primary,
+  .pl-cta,
+  .promo-cta,
+  .report-send,
+  .ph-primary,
+  .pv-btn-shortlist,
+  .pr-btn-shortlist,
+  .pr2-btn-primary,
+  .install-app-go,
+  .account-hub-badge,
+  .inbox-switcher-badge
+) {
+  color: var(--btn-ink) !important;
+  background: var(--btn-fill) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%), 0 5px 0 var(--btn-edge) !important;
+}
+html[data-scene="dusk"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory, .inbox-unified .inbox-switcher a),
+html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory, .inbox-unified .inbox-switcher a) {
+  color: var(--btn-soft-ink) !important;
+  background: var(--btn-soft) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 4px 0 color-mix(in srgb, var(--btn-edge) 35%, #fff) !important;
+}
+html[data-scene="dusk"] .inbox-unified .inbox-switcher a.is-on,
+html[data-scene="rain"] .inbox-unified .inbox-switcher a.is-on {
+  color: var(--btn-ink) !important;
+  background: var(--btn-fill) !important;
+}
+
