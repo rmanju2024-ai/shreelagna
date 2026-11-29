@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
-import { deleteChatMessage, editChatMessage, sendPeekChat } from "@/app/app/match/actions";
+import { deleteChatMessage, deleteChatThread, editChatMessage, sendPeekChat } from "@/app/app/match/actions";
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import { chatBodyLine } from "@/lib/match/chat-ui";
 import { formatIstTime, parseInstant } from "@/lib/time/ist";
@@ -227,11 +227,19 @@ export function ThreadView({
               autoFocus
             />
           ) : null}
-          {headMenu && peerHref ? (
+          {headMenu ? (
             <div className="salon-head-menu" role="menu">
-              <Link href={peerHref} role="menuitem" onClick={() => setHeadMenu(false)}>
-                View profile
-              </Link>
+              {peerHref ? (
+                <Link href={peerHref} role="menuitem" onClick={() => setHeadMenu(false)}>
+                  View profile
+                </Link>
+              ) : null}
+              <form action={deleteChatThread}>
+                <input type="hidden" name="thread_id" value={threadId} />
+                <button type="submit" role="menuitem">
+                  Delete this chat
+                </button>
+              </form>
             </div>
           ) : null}
         </div>

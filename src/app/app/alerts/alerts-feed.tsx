@@ -3,9 +3,11 @@ import Link from "next/link";
 import { after } from "next/server";
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { alertHeadline, alertWhen } from "@/lib/match/alert-copy";
+import { alertHeadline, alertWhen, profileViewedCopy } from "@/lib/match/alert-copy";
 import { noticesForWorkingProfile } from "@/lib/match/collapse-notices";
-import { noticeProfileListed } from "@/lib/notify/house-notice";
+import { displayFirstName } from "@/lib/profile/options";
+import { canAlertProfileView } from "@/lib/match/profile-settings";
+import { noticeProfileListed, recordCollapsibleNotice } from "@/lib/notify/house-notice";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
 import { createServiceClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
@@ -30,13 +32,47 @@ export async function AlertsFeed() {
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
   const media = createServiceClient() ?? supabase;
+  const { data: ownProfile } = await media
+    .from("profiles")
+    .select("notify_profile_views")
+    .eq("id", working.id)
+    .maybeSingle();
+  if (canAlertProfileView(ownProfile)) {
+    const { data: views } = await media
+      .from("profile_views")
+      .select("viewer_profile_id")
+      .eq("viewed_profile_id", working.id)
+      .order("viewed_at", { ascending: false })
+      .limit(30);
+    const viewerIds = [...new Set((views ?? []).map((row) => String(row.viewer_profile_id)).filter(Boolean))];
+    const { data: viewers } = viewerIds.length
+      ? await media.from("profiles").select("id, subject_full_name").in("id", viewerIds)
+      : { data: [] as { id: string; subject_full_name?: string | null }[] };
+    const viewerName = new Map(
+      (viewers ?? []).map((row) => [String(row.id), displayFirstName(row.subject_full_name ?? "") || "Someone"]),
+    );
+    for (const viewerId of viewerIds) {
+      const copy = profileViewedCopy(viewerName.get(viewerId) || "Someone");
+      await recordCollapsibleNotice(media, {
+        userId: me.id,
+        kind: copy.kind,
+        title: copy.title,
+        body: copy.body,
+        href: `/browse/${viewerId}`,
+        matchProfileId: viewerId,
+        forProfileId: working.id,
+      });
+    }
+  }
+  const since = new Date();
+  since.setMonth(since.getMonth() - 6);
   const { data: notices } = await media
     .from("notices")
     .select("id, kind, title, body, href, created_at, read_at, match_profile_id, for_profile_id")
     .eq("user_id", me.id)
     .neq("kind", "chat")
-    .order("created_at", { ascending: false })
-    .limit(200);
+    .gte("created_at", since.toISOString())
+    .order("created_at", { ascending: false });
   const scoped = noticesForWorkingProfile(notices ?? [], working.id, working.listed.length);
   const listed = [...scoped].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   const profileIds = [...new Set(listed.map((row) => row.match_profile_id).filter(Boolean))] as string[];
@@ -71,7 +107,7 @@ export async function AlertsFeed() {
           const unread = !note.read_at;
           const { name, detail } = alertHeadline(note.kind, note.title, note.body);
           const style = alertStyle(note.kind);
-          const inner = <><span className={`alerts-genz-icon is-${style.tone}`} aria-hidden>{style.icon}</span><ChatAvatar name={name} src={publicMediaUrl(photoMap.get(note.match_profile_id ?? ""))} /><span className="alert-copy"><span className="alert-line"><b>{name}</b> {detail}</span><span className="alerts-genz-meta"><time dateTime={note.created_at}>{alertWhen(note.created_at)}</time><span>Open →</span></span></span>{unread ? <span className="alert-dot" aria-label="Unread" /> : null}</>;
+          const inner = <><span className={`alerts-genz-icon is-${style.tone}`} aria-hidden>{style.icon}</span><ChatAvatar name={name} src={publicMediaUrl(photoMap.get(note.match_profile_id ?? ""))} /><span className="alert-copy"><time className="alert-when" dateTime={note.created_at}>{alertWhen(note.created_at)}</time><span className="alert-line"><b>{name}</b> {detail}</span><span className="alerts-genz-meta"><span>Open →</span></span></span>{unread ? <span className="alert-dot" aria-label="Unread" /> : null}</>;
           const openHref = note.href
             ? withProfileFrom(note.href, "alerts")
             : note.match_profile_id
@@ -80,7 +116,7 @@ export async function AlertsFeed() {
           return <li key={note.id}>{openHref ? <Link href={openHref} className={`alert-card${unread ? " is-new" : ""}`}>{inner}</Link> : <div className={`alert-card${unread ? " is-new" : ""}`}>{inner}</div>}</li>;
         })}
       </ul>
-      {!shownAlerts.length ? <div className="sx-empty alerts-genz-empty"><span aria-hidden>✨</span><div><h3>No alerts yet</h3><p>Saved alerts stay here, newest first. Your phone is told only when a new one arrives.</p></div></div> : null}
+      {!shownAlerts.length ? <div className="sx-empty alerts-genz-empty"><span aria-hidden>✨</span><div><h3>No alerts yet</h3><p>Alerts stay for six months, newest first. Nothing here is deleted when you read it. Chat stays in Chats.</p></div></div> : null}
     </div>
   );
 }

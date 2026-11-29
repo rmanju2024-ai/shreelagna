@@ -11,6 +11,7 @@ import { loadMembership } from "@/lib/membership/load";
 import { displayFirstName } from "@/lib/profile/options";
 import { profileOpenHref } from "@/lib/ui/dismiss";
 import { canSearchFamilies } from "@/lib/profile/visibility";
+import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { createServiceClient } from "@/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
@@ -80,9 +81,11 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
         .order("created_at"),
     ]);
   if (!pairCanChat(interestRows ?? [], mine.id, otherId)) notFound();
+  const blocked = await loadBlockedProfileIds(db, [mine.id]);
+  const readOnlyBlock = blocked.has(otherId);
   const acceptedPair = hasAcceptedInterest(interestRows ?? [], mine.id, otherId);
   const chatLive = myAccess.live || acceptedPair;
-  const otherOpen = Boolean(other && other.status === "active");
+  const otherOpen = Boolean(other && (other.status === "active" || readOnlyBlock));
   if (!otherOpen) notFound();
   const name =
     (other?.subject_full_name ?? "").replace(/\s+/g, " ").trim() || displayFirstName(other?.subject_full_name ?? "Match");
@@ -124,9 +127,12 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
             deleted_at: typeof row.deleted_at === "string" ? row.deleted_at : null,
           };
         })}
-        canSend={!thread.frozen && chatLive}
+        canSend={!thread.frozen && chatLive && !readOnlyBlock}
+        readOnly={readOnlyBlock}
         closedNote={
-          thread.frozen ? (
+          readOnlyBlock ? (
+            <p className="salon-closed">This chat is read only. One of you has blocked the other. You can still read it, or delete the whole chat.</p>
+          ) : thread.frozen ? (
             <p className="salon-closed">This chat is closed.</p>
           ) : !chatLive ? (
             <p className="salon-closed">

@@ -12,6 +12,7 @@ export type ChatThreadRow = {
   stamp: string;
   preview: string;
   unread: string;
+  readOnly?: boolean;
 };
 
 export function ChatThreadList({
@@ -71,8 +72,10 @@ export function ChatThreadList({
                   </span>
                 </span>
                 <span className="wc-row-bottom">
-                  <span className={`wa-preview${thread.unread ? " is-new" : ""}`}>{thread.preview}</span>
-                  {thread.unread ? <span className="wa-unread">{thread.unread}</span> : null}
+                  <span className={`wa-preview${thread.unread ? " is-new" : ""}`}>
+                    {thread.readOnly ? "Read only" : thread.preview}
+                  </span>
+                  {thread.unread && !thread.readOnly ? <span className="wa-unread">{thread.unread}</span> : null}
                 </span>
               </span>
             </Link>

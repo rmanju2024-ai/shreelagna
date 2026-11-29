@@ -587,7 +587,18 @@ export async function deleteOwnProfile(
     const { error: storageError } = await supabase.storage.from("profile-media").remove(paths);
     if (storageError) return { ok: false, error: "Profile media could not be removed. Please try again." };
   }
-  const { error } = await supabase.from("profiles").delete().eq("id", profileId);
+  const db = createServiceClient() ?? supabase;
+  const { data: threads } = await db
+    .from("threads")
+    .select("id")
+    .or(`profile_a.eq.${profileId},profile_b.eq.${profileId}`);
+  const threadIds = (threads ?? []).map((row) => String(row.id));
+  if (threadIds.length) {
+    await db.from("messages").delete().in("thread_id", threadIds);
+    await db.from("threads").delete().in("id", threadIds);
+  }
+  await db.from("interests").delete().or(`from_profile_id.eq.${profileId},to_profile_id.eq.${profileId}`);
+  const { error } = await db.from("profiles").delete().eq("id", profileId);
   if (error) return { ok: false, error: "This profile could not be deleted just now. Please try again." };
   await writeAudit({
     actorUserId: me.id,

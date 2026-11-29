@@ -73,7 +73,8 @@ const loadChatData = cache(async () => {
   // conversation or produce an unread-message badge.
   const openThreads = acceptedThreads.filter((thread) => {
     const other = ids.includes(thread.profile_a) ? thread.profile_b : thread.profile_a;
-    return nameMap.get(other)?.status === "active" && !blocked.has(other);
+    const status = nameMap.get(other)?.status;
+    return status === "active" || blocked.has(other);
   });
   const visibleThreadIds = new Set(openThreads.map((thread) => thread.id));
   const closedChatHrefs = acceptedThreads
@@ -97,25 +98,27 @@ const loadChatData = cache(async () => {
   const visibleChatHrefs = new Set(openThreads.map((thread) => `/app/chat/${thread.id}`));
   const unreadMap = countByKey((unreadNotes ?? []).map((row) => (visibleChatHrefs.has(row.href ?? "") ? row.href : null)));
   const photoMap = pickPrimaryPhotoMap(photoRows as never);
-  return { ids, openThreads, nameMap, lastMap, unreadMap, photoMap };
+  return { ids, openThreads, nameMap, lastMap, unreadMap, photoMap, blocked };
 });
 
 /** Left column of the chat screen: every accepted conversation, newest first. */
 export async function ChatSidebar({ activeId }: { activeId?: string; autoOpen?: boolean }) {
-  const { ids, openThreads, nameMap, lastMap, unreadMap, photoMap } = await loadChatData();
+  const { ids, openThreads, nameMap, lastMap, unreadMap, photoMap, blocked } = await loadChatData();
   void activeId;
   const threads = openThreads.map((thread) => {
     const other = ids.includes(thread.profile_a) ? thread.profile_b : thread.profile_a;
     const row = nameMap.get(other);
     const name = displayFirstName(row?.subject_full_name ?? "Match");
     const last = lastMap.get(thread.id);
+    const readOnly = blocked.has(other);
     return {
       id: thread.id,
       name,
       photo: publicMediaUrl(photoMap.get(other)),
       stamp: chatStamp(last?.created_at || thread.created_at),
       preview: previewText(last?.body),
-      unread: unreadLabel(unreadMap.get(`/app/chat/${thread.id}`) ?? 0),
+      unread: readOnly ? "" : unreadLabel(unreadMap.get(`/app/chat/${thread.id}`) ?? 0),
+      readOnly,
     };
   });
 

@@ -8,6 +8,7 @@ vi.mock("@/app/app/match/actions", () => ({
   sendPeekChat: vi.fn(async () => ({ ok: true })),
   editChatMessage: vi.fn(async () => ({ ok: true })),
   deleteChatMessage: vi.fn(async () => ({ ok: true })),
+  deleteChatThread: vi.fn(async () => undefined),
 }));
 
 afterEach(cleanup);

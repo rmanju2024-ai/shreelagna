@@ -9,6 +9,7 @@ import { canAlertInterest, parseContactReleaseMode } from "@/lib/match/profile-s
 import { orderedProfilePair, pairCanChat, hasAcceptedInterest, isStalePending, trimDeclineReason } from "@/lib/match/interest-status";
 import { loadMembership } from "@/lib/membership/load";
 import { canSearchFamilies } from "@/lib/profile/visibility";
+import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { loadHouseReady, viewerEmailVerified } from "@/lib/profile/house-ready";
 import { displayFirstName } from "@/lib/profile/options";
 import { previewText } from "@/lib/match/chat-ui";
@@ -323,6 +324,10 @@ async function postChatMessage(formData: FormData) {
   if (!mine || !canSearchFamilies(mine.status) || !other || other.status !== "active") {
     return { ok: false as const, bounce, threadId };
   }
+  const blocked = await loadBlockedProfileIds(createServiceClient() ?? supabase, [mine.id, other.id]);
+  if (blocked.has(mine.id) || blocked.has(other.id)) {
+    return { ok: false as const, bounce, threadId };
+  }
   const { data: interestRows } = await supabase
     .from("interests")
     .select("from_profile_id, to_profile_id, status, created_at")
@@ -417,6 +422,32 @@ export async function editChatMessage(formData: FormData) {
   revalidatePath(`/app/chat/${threadId}`);
   revalidatePath("/app/chat");
   return { ok: true as const };
+}
+
+export async function deleteChatThread(formData: FormData) {
+  const { supabase, me } = await requireMember();
+  const threadId = String(formData.get("thread_id") ?? "");
+  if (!threadId || !me.active_profile_id) redirect("/app/chat");
+  const db = createServiceClient() ?? supabase;
+  const { data: thread } = await db
+    .from("threads")
+    .select("id, profile_a, profile_b")
+    .eq("id", threadId)
+    .maybeSingle();
+  if (!thread || (thread.profile_a !== me.active_profile_id && thread.profile_b !== me.active_profile_id)) {
+    redirect("/app/chat");
+  }
+  await db.from("messages").delete().eq("thread_id", threadId);
+  await db.from("threads").delete().eq("id", threadId);
+  await writeAudit({
+    actorUserId: me.id,
+    actorRole: me.role,
+    action: "chat.thread.delete",
+    entityType: "thread",
+    entityId: threadId,
+  });
+  revalidatePath("/app/chat");
+  redirect("/app/chat");
 }
 
 export async function deleteChatMessage(formData: FormData) {

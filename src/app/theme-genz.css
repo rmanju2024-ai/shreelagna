@@ -2466,6 +2466,14 @@ button.field-help-btn,
 .alerts-genz-icon.is-contact { background: rgb(226 246 234); }
 .alerts-genz-icon.is-match { background: rgb(255 239 200); }
 .alerts-genz-list .wa-avatar { width: 2.4rem; height: 2.4rem; }
+.alerts-genz-list .alert-when {
+  display: block;
+  margin: 0 0 0.15rem;
+  color: #8a5a18;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
 .alerts-genz-list .alert-line { color: var(--theme-ink); font-size: 0.92rem; }
 .alerts-genz-meta { display: flex; gap: 0.5rem; align-items: center; color: var(--muted); font-size: 0.7rem; }
 .alerts-genz-meta > span { color: var(--theme-accent); font-weight: 850; }
