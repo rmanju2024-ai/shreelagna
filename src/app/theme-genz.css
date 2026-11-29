@@ -315,6 +315,59 @@ main { animation: gz-rise 0.35s ease both; }
 
 /* Likes inbox uses the same cards as Discover */
 .inbox-modern { display: grid; gap: 1rem; margin-top: 0.7rem; }
+.inbox-unified .inbox-switcher-wrap {
+  max-width: none;
+  justify-items: stretch;
+  padding: 0.15rem 0 0.35rem;
+}
+.inbox-unified .inbox-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  gap: 0.5rem;
+  padding: 0.4rem;
+  border-radius: 1.15rem;
+  border: 1px solid rgb(184 137 76 / 55%);
+  background: linear-gradient(180deg, #fffdf8 0%, #f6e7cb 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 12px 24px -18px rgb(63 14 13 / 45%);
+}
+.inbox-unified .inbox-switcher a {
+  min-height: 2.7rem;
+  border-radius: 0.85rem;
+  color: #6f1d1b;
+  background: linear-gradient(180deg, #fffdf8 0%, #f3e0bc 100%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -3px 0 #e4c98a,
+    0 5px 0 #c9ae72;
+}
+.inbox-unified .inbox-switcher a.is-on {
+  color: #fff8e7 !important;
+  background: linear-gradient(180deg, #c45258 0%, #8c2a32 48%, #5c1418 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 220 210 / 55%),
+    inset 0 -3px 0 #3a0c0e,
+    0 6px 0 #3a0c0e !important;
+}
+.sx-feed.inbox-modern.is-board {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto;
+  align-items: start;
+}
+.inbox-lane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.sx-feed.inbox-modern.is-board .sx-feed-row {
+  min-height: 0;
+  height: auto;
+}
+@media (max-width: 900px) {
+  .sx-feed.inbox-modern.is-board { grid-template-columns: minmax(0, 1fr); }
+  .inbox-lane.is-interest { order: -1; }
+}
 .inbox-pane-modern { display: grid; gap: 1rem; }
 .inbox-tab-shell, .sx-tab-shell { position: relative; min-width: 0; }
 .inbox-tabs { flex-direction: row !important; align-items: center; min-height: 0; }

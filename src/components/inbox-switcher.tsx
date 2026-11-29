@@ -6,9 +6,9 @@ import { unreadNoticeBadge } from "@/lib/notices/unread-badge";
 export type InboxTab = "chats" | "likes" | "alerts";
 
 const TABS: { id: InboxTab; href: string; label: string; countKey: "chatUnread" | "likesPending" | "alertUnread" }[] = [
-  { id: "chats", href: "/app/chat", label: "💬 Chats", countKey: "chatUnread" },
-  { id: "likes", href: "/app/interests", label: "💌 Interests", countKey: "likesPending" },
-  { id: "alerts", href: "/app/alerts", label: "🔔 Alerts", countKey: "alertUnread" },
+  { id: "chats", href: "/app/chat", label: "Chats", countKey: "chatUnread" },
+  { id: "likes", href: "/app/interests", label: "Interests", countKey: "likesPending" },
+  { id: "alerts", href: "/app/alerts", label: "Alerts", countKey: "alertUnread" },
 ];
 
 export function InboxSwitcherNav({

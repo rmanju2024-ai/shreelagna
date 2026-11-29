@@ -131,25 +131,31 @@ export function InboxBoard({
     }
   }
 
-  const ordered = [...SECTIONS].sort((a, b) => {
-    const aEmpty = notes[a.id].length === 0;
-    const bEmpty = notes[b.id].length === 0;
-    if (aEmpty === bEmpty) return 0;
-    return aEmpty ? 1 : -1;
-  });
+  const lane = (ids: SectionId[]) => {
+    const rows = ids.map((id) => SECTIONS.find((item) => item.id === id)).filter((item) => item != null);
+    return [...rows.filter((item) => notes[item.id].length > 0), ...rows.filter((item) => notes[item.id].length === 0)];
+  };
+  const lanes = [
+    { id: "notice", sections: lane(["viewed", "visited", "history"]) },
+    { id: "interest", sections: lane(["received", "sent", "accepted"]) },
+  ];
 
   return (
     <article className="sx-feed inbox-modern is-board">
-      {ordered.map((section) => (
-        <LikesSection
-          key={section.id}
-          section={section}
-          notes={notes[section.id]}
-          actions={actions[section.id]}
-          viewAllHref={viewAllHref}
-          openFrom={openFrom}
-          deskBaseHref={deskBaseHref}
-        />
+      {lanes.map((column) => (
+        <div key={column.id} className={`inbox-lane is-${column.id}`}>
+          {column.sections.map((section) => (
+            <LikesSection
+              key={section.id}
+              section={section}
+              notes={notes[section.id]}
+              actions={actions[section.id]}
+              viewAllHref={viewAllHref}
+              openFrom={openFrom}
+              deskBaseHref={deskBaseHref}
+            />
+          ))}
+        </div>
       ))}
     </article>
   );
