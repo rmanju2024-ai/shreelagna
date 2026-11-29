@@ -207,7 +207,12 @@ export async function InterestsView({ only }: { only?: SectionId } = {}) {
   ) {
     const other = nameMap.get(profileId) ?? viewerMap.get(profileId);
     const publicProfile = Boolean(other && isListedProfileStatus(other.status));
-    const photo = publicProfile ? publicMediaUrl(photoMap.get(profileId) ?? null) : null;
+    const photoHeld =
+      publicProfile &&
+      other?.hide_photo_until_accept !== false &&
+      !extra.accepted &&
+      !extra.interestReceived;
+    const photo = publicProfile && !photoHeld ? publicMediaUrl(photoMap.get(profileId) ?? null) : null;
     const age = other?.date_of_birth ? yearsFromDob(other.date_of_birth) : null;
     const height = typeof other?.height_cm === "number" ? formatHeightImperial(other.height_cm) : null;
     const closed = other?.status === "hidden" || other?.status === "deleted" || other?.status === "banned";
@@ -220,9 +225,11 @@ export async function InterestsView({ only }: { only?: SectionId } = {}) {
       href: extra.href ?? (closed ? undefined : profileOpenHref(profileId, "likes")),
       status: extra.status,
       photoUrl: photo,
-      photoUrls: publicProfile
-        ? (photoLists.get(profileId) ?? []).map((path) => publicMediaUrl(path)).filter((url): url is string => Boolean(url))
-        : [],
+      photoUrls:
+        publicProfile && !photoHeld
+          ? (photoLists.get(profileId) ?? []).map((path) => publicMediaUrl(path)).filter((url): url is string => Boolean(url))
+          : [],
+      photoHidden: photoHeld,
       lastOnline: inboxLastOnlineNow(
         Boolean(other?.hide_last_seen),
         other?.last_seen_at,

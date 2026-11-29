@@ -52,6 +52,7 @@ export type InboxNote = {
   status?: string;
   photoUrl?: string | null;
   photoUrls?: string[] | null;
+  photoHidden?: boolean;
   lastOnline?: string | null;
   age?: string | null;
   height?: string | null;
@@ -416,6 +417,8 @@ function CardFace({
             ),
           )}
         </span>
+      ) : note.photoHidden ? (
+        <span className="sx-photo-held">Photo kept hidden</span>
       ) : (
         <span className="sx-initial">{(note.name || "?").slice(0, 1)}</span>
       )}

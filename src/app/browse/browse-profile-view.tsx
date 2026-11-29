@@ -595,7 +595,7 @@ export async function BrowseProfileView({
     .sort((a, b) => Number(Boolean((b as { is_primary?: boolean }).is_primary)) - Number(Boolean((a as { is_primary?: boolean }).is_primary)));
   const reviewingOther =
     !own && !isStaff && typeof profile.status === "string" && profile.status === "pending_review";
-  const photos = showAlbum && !reviewingOther ? sortedPhotos : sortedPhotos.slice(0, 1);
+  const photos = showAlbum && !reviewingOther ? sortedPhotos : [];
   const videos = reviewingOther ? [] : mediaRows.filter((m) => m.kind === "video");
   const voices = reviewingOther ? [] : mediaRows.filter((m) => m.kind === "audio");
 
@@ -899,6 +899,8 @@ export async function BrowseProfileView({
     photos,
     photoUrl: photoUrls[0] ?? null,
     photoUrls,
+    photoHeld: !own && !showAlbum && profile.hide_photo_until_accept !== false,
+    photoNote: own && profile.hide_photo_until_accept !== false ? "Your photo stays hidden until you accept an interest." : null,
     videoUrls,
     voiceUrls,
     memberCode,

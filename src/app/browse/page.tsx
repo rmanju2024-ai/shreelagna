@@ -65,6 +65,7 @@ function cardFromRow(
   photoLists: Map<string, string[]>,
   now: number,
   paid: boolean,
+  photoHidden = false,
 ): BrowseCardNote {
   const community = nestedName(row.communities);
   const age = typeof row.date_of_birth === "string" ? yearsFromDob(row.date_of_birth) : null;
@@ -73,17 +74,14 @@ function cardFromRow(
     id: String(row.id),
     href: profileOpenHref(String(row.id), "discover"),
     name: displayFirstName(typeof row.subject_full_name === "string" ? row.subject_full_name : "Profile"),
-    photoUrl:
-      row.hide_photo_until_accept === true
-        ? null
-        : publicMediaUrl(photoMap.get(String(row.id)) ?? photoLists.get(String(row.id))?.[0]),
-    photoUrls:
-      row.hide_photo_until_accept === true
-        ? []
-        : (photoLists.get(String(row.id)) ?? [])
-            .map((path) => publicMediaUrl(path))
-            .filter((url): url is string => Boolean(url))
-            .slice(0, row.status === "pending_review" ? 1 : 3),
+    photoUrl: photoHidden ? null : publicMediaUrl(photoMap.get(String(row.id)) ?? photoLists.get(String(row.id))?.[0]),
+    photoUrls: photoHidden
+      ? []
+      : (photoLists.get(String(row.id)) ?? [])
+          .map((path) => publicMediaUrl(path))
+          .filter((url): url is string => Boolean(url))
+          .slice(0, row.status === "pending_review" ? 1 : 3),
+    photoHidden,
     lastOnline: inboxLastOnline(
       Boolean(row.hide_last_seen),
       typeof row.last_seen_at === "string" ? row.last_seen_at : null,
@@ -411,6 +409,23 @@ export async function BrowsePage({
             const current = photoLists.get(id) ?? [];
             if (current.length > 1) photoLists.set(id, current.slice(0, 1));
           }
+          const [{ data: lockRows }, { data: tieRows }] = await Promise.all([
+            mediaClient.from("profiles").select("id, hide_photo_until_accept").in("id", listedIds),
+            supabase
+              .from("interests")
+              .select("from_profile_id, to_profile_id, status")
+              .or(`from_profile_id.eq.${mineId},to_profile_id.eq.${mineId}`),
+          ]);
+          const photoLocked = new Map(
+            (lockRows ?? []).map((row) => [String(row.id), (row as { hide_photo_until_accept?: boolean | null }).hide_photo_until_accept !== false]),
+          );
+          const photoOpen = new Set<string>();
+          for (const tie of tieRows ?? []) {
+            const from = String(tie.from_profile_id ?? "");
+            const to = String(tie.to_profile_id ?? "");
+            const other = from === mineId ? to : from;
+            if (tie.status === "accepted" || (tie.status === "pending" && to === mineId)) photoOpen.add(other);
+          }
           const now = Date.now();
           const self = mine as Record<string, unknown>;
           const mySelf = matchSelfFromProfile(self, {
@@ -425,12 +440,14 @@ export async function BrowsePage({
               religion: nestedName(row.religions),
               community,
             });
+            const rowId = String(row.id);
             const card = cardFromRow(
               row,
               photoMap,
               photoLists,
               now,
               isSubscribedRow(row) || paidOwners.has(String(row.created_by)),
+              photoLocked.get(rowId) === true && !photoOpen.has(rowId),
             );
             // One overall match % per profile (both directions), identical in every category.
             const mutual =

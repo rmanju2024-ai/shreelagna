@@ -97,13 +97,14 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
   const stats = new Map<string, Stats>();
   for (const id of ids) stats.set(id, emptyStats());
   const db = createServiceClient() ?? supabase;
-  const [views, rec, sen, threads, photos, paidRows] = await Promise.all([
+  const [views, rec, sen, threads, photos, paidRows, lockRows] = await Promise.all([
     supabase.from("profile_views").select("viewed_profile_id").in("viewed_profile_id", ids),
     supabase.from("interests").select("to_profile_id").in("to_profile_id", ids),
     supabase.from("interests").select("from_profile_id").in("from_profile_id", ids),
     supabase.from("threads").select("profile_a, profile_b").or(`profile_a.in.(${ids.join(",")}),profile_b.in.(${ids.join(",")})`),
     db.from("media").select("profile_id, storage_path, is_primary").in("profile_id", ids).eq("kind", "photo").order("created_at"),
     db.from("memberships").select("profile_id, plan_code, status, starts_at, ends_at").eq("user_id", me.id).eq("status", "active"),
+    supabase.from("profiles").select("id, hide_photo_until_accept").in("id", ids),
   ]);
   const paidByProfile = new Map<string, PaidRow>();
   for (const row of paidRows.data ?? []) {
@@ -138,6 +139,11 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       stats.set(key, cur);
     }
   }
+  const photoHeld = new Set(
+    (lockRows.data ?? [])
+      .filter((row) => (row as { hide_photo_until_accept?: boolean | null }).hide_photo_until_accept !== false)
+      .map((row) => String((row as { id: string }).id)),
+  );
   const photoOf = new Map<string, string>();
   for (const row of photos.data ?? []) {
     const id = String((row as { profile_id: string }).profile_id);
@@ -175,6 +181,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
                 ) : (
                   <span aria-hidden>{name.slice(0, 1)}</span>
                 )}
+                {photoHeld.has(row.id) ? <em className="home-photo-held">Hidden until you accept</em> : null}
               </div>
               <div className="home-family-meta">
                 <div className="home-family-badges">

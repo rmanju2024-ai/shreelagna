@@ -69,6 +69,8 @@ export type ProfileData = {
   photos: Array<{ storage_path: string }>;
   photoUrl: string | null;
   photoUrls?: string[];
+  photoHeld?: boolean;
+  photoNote?: string | null;
   videoUrls?: string[];
   voiceUrls?: string[];
   memberCode?: string;
@@ -822,6 +824,7 @@ export function ProfileRedesign(props: ProfileData) {
             </div>
           ) : null}
           <p className="pv-media-title">Photos, video & voice</p>
+          {props.photoNote ? <p className="pv-media-held">{props.photoNote}</p> : null}
           {visiblePhotos.length ? (
             <button type="button" className="pv-media-hero" onClick={() => setLightbox(hero)} aria-label="Enlarge photo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -829,7 +832,7 @@ export function ProfileRedesign(props: ProfileData) {
               <span>View larger</span>
             </button>
           ) : (
-            <div className="pv-media-hero is-blank">{props.name.slice(0, 1)}</div>
+            <div className="pv-media-hero is-blank">{props.photoHeld ? "Photo kept hidden" : props.name.slice(0, 1)}</div>
           )}
           {lightbox === null && spark ? <div className="pv-spark-box">{spark}</div> : null}
           {props.contact && !props.preview ? (

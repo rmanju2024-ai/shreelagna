@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -13,6 +12,7 @@ export type BrowseCardNote = {
   name: string;
   photoUrl?: string | null;
   photoUrls?: string[] | null;
+  photoHidden?: boolean;
   lastOnline?: string | null;
   age?: string | null;
   height?: string | null;
@@ -90,6 +90,7 @@ function CardPhoto({
   percent: number | null;
   featured: boolean;
 }) {
+  void priority;
   const album = browseCardAlbum(note);
   const [index, setIndex] = useState(0);
   useEffect(() => {
@@ -107,18 +108,12 @@ function CardPhoto({
     <div className="sx-photo">
       {shown ? (
         <span className="sx-photo-album">
-          <Image
-            key={shown}
-            src={shown}
-            alt=""
-            fill
-            sizes="(max-width: 820px) 120px, 160px"
-            quality={45}
-            priority={priority}
-            className="is-on"
-            style={{ objectFit: "cover", objectPosition: "center 18%" }}
-          />
+          {/* Same plain image as Interests. The optimizer was leaving these cards blank. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img key={shown} src={shown} alt="" className="is-on" />
         </span>
+      ) : note.photoHidden ? (
+        <span className="sx-photo-held">Photo kept hidden</span>
       ) : (
         <span className="sx-initial">{note.name.slice(0, 1)}</span>
       )}

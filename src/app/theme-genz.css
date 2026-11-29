@@ -4520,6 +4520,24 @@ html[data-scene="rain"] .home-greeting-role {
     inset 0 1px 0 rgb(255 255 255 / 80%),
     inset 0 0 0 1px rgb(255 236 180 / 50%),
     0 14px 24px -16px rgb(63 14 13 / 55%);
+  position: relative;
+}
+.home-photo-held {
+  position: absolute;
+  left: 0.35rem;
+  right: 0.35rem;
+  bottom: 0.35rem;
+  z-index: 2;
+  margin: 0;
+  padding: 0.2rem 0.35rem;
+  border-radius: 0.45rem;
+  background: rgb(20 6 5 / 72%);
+  color: #fff8e7;
+  font-size: 0.62rem;
+  font-style: normal;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.2;
 }
 .home-family-pic img,
 .home-family-pic span {
