@@ -12,11 +12,12 @@ import {
 import { workingProfileId } from "@/lib/profile/working-profile";
 import { istDayStart } from "@/lib/time/ist";
 
+type QueryResult = { data: unknown[] | null; error?: unknown };
 type Query = {
   eq: (col: string, value: string) => Query;
-  gte: (col: string, value: string) => Query;
-  in: (col: string, value: string[]) => Query & PromiseLike<{ data: unknown[] | null; error?: unknown }>;
-  order: (col: string, opts: { ascending: boolean }) => Query & PromiseLike<{ data: unknown[] | null; error?: unknown }>;
+  gte: (col: string, value: string) => Query & PromiseLike<QueryResult>;
+  in: (col: string, value: string[]) => Query & PromiseLike<QueryResult>;
+  order: (col: string, opts: { ascending: boolean }) => Query & PromiseLike<QueryResult>;
   limit: (n: number) => Query;
   maybeSingle: () => PromiseLike<{ data: unknown }>;
 };
