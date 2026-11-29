@@ -374,26 +374,32 @@ export async function BrowsePage({
                   .in("user_id", ownerIds)
               : { data: [] as { user_id?: string | null; ends_at?: string | null }[] };
           const paidOwners = subscribedOwnerIds(paidRows.data ?? []);
+          const listedIds = listed.map((row) => String(row.id));
           const photoMap: Map<string, string> = bundle
             ? new Map(
                 listed
                   .filter((row) => typeof row.photo_path === "string" && row.photo_path)
                   .map((row) => [String(row.id), String(row.photo_path)] as [string, string]),
               )
-            : await loadBrowsePhotoMap(
-                mediaClient,
-                listed.map((row) => String(row.id)),
-              );
+            : await loadBrowsePhotoMap(mediaClient, listedIds);
           const photoLists = bundle
             ? new Map(
                 listed
                   .filter((row) => typeof row.photo_path === "string" && row.photo_path)
                   .map((row) => [String(row.id), [String(row.photo_path)]] as [string, string[]]),
               )
-            : await loadBrowsePhotoLists(
-                mediaClient,
-                listed.map((row) => String(row.id)),
-              );
+            : await loadBrowsePhotoLists(mediaClient, listedIds);
+          if (bundle) {
+            const missing = listedIds.filter((id) => !photoMap.has(id));
+            if (missing.length) {
+              const extra = await loadBrowsePhotoMap(mediaClient, missing);
+              for (const [id, path] of extra) {
+                photoMap.set(id, path);
+                const current = photoLists.get(id) ?? [];
+                if (!current.includes(path)) photoLists.set(id, [path, ...current].slice(0, 3));
+              }
+            }
+          }
           for (const [id, path] of photoMap) {
             const current = photoLists.get(id) ?? [];
             if (path && !current.includes(path)) photoLists.set(id, [path, ...current].slice(0, 3));
