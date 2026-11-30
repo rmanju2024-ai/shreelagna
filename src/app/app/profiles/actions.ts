@@ -13,7 +13,7 @@ import { loadHouseReady, viewerEmailVerified } from "@/lib/profile/house-ready";
 import { formList } from "@/lib/profile/multi-values";
 import { loadFormLists } from "@/lib/profile/load-form-lists";
 import { ABOUT_MAX, ABOUT_MIN, FAMILY_NOTE_MAX, aboutPlainText } from "@/lib/profile/about-html";
-import { contactViewedCopy, interestReceivedCopy } from "@/lib/match/alert-copy";
+import { contactViewedCopy, interestReceivedCopy, interestSentCopy } from "@/lib/match/alert-copy";
 import { canAlertInterest, contactMayRelease, parseContactReleaseMode } from "@/lib/match/profile-settings";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
@@ -750,14 +750,16 @@ export async function sendInterest(formData: FormData): Promise<{
   const [a, b] = mine.id < toId ? [mine.id, toId] : [toId, mine.id];
   void supabase.from("threads").insert({ profile_a: a, profile_b: b });
 
-  if (canAlertInterest(target)) {
-    const senderName = displayFirstName(mine.subject_full_name ?? "A member");
-    const viewerFirst = displayFirstName(target.subject_full_name ?? "there");
-    const copy = interestReceivedCopy(viewerFirst, senderName);
-    const ownerId = target.created_by;
-    const mobile = typeof target.subject_mobile === "string" ? target.subject_mobile : null;
-    after(async () => {
-      await recordAndDeliverNotice(supabase, {
+  const notices = createServiceClient() ?? supabase;
+  const sent = interestSentCopy(displayFirstName(target.subject_full_name ?? "A member"));
+  const senderName = displayFirstName(mine.subject_full_name ?? "A member");
+  const viewerFirst = displayFirstName(target.subject_full_name ?? "there");
+  const copy = interestReceivedCopy(viewerFirst, senderName);
+  const ownerId = target.created_by;
+  const mobile = typeof target.subject_mobile === "string" ? target.subject_mobile : null;
+  after(async () => {
+    if (canAlertInterest(target)) {
+      await recordAndDeliverNotice(notices, {
         userId: ownerId,
         kind: copy.kind,
         title: copy.title,
@@ -767,15 +769,19 @@ export async function sendInterest(formData: FormData): Promise<{
         forProfileId: toId,
         mobileHint: mobile,
       });
-      revalidatePath("/app/alerts");
-      revalidatePath("/app/interests");
+    }
+    await recordAndDeliverNotice(notices, {
+      userId: me.id,
+      kind: sent.kind,
+      title: sent.title,
+      body: sent.body,
+      href: "/app/interests",
+      matchProfileId: toId,
+      forProfileId: mine.id,
     });
-  } else {
-    after(() => {
-      revalidatePath("/app/alerts");
-      revalidatePath("/app/interests");
-    });
-  }
+    revalidatePath("/app/alerts");
+    revalidatePath("/app/interests");
+  });
   await writeAudit({
     actorUserId: me.id,
     actorRole: me.role,

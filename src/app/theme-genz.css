@@ -5324,8 +5324,8 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
   .wc-shell.has-thread {
     display: flex !important;
     flex-direction: column !important;
-    height: calc(100dvh - 8.5rem - env(safe-area-inset-bottom)) !important;
-    max-height: calc(100dvh - 8.5rem - env(safe-area-inset-bottom)) !important;
+    height: calc(100dvh - 14.2rem - env(safe-area-inset-bottom)) !important;
+    max-height: calc(100dvh - 14.2rem - env(safe-area-inset-bottom)) !important;
   }
   .wc-shell.has-thread .wc-pane,
   .wc-shell.has-thread .wa-app {
@@ -5351,10 +5351,11 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
   .wc-shell.has-thread .salon-composer,
   .wc-shell.has-thread .wa-composer {
     order: 2 !important;
-    position: sticky !important;
-    bottom: 0 !important;
+    position: relative !important;
+    bottom: auto !important;
     flex: none !important;
     margin-top: auto !important;
+    z-index: 30 !important;
   }
 }
 

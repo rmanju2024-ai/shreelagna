@@ -5,6 +5,22 @@ export function alertPersonName(fullName: string | null | undefined, fallback = 
   return displayFirstName(fullName ?? fallback);
 }
 
+export function interestSentCopy(otherName: string) {
+  return {
+    kind: "interest_sent",
+    title: otherName,
+    body: `You sent an interest to ${otherName}.`,
+  };
+}
+
+export function interestAcceptedOwnCopy(otherName: string) {
+  return {
+    kind: "interest_reply",
+    title: otherName,
+    body: `You accepted ${otherName}'s interest.`,
+  };
+}
+
 export function interestReceivedCopy(_viewerFirst: string, otherName: string) {
   return {
     kind: "interest_received",
@@ -86,6 +102,8 @@ export function alertActionLabel(kind: string, href: string | null | undefined):
 export function alertHeadline(kind: string, title: string, body: string): { name: string; detail: string } {
   const name = alertDisplayName(kind, title, body) || "Someone";
   if (kind === "interest_received") return { name, detail: "sent you an interest" };
+  if (kind === "interest_sent") return { name, detail: "you sent an interest" };
+  if (kind === "interest_reply") return { name, detail: "you accepted their interest" };
   if (kind === "interest_accepted") return { name, detail: "accepted your interest" };
   if (kind === "interest_declined") {
     const reason = body.includes(" — ") ? body.split(" — ").slice(1).join(" — ").trim() : "";

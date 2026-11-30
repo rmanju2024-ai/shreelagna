@@ -6,7 +6,9 @@ import {
   alertWhen,
   chatReceivedCopy,
   interestAcceptedCopy,
+  interestAcceptedOwnCopy,
   interestDeclinedCopy,
+  interestSentCopy,
   interestReceivedCopy,
   contactViewedCopy,
   profileShortlistedCopy,
@@ -16,6 +18,19 @@ import {
 describe("alert copy", () => {
   it("uses one line for a new interest", () => {
     expect(interestReceivedCopy("Ananya", "Rohan").body).toBe("Rohan sent you an interest.");
+  });
+
+  it("records the sender and the person who accepted", () => {
+    expect(interestSentCopy("Ananya").body).toBe("You sent an interest to Ananya.");
+    expect(interestAcceptedOwnCopy("Rohan").body).toBe("You accepted Rohan's interest.");
+    expect(alertHeadline("interest_sent", "Ananya", "You sent an interest to Ananya.")).toEqual({
+      name: "Ananya",
+      detail: "you sent an interest",
+    });
+    expect(alertHeadline("interest_reply", "Rohan", "You accepted Rohan's interest.")).toEqual({
+      name: "Rohan",
+      detail: "you accepted their interest",
+    });
   });
 
   it("uses one line when interest is accepted", () => {

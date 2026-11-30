@@ -3,7 +3,7 @@ import Link from "next/link";
 import { after } from "next/server";
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { alertHeadline, alertWhen, profileViewedCopy } from "@/lib/match/alert-copy";
+import { alertHeadline, alertWhen, interestAcceptedOwnCopy, interestSentCopy, profileViewedCopy } from "@/lib/match/alert-copy";
 import { noticesForWorkingProfile } from "@/lib/match/collapse-notices";
 import { displayFirstName } from "@/lib/profile/options";
 import { canAlertProfileView } from "@/lib/match/profile-settings";
@@ -17,7 +17,7 @@ import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { profileOpenHref, withProfileFrom } from "@/lib/ui/dismiss";
 
 const alertStyle = (kind: string) => {
-  if (kind === "interest_received") return { icon: "💌", tone: "interest" };
+  if (kind === "interest_received" || kind === "interest_sent" || kind === "interest_reply") return { icon: "💌", tone: "interest" };
   if (kind === "interest_accepted") return { icon: "✨", tone: "accepted" };
   if (kind === "profile_view") return { icon: "👀", tone: "view" };
   if (kind === "shortlist") return { icon: "♥", tone: "shortlist" };
@@ -60,6 +60,36 @@ export async function AlertsFeed() {
         matchProfileId: profileId,
       });
     }
+  }
+  const { data: mineInterests } = await media
+    .from("interests")
+    .select("id, from_profile_id, to_profile_id, status")
+    .or(`from_profile_id.eq.${working.id},to_profile_id.eq.${working.id}`)
+    .in("status", ["pending", "accepted"])
+    .limit(40);
+  const otherIds = [...new Set((mineInterests ?? []).map((row) => (row.from_profile_id === working.id ? row.to_profile_id : row.from_profile_id)).filter(Boolean))];
+  const { data: otherNames } = otherIds.length
+    ? await media.from("profiles").select("id, subject_full_name").in("id", otherIds)
+    : { data: [] as { id: string; subject_full_name?: string | null }[] };
+  const nameOf = new Map((otherNames ?? []).map((row) => [String(row.id), displayFirstName(row.subject_full_name ?? "") || "Someone"]));
+  for (const row of mineInterests ?? []) {
+    const outgoing = row.from_profile_id === working.id;
+    const otherId = String(outgoing ? row.to_profile_id : row.from_profile_id);
+    const copy = outgoing
+      ? interestSentCopy(nameOf.get(otherId) || "Someone")
+      : row.status === "accepted"
+        ? interestAcceptedOwnCopy(nameOf.get(otherId) || "Someone")
+        : null;
+    if (!copy) continue;
+    await recordCollapsibleNotice(media, {
+      userId: me.id,
+      kind: copy.kind,
+      title: copy.title,
+      body: copy.body,
+      href: "/app/interests",
+      matchProfileId: otherId,
+      forProfileId: working.id,
+    });
   }
   const since = new Date();
   since.setMonth(since.getMonth() - 6);

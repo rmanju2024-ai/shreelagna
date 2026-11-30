@@ -4,7 +4,7 @@ import { ensureAppUser } from "@/lib/auth/session";
 import { writeAudit } from "@/lib/desk/audit";
 import { recordAndDeliverNotice } from "@/lib/notify/house-notice";
 import { missingPayloadColumn, isMissingColumnError } from "@/lib/profile/db-errors";
-import { chatReceivedCopy, interestAcceptedCopy, interestDeclinedCopy } from "@/lib/match/alert-copy";
+import { chatReceivedCopy, interestAcceptedCopy, interestAcceptedOwnCopy, interestDeclinedCopy } from "@/lib/match/alert-copy";
 import { canAlertInterest, parseContactReleaseMode } from "@/lib/match/profile-settings";
 import { orderedProfilePair, pairCanChat, hasAcceptedInterest, isStalePending, trimDeclineReason } from "@/lib/match/interest-status";
 import { loadMembership } from "@/lib/membership/load";
@@ -148,8 +148,9 @@ export async function respondInterest(formData: FormData) {
       displayFirstName(other.subject_full_name ?? "there"),
       displayFirstName(mine.subject_full_name ?? "A member"),
     );
+    const notices = createServiceClient() ?? supabase;
     if (canAlertInterest(other)) {
-      await recordAndDeliverNotice(supabase, {
+      await recordAndDeliverNotice(notices, {
         userId: other.created_by,
         kind: copy.kind,
         title: copy.title,
@@ -159,6 +160,16 @@ export async function respondInterest(formData: FormData) {
         forProfileId: other.id,
       });
     }
+    const own = interestAcceptedOwnCopy(displayFirstName(other.subject_full_name ?? "A member"));
+    await recordAndDeliverNotice(notices, {
+      userId: me.id,
+      kind: own.kind,
+      title: own.title,
+      body: own.body,
+      href: "/app/interests",
+      matchProfileId: other.id,
+      forProfileId: mine.id,
+    });
   }
 
   if (next === "declined") {
@@ -167,8 +178,9 @@ export async function respondInterest(formData: FormData) {
       displayFirstName(mine.subject_full_name ?? "A member"),
       reason,
     );
+    const noticeDb = createServiceClient() ?? supabase;
     if (canAlertInterest(other)) {
-      await recordAndDeliverNotice(supabase, {
+      await recordAndDeliverNotice(noticeDb, {
         userId: other.created_by,
         kind: copy.kind,
         title: copy.title,
