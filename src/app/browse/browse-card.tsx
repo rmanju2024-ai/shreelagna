@@ -151,7 +151,6 @@ export function BrowseCard({ note, priority = false }: { note: BrowseCardNote; p
         <div className="sx-body">
           {place ? <p className="sx-place">{place}</p> : null}
           <ul className="sx-tags">
-            {note.lastOnline ? <li className="sx-seen">{note.lastOnline}</li> : null}
             {chips(note).map((item) => (
               <li key={item}>{item}</li>
             ))}

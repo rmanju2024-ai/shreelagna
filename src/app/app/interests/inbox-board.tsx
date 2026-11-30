@@ -447,9 +447,8 @@ function CardFace({
       )}
       <div className="sx-body">
         {place ? <p className="sx-place">{place}</p> : null}
-        {tags.length || note.lastOnline ? (
+        {tags.length ? (
           <ul className="sx-tags">
-            {note.lastOnline && !isClosedHistory(note) ? <li className="sx-seen">{note.lastOnline}</li> : null}
             {tags.map((item) => (
               <li key={item}>{item}</li>
             ))}
