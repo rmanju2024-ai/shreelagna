@@ -60,8 +60,7 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
     }
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
-    const vapid = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
-    if ((process.env.NODE_ENV === "production" || vapid) && "serviceWorker" in navigator) {
+    if ("serviceWorker" in navigator) {
       void navigator.serviceWorker.register("/sw.js", { scope: "/" });
     }
     return () => {

@@ -6,8 +6,8 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
 });
 
-self.addEventListener("fetch", () => {
-  /* Network-only: needed so the app can be installed on Android Chrome. */
+self.addEventListener("fetch", (event) => {
+  event.respondWith(fetch(event.request));
 });
 
 self.addEventListener("push", (event) => {
