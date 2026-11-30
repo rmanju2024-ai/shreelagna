@@ -2580,6 +2580,15 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
     position: static;
     order: -1;
   }
+  .pv-shell .pv-spark-box {
+    position: fixed;
+    left: 0.7rem;
+    right: 0.7rem;
+    bottom: calc(5.15rem + env(safe-area-inset-bottom));
+    z-index: 10040;
+    width: auto;
+  }
+  .pv-shell { padding-bottom: 6.5rem; }
   .pv-shell .pv-ready-banner { width: 100%; }
   .pv-shell .pv-ready-actions { width: 100%; }
   .pv-shell .pv-ready-banner a {
