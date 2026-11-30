@@ -26,6 +26,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { Suspense } from "react";
 import { InboxSwitcherNav } from "@/components/inbox-switcher";
+import { ProfileFinishBanner } from "@/components/profile-finish-banner";
 import { redirectHouseFromMemberSurface } from "@/lib/profile/member-surface";
 
 function nestedName(value: unknown): string | null {
@@ -294,9 +295,7 @@ export async function InterestsView({ only }: { only?: SectionId } = {}) {
           {only ? <Link href="/app/interests" className="sx-back-to-discover">← Back to Interests</Link> : null}
         </div>
       </header>
-      {working.listed.find((row) => row.id === working.id)?.status === "on_hold" ? (
-        <p className="browse-look-note">Your profile is on hold. Please fix the issues on your profile. You cannot accept or decline until your profile is live again.</p>
-      ) : null}
+      <ProfileFinishBanner />
       <LikesSeen />
       <InboxBoard
         holdLocked={working.listed.find((row) => row.id === working.id)?.status === "on_hold"}

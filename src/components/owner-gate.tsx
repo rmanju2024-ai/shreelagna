@@ -1,13 +1,10 @@
 import Link from "next/link";
 
-export function ownerGateLine(input: { mobile?: boolean; details?: boolean }): string | null {
-  const gaps = [
-    input.mobile ? "verify your mobile" : null,
-    input.details ? "finish the required details" : null,
-  ].filter(Boolean);
-  if (!gaps.length) return null;
-  const need = gaps.join(" and ");
-  return `Please ${need}. Until then you cannot send interest or chat.`;
+export const PROFILE_FINISH_LINE = "Finish your profile now. Interest and chat stay closed until it is live.";
+
+export function ownerGateLine(input: { mobile?: boolean; details?: boolean; held?: boolean }): string | null {
+  if (!input.mobile && !input.details && !input.held) return null;
+  return PROFILE_FINISH_LINE;
 }
 
 export function OwnerGate({ line, href }: { line: string | null; href: string }) {

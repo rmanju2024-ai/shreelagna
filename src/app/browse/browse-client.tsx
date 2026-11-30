@@ -338,7 +338,6 @@ export function BrowseClient({
         ) : null}
       </header>
       <OwnerGate line={ownerGate} href={ownerHref} />
-      {lookNote ? <p className="browse-look-note">{lookNote}</p> : null}
 
       {error === "need_profile" ? (
         <p className="browse-flash is-warn">Create and activate a profile before sending interest.</p>

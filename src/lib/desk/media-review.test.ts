@@ -34,7 +34,7 @@ describe("member hold wording", () => {
     expect(action).toContain("memberHoldSentence");
     expect(home).toContain('aria-label="Important"');
     expect(home).toContain("memberHoldSentence");
-    expect(profile).toContain("Your profile is on hold.");
+    expect(profile).toContain("PROFILE_FINISH_LINE");
     expect(css).toContain(".home-important");
   });
 });

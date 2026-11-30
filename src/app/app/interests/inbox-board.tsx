@@ -7,6 +7,7 @@ import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import { DISCOVER_ROW_WINDOW, discoverRowStart } from "@/app/browse/browse-client";
 import { respondInterest } from "@/app/app/match/actions";
 import { pageCount, pageItems, PROFILE_PAGE_SIZE } from "@/lib/match/inbox-card";
+import { PROFILE_FINISH_LINE } from "@/components/owner-gate";
 import { btnGhost, btnPrimary } from "@/lib/ui/classes";
 import { withProfileFrom } from "@/lib/ui/dismiss";
 
@@ -184,7 +185,7 @@ function HoldDialog({ open, href, onClose }: { open: boolean; href: string; onCl
       <div className="hold-dialog-card">
         <p className="hold-dialog-kicker">Profile status</p>
         <h2 id="hold-dialog-title">Your profile is on hold</h2>
-        <p>Please fix the issues on your profile. You cannot accept or decline until your profile is live again.</p>
+        <p>{PROFILE_FINISH_LINE}</p>
         <Link href={href} className={`${btnPrimary} hold-dialog-go`}>Open profile</Link>
         <button type="button" className="hold-dialog-close" onClick={onClose}>Close</button>
       </div>

@@ -10,6 +10,7 @@ import { hasAcceptedInterest, pairCanChat } from "@/lib/match/interest-status";
 import { loadMembership } from "@/lib/membership/load";
 import { displayFirstName } from "@/lib/profile/options";
 import { profileOpenHref } from "@/lib/ui/dismiss";
+import { PROFILE_FINISH_LINE } from "@/components/owner-gate";
 import { canSearchFamilies } from "@/lib/profile/visibility";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
@@ -38,7 +39,8 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
     .eq("created_by", me.id)
     .in("id", [thread.profile_a, thread.profile_b]);
   const mine = mineRows?.find((row) => row.id === working.id) ?? null;
-  if (!mine || !canSearchFamilies(mine.status)) notFound();
+  const held = mine?.status === "on_hold";
+  if (!mine || (!canSearchFamilies(mine.status) && !held)) notFound();
 
   const otherId = mine.id === thread.profile_a ? thread.profile_b : thread.profile_a;
   const [{ data: interestRows }, myAccess, { data: other }, { data: messages }, { data: photos }] =
@@ -82,7 +84,7 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
     ]);
   if (!pairCanChat(interestRows ?? [], mine.id, otherId)) notFound();
   const blocked = await loadBlockedProfileIds(db, [mine.id]);
-  const readOnlyBlock = blocked.has(otherId);
+  const readOnlyBlock = blocked.has(otherId) || Boolean(held);
   const acceptedPair = hasAcceptedInterest(interestRows ?? [], mine.id, otherId);
   const chatLive = myAccess.live || acceptedPair;
   const otherOpen = Boolean(other && (other.status === "active" || readOnlyBlock));
@@ -130,7 +132,9 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
         canSend={!thread.frozen && chatLive && !readOnlyBlock}
         readOnly={readOnlyBlock}
         closedNote={
-          readOnlyBlock ? (
+          held ? (
+            <p className="salon-closed">{PROFILE_FINISH_LINE} <Link href={`/app/profiles/${mine.id}`}>Finish now</Link></p>
+          ) : readOnlyBlock ? (
             <p className="salon-closed">This chat is read only. One of you has blocked the other. You can still read it, or delete the whole chat.</p>
           ) : thread.frozen ? (
             <p className="salon-closed">This chat is closed.</p>

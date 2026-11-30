@@ -237,7 +237,7 @@ export async function BrowsePage({
             : null;
         lookingFor = want ? profileKindLabel(want) : null;
         if (mine.status === "on_hold") {
-          lookNote = "Your profile is on hold. You may look. Please fix the issues on your profile before you send interest.";
+          lookNote = null;
         }
         const mediaClient = createServiceClient() ?? supabase;
         const mineId = String(mine.id);
@@ -508,6 +508,7 @@ export async function BrowsePage({
     ownerGate = ownerGateLine({
       mobile: !gate?.phone_otp_verified_at,
       details: gate?.is_complete !== true,
+      held: mine.status === "on_hold",
     });
   }
   const faith = await faithPromise;

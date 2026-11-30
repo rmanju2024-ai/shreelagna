@@ -197,7 +197,7 @@ export function BirdDock({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const openedAt = useRef(0);
   const [host, setHost] = useState<HTMLElement | null>(null);
-  const chatOpenable = localThread === "sent" || localThread === "received" || localThread === "accepted";
+  const chatOpenable = !holdTip && (localThread === "sent" || localThread === "received" || localThread === "accepted");
   const chatTip =
     localThread === "closed"
       ? "This chat is closed."

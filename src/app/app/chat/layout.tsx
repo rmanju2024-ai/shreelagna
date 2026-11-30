@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirectHouseFromMemberSurface } from "@/lib/profile/member-surface";
+import { ProfileFinishBanner } from "@/components/profile-finish-banner";
 import { ChatSidebar, ChatSidebarSkeleton } from "@/app/app/chat/chat-sidebar";
 import { ChatFrame } from "@/app/app/chat/chat-thread-list";
 import { InboxSwitcher, InboxSwitcherNav } from "@/components/inbox-switcher";
@@ -13,6 +14,7 @@ export default async function ChatLayout({ children }: { children: React.ReactNo
         <Suspense fallback={<InboxSwitcherNav active="chats" />}>
           <InboxSwitcher active="chats" />
         </Suspense>
+        <ProfileFinishBanner />
         <ChatFrame>
           <Suspense fallback={<ChatSidebarSkeleton />}>
             <ChatSidebar />

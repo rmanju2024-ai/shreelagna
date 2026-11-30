@@ -399,7 +399,7 @@ export async function BrowseProfileView({
       completenessFromRecord(mine as Record<string, unknown>, extrasFromMedia(mineMediaRes.data ?? [], viewerEmailVerified(me))),
     );
     const complete = viewerScore.mandatoryPct === 100;
-    needComplete = !complete && !isStaff;
+    needComplete = (!complete || mine.status === "on_hold") && !isStaff;
     viewerReadyPct = viewerScore.mandatoryPct;
     pendingEssentials = viewerScore.pendingMandatory.length;
     const live = isPublicProfileStatus(typeof mine.status === "string" ? mine.status : null);

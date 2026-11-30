@@ -8,7 +8,7 @@ import { SafetyProfileControl } from "@/app/app/safety/safety-profile-control";
 import { BirdDock, type PeekChatNote } from "@/app/browse/bird-dock";
 import { CompletenessMeter } from "@/app/app/profiles/completeness-meter";
 import { KindMark } from "@/components/kind-mark";
-import { ownerGateLine } from "@/components/owner-gate";
+import { ownerGateLine, PROFILE_FINISH_LINE } from "@/components/owner-gate";
 import { EVIDENCE_RETENTION_NOTICE } from "@/lib/verification/copy";
 import { visibleVerificationMarks } from "@/lib/verification/marks";
 import { otherProfileLocked } from "@/lib/profile/view-gate";
@@ -285,8 +285,7 @@ function ContactPanel({
         </p>
       ) : contact.needComplete ? (
         <p className="pv-contact-note">
-          Complete your biodata first. Then this family's mobile and email can be shown.{" "}
-          <Link href="/app/account">Complete my profile</Link>
+          {PROFILE_FINISH_LINE} <Link href="/app/account">Finish now</Link>
         </p>
       ) : contact.awaitingReview ? (
         <p className="pv-contact-note">
@@ -398,7 +397,7 @@ function ListingStatus({ status }: { status?: string | null }) {
     pending_review: { title: "In review", line: "The house has this profile. Approval usually takes two to three days." },
     active: { title: "Live", line: "Review is complete. Families can open this profile." },
     hidden: { title: "Paused", line: "Hidden from Discover until you list it again." },
-    on_hold: { title: "On hold", line: "Your profile is on hold. Please fix the issues on your profile." },
+    on_hold: { title: "On hold", line: PROFILE_FINISH_LINE },
     married: { title: "Married", line: "This listing is closed." },
     banned: { title: "Closed", line: "This profile is not listed." },
   };
@@ -438,6 +437,14 @@ function ReadyBanner({
     );
   }
   const left = Math.max(0, pending);
+  if (needComplete) {
+    return (
+      <aside className="pv-ready-banner" role="status">
+        <p>{PROFILE_FINISH_LINE}</p>
+        <Link href={finishHref}>Finish now</Link>
+      </aside>
+    );
+  }
   const both = needComplete && needPlan;
   const kicker = both
     ? "Profile and plan open this house"
@@ -511,9 +518,7 @@ export function ProfileRedesign(props: ProfileData) {
         ? "Renew licence"
         : "See plans";
   const lockMessage = props.needComplete
-    ? props.needPlan
-      ? "Complete your biodata and keep a live plan to open this chapter of their story."
-      : "Complete your biodata to open this chapter of their story."
+    ? PROFILE_FINISH_LINE
     : props.targetAwaitingReview
       ? "The house is still reviewing this profile. Full details open when it goes live."
       : props.planLapsed
