@@ -1893,6 +1893,8 @@ a.card-premium:hover,
 }
 .bird-dock-tip:hover::after,
 .bird-dock-tip:focus-within::after { opacity: 1; }
+.bird-dock-reply { display: flex; gap: 0.4rem; align-items: center; }
+.bird-dock-cta.is-quiet { background: #fff8e7; color: #6f1d1b; box-shadow: inset 0 0 0 1px #b8894c; }
 .bird-dock-cta {
   min-height: 2.55rem;
   padding: 0 1.05rem;
@@ -7846,6 +7848,13 @@ a.browse-view {
   max-height: calc(100dvh - 6.4rem);
   min-height: 0;
   overflow: hidden;
+}
+.inbox-unified:has(.wc-shell):has(.owner-gate) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.inbox-unified .owner-gate {
+  align-self: start;
+  margin: 0;
 }
 .app-main:has(.inbox-unified .wc-shell) {
   padding-top: 0.4rem !important;

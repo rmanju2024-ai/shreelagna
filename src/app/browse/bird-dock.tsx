@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import { sendInterest } from "@/app/app/profiles/actions";
-import { markPeekRead, sendPeekChat } from "@/app/app/match/actions";
+import { markPeekRead, respondInterest, sendPeekChat } from "@/app/app/match/actions";
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import type { InterestThread } from "@/lib/match/interest-status";
 import { chatStamp } from "@/lib/match/chat-ui";
@@ -198,10 +198,15 @@ export function BirdDock({
   const openedAt = useRef(0);
   const [host, setHost] = useState<HTMLElement | null>(null);
   const chatOpenable = !holdTip && (localThread === "sent" || localThread === "received" || localThread === "accepted");
-  const chatTip =
-    localThread === "closed"
-      ? "This chat is closed."
-      : "Send a request first. Chat opens once the interest is sent.";
+  const chatTip = holdTip
+    ? holdTip
+    : localThread === "sent" || localThread === "accepted"
+      ? "Interest is already sent. Open chat when it is allowed."
+      : localThread === "received"
+        ? "Accept or decline this interest first."
+        : localThread === "closed"
+          ? "This chat is closed."
+          : "Send a request first. Chat opens once the interest is sent.";
   const pool = phase === "peck" ? CHIRPS.peck : chirpPool(localThread, needPlan, planLapsed, needQuota, needDaily, canSend, awaitingReview);
   const chirp = pool[line % pool.length];
   const name = chat?.name ?? "Match";
@@ -651,10 +656,19 @@ export function BirdDock({
             </button>
           ) : null}
 
-          {localThread === "received" ? (
-            <Link href="/app/interests" className="bird-dock-cta">
-              {perchLabel}
-            </Link>
+          {localThread === "received" && interestId ? (
+            <div className="bird-dock-reply">
+              <form action={respondInterest}>
+                <input type="hidden" name="interest_id" value={interestId} />
+                <input type="hidden" name="decision" value="accepted" />
+                <button type="submit" className="bird-dock-cta">Accept</button>
+              </form>
+              <form action={respondInterest}>
+                <input type="hidden" name="interest_id" value={interestId} />
+                <input type="hidden" name="decision" value="declined" />
+                <button type="submit" className="bird-dock-cta is-quiet">Decline</button>
+              </form>
+            </div>
           ) : null}
 
           <button
