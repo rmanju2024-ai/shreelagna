@@ -2576,6 +2576,23 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   .pv-shell .pv-top-actions { justify-content: flex-start; }
   .pv-shell .pv-verify { margin-right: 0; }
   .pv-shell .pv-layout { grid-template-columns: 1fr; }
+  .pv-shell,
+  .pv-shell .pv-layout,
+  .pv-shell .pv-main,
+  .pv-shell .pv-media-col,
+  .pv-shell .pv-hero,
+  .portrait-peek-modal,
+  .portrait-peek-modal .portrait-sheet {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+    box-sizing: border-box;
+  }
+  .pv-shell .pv-media-hero,
+  .pv-shell .pv-media-hero img {
+    max-width: 100%;
+  }
   .pv-shell .pv-media-col {
     position: static;
     order: -1;

@@ -71,6 +71,8 @@ export function ThreadView({
   const rows = useMemo(() => buildSalonRows(shown, myProfileId, peerName), [shown, myProfileId, peerName]);
   const q = query.trim();
 
+  useEffect(() => () => document.body.classList.remove("is-chat-keyboard"), []);
+
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -409,6 +411,8 @@ export function ThreadView({
           <textarea
             ref={boxRef}
             value={draft}
+            onFocus={() => document.body.classList.add("is-chat-keyboard")}
+            onBlur={() => document.body.classList.remove("is-chat-keyboard")}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Escape" && editingId) {

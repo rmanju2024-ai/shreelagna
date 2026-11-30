@@ -5335,6 +5335,14 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
     border-radius: 1.25rem !important;
     box-shadow: 0 -6px 18px rgb(16 35 63 / 16%) !important;
   }
+  body.is-chat-keyboard > .site-nav,
+  body.is-chat-keyboard > .site-nav.is-mobile-dock {
+    display: none !important;
+  }
+  body.is-chat-keyboard .wc-shell.has-thread .salon-composer,
+  body.is-chat-keyboard .wc-shell.has-thread .wa-composer {
+    bottom: calc(0.4rem + env(safe-area-inset-bottom)) !important;
+  }
   .pv-shell .pv-spark-box {
     position: fixed !important;
     left: 0.55rem !important;
