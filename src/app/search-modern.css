@@ -1718,6 +1718,14 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   font-size: 0.68rem;
   font-weight: 800;
 }
+.pv-shell .pv-media-hero.is-held {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: 22rem;
+  background: #14110f;
+  cursor: default;
+}
 .pv-shell .pv-media-hero.is-blank {
   display: grid;
   place-items: center;

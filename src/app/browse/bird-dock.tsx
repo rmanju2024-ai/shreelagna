@@ -137,6 +137,7 @@ export function BirdDock({
   planLapsed = false,
   needQuota,
   needMobile = false,
+  holdTip = "",
   needDaily = false,
   awaitingReview = false,
   quotaLeft,
@@ -157,6 +158,7 @@ export function BirdDock({
   planLapsed?: boolean;
   needQuota: boolean;
   needMobile?: boolean;
+  holdTip?: string;
   needDaily?: boolean;
   awaitingReview?: boolean;
   quotaLeft: number | null;
@@ -597,7 +599,7 @@ export function BirdDock({
   return (
     <>
       <div className={`bird-dock${inline ? " is-inline" : ""}`} data-phase={phase} data-thread={localThread}>
-        {showChat ? null : (
+        {showChat || holdTip ? null : (
           <p className="bird-chirp" aria-live="polite">
             {chirp}
           </p>
@@ -630,20 +632,14 @@ export function BirdDock({
             </Link>
           ) : null}
 
-          {localThread === "none" && needMobile && !needPlan ? (
-            <Link href={finishHref} className="bird-dock-cta">
-              {perchLabel}
-            </Link>
+          {localThread === "none" && holdTip && !needPlan ? (
+            <span className="bird-dock-tip" data-tip={holdTip}>
+              <button type="button" className="bird-dock-cta">Send request</button>
+            </span>
           ) : null}
 
-          {localThread === "none" && needQuota && !needDaily ? (
+          {localThread === "none" && needQuota && !needDaily && !holdTip ? (
             <Link href="/app/plans" className="bird-dock-cta">
-              {perchLabel}
-            </Link>
-          ) : null}
-
-          {localThread === "none" && !canSend && !needPlan && !needQuota && !needMobile && !awaitingReview ? (
-            <Link href={finishHref} className="bird-dock-cta">
               {perchLabel}
             </Link>
           ) : null}

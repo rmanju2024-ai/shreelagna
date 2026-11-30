@@ -8,7 +8,7 @@ import { SafetyProfileControl } from "@/app/app/safety/safety-profile-control";
 import { BirdDock, type PeekChatNote } from "@/app/browse/bird-dock";
 import { CompletenessMeter } from "@/app/app/profiles/completeness-meter";
 import { KindMark } from "@/components/kind-mark";
-import { OwnerGate, ownerGateLine } from "@/components/owner-gate";
+import { ownerGateLine } from "@/components/owner-gate";
 import { EVIDENCE_RETENTION_NOTICE } from "@/lib/verification/copy";
 import { visibleVerificationMarks } from "@/lib/verification/marks";
 import { otherProfileLocked } from "@/lib/profile/view-gate";
@@ -532,6 +532,7 @@ export function ProfileRedesign(props: ProfileData) {
       planLapsed={props.planLapsed}
       needQuota={props.needQuota}
       needMobile={props.needMobile}
+      holdTip={!props.canSend && (props.needMobile || props.needComplete) ? ownerGateLine({ mobile: props.needMobile, details: props.needComplete }) ?? "" : ""}
       needDaily={props.needDaily}
       awaitingReview={props.awaitingReview}
       quotaLeft={props.quotaLeft}
@@ -615,13 +616,6 @@ export function ProfileRedesign(props: ProfileData) {
           Staff preview · view only. This does not send a request, start a chat, or change their account.
         </p>
       ) : null}
-      {!props.preview && !props.own ? (
-        <OwnerGate
-          line={ownerGateLine({ mobile: props.needMobile, details: props.needComplete })}
-          href={props.finishHref ?? "/app"}
-        />
-      ) : null}
-
       <header className="pv-hero">
         <KindMark type={props.profileType} className="pv-kind" />
         <div className="pv-intro">
@@ -835,9 +829,9 @@ export function ProfileRedesign(props: ProfileData) {
             </div>
           ) : null}
           <p className="pv-media-title">Photos, video & voice</p>
-          {props.photoNote ? <p className="pv-media-held">{props.photoNote}</p> : null}
+          {props.own && props.photoNote ? <p className="pv-media-held">{props.photoNote}</p> : null}
           {props.photoHeld ? (
-            <p className="pv-media-held">Private until you accept</p>
+            <div className="pv-media-hero is-held" aria-label="Photo kept private" />
           ) : visiblePhotos.length ? (
             <button type="button" className="pv-media-hero" onClick={() => setLightbox(hero)} aria-label="Enlarge photo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -894,7 +888,7 @@ export function ProfileRedesign(props: ProfileData) {
               </>
             </PlanLock>
           ) : null}
-          {!visiblePhotos.length && !props.videoUrls?.length && !props.voiceUrls?.length ? (
+          {!props.photoHeld && !visiblePhotos.length && !props.videoUrls?.length && !props.voiceUrls?.length ? (
             <p className="pv-media-empty">No photo, video or voice yet.</p>
           ) : null}
         </aside>

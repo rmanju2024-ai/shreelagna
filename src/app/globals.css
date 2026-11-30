@@ -1870,6 +1870,29 @@ a.card-premium:hover,
   text-decoration: none;
 }
 
+.bird-dock-tip { position: relative; display: inline-flex; }
+.bird-dock-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.45rem);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 16rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.55rem;
+  background: #2a1710;
+  color: #fff8e7;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: normal;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+.bird-dock-tip:hover::after,
+.bird-dock-tip:focus-within::after { opacity: 1; }
 .bird-dock-cta {
   min-height: 2.55rem;
   padding: 0 1.05rem;
