@@ -183,11 +183,15 @@ function HoldDialog({ open, href, onClose }: { open: boolean; href: string; onCl
   return (
     <div className="hold-dialog" role="dialog" aria-modal="true" aria-labelledby="hold-dialog-title">
       <div className="hold-dialog-card">
+        <button type="button" className="hold-dialog-x" onClick={onClose} aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
+            <path d="M6 6 L18 18 M18 6 L6 18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+          </svg>
+        </button>
         <p className="hold-dialog-kicker">Profile status</p>
         <h2 id="hold-dialog-title">Your profile is on hold</h2>
         <p>{PROFILE_FINISH_LINE}</p>
         <Link href={href} className={`${btnPrimary} hold-dialog-go`}>Open profile</Link>
-        <button type="button" className="hold-dialog-close" onClick={onClose}>Close</button>
       </div>
     </div>
   );

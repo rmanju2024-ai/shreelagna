@@ -7613,6 +7613,7 @@ a.browse-view {
   backdrop-filter: blur(8px);
 }
 .hold-dialog-card {
+  position: relative;
   width: min(26rem, 100%);
   padding: 1.45rem 1.4rem 1.2rem;
   border-radius: 1.35rem;
@@ -7648,14 +7649,19 @@ a.browse-view {
   border-radius: 999px;
   box-shadow: 0 8px 0 rgb(63 14 13 / 18%);
 }
-.hold-dialog-close {
-  display: block;
-  margin: 0.75rem auto 0;
+.hold-dialog-x {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  width: 2.15rem;
+  height: 2.15rem;
+  display: grid;
+  place-items: center;
   border: 0;
-  background: transparent;
-  color: #8a5a32;
-  font-size: 0.84rem;
-  letter-spacing: 0.04em;
+  border-radius: 999px;
+  color: #fff8e7;
+  background: linear-gradient(180deg, #c45258, #6f1d1b);
+  box-shadow: 0 3px 0 rgb(63 14 13 / 28%);
   cursor: pointer;
 }
 .browse-look-note {
