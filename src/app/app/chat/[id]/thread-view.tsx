@@ -374,14 +374,14 @@ export function ThreadView({
           })}
         </ul>
       </div>
-      {readOnly ? (
-        readOnlyNote === null ? null : <p className="salon-readonly">{readOnlyNote ?? "Read only · staff review · nobody is notified"}</p>
-      ) : (
+      {readOnly && readOnlyNote !== null ? (
+        <p className="salon-readonly">{readOnlyNote ?? "Read only · staff review · nobody is notified"}</p>
+      ) : null}
       <form
           className="salon-composer"
           onSubmit={(event) => {
             event.preventDefault();
-            if (canSend) send();
+            if (canSend && !readOnly) send();
           }}
         >
           {editingId ? (
@@ -423,9 +423,11 @@ export function ThreadView({
             }}
             maxLength={4000}
             rows={1}
-            disabled={!canSend}
+            disabled={!canSend || readOnly}
             placeholder={
-              !canSend
+              readOnly
+                ? "Finish your profile to send"
+                : !canSend
                 ? "A live plan is needed to write"
                 : editingId
                   ? "Edit your note"
@@ -441,7 +443,6 @@ export function ThreadView({
             </svg>
           </button>
         </form>
-      )}
       {closedNote && !needPlan && !readOnly ? closedNote : null}
     </article>
   );
