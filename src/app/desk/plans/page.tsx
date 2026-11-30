@@ -158,8 +158,7 @@ export default async function DeskPlansPage({
       <p className="browse-saved-note">
         Confirm a paid request after UPI, or grant a plan by Gmail. Do not grant to an admin account.
       </p>
-      {desk.admin ? (
-        <div className="plan-edit-stack">
+      <div className="plan-edit-stack">
           <h3 className="plan-edit-title">Catalog</h3>
           <p className="plan-edit-lead">Each cover has its own metal. Save a card and it stays in that world.</p>
           {catalog.map((plan) => (
@@ -184,8 +183,7 @@ export default async function DeskPlansPage({
           >
             <PlanFields />
           </PlanCatalogForm>
-        </div>
-      ) : null}
+      </div>
       <form action={grantPlan} className="desk-ticket-note-form plans-grant">
         <label className="desk-ticket-note-label">
           Member Gmail
