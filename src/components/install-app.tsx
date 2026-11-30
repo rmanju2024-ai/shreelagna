@@ -64,13 +64,7 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
     if (navigator.serviceWorker) {
-      void navigator.serviceWorker.register("/sw.js", { scope: "/" }).then(() => {
-        if (navigator.serviceWorker.controller) return;
-        const key = "sl-sw-reload";
-        if (sessionStorage.getItem(key) === "1") return;
-        sessionStorage.setItem(key, "1");
-        window.location.reload();
-      });
+      void navigator.serviceWorker.register("/sw.js", { scope: "/" });
     }
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
@@ -106,7 +100,7 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
     }
   }
 
-  const showBanner = mounted && banner && !standalone && (Boolean(prompt) || ios);
+  const showBanner = mounted && banner && !standalone && Boolean(prompt);
 
   return (
     <InstallContext.Provider value={api}>

@@ -3,11 +3,12 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(Promise.resolve());
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.mode !== "navigate") return;
+  const url = event.request.url;
+  if (!url.startsWith("http")) return;
   event.respondWith(fetch(event.request));
 });
 
@@ -31,8 +32,8 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(data.title, {
       body: data.body,
       data: { url: data.url },
-      icon: "/pwa/192",
-      badge: "/pwa/192",
+      icon: "/pwa-icon-192.png",
+      badge: "/pwa-icon-192.png",
       tag: data.tag || "house",
       renotify: false,
     }),
