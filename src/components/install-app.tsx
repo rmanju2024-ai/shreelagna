@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { NavGlyph } from "@/components/nav-icons";
 
@@ -34,9 +34,9 @@ function isStandalone() {
 
 export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
   const [prompt, setPrompt] = useState<PromptEvent | null>(null);
+  const promptRef = useRef<PromptEvent | null>(null);
   const [standalone, setStandalone] = useState(false);
   const [ios, setIos] = useState(false);
-  const [hint, setHint] = useState(false);
   const [banner, setBanner] = useState(false);
   const [mounted, setMounted] = useState(false);
 
@@ -51,18 +51,26 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
     }
     function onPrompt(event: Event) {
       event.preventDefault();
-      setPrompt(event as PromptEvent);
+      const next = event as PromptEvent;
+      promptRef.current = next;
+      setPrompt(next);
     }
     function onInstalled() {
+      promptRef.current = null;
       setPrompt(null);
       setStandalone(true);
-      setHint(false);
       setBanner(false);
     }
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
     if ("serviceWorker" in navigator) {
-      void navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      void navigator.serviceWorker.register("/sw.js", { scope: "/" }).then(() => {
+        if (navigator.serviceWorker.controller) return;
+        const key = "sl-sw-reload";
+        if (sessionStorage.getItem(key) === "1") return;
+        sessionStorage.setItem(key, "1");
+        window.location.reload();
+      });
     }
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
@@ -72,17 +80,18 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
 
   const api = useMemo<InstallApi>(
     () => ({
-      canInstall: !standalone,
+      canInstall: Boolean(prompt) && !standalone,
       standalone,
       ios,
       install: async () => {
-        if (prompt) {
-          await prompt.prompt();
-          const choice = await prompt.userChoice;
-          if (choice.outcome === "accepted") setPrompt(null);
-          return;
+        const ready = promptRef.current;
+        if (!ready) return;
+        await ready.prompt();
+        const choice = await ready.userChoice;
+        if (choice.outcome === "accepted") {
+          promptRef.current = null;
+          setPrompt(null);
         }
-        setHint(true);
       },
     }),
     [prompt, ios, standalone],
@@ -115,35 +124,6 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
               <button type="button" className="install-app-skip" onClick={dismissBanner} aria-label="Not now">
                 ✕
               </button>
-            </div>,
-            document.body,
-          )
-        : null}
-      {mounted && hint
-        ? createPortal(
-            <div className="install-app-sheet" role="dialog" aria-labelledby="install-app-title">
-              <button type="button" className="install-app-scrim" aria-label="Close" onClick={() => setHint(false)} />
-              <div className="install-app-card">
-                <h2 id="install-app-title">Add to Home Screen</h2>
-                <ol>
-                  {ios ? (
-                    <>
-                      <li>Tap the Share icon at the bottom of Safari.</li>
-                      <li>Scroll the sheet and tap Add to Home Screen.</li>
-                      <li>Tap Add.</li>
-                    </>
-                  ) : (
-                    <>
-                      <li>Tap the browser menu, the three dots at the top.</li>
-                      <li>Tap Install app, or Add to Home screen.</li>
-                      <li>Tap Install.</li>
-                    </>
-                  )}
-                </ol>
-                <button type="button" className="install-app-go" onClick={() => setHint(false)}>
-                  Got it
-                </button>
-              </div>
             </div>,
             document.body,
           )

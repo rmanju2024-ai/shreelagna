@@ -18,15 +18,18 @@ beforeEach(() => {
 });
 
 describe("Install app", () => {
-  it("offers install from the menu and shows home-screen steps", () => {
+  it("installs from the menu when the phone offers it", () => {
+    const prompt = vi.fn().mockResolvedValue(undefined);
+    const userChoice = Promise.resolve({ outcome: "accepted" });
     render(
       <InstallAppRoot>
         <InstallAppMenuItem />
       </InstallAppRoot>,
     );
+    expect(screen.queryByRole("menuitem", { name: /install app/i })).toBeNull();
+    window.dispatchEvent(Object.assign(new Event("beforeinstallprompt"), { prompt, userChoice }));
     fireEvent.click(screen.getByRole("menuitem", { name: /install app/i }));
-    expect(screen.getByRole("dialog", { name: /add to home screen/i })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /got it/i }));
+    expect(prompt).toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
