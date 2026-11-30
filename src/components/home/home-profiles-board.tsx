@@ -215,7 +215,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
                 </Link>
                 <p className="home-family-place">
                   <span>{row.current_city || "City not set"}</span>
-                  {row.member_code ? <span>{row.member_code}</span> : null}
+                  {row.member_code ? <span className="member-code">{row.member_code}</span> : null}
                 </p>
                 <p className="home-family-plan">
                   <b>{plan.name}</b>

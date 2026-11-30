@@ -1917,12 +1917,12 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   box-shadow: 0 3px 0 rgb(124 45 18 / 22%), inset 0 1px 0 #fff;
 }
 .pv-shell .pv-kicker {
-  margin: 0 0 0.08rem;
-  font-size: 0.6rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #b45309;
-  font-weight: 800;
+  margin: 0 0 0.2rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: #6f1d1b;
+  font-weight: 700;
 }
 .pv-shell .pv-meta {
   margin: 0.12rem 0 0;

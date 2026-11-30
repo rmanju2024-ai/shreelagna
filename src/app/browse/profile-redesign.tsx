@@ -619,7 +619,7 @@ export function ProfileRedesign(props: ProfileData) {
       <header className="pv-hero">
         <KindMark type={props.profileType} className="pv-kind" />
         <div className="pv-intro">
-          <p className="pv-kicker">{props.memberCode ? `ID ${props.memberCode}` : "Member"}</p>
+          <p className="pv-kicker">{props.memberCode ? <span className="member-code">{props.memberCode}</span> : "Member"}</p>
           <h1>
             {props.name}
             {props.surname ? ` ${props.surname}` : ""}
