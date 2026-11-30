@@ -64,19 +64,13 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
   const house = isStaffRole(me.role);
   if (house) {
     await parkHouseProfiles(supabase, me.id, me.role);
-    const held = await listOwnProfiles(supabase, me.id);
     return (
       <div className="home-family">
         <BannerGreeting asMember />
         <section className="house-hold" aria-label="Desk logins do not create a profile">
           <p className="house-hold-kicker">House login</p>
-          <h2>This login cannot hold a profile</h2>
-          <p>
-            Staff and admin review other families from the desk. A bride or groom profile is not created on this Gmail.
-            {held.length
-              ? " A profile already saved here is hidden. It is not shown on Home, Discover, or to other families."
-              : " Use a separate member Gmail if this person is seeking a match."}
-          </p>
+          <h2>Desk login only</h2>
+          <p>No profile on this Gmail.</p>
         </section>
       </div>
     );
