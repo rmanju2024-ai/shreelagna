@@ -188,7 +188,7 @@ function LikesSection({
   return (
     <section className="sx-feed-row" aria-labelledby={id}>
       <header className="sx-feed-head">
-        <div className="sx-3d-banner">
+          <div className={`sx-3d-banner is-${section.id}`}>
           <span className="sx-star is-a" aria-hidden>✦</span>
           <span className="sx-star is-b" aria-hidden>✧</span>
           <span className="sx-star is-c" aria-hidden>✦</span>

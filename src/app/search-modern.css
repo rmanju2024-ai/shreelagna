@@ -103,6 +103,15 @@
 }
 .sx-3d-copy p { margin: 0.22rem 0 0; font-size: 0.8rem; font-weight: 650; opacity: 0.78; }
 .sx-3d-banner small { position: relative; z-index: 1; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; opacity: 0.8; white-space: nowrap; }
+.sx-3d-banner.is-visited,
+.sx-3d-banner.is-viewed {
+  color: #f4fff6;
+  background: linear-gradient(180deg, #3d9a62 0%, #1f6b3d 52%, #0e3d22 100%);
+  border-color: rgb(14 61 34 / 55%);
+  box-shadow: inset 0 1px 0 rgb(210 255 220 / 45%), 0 3px 0 #0a2e18, 0 12px 20px -16px rgb(14 61 34 / 70%);
+}
+.sx-3d-banner.is-visited small,
+.sx-3d-banner.is-viewed small { color: #f4fff6; opacity: 0.9; }
 .sx-star {
   position: absolute; z-index: 1; color: #fff8e7; font-size: 0.72rem; pointer-events: none;
   animation: sx-shine 4.8s ease-in-out infinite; text-shadow: 0 0 8px rgb(255 248 231 / 80%);
@@ -195,20 +204,28 @@
   text-decoration: none;
   background: linear-gradient(180deg, #c45258, #6f1d1b);
 }
+.sx-photo:has(.sx-photo-held) {
+  background:
+    radial-gradient(circle at 50% 18%, rgb(196 82 88 / 45%), transparent 42%),
+    linear-gradient(165deg, #3a1218 0%, #1a0c10 100%);
+}
+.sx-photo:has(.sx-photo-held)::after { display: none; }
 .sx-photo-held {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
   height: 100%;
   padding: 0.7rem;
   text-align: center;
-  font-size: 0.68rem;
-  font-weight: 700;
+  font-size: 0.62rem;
+  font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  line-height: 1.3;
+  line-height: 1.35;
   color: #fff8e7;
 }
 .sx-photo-held i {
@@ -1724,7 +1741,9 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   width: 100%;
   aspect-ratio: 3 / 4;
   max-height: 22rem;
-  background: #14110f;
+  background:
+    radial-gradient(circle at 50% 18%, rgb(196 82 88 / 45%), transparent 42%),
+    linear-gradient(165deg, #3a1218 0%, #1a0c10 100%);
   cursor: default;
 }
 .pv-shell .sx-photo-held.is-on-photo {
