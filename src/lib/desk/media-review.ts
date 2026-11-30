@@ -29,7 +29,7 @@ const MEMBER_HOLD_ASK: Record<string, string> = {
 
 export function memberHoldSentence(reason: string | null | undefined, onHold: boolean): string {
   const ask = MEMBER_HOLD_ASK[reason ?? ""] ?? "Please review the latest update.";
-  return onHold ? `Listing on hold. ${ask}` : ask;
+  return onHold ? `Your profile is on hold. ${ask}` : ask;
 }
 
 export const MEMBER_UPLOAD_STATUS = "pending" as const;

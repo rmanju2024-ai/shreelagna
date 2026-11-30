@@ -53,7 +53,7 @@ export async function AlertsFeed() {
       await recordCollapsibleNotice(media, {
         userId: me.id,
         kind: "media_hold",
-        title: row?.status === "on_hold" ? "Listing on hold" : "Photograph not accepted",
+        title: row?.status === "on_hold" ? "Your profile is on hold" : "Photograph not accepted",
         body: sentence,
         href: `/app/profiles/${profileId}?edit=1&section=album`,
         forProfileId: profileId,

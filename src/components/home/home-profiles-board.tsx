@@ -175,7 +175,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       await recordCollapsibleNotice(db, {
         userId: me.id,
         kind: "media_hold",
-        title: onHold ? "Listing on hold" : "Photograph not accepted",
+        title: onHold ? "Your profile is on hold" : "Photograph not accepted",
         body: sentence,
         href: `/app/profiles/${profileId}?edit=1&section=album`,
         forProfileId: profileId,

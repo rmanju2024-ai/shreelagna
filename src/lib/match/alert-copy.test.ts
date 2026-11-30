@@ -38,9 +38,9 @@ describe("alert copy", () => {
   });
 
   it("keeps the hold reason as the alert detail", () => {
-    const body = "Listing on hold. Please add a clearer photograph.";
-    expect(alertHeadline("media_hold", "Listing on hold", body)).toEqual({
-      name: "Listing on hold",
+    const body = "Your profile is on hold. Please add a clearer photograph.";
+    expect(alertHeadline("media_hold", "Your profile is on hold", body)).toEqual({
+      name: "Your profile is on hold",
       detail: body,
     });
   });

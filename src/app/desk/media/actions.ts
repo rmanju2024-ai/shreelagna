@@ -56,7 +56,7 @@ export async function reviewMediaItem(formData: FormData) {
       await recordCollapsibleNotice(db, {
         userId,
         kind: "media_hold",
-        title: onHold ? "Listing on hold" : "Photograph not accepted",
+        title: onHold ? "Your profile is on hold" : "Photograph not accepted",
         body: sentence,
         href: `/app/profiles/${row.profile_id}?edit=1&section=album`,
         forProfileId: String(row.profile_id),

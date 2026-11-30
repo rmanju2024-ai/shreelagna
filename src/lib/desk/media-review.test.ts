@@ -5,13 +5,13 @@ import { memberHoldSentence, mediaRejectLabel, parseMediaRejectReason } from "./
 
 describe("member hold wording", () => {
   it("names the photograph problem and how to go live again", () => {
-    expect(memberHoldSentence("blur", true)).toBe("Listing on hold. Please add a clearer photograph.");
-    expect(memberHoldSentence("wrong_person", true)).toBe("Listing on hold. Please add the correct photograph.");
-    expect(memberHoldSentence("inappropriate", true)).toBe("Listing on hold. Please add a suitable photograph.");
-    expect(memberHoldSentence("duplicate", true)).toBe("Listing on hold. Please replace the repeated photograph.");
-    expect(memberHoldSentence("hold_intro", true)).toBe("Listing on hold. Please replace the video or voice note.");
-    expect(memberHoldSentence("other", true)).toBe("Listing on hold. Please add a clear photograph.");
-    expect(memberHoldSentence(null, true)).toBe("Listing on hold. Please review the latest update.");
+    expect(memberHoldSentence("blur", true)).toBe("Your profile is on hold. Please add a clearer photograph.");
+    expect(memberHoldSentence("wrong_person", true)).toBe("Your profile is on hold. Please add the correct photograph.");
+    expect(memberHoldSentence("inappropriate", true)).toBe("Your profile is on hold. Please add a suitable photograph.");
+    expect(memberHoldSentence("duplicate", true)).toBe("Your profile is on hold. Please replace the repeated photograph.");
+    expect(memberHoldSentence("hold_intro", true)).toBe("Your profile is on hold. Please replace the video or voice note.");
+    expect(memberHoldSentence("other", true)).toBe("Your profile is on hold. Please add a clear photograph.");
+    expect(memberHoldSentence(null, true)).toBe("Your profile is on hold. Please review the latest update.");
   });
 
   it("stays to one short line when the listing remains live", () => {
@@ -34,7 +34,7 @@ describe("member hold wording", () => {
     expect(action).toContain("memberHoldSentence");
     expect(home).toContain('aria-label="Important"');
     expect(home).toContain("memberHoldSentence");
-    expect(profile).toContain("This listing is on hold.");
+    expect(profile).toContain("Your profile is on hold.");
     expect(css).toContain(".home-important");
   });
 });

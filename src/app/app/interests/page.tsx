@@ -295,7 +295,7 @@ export async function InterestsView({ only }: { only?: SectionId } = {}) {
         </div>
       </header>
       {working.listed.find((row) => row.id === working.id)?.status === "on_hold" ? (
-        <p className="browse-look-note">This profile is on hold. You cannot accept or decline until this profile is live again.</p>
+        <p className="browse-look-note">Your profile is on hold. Please fix the issues on your profile. You cannot accept or decline until your profile is live again.</p>
       ) : null}
       <LikesSeen />
       <InboxBoard
