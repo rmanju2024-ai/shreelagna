@@ -31,7 +31,7 @@ export default async function DeskLayout({ children }: { children: React.ReactNo
       <div className="desk-stage">
         <header className="desk-mast">
           <p className="browse-kicker">{desk.admin ? "Admin" : "Staff"}</p>
-          <h1>House desk</h1>
+          <h1>{desk.admin ? "Admin desk" : "Staff desk"}</h1>
           <p>
             Review first, then Analytics. Staff appointments stay with admin.
           </p>

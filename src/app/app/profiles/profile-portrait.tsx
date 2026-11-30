@@ -407,7 +407,7 @@ export function ProfilePortrait({
       {!readOnly &&
       (profile.status === "pending_review" || (profile.is_complete && (profile.status === "draft" || !profile.status))) ? (
         <div className="portrait-review-note">
-          <p>The house is reviewing this profile. This usually takes two to three days.</p>
+          <p>Staff are reviewing this profile. This usually takes two to three days.</p>
           <ul>
             <li>Required details and the photograph must be approved.</li>
             <li>A video or voice note, if you added one, is approved with them.</li>

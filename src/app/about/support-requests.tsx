@@ -130,7 +130,7 @@ export function SupportRequests({
           ))}
         </ul>
       ) : (
-        <p>When you write to the house, each request will list here with its status.</p>
+        <p>When you write to staff, each request will list here with its status.</p>
       )}
     </section>
   );

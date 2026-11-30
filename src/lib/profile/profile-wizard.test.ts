@@ -33,7 +33,7 @@ describe("guided profile creation contract", () => {
     expect(form).toContain('name="save_intent" value="draft"');
     expect(form).toContain("you cannot send an interest");
     expect(form).toContain("Every required field must be filled");
-    expect(form).toContain("The house then reviews the profile");
+    expect(form).toContain("Staff then review the profile");
   });
 
   it("uses a horizontally scrollable stepper on phones", () => {

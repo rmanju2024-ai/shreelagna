@@ -81,7 +81,7 @@ export function ticketEnquiryLabel(type: string | null | undefined): string {
 /** Family-facing status — never expose desk jargon. */
 export function memberRequestStatus(status: string | null | undefined): { label: string; hint: string } {
   if (status === "in_progress") {
-    return { label: "In review", hint: "The house team is looking into this." };
+    return { label: "In review", hint: "Staff are looking into this." };
   }
   if (status === "on_hold") {
     return { label: "Paused", hint: "We may need a little more from you." };
@@ -89,7 +89,7 @@ export function memberRequestStatus(status: string | null | undefined): { label:
   if (status === "done") {
     return { label: "Resolved", hint: "This request is closed." };
   }
-  return { label: "Received", hint: "The house has your note." };
+  return { label: "Received", hint: "Staff have your note." };
 }
 
 export function requestOutcomeLines(value: string | null | undefined): string[] {

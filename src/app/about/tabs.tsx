@@ -88,7 +88,7 @@ function RequestsContent({ user, requests }: { user: boolean; requests: MemberSu
       ) : (
         <section className="help-requests">
           <h2>Your requests</h2>
-          <p>Sign in to see notes you sent the house, and how each one is going.</p>
+          <p>Sign in to see notes you sent to staff, and how each one is going.</p>
           <div className="public-cta">
             <GoogleSignIn label="Continue with Gmail" tone="ivory" />
           </div>

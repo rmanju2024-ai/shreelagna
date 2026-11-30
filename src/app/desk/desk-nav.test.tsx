@@ -26,7 +26,7 @@ describe("Desk menu", () => {
 
   it("stays a compact rail and highlights Tickets on the default desk", () => {
     render(<DeskNav admin={false} />);
-    const nav = screen.getByRole("navigation", { name: "House desk" });
+    const nav = screen.getByRole("navigation", { name: "Staff desk" });
     expect(nav.className).toContain("is-rail");
     expect(nav.className).not.toContain("is-hub");
     expect(screen.getByRole("link", { name: "Tickets" }).getAttribute("aria-current")).toBe("page");
@@ -36,7 +36,7 @@ describe("Desk menu", () => {
   it("highlights the open desk on another page", () => {
     path.mockReturnValue("/desk/look");
     render(<DeskNav admin />);
-    expect(screen.getByRole("navigation", { name: "House desk" }).className).toContain("is-rail");
+    expect(screen.getByRole("navigation", { name: "Staff desk" }).className).toContain("is-rail");
     expect(screen.getByRole("link", { name: "Browse" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("link", { name: "Tickets" }).getAttribute("aria-current")).toBeNull();
   });

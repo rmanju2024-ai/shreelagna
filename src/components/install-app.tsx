@@ -110,7 +110,7 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
             <div className="install-app-banner" role="region" aria-label="Install app">
               <p>
                 <b>Add MarriageConnect.in</b>
-                <span>Keep the house on your home screen.</span>
+                <span>Keep Marriage Connect on your home screen.</span>
               </p>
               <button type="button" className="install-app-go" onClick={() => void api.install()}>
                 Install

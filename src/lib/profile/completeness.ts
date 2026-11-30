@@ -355,10 +355,10 @@ export function completenessScore(p: CompletenessInput) {
     pendingRecommended: pending.filter((c) => !c.mandatory),
     withHouse: [
       ...(p.photoInReview
-        ? [{ key: "photo-review", label: "Photograph is uploaded. The house is reviewing it.", section: "album" as const, mandatory: true, filled: true }]
+        ? [{ key: "photo-review", label: "Photograph is uploaded. Staff are reviewing it.", section: "album" as const, mandatory: true, filled: true }]
         : []),
       ...(p.introInReview
-        ? [{ key: "intro-review", label: "Introduction is uploaded. The house is reviewing it.", section: "about" as const, mandatory: true, filled: true }]
+        ? [{ key: "intro-review", label: "Introduction is uploaded. Staff are reviewing it.", section: "about" as const, mandatory: true, filled: true }]
         : []),
     ],
   };

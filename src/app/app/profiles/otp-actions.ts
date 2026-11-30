@@ -82,7 +82,7 @@ export async function sendMobileOtp(profileId: string | null | undefined, mobile
     purpose: "verify_mobile",
     expires_at: new Date(Date.now() + OTP_TTL_MS).toISOString(),
   });
-  if (insertError) return { ok: false, error: "Ask house to run SQL 053, then try again." };
+  if (insertError) return { ok: false, error: "Ask an admin to run SQL 053, then try again." };
 
   if (!notifyConfigured()) {
     if (process.env.NODE_ENV === "production") return { ok: false, error: channelOperatorHint() };

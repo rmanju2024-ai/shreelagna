@@ -14,7 +14,7 @@ export function TicketNoteTrail({
   const trail = notes.length
     ? notes
     : fallback?.trim()
-      ? [{ id: "legacy", ticket_id: id, body: fallback.trim(), created_at: "", actor_name: "House note" }]
+      ? [{ id: "legacy", ticket_id: id, body: fallback.trim(), created_at: "", actor_name: "Staff note" }]
       : [];
 
   if (!trail.length) {

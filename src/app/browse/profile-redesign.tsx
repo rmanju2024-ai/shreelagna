@@ -216,13 +216,13 @@ function ContactPanel({
           res.error === "mobile"
             ? "Verify your mobile before contact can be shown."
             : res.error === "incomplete"
-            ? "Fill every house essential on your biodata first."
+            ? "Fill every required detail on your biodata first."
             : res.error === "daily"
               ? "Five new families a day. Tomorrow IST midnight opens five more."
               : res.error === "quota"
                 ? "This cover’s family limit is used. Request Five more on Plans."
                 : res.error === "review"
-                  ? "House review is still open on your profile. Contact waits until it is live."
+                  ? "Staff review is still open on your profile. Contact waits until it is live."
                 : res.error === "contact_private"
                   ? "They keep mobile and email private."
                 : res.error === "need_interest"
@@ -289,7 +289,7 @@ function ContactPanel({
         </p>
       ) : contact.awaitingReview ? (
         <p className="pv-contact-note">
-          House review is still open on your profile. Contact, interest and chat wait until it is live.
+          Staff review is still open on your profile. Contact, interest and chat wait until it is live.
         </p>
       ) : contact.canReveal ? (
         ask ? (
@@ -393,8 +393,8 @@ function PlanLock({
 function ListingStatus({ status, needMobile }: { status?: string | null; needMobile?: boolean }) {
   const key = status || "draft";
   const copy: Record<string, { title: string; line: string }> = {
-    draft: { title: "Draft", line: "Still with you. Finish the must-haves and it goes to the house." },
-    pending_review: { title: "In review", line: "The house has this profile. Approval usually takes two to three days." },
+    draft: { title: "Draft", line: "Still with you. Finish the must-haves and it goes to staff." },
+    pending_review: { title: "In review", line: "Staff have this profile. Approval usually takes two to three days." },
     active: needMobile
       ? { title: "Live", line: "Mobile is not verified. View only. Interest and chat stay closed." }
       : { title: "Live", line: "Profile is public." },
@@ -403,7 +403,7 @@ function ListingStatus({ status, needMobile }: { status?: string | null; needMob
     married: { title: "Married", line: "This listing is closed." },
     banned: { title: "Closed", line: "This profile is not listed." },
   };
-  const item = copy[key] ?? { title: "Profile", line: "Status is on file with the house." };
+  const item = copy[key] ?? { title: "Profile", line: "Status is on file with staff." };
   return (
     <p className={`pv-listing is-${key}`}>
       <strong>{item.title}</strong>
@@ -432,8 +432,8 @@ function ReadyBanner({
   if (targetAwaitingReview && !needComplete && !needPlan) {
     return (
       <aside className="pv-ready-banner" role="status">
-        <p className="pv-ready-kicker">House review</p>
-        <h2>This profile is listed with limited details until the house marks it live.</h2>
+        <p className="pv-ready-kicker">Staff review</p>
+        <h2>This profile is listed with limited details until staff mark it live.</h2>
         <p>Name, photo and basics are open. Work, family, kundali, extra photos and contact wait for approval.</p>
       </aside>
     );
@@ -449,12 +449,12 @@ function ReadyBanner({
   }
   const both = needComplete && needPlan;
   const kicker = both
-    ? "Profile and plan open this house"
+    ? "Profile and plan open the full story"
     : needComplete
-      ? "Your biodata opens this house"
+      ? "Your biodata opens the full story"
       : planLapsed
         ? "Your licence has ended"
-        : "A live plan opens this house";
+        : "A live plan opens the full story";
   const title = both
     ? "Complete your must-haves and keep a live plan to unlock education, family, kundali and contact."
     : needComplete
@@ -463,18 +463,18 @@ function ReadyBanner({
         ? "You can see a short profile only. Renew to send interest, chat, and open education, family, kundali, extra photos and contact."
         : "Start a live plan to unlock education, family, kundali, extra photos and contact.";
   const body = both
-    ? `Must-have is at ${pct}%, with ${left} house ${left === 1 ? "essential" : "essentials"} still open, and there is no live plan on this account yet. Finish both, then this family's full story opens.`
+    ? `Must-have is at ${pct}%, with ${left} required ${left === 1 ? "detail" : "details"} still open, and there is no live plan on this account yet. Finish both, then this family's full story opens.`
     : needComplete
       ? pct > 0
         ? `Must-have is at ${pct}%. ${
             left === 0
               ? "A little polish still waits, then the full story opens."
-              : `${left} house ${left === 1 ? "essential still waits" : "essentials still wait"} for your hand.`
+              : `${left} required ${left === 1 ? "detail still waits" : "details still wait"} for your hand.`
           }`
         : "Complete your own profile first. Then this family's details, extra photos, and contact will open."
       : planLapsed
         ? "Interest, chat and contact stay closed until this profile has a live licence again."
-        : "A live plan keeps the house open: full details, extra photos, video, voice, requests and contact.";
+        : "A live plan keeps the full story open: details, extra photos, video, voice, requests and contact.";
   return (
     <aside className="pv-ready-banner" role="status">
       <p className="pv-ready-kicker">{kicker}</p>
@@ -522,7 +522,7 @@ export function ProfileRedesign(props: ProfileData) {
   const lockMessage = props.needComplete
     ? PROFILE_FINISH_LINE
     : props.targetAwaitingReview
-      ? "The house is still reviewing this profile. Full details open when it goes live."
+      ? "Staff are still reviewing this profile. Full details open when it goes live."
       : props.planLapsed
         ? "Your licence has ended. This is a short view. Renew to send interest and open the full profile."
         : "A live plan unlocks the full profile, extra photos, video and voice.";
@@ -564,7 +564,7 @@ export function ProfileRedesign(props: ProfileData) {
     if (code === "shortlisted") setShortlistMsg("Added to shortlist");
     if (code === "unshortlisted") setShortlistMsg("Removed from shortlist");
     if (code === "shortlist_error") setShortlistMsg("Could not update shortlist");
-    if (err === "incomplete") setShortlistMsg("Fill every house essential first, then you can send a request or view contact.");
+    if (err === "incomplete") setShortlistMsg("Fill every required detail first, then you can send a request or view contact.");
     if (contact === "1") {
       const left = props.contact?.left;
       setShortlistMsg(

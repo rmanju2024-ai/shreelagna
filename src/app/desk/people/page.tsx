@@ -49,6 +49,7 @@ export default async function DeskPeoplePage({
   searchParams: Promise<{
     q?: string;
     sort?: string;
+    status?: string;
     page?: string;
     open?: string;
     peek?: string;
@@ -62,8 +63,11 @@ export default async function DeskPeoplePage({
 }) {
   const desk = await requireDesk("/desk/people");
   if (!desk.allowed) return null;
-  const { q: raw, sort: sortRaw, page: pageRaw, open, peek, thread, tab, section, view, saved, error } = await searchParams;
+  const { q: raw, sort: sortRaw, status: statusRaw, page: pageRaw, open, peek, thread, tab, section, view, saved, error } = await searchParams;
   const q = String(raw ?? "").trim();
+  const status = ["active", "hidden", "on_hold", "draft", "pending_review", "married", "banned"].includes(String(statusRaw ?? ""))
+    ? String(statusRaw)
+    : "";
   const sort = parsePeopleSort(sortRaw);
   const spec = peopleSortSpec(sort);
   const page = deskPage(pageRaw);
@@ -78,6 +82,7 @@ export default async function DeskPeoplePage({
   if (!desk.admin && adminIds.size) {
     query = query.not("created_by", "in", `(${[...adminIds].join(",")})`);
   }
+  if (status) query = query.eq("status", status);
   if (q && !UUID.test(q) && !isMemberCode(q)) {
     query = query.ilike("subject_full_name", `%${q}%`);
   } else if (q && isMemberCode(q)) {
@@ -101,6 +106,7 @@ export default async function DeskPeoplePage({
   const listQuery = () => {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
+    if (status) params.set("status", status);
     if (sort !== "newest") params.set("sort", sort);
     return params;
   };
@@ -152,11 +158,11 @@ export default async function DeskPeoplePage({
           <p className="browse-kicker">Staff review · members</p>
           <h2>Directory</h2>
         </div>
-        <em className="desk-peek-mark">House review</em>
+        <em className="desk-peek-mark">Staff review</em>
         <p>{total} on file</p>
       </header>
-      <PeopleToolbar q={q} sort={sort} />
-      {q && !hits.length ? <p className="desk-empty">No member matched “{q}”.</p> : null}
+      <PeopleToolbar q={q} sort={sort} status={status} />
+      {(q || status) && !hits.length ? <p className="desk-empty">No profile matched this list.</p> : null}
       {hits.length ? (
         <ul className="desk-file-hits">
           {hits.map((row) => {
@@ -194,7 +200,7 @@ export default async function DeskPeoplePage({
             );
           })}
         </ul>
-      ) : !q ? (
+      ) : !q && !status ? (
         <p className="desk-empty">No profiles on file yet.</p>
       ) : null}
       <DeskPager path="/desk/people" page={page} count={total} extra={listExtra} />

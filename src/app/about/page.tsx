@@ -9,7 +9,7 @@ import { AboutHelpTabs } from "./tabs";
 
 export const metadata: Metadata = {
   title: "About & Help",
-  description: "The house behind MarriageConnect — and how to reach us.",
+  description: "Marriage Connect.in — and how to reach staff.",
 };
 
 export default async function AboutPage({

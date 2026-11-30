@@ -44,7 +44,7 @@ export const SALE_PLANS: PlanCard[] = [
   {
     code: "gold",
     name: "Gold",
-    tagline: "The usual house plan — six months, one payment.",
+    tagline: "The usual plan — six months, one payment.",
     months: 6,
     priceInr: 2499,
     featured: true,

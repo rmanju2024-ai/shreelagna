@@ -24,11 +24,11 @@ export const ACCOUNT_GROUPS = [
   {
     id: "membership",
     title: "Membership & help",
-    kicker: "House support",
+    kicker: "Staff support",
     mark: "Work",
     items: [
       { href: "/app/plans", title: "Membership", mark: "Income", text: "Your plan, access and future upgrades." },
-      { href: "/contact", title: "Help & support", mark: "Contact", text: "Write to the house team." },
+      { href: "/contact", title: "Help & support", mark: "Contact", text: "Write to staff." },
       { href: "/about?tab=requests", title: "Your requests", mark: "Contact", text: "Status and outcome of notes you sent." },
     ],
   },

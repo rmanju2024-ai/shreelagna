@@ -11,7 +11,7 @@ const DOORS = [
     id: "inbox",
     mark: "02",
     title: "Inbox",
-    line: "Interest and chat open once the house lists you.",
+    line: "Interest and chat open once staff list you.",
   },
   {
     id: "account",
@@ -42,7 +42,7 @@ export function FirstProfileGate({ from, compact = false }: { from?: string; com
         <p className="first-gate-lead">
           {asked
             ? asked.line
-            : "Discover, Inbox and Account are the same house. One bride or groom profile is the key."}
+            : "Discover, Inbox and Account use one login. One bride or groom profile is the key."}
         </p>
         <ol>
           {DOORS.map((door) => (

@@ -3,12 +3,38 @@
 import { PEOPLE_SORTS, type PeopleSortId } from "@/lib/desk/people-sort";
 import { btnPrimary, inputClass } from "@/lib/ui/classes";
 
-export function PeopleToolbar({ q, sort }: { q: string; sort: PeopleSortId }) {
+const PEOPLE_STATES = [
+  { id: "", label: "All statuses" },
+  { id: "active", label: "Live" },
+  { id: "hidden", label: "Hidden" },
+  { id: "on_hold", label: "Paused" },
+  { id: "draft", label: "Draft" },
+  { id: "pending_review", label: "In review" },
+  { id: "married", label: "Married" },
+  { id: "banned", label: "Closed" },
+] as const;
+
+export function PeopleToolbar({ q, sort, status }: { q: string; sort: PeopleSortId; status: string }) {
   return (
     <form className="desk-file-search has-sort" action="/desk/people" method="get">
       <label>
         Name, member ID, or profile id
         <input name="q" className={inputClass} defaultValue={q} placeholder="Name or SL0100003" autoComplete="off" />
+      </label>
+      <label>
+        Status
+        <select
+          name="status"
+          className={inputClass}
+          defaultValue={status}
+          onChange={(event) => event.currentTarget.form?.requestSubmit()}
+        >
+          {PEOPLE_STATES.map((item) => (
+            <option key={item.id || "all"} value={item.id}>
+              {item.label}
+            </option>
+          ))}
+        </select>
       </label>
       <label>
         Sort

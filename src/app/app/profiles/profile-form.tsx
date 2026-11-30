@@ -1325,7 +1325,7 @@ export function ProfileForm({
             <h3>After you save</h3>
             <ul>
               <li>Every required field must be filled, including a photograph.</li>
-              <li>The house then reviews the profile, the photo, and any video or voice note.</li>
+              <li>Staff then review the profile, the photo, and any video or voice note.</li>
               <li>This usually takes two to three days.</li>
               <li>Until that approval, you cannot send an interest.</li>
               <li>Until that approval, you cannot see anyone’s mobile number or email.</li>

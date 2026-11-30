@@ -48,10 +48,10 @@ export function resolveMembership(input: {
 }): Membership {
   const now = input.now ?? new Date();
   if (input.role === "admin") {
-    return { kind: "house", live: true, lapsed: false, label: "Admin house access", until: null, daysLeft: 0, planCode: null };
+    return { kind: "house", live: true, lapsed: false, label: "Admin access", until: null, daysLeft: 0, planCode: null };
   }
   if (input.role === "service") {
-    return { kind: "house", live: true, lapsed: false, label: "Staff house access", until: null, daysLeft: 0, planCode: null };
+    return { kind: "house", live: true, lapsed: false, label: "Staff access", until: null, daysLeft: 0, planCode: null };
   }
 
   const paidUntil = parseInstant(input.paid?.ends_at ?? null);

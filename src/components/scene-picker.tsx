@@ -13,8 +13,8 @@ export function ScenePicker({ initial }: { initial: SceneId }) {
 
   return (
     <section className="mb-5" aria-label="Display theme">
-      <p className="m-0 text-[0.68rem] font-extrabold uppercase tracking-[0.14em] text-[var(--gold)]">Look of the house</p>
-      <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl leading-tight">House theme</h2>
+      <p className="m-0 text-[0.68rem] font-extrabold uppercase tracking-[0.14em] text-[var(--gold)]">Look of the site</p>
+      <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl leading-tight">Site theme</h2>
       <p className="mt-1 text-sm text-[var(--muted)]">Screensaver for every page. Applies at once on this browser.</p>
       <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4" role="group">
         {SCENE_OPTIONS.map((item) => {

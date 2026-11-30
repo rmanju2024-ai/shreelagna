@@ -36,7 +36,7 @@ export function DeskNav({ admin }: { admin: boolean }) {
   const path = usePathname();
   const items = deskItemsFor(admin);
   return (
-    <nav className="desk-menu is-rail" aria-label="House desk">
+    <nav className="desk-menu is-rail" aria-label="Staff desk">
       {GROUPS.map((group) => {
         const groupItems = items.filter((item) => item.group === group.id);
         if (!groupItems.length) return null;

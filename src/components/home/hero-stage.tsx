@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 const cards = [
   { kicker: "Bride", title: "Bride profiles", line: "Presented with dignity." },
   { kicker: "Groom", title: "Groom profiles", line: "Considered, never a bazaar." },
-  { kicker: "House", title: "A family welcome", line: "Someone in the house will read you." },
+  { kicker: "Staff", title: "A family welcome", line: "A staff member will read you." },
 ];
 
 export function HeroStage() {

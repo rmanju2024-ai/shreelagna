@@ -65,7 +65,7 @@ export function DeskPeek({
             <p className="browse-kicker">{kicker}</p>
             <h2 id="desk-peek-title">{title}</h2>
           </div>
-          <em className="desk-peek-mark">House review</em>
+          <em className="desk-peek-mark">Staff review</em>
           <button type="button" className={`${btnGhost} desk-ticket-modal-close`} onClick={() => router.replace(closeHref)}>
             Close
           </button>

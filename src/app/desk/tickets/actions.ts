@@ -136,7 +136,7 @@ export async function saveTicketWork(formData: FormData) {
         await recordAndDeliverNotice(db, {
           userId: String(member.id),
           kind: "house_desk",
-          title: "A note from the house",
+          title: "A note from staff",
           body,
           href: "/app/alerts",
         });

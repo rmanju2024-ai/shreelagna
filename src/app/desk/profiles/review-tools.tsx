@@ -67,7 +67,7 @@ export function StaffReviewTools({
 
   return (
     <div className="staff-review-tools">
-      <p className="staff-review-kicker">House only</p>
+      <p className="staff-review-kicker">Staff only</p>
       {flags.length ? (
         <p className="desk-ticket-flags">{flags.map((flag) => contentFlagLabel(flag)).join(" · ")}</p>
       ) : null}

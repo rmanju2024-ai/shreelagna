@@ -168,7 +168,7 @@ export default async function PlansPage({
                   ))}
                 </ul>
                 {house ? (
-                  <p className="plans-note">Desk already has house access.</p>
+                  <p className="plans-note">Staff and admin already have access.</p>
                 ) : on ? (
                   <p className="plans-status-badge">This plan is live</p>
                 ) : (
@@ -200,7 +200,7 @@ export default async function PlansPage({
                     ))}
                   </ul>
                   {house ? (
-                    <p className="plans-note">Desk already has house access.</p>
+                    <p className="plans-note">Staff and admin already have access.</p>
                   ) : (
                     <form action={requestPlan}>
                       <input type="hidden" name="plan" value={plan.code} />

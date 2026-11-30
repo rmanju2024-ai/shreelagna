@@ -137,7 +137,7 @@ export async function MemberDossier({
   const currentHint = access?.live
     ? access.until
       ? `${access.daysLeft} days left · until ${formatIstDate(access.until)}`
-      : "House access"
+      : "Staff access"
     : waiting
       ? `${planByCode(String(waiting.plan_code))?.name ?? waiting.plan_code} waiting for payment`
       : "No live cover";
@@ -325,7 +325,7 @@ export async function MemberDossier({
       <section className="desk-file-panel">
         <header className="desk-file-panel-head">
           <div>
-            <p className="desk-file-kicker">House requests</p>
+            <p className="desk-file-kicker">Support requests</p>
             <h3>{ticketRows.length ? `${ticketRows.length} on file` : "None"}</h3>
           </div>
         </header>

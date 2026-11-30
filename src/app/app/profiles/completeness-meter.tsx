@@ -47,9 +47,9 @@ export function CompletenessMeter({
           <span className="complete-meter-kicker">Biodata readiness</span>
           <p>
             {pending === 0
-              ? "Every house essential is in place. This story can travel."
+              ? "Every required detail is in place. This story can travel."
               : pendingMandatory.length
-                ? `${pendingMandatory.length} house ${pendingMandatory.length === 1 ? "essential still awaits" : "essentials still await"} your hand.`
+                ? `${pendingMandatory.length} required ${pendingMandatory.length === 1 ? "detail still awaits" : "details still await"} your hand.`
                 : `${pendingRecommended.length} polish ${pendingRecommended.length === 1 ? "detail would" : "details would"} make this shine.`}
           </p>
           <span className="complete-meter-hint">
@@ -60,7 +60,7 @@ export function CompletenessMeter({
       {open ? (
         <div className="complete-meter-panel">
           {pending === 0 ? (
-            <p className="complete-meter-empty">This biodata is ready for the house.</p>
+            <p className="complete-meter-empty">This biodata is ready for staff review.</p>
           ) : (
             <>
               <PendingGroup
@@ -70,7 +70,7 @@ export function CompletenessMeter({
                 empty="Every must-have is filled."
               />
               <PendingGroup
-                title="Uploaded — with the house for review"
+                title="Uploaded — with staff for review"
                 items={withHouse}
                 profileId={profileId}
                 empty=""

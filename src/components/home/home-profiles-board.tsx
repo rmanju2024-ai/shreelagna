@@ -68,8 +68,8 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       <div className="home-family">
         <BannerGreeting asMember />
         <section className="house-hold" aria-label="Desk logins do not create a profile">
-          <p className="house-hold-kicker">House login</p>
-          <h2>Desk login only</h2>
+          <p className="house-hold-kicker">Staff or admin</p>
+          <h2>Staff or admin login</h2>
           <p>No profile on this Gmail.</p>
         </section>
       </div>
