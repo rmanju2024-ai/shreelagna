@@ -72,7 +72,7 @@ export function ThreadView({
   const q = query.trim();
 
   useEffect(() => {
-    const root = document.querySelector(".inbox-unified");
+    const root = document.querySelector<HTMLElement>(".inbox-unified");
     const vv = window.visualViewport;
     if (!root || !vv) return;
     const fit = () => {
