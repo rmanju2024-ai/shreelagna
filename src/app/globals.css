@@ -10007,10 +10007,13 @@ button.set-switch[aria-checked="true"]::after,
 .desk-peek-modal.is-wide {
   width: min(96rem, calc(100vw - 0.8rem));
 }
+.desk-peek-modal {
+  min-height: min(78dvh, 44rem);
+}
 .desk-peek-body {
   min-width: 0;
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: min(62dvh, 36rem);
   overflow: auto;
   -webkit-overflow-scrolling: touch;
   padding: 0 1.1rem 1.1rem;

@@ -35,7 +35,7 @@ export function canReviewMemberProfile(
   owner: { id?: string | null; role?: string | null } | null,
 ): boolean {
   if (actor.role === "admin") return true;
-  if (actor.role === "service" && owner?.role && owner.role !== "admin") return true;
+  if (actor.role === "service" && owner?.role !== "admin") return true;
   return false;
 }
 
