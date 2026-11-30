@@ -829,17 +829,19 @@ export function ProfileRedesign(props: ProfileData) {
             </div>
           ) : null}
           <p className="pv-media-title">Photos, video & voice</p>
-          {props.own && props.photoNote ? <p className="pv-media-held">{props.photoNote}</p> : null}
           {props.photoHeld ? (
-            <>
-              <div className="pv-media-hero is-held" aria-hidden />
-              <p className="pv-media-held">Profile photo is kept hidden.</p>
-            </>
+            <div className="pv-media-hero is-held">
+              <span className="sx-photo-held"><i aria-hidden>✦</i>Profile photo is kept hidden</span>
+            </div>
           ) : visiblePhotos.length ? (
             <button type="button" className="pv-media-hero" onClick={() => setLightbox(hero)} aria-label="Enlarge photo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={visiblePhotos[hero] ?? visiblePhotos[0]} alt={props.name} />
-              <span>View larger</span>
+              {props.own && props.photoNote ? (
+                <span className="sx-photo-held is-on-photo"><i aria-hidden>✦</i>Profile photo is kept hidden</span>
+              ) : (
+                <span>View larger</span>
+              )}
             </button>
           ) : (
             <div className="pv-media-hero is-blank">{props.name.slice(0, 1)}</div>

@@ -1719,12 +1719,22 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   font-weight: 800;
 }
 .pv-shell .pv-media-hero.is-held {
-  display: block;
+  display: grid;
+  place-items: center;
   width: 100%;
   aspect-ratio: 3 / 4;
   max-height: 22rem;
   background: #14110f;
   cursor: default;
+}
+.pv-shell .sx-photo-held.is-on-photo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: auto;
+  padding: 1.4rem 0.6rem 0.55rem;
+  background: linear-gradient(to top, rgb(20 6 5 / 92%), rgb(20 6 5 / 0%));
 }
 .pv-shell .pv-media-hero.is-blank {
   display: grid;
