@@ -431,7 +431,6 @@ function CardFace({
         </span>
       ) : null}
       <div className="sx-photo-copy">
-        {note.lastOnline ? <span className="sx-seen">{note.lastOnline}</span> : null}
         <h3>{note.name}</h3>
         {facts ? <p>{facts}</p> : null}
       </div>
@@ -448,8 +447,9 @@ function CardFace({
       )}
       <div className="sx-body">
         {place ? <p className="sx-place">{place}</p> : null}
-        {tags.length ? (
+        {tags.length || note.lastOnline ? (
           <ul className="sx-tags">
+            {note.lastOnline ? <li className="sx-seen">{note.lastOnline}</li> : null}
             {tags.map((item) => (
               <li key={item}>{item}</li>
             ))}
