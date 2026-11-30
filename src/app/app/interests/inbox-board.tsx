@@ -79,12 +79,14 @@ export function InboxBoard({
   visited = [],
   only,
   readOnly = false,
+  holdLocked = false,
   viewAllHref,
   openFrom = "likes",
   deskBaseHref,
 }: {
   only?: SectionId;
   readOnly?: boolean;
+  holdLocked?: boolean;
   viewAllHref?: (section: SectionId) => string;
   openFrom?: "likes" | "desk";
   deskBaseHref?: string;
@@ -95,20 +97,25 @@ export function InboxBoard({
   viewed?: InboxView[];
   visited?: InboxView[];
 }) {
+  const [holdOpen, setHoldOpen] = useState(false);
   const notes: Record<SectionId, InboxNote[]> = { received, sent, accepted, history, viewed, visited };
   const actions: Partial<Record<SectionId, (note: InboxNote) => ReactNode>> = readOnly
     ? {}
     : {
     received: (note) => (
       <>
-        <form action={respondInterest}>
+        <form action={respondInterest} onSubmit={(event) => {
+          if (!holdLocked) return;
+          event.preventDefault();
+          setHoldOpen(true);
+        }}>
           <input type="hidden" name="interest_id" value={note.id} />
           <input type="hidden" name="decision" value="accepted" />
           <button type="submit" className={btnPrimary}>
             Accept
           </button>
         </form>
-        <DeclineForm interestId={note.id} />
+        <DeclineForm interestId={note.id} holdLocked={holdLocked} onHold={() => setHoldOpen(true)} />
       </>
     ),
     accepted: (note) => (
@@ -125,9 +132,12 @@ export function InboxBoard({
     const section = SECTIONS.find((item) => item.id === only);
     if (section) {
       return (
+        <>
         <article className="sx-board inbox-modern">
           <NoteList empty={section.empty} notes={notes[only]} actions={actions[only]} openFrom={openFrom} deskBaseHref={deskBaseHref} />
         </article>
+        <HoldDialog open={holdOpen} onClose={() => setHoldOpen(false)} />
+        </>
       );
     }
   }
@@ -142,6 +152,7 @@ export function InboxBoard({
   ];
 
   return (
+    <>
     <article className="sx-feed inbox-modern is-board">
       {lanes.map((column) => (
         <div key={column.id} className={`inbox-lane is-${column.id}`}>
@@ -159,6 +170,21 @@ export function InboxBoard({
         </div>
       ))}
     </article>
+    <HoldDialog open={holdOpen} onClose={() => setHoldOpen(false)} />
+    </>
+  );
+}
+
+function HoldDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  if (!open) return null;
+  return (
+    <div className="hold-dialog" role="dialog" aria-modal="true" aria-labelledby="hold-dialog-title">
+      <div className="hold-dialog-card">
+        <h2 id="hold-dialog-title">This listing is on hold</h2>
+        <p>Accept and decline stay closed until the listing is live again.</p>
+        <button type="button" className={btnPrimary} onClick={onClose}>Understood</button>
+      </div>
+    </div>
   );
 }
 
@@ -328,11 +354,11 @@ function OpenLink({
   );
 }
 
-function DeclineForm({ interestId }: { interestId: string }) {
+function DeclineForm({ interestId, holdLocked, onHold }: { interestId: string; holdLocked?: boolean; onHold?: () => void }) {
   const [open, setOpen] = useState(false);
   if (!open) {
     return (
-      <button type="button" className={btnGhost} onClick={() => setOpen(true)}>
+      <button type="button" className={btnGhost} onClick={() => (holdLocked ? onHold?.() : setOpen(true))}>
         Decline
       </button>
     );

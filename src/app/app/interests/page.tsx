@@ -299,6 +299,7 @@ export async function InterestsView({ only }: { only?: SectionId } = {}) {
       ) : null}
       <LikesSeen />
       <InboxBoard
+        holdLocked={working.listed.find((row) => row.id === working.id)?.status === "on_hold"}
         only={only}
         received={inbox.map((i) =>
           cardFor(i.from_profile_id, {
