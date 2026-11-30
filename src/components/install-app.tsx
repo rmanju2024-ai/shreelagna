@@ -23,7 +23,8 @@ const HINT_KEY = "sl-install-hint";
 function isIosDevice() {
   if (typeof navigator === "undefined") return false;
   const ua = navigator.userAgent;
-  return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const touchMac = navigator.maxTouchPoints > 1 && /Macintosh|Mac OS X/.test(ua);
+  return /iPad|iPhone|iPod|CriOS|FxiOS|EdgiOS/.test(ua) || touchMac;
 }
 
 function isStandalone() {
@@ -127,15 +128,15 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
                 <ol>
                   {ios ? (
                     <>
-                      <li>Tap the Share button in Safari.</li>
-                      <li>Scroll and tap Add to Home Screen.</li>
-                      <li>Tap Add. MarriageConnect.in opens like an app.</li>
+                      <li>Tap the Share icon at the bottom of Safari.</li>
+                      <li>Scroll the sheet and tap Add to Home Screen.</li>
+                      <li>Tap Add.</li>
                     </>
                   ) : (
                     <>
-                      <li>Open the browser menu (⋮ or Share).</li>
-                      <li>Tap Install app or Add to Home Screen.</li>
-                      <li>Confirm. MarriageConnect.in opens like an app.</li>
+                      <li>Tap the browser menu, the three dots at the top.</li>
+                      <li>Tap Install app, or Add to Home screen.</li>
+                      <li>Tap Install.</li>
                     </>
                   )}
                 </ol>

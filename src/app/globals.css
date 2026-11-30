@@ -12133,9 +12133,10 @@ button.set-switch[aria-checked="true"]::after,
 .install-app-sheet {
   position: fixed;
   inset: 0;
-  z-index: 1500;
+  z-index: 12000;
   display: grid;
-  place-items: end center;
+  place-items: center;
+  padding: 1rem;
 }
 .install-app-scrim {
   position: absolute;
@@ -12147,8 +12148,8 @@ button.set-switch[aria-checked="true"]::after,
 .install-app-card {
   position: relative;
   z-index: 1;
-  width: min(26rem, calc(100% - 1.2rem));
-  margin-bottom: calc(1rem + env(safe-area-inset-bottom));
+  width: min(26rem, 100%);
+  margin: 0;
   padding: 1.1rem 1.15rem 1.2rem;
   border-radius: 1.2rem;
   background: #fffaf3;
