@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChatIcon } from "@/components/chat-icon";
 import { getAuth, ensureAppUser } from "@/lib/auth/session";
 import { unreadLabel } from "@/lib/match/chat-ui";
 import { unreadNoticeBadge } from "@/lib/notices/unread-badge";
@@ -7,11 +8,7 @@ export type InboxTab = "chats" | "likes" | "alerts";
 
 function TabIcon({ id }: { id: InboxTab }) {
   if (id === "chats") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6A2.5 2.5 0 0 1 16.5 15H12l-3.2 2.6c-.7.55-1.8.05-1.8-.8V15H7.5A2.5 2.5 0 0 1 5 12.5v-6Z" />
-      </svg>
-    );
+    return <ChatIcon />;
   }
   if (id === "likes") {
     return (

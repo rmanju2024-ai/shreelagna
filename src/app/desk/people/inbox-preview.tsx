@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChatIcon } from "@/components/chat-icon";
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import { ChatThreadList } from "@/app/app/chat/chat-thread-list";
 import { ThreadView } from "@/app/app/chat/[id]/thread-view";
@@ -241,9 +242,7 @@ async function StaffChatPane({
       ) : (
         <section className="wc-welcome" aria-label="No chat selected">
           <div>
-            <span className="gz-emoji" aria-hidden>
-              💬
-            </span>
+            <ChatIcon />
             <h2>Their conversations</h2>
             <p>Pick a thread to read it as this member sees it. You cannot send, edit, or delete. Nobody is notified.</p>
           </div>

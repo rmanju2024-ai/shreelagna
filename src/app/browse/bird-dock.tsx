@@ -8,6 +8,7 @@ import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import type { InterestThread } from "@/lib/match/interest-status";
 import { chatStamp } from "@/lib/match/chat-ui";
 import Link from "next/link";
+import { ChatIcon } from "@/components/chat-icon";
 import { emitQuotaSoft } from "@/components/quota-soft-toast";
 import { buildQuotaSoftNotice } from "@/lib/membership/quota-notice";
 import { DAILY_NEW_FAMILY_CAP } from "@/lib/membership/quota";
@@ -687,7 +688,7 @@ export function BirdDock({
               aria-disabled={!chatOpenable}
             >
               <span className="bird-dock-chat-face" aria-hidden>
-                💬
+                <ChatIcon />
               </span>
               {badge > 0 && !open ? <i>{badge > 9 ? "9+" : badge}</i> : null}
             </button>

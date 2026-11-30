@@ -1917,6 +1917,21 @@ a.card-premium:hover,
   box-shadow: inset 0 1px 0 rgba(255, 248, 231, 0.2), 0 4px 0 #3f0e0d;
 }
 
+.chat-icon {
+  display: block;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.wc-welcome .chat-icon {
+  width: 2.4rem;
+  height: 2.4rem;
+  margin: 0 auto 0.6rem;
+  color: #6f1d1b;
+}
+.bird-dock-chat .chat-icon {
+  width: 1.35rem;
+  height: 1.35rem;
+}
 .bird-dock-chat {
   position: relative;
   width: 2.7rem;
