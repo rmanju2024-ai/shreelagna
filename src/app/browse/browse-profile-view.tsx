@@ -903,7 +903,7 @@ export async function BrowseProfileView({
     photoUrl: photoUrls[0] ?? null,
     photoUrls,
     photoHeld: !own && !showAlbum && profile.hide_photo_until_accept !== false,
-    photoNote: own && profile.hide_photo_until_accept !== false ? "Private until you accept" : null,
+    photoNote: own && profile.hide_photo_until_accept !== false ? "Profile photo is kept hidden." : null,
     videoUrls,
     voiceUrls,
     memberCode,

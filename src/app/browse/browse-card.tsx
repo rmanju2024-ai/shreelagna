@@ -113,7 +113,7 @@ function CardPhoto({
           <img key={shown} src={shown} alt="" className="is-on" />
         </span>
       ) : note.photoHidden ? (
-        <span className="sx-photo-held"><i aria-hidden>✦</i>Private photo</span>
+        <span className="sx-photo-held"><i aria-hidden>✦</i>Profile photo is kept hidden</span>
       ) : (
         <span className="sx-initial">{note.name.slice(0, 1)}</span>
       )}
