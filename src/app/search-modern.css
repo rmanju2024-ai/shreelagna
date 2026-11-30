@@ -1500,6 +1500,13 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   text-decoration: none;
   box-shadow: 0 2px 0 rgb(124 45 18 / 12%);
 }
+.pv-shell .pv-ico-btn.is-muted {
+  color: #a89890;
+  background: linear-gradient(180deg, #f4f1ee, #e4ddd8);
+  border-color: #d5ccc6;
+  box-shadow: none;
+  cursor: default;
+}
 .pv-shell .pv-ico-btn.is-on,
 .pv-shell .pv-short.is-on {
   color: #fff;

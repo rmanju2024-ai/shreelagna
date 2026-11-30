@@ -682,6 +682,31 @@ export function ProfileRedesign(props: ProfileData) {
         </div>
         {!props.preview && !props.own && props.user ? (
           <div className="pv-top-actions">
+            {props.thread === "accepted" ? (
+              <Link
+                href={`/app/chat?with=${props.id}`}
+                className="pv-ico-btn pv-chat-btn"
+                aria-label="Open chat"
+                data-tip="Open chat"
+              >
+                ✉
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="pv-ico-btn pv-chat-btn is-muted"
+                aria-label="Chat closed"
+                data-tip={
+                  props.thread === "sent"
+                    ? "Your request is sent. Chat opens when they accept."
+                    : props.thread === "received"
+                      ? "They sent a request. Accept it from Interests to open chat."
+                      : "Send a request first. Chat opens after they accept."
+                }
+              >
+                ✉
+              </button>
+            )}
             <button
               type="button"
               className={`pv-ico-btn pv-short${listed ? " is-on" : ""}`}
@@ -788,27 +813,6 @@ export function ProfileRedesign(props: ProfileData) {
             </PlanLock>
           ) : null}
 
-          {!props.preview && !props.own ? (
-          <PlanLock on={locked} href={lockHref} cta={lockCta} message={lockMessage}>
-          <section className={`pv-chat${props.thread === "none" ? " is-locked" : " is-open"}`}>
-            <div className="pv-chat-head">
-              <span className="pv-ico">✉</span>
-              <div>
-                <h3>Chat</h3>
-                <p>
-                  {props.thread === "none"
-                    ? "Send a request under the photo. Chat stays closed until the family accepts."
-                    : props.thread === "sent"
-                      ? "Your request is sent. Chat opens when they accept."
-                      : props.thread === "received"
-                        ? "They sent you a request. Reply from Interests to open chat."
-                        : "You are connected. Use chat under the photo to write."}
-                </p>
-              </div>
-            </div>
-          </section>
-          </PlanLock>
-          ) : null}
         </div>
 
         <aside className="pv-media-col">
