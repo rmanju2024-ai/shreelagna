@@ -411,7 +411,7 @@
   .sx-grid.is-results-list .sx-card-link { grid-template-columns: 6.75rem minmax(0, 1fr); min-height: 8.5rem; height: auto; overflow: hidden; }
   .sx-grid.is-results-list .sx-photo { width: 6.75rem; min-height: 8.5rem; height: 8.5rem; }
   .sx-photo-copy h3 { font-size: 1.05rem; }
-  .sx-tags li:nth-child(n+3), .sx-foot em { display: none; }
+  .sx-foot em { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sx-card-link, .sx-photo img, .sx-skel, .sx-3d-banner::after, .sx-star, .sx-feed .sx-row { transition: none; animation: none; }
@@ -589,7 +589,7 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
 .sx-row .sx-place{font-size:.68rem}
 .sx-row .sx-tags{gap:.25rem}
 .sx-row .sx-tags li{font-size:.6rem;padding:.08rem .36rem}
-.sx-row .sx-tags li:nth-child(n+3){display:none}
+.sx-row .sx-tags li { white-space: nowrap; }
 .sx-row .sx-why-match{font-size:.62rem}
 .sx-row .sx-foot{font-size:.6rem;padding-top:.25rem}
 @media (max-width:640px){.sx-row{grid-auto-columns:minmax(9rem,44vw)}}

@@ -22,8 +22,14 @@ export function inboxLastOnline(
 ): string {
   if (status === "hidden") return "Profile is set Hidden";
   if (status != null && status !== "active") return "Profile is set Deleted";
-  if (hide) return "Last online hidden";
-  return lastOnlineLine(iso, null, now) ?? "Online —";
+  if (hide) return "Seen hidden";
+  const line = lastOnlineLine(iso, null, now);
+  if (!line) return "Not online";
+  if (line === "Online now") return "Online";
+  const body = line.replace(/^Last seen /, "");
+  if (body.startsWith("today")) return "Seen today";
+  if (body.startsWith("yesterday")) return "Seen yesterday";
+  return `Seen ${body.split(" at ")[0]}`;
 }
 
 /** Render-safe convenience for server components that do not need a fixed test clock. */
