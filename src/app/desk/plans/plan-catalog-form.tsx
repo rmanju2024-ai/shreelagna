@@ -11,6 +11,7 @@ export function PlanCatalogForm({
   savedLabel,
   ghost = false,
   theme = "is-custom",
+  readOnly = false,
   children,
 }: {
   action: (prev: PlanWriteState | null, formData: FormData) => Promise<PlanWriteState>;
@@ -19,6 +20,7 @@ export function PlanCatalogForm({
   savedLabel: string;
   ghost?: boolean;
   theme?: string;
+  readOnly?: boolean;
   children: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
@@ -39,12 +41,18 @@ export function PlanCatalogForm({
       aria-busy={pending}
     >
       {children}
-      <p className="plan-save-status" role="status" aria-live="polite">
-        {pending ? busyLabel : saved ? savedLabel : failed ? state.error : "\u00a0"}
-      </p>
-      <button type="submit" className={`${ghost ? btnGhost : btnPrimary} plan-save-btn`} disabled={pending}>
-        {pending ? busyLabel : saved ? "Saved" : submitLabel}
-      </button>
+      {readOnly ? (
+        <p className="plan-save-status">Only an admin can edit plans.</p>
+      ) : (
+        <>
+          <p className="plan-save-status" role="status" aria-live="polite">
+            {pending ? busyLabel : saved ? savedLabel : failed ? state.error : "\u00a0"}
+          </p>
+          <button type="submit" className={`${ghost ? btnGhost : btnPrimary} plan-save-btn`} disabled={pending}>
+            {pending ? busyLabel : saved ? "Saved" : submitLabel}
+          </button>
+        </>
+      )}
     </form>
   );
 }

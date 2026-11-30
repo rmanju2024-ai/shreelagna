@@ -286,7 +286,7 @@ export type PlanWriteState = { ok: true; name: string; code: string } | { ok: fa
 
 export async function savePlan(_prev: PlanWriteState | null, formData: FormData): Promise<PlanWriteState> {
   const desk = await requireDesk("/desk/plans");
-  if (!desk.allowed) return { ok: false, error: "Only staff can change the catalog." };
+  if (!desk.allowed || !desk.admin) return { ok: false, error: "Only admins can change the catalog." };
   const plan = readPlanForm(formData, String(formData.get("code") ?? ""));
   if (!plan) return { ok: false, error: "Check the fields and try Save again." };
   const db = asDb(createServiceClient() ?? desk.supabase);
@@ -308,7 +308,7 @@ export async function savePlan(_prev: PlanWriteState | null, formData: FormData)
 
 export async function addPlan(_prev: PlanWriteState | null, formData: FormData): Promise<PlanWriteState> {
   const desk = await requireDesk("/desk/plans");
-  if (!desk.allowed) return { ok: false, error: "Only staff can add a plan." };
+  if (!desk.allowed || !desk.admin) return { ok: false, error: "Only admins can add a plan." };
   const plan = readPlanForm(formData);
   if (!plan) return { ok: false, error: "Check the fields and try Add again." };
   const db = asDb(createServiceClient() ?? desk.supabase);

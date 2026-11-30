@@ -6,7 +6,7 @@ import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
 import { resolveMembership, type Membership, type PaidRow } from "@/lib/membership/access";
 import { canAddProfile, MAX_PROFILES_PER_ACCOUNT } from "@/lib/profile/caps";
-import { isStaffRole } from "@/lib/desk/access";
+import { isAdminRole, isStaffRole } from "@/lib/desk/access";
 import { parkHouseProfiles } from "@/lib/profile/house-account";
 import { KindMark } from "@/components/kind-mark";
 import { displayFirstName, profileKindLabel } from "@/lib/profile/options";
@@ -68,8 +68,8 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       <div className="home-family">
         <BannerGreeting asMember />
         <section className="house-hold" aria-label="Desk logins do not create a profile">
-          <p className="house-hold-kicker">Staff or admin</p>
-          <h2>Staff or admin login</h2>
+          <p className="house-hold-kicker">{isAdminRole(me.role) ? "Admin" : "Staff"}</p>
+          <h2>{isAdminRole(me.role) ? "Admin login" : "Staff login"}</h2>
           <p>No profile on this Gmail.</p>
         </section>
       </div>

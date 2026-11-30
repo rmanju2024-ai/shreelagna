@@ -2,7 +2,7 @@ import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { KalyanBanner } from "@/components/home/kalyan-banner";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { canAddProfile } from "@/lib/profile/caps";
-import { isStaffRole } from "@/lib/desk/access";
+import { isAdminRole, isStaffRole } from "@/lib/desk/access";
 import { parkHouseProfiles } from "@/lib/profile/house-account";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { loadFaithCatalog, loadFormLists } from "@/lib/profile/load-form-lists";
@@ -52,8 +52,8 @@ export default async function NewProfilePage({
         <div>
           {house ? (
             <section className="house-hold" aria-label="Desk logins do not create a profile">
-              <p className="house-hold-kicker">Staff or admin</p>
-              <h2>Staff or admin login</h2>
+              <p className="house-hold-kicker">{isAdminRole(me.role) ? "Admin" : "Staff"}</p>
+              <h2>{isAdminRole(me.role) ? "Admin login" : "Staff login"}</h2>
               <p>No profile on this Gmail.</p>
             </section>
           ) : listed.length === 0 ? (
