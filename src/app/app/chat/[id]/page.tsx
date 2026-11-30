@@ -131,6 +131,7 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
         })}
         canSend={!thread.frozen && chatLive && !readOnlyBlock}
         readOnly={readOnlyBlock}
+        readOnlyNote={held ? PROFILE_FINISH_LINE : blocked.has(otherId) ? "This chat is read only." : undefined}
         closedNote={
           held ? (
             <p className="salon-closed">{PROFILE_FINISH_LINE} <Link href={`/app/profiles/${mine.id}`}>Finish now</Link></p>

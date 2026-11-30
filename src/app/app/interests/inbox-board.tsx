@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { DISCOVER_ROW_WINDOW, discoverRowStart } from "@/app/browse/browse-client";
 import { respondInterest } from "@/app/app/match/actions";
 import { pageCount, pageItems, PROFILE_PAGE_SIZE } from "@/lib/match/inbox-card";
@@ -179,8 +180,10 @@ export function InboxBoard({
 }
 
 function HoldDialog({ open, href, onClose }: { open: boolean; href: string; onClose: () => void }) {
-  if (!open) return null;
-  return (
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useEffect(() => setHost(document.body), []);
+  if (!open || !host) return null;
+  return createPortal(
     <div className="hold-dialog" role="dialog" aria-modal="true" aria-labelledby="hold-dialog-title">
       <div className="hold-dialog-card">
         <button type="button" className="hold-dialog-x" onClick={onClose} aria-label="Close">
@@ -193,7 +196,8 @@ function HoldDialog({ open, href, onClose }: { open: boolean; href: string; onCl
         <p>{PROFILE_FINISH_LINE}</p>
         <Link href={href} className={`${btnPrimary} hold-dialog-go`}>Open profile</Link>
       </div>
-    </div>
+    </div>,
+    host,
   );
 }
 

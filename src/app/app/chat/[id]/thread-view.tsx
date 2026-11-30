@@ -25,6 +25,7 @@ export function ThreadView({
   planLapsed = false,
   closedNote,
   readOnly = false,
+  readOnlyNote,
   backHref = "/app/chat",
 }: {
   threadId: string;
@@ -40,6 +41,7 @@ export function ThreadView({
   planLapsed?: boolean;
   closedNote?: ReactNode;
   readOnly?: boolean;
+  readOnlyNote?: ReactNode;
   backHref?: string;
 }) {
   const [pending, setPending] = useState<Msg[]>([]);
@@ -373,7 +375,7 @@ export function ThreadView({
         </ul>
       </div>
       {readOnly ? (
-        <p className="salon-readonly">Read only · staff review · nobody is notified</p>
+        <p className="salon-readonly">{readOnlyNote ?? "Read only · staff review · nobody is notified"}</p>
       ) : (
       <form
           className="salon-composer"
