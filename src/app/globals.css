@@ -2040,10 +2040,10 @@ a.card-premium:hover,
   max-height: calc(100dvh - var(--bird-kb) - 1.5rem);
   transform: none;
   border-radius: 1.35rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgb(184 137 76 / 55%);
   box-shadow:
-    0 40px 80px rgba(2, 6, 23, 0.45),
-    0 0 0 1px rgba(255, 255, 255, 0.06);
+    0 28px 60px rgb(63 14 13 / 28%),
+    inset 0 1px 0 #fff;
 }
 
 .bird-wa.is-max .bird-wa-stage {
@@ -2094,18 +2094,18 @@ a.card-premium:hover,
   border-radius: 999px;
   font-size: 0.62rem;
   font-weight: 800;
-  color: #8696a0;
-  background: #182229;
+  color: #7a4a12;
+  background: linear-gradient(180deg, #fff8dc, #f0d48a);
 }
 
 .bird-wa-tick {
   margin-left: 0.28rem;
   letter-spacing: -0.12em;
-  color: #8696a0;
+  color: #b8894c;
 }
 
 .bird-wa-tick.is-read {
-  color: #53bdeb;
+  color: #8c2a32;
 }
 
 .bird-wa-head,
@@ -2119,8 +2119,9 @@ a.card-premium:hover,
   align-items: center;
   gap: 0.7rem;
   padding: 0.55rem 0.65rem;
-  background: #202c33;
-  color: #e9edef;
+  background: linear-gradient(180deg, #fffdf8, #f6e4c0);
+  color: #3f0e0d;
+  border-bottom: 1px solid rgb(184 137 76 / 35%);
 }
 
 .bird-wa-tools {
@@ -2135,14 +2136,14 @@ a.card-premium:hover,
   border-radius: 999px;
   font-size: 0.95rem;
   line-height: 1;
-  color: #e9edef;
-  background: transparent;
+  color: #6f1d1b;
+  background: rgb(255 248 231 / 70%);
   cursor: pointer;
   pointer-events: auto;
 }
 
 .bird-wa-icon:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: #fff;
 }
 
 .bird-wa-who {
@@ -2152,16 +2153,16 @@ a.card-premium:hover,
 
 .bird-wa-who h2 {
   margin: 0;
-  font-family: var(--font-source-serif), ui-serif, serif;
-  font-size: 0.98rem;
+  font-family: var(--font-british), var(--font-display), Palatino, serif;
+  font-size: 1.05rem;
   line-height: 1.15;
-  color: #e9edef;
+  color: #3f0e0d;
 }
 
 .bird-wa-who p {
   margin: 0.1rem 0 0;
   font-size: 0.68rem;
-  color: #8696a0;
+  color: #8a5a18;
 }
 
 .bird-wa-close {
@@ -2173,8 +2174,8 @@ a.card-premium:hover,
   overflow: auto;
   padding: 0.7rem 0.6rem 0.8rem;
   background:
-    radial-gradient(circle at 18% 12%, rgba(232, 184, 74, 0.08), transparent 28%),
-    #0b141a;
+    radial-gradient(circle at 12% 8%, rgb(240 212 138 / 35%), transparent 32%),
+    linear-gradient(180deg, #fffaf2, #f6ead6);
 }
 
 .bird-wa-stream {
@@ -2208,15 +2209,16 @@ a.card-premium:hover,
 }
 
 .bird-wa-row.is-theirs .bird-wa-bubble {
-  background: #202c33;
-  border-top-left-radius: 0.2rem;
-  color: #e9edef;
+  background: #fffdf8;
+  border: 1px solid rgb(184 137 76 / 40%);
+  border-bottom-left-radius: 0.25rem;
+  color: #3f0e0d;
 }
 
 .bird-wa-row.is-mine .bird-wa-bubble {
-  background: #005c4b;
-  border-top-right-radius: 0.2rem;
-  color: #e9edef;
+  background: linear-gradient(180deg, #8c2a32, #6f1d1b);
+  border-bottom-right-radius: 0.25rem;
+  color: #fff8e7;
 }
 
 .bird-wa-bubble p {
@@ -2234,23 +2236,24 @@ a.card-premium:hover,
   gap: 0.15rem;
   margin-top: 0.18rem;
   font-size: 0.58rem;
-  color: #8696a0;
+  color: inherit;
+  opacity: 0.75;
 }
 
 .bird-wa-empty {
   margin: 2.2rem 0.8rem;
   text-align: center;
-  font-size: 0.88rem;
+  font-size: 0.92rem;
   line-height: 1.45;
-  color: #8696a0;
+  color: #8a5a18;
 }
 
 .bird-wa-lock {
   margin: 0;
   padding: 0.55rem 0.85rem;
   font-size: 0.78rem;
-  color: #e9edef;
-  background: #111b21;
+  color: #6f1d1b;
+  background: #fff8e7;
 }
 
 .bird-wa-lock a {
@@ -2263,7 +2266,8 @@ a.card-premium:hover,
   gap: 0.4rem;
   align-items: end;
   padding: 0.5rem 0.55rem 0.65rem;
-  background: #202c33;
+  background: #fffdf8;
+  border-top: 1px solid rgb(184 137 76 / 35%);
 }
 
 .bird-wa-composer textarea {
@@ -2276,10 +2280,11 @@ a.card-premium:hover,
   padding: 0.55rem 0.9rem;
   font-size: 1rem;
   line-height: 1.35;
-  color: #111b21;
-  -webkit-text-fill-color: #111b21;
-  caret-color: #111b21;
-  background: #ffffff;
+  color: #3f0e0d;
+  -webkit-text-fill-color: #3f0e0d;
+  caret-color: #6f1d1b;
+  background: #fff8e7;
+  border: 1px solid rgb(184 137 76 / 45%);
   color-scheme: light;
   opacity: 1;
 }
@@ -2295,8 +2300,9 @@ a.card-premium:hover,
   border: 0;
   border-radius: 999px;
   font-size: 1rem;
-  color: #fff;
-  background: #00a884;
+  color: #fff8e7;
+  background: linear-gradient(180deg, #c45258, #6f1d1b);
+  box-shadow: 0 3px 0 #3a0c0e;
 }
 
 .bird-wa-send:disabled {
