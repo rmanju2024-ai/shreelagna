@@ -89,7 +89,7 @@ export default async function ShortlistPage({ searchParams }: { searchParams: Pr
                     </span>
                     <span className="list-card-copy">
                       <strong>{name}</strong>
-                      {p.status === "on_hold" ? <small>Listing on hold. Please add a clear photograph.</small> : null}
+                      {p.status === "on_hold" ? <small>Listing on hold.</small> : null}
                       {lineOne ? <small>{lineOne}</small> : null}
                       {lineTwo ? <small>{lineTwo}</small> : null}
                     </span>

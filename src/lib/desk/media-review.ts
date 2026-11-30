@@ -28,7 +28,7 @@ const MEMBER_HOLD_ASK: Record<string, string> = {
 };
 
 export function memberHoldSentence(reason: string | null | undefined, onHold: boolean): string {
-  const ask = MEMBER_HOLD_ASK[reason ?? ""] ?? "Please add a clear photograph.";
+  const ask = MEMBER_HOLD_ASK[reason ?? ""] ?? "Please review the latest update.";
   return onHold ? `Listing on hold. ${ask}` : ask;
 }
 

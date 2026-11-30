@@ -11,7 +11,7 @@ describe("member hold wording", () => {
     expect(memberHoldSentence("duplicate", true)).toBe("Listing on hold. Please replace the repeated photograph.");
     expect(memberHoldSentence("hold_intro", true)).toBe("Listing on hold. Please replace the video or voice note.");
     expect(memberHoldSentence("other", true)).toBe("Listing on hold. Please add a clear photograph.");
-    expect(memberHoldSentence(null, true)).toBe("Listing on hold. Please add a clear photograph.");
+    expect(memberHoldSentence(null, true)).toBe("Listing on hold. Please review the latest update.");
   });
 
   it("stays to one short line when the listing remains live", () => {
@@ -34,7 +34,7 @@ describe("member hold wording", () => {
     expect(action).toContain("memberHoldSentence");
     expect(home).toContain('aria-label="Important"');
     expect(home).toContain("memberHoldSentence");
-    expect(profile).toContain("Please add a clear photograph.");
+    expect(profile).toContain("This listing is on hold.");
     expect(css).toContain(".home-important");
   });
 });

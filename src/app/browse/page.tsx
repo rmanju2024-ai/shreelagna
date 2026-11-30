@@ -237,7 +237,7 @@ export async function BrowsePage({
             : null;
         lookingFor = want ? profileKindLabel(want) : null;
         if (mine.status === "on_hold") {
-          lookNote = "You may look. Interest stays closed until a clear photograph is accepted.";
+          lookNote = "You may look. Interest stays closed while this listing is on hold.";
         }
         const mediaClient = createServiceClient() ?? supabase;
         const mineId = String(mine.id);

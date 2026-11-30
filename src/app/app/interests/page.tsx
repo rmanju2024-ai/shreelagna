@@ -294,6 +294,9 @@ export async function InterestsView({ only }: { only?: SectionId } = {}) {
           {only ? <Link href="/app/interests" className="sx-back-to-discover">← Back to Interests</Link> : null}
         </div>
       </header>
+      {working.listed.find((row) => row.id === working.id)?.status === "on_hold" ? (
+        <p className="browse-look-note">Your listing is on hold, so this interest cannot be accepted or declined yet.</p>
+      ) : null}
       <LikesSeen />
       <InboxBoard
         only={only}

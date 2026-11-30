@@ -77,7 +77,8 @@ export async function respondInterest(formData: FormData) {
     .eq("created_by", me.id)
     .eq("id", row.to_profile_id)
     .maybeSingle();
-  if (!mine || mine.status !== "active") redirect("/app/interests");
+  if (!mine) redirect("/app/interests");
+  if (mine.status !== "active") redirect("/app/interests?hold=1");
   if (next === "accepted") {
     const house = await loadHouseReady(supabase, mine.id, viewerEmailVerified(me));
     if (!house?.ready) redirect("/app/interests?error=incomplete");
