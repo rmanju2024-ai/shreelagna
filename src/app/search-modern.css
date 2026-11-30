@@ -1762,6 +1762,22 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
     linear-gradient(165deg, #3a1218 0%, #1a0c10 100%);
   cursor: default;
 }
+.pv-shell .pv-media-hero.is-held .sx-photo-held {
+  position: static;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 1.1rem;
+  border-radius: 0;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
 .pv-shell .sx-photo-held.is-on-photo {
   position: absolute;
   left: 0;
