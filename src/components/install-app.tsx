@@ -63,7 +63,7 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
     }
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
-    if ("serviceWorker" in navigator) {
+    if (navigator.serviceWorker) {
       void navigator.serviceWorker.register("/sw.js", { scope: "/" }).then(() => {
         if (navigator.serviceWorker.controller) return;
         const key = "sl-sw-reload";

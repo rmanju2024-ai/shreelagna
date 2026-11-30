@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { InstallAppMenuItem, InstallAppRoot } from "./install-app";
 
 afterEach(cleanup);
 
 beforeEach(() => {
+  Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: undefined });
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
     value: vi.fn().mockImplementation((query: string) => ({
@@ -18,7 +19,7 @@ beforeEach(() => {
 });
 
 describe("Install app", () => {
-  it("installs from the menu when the phone offers it", () => {
+  it("installs from the menu when the phone offers it", async () => {
     const prompt = vi.fn().mockResolvedValue(undefined);
     const userChoice = Promise.resolve({ outcome: "accepted" });
     render(
@@ -27,7 +28,9 @@ describe("Install app", () => {
       </InstallAppRoot>,
     );
     expect(screen.queryByRole("menuitem", { name: /install app/i })).toBeNull();
-    window.dispatchEvent(Object.assign(new Event("beforeinstallprompt"), { prompt, userChoice }));
+    await act(async () => {
+      window.dispatchEvent(Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt, userChoice }));
+    });
     fireEvent.click(screen.getByRole("menuitem", { name: /install app/i }));
     expect(prompt).toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
