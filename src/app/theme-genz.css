@@ -346,8 +346,8 @@ main { animation: gz-rise 0.35s ease both; }
     0 5px 0 #c9ae72;
 }
 .inbox-unified .inbox-switcher a svg {
-  width: 1.05rem;
-  height: 1.05rem;
+  width: 1.15rem;
+  height: 1.15rem;
   flex: none;
   fill: currentColor;
   stroke: currentColor;

@@ -1922,6 +1922,7 @@ a.card-premium:hover,
   width: 1.15rem;
   height: 1.15rem;
 }
+.chat-icon path { fill: none; }
 .wc-welcome .chat-icon {
   width: 2.4rem;
   height: 2.4rem;
@@ -1929,8 +1930,12 @@ a.card-premium:hover,
   color: #6f1d1b;
 }
 .bird-dock-chat .chat-icon {
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.55rem;
+  height: 1.55rem;
+}
+.pv-shell .pv-chat-btn .chat-icon {
+  width: 1.15rem;
+  height: 1.15rem;
 }
 .bird-dock-chat {
   position: relative;
