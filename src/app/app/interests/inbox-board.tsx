@@ -431,6 +431,7 @@ function CardFace({
         </span>
       ) : null}
       <div className="sx-photo-copy">
+        {note.lastOnline ? <span className="sx-seen">{note.lastOnline}</span> : null}
         <h3>{note.name}</h3>
         {facts ? <p>{facts}</p> : null}
       </div>
@@ -455,10 +456,9 @@ function CardFace({
           </ul>
         ) : null}
         {note.reason ? <p className="inbox-reason">{note.reason}</p> : null}
-        <div className="sx-foot">
-          <span>{note.lastOnline ?? ""}</span>
-          {note.when ? <b className="sx-when">{note.whenLabel ? `${note.whenLabel} · ` : ""}{note.when}</b> : null}
-        </div>
+        {note.when ? (
+          <p className="sx-event">{note.whenLabel ? `${note.whenLabel} · ` : ""}{note.when}</p>
+        ) : null}
         {actions ? <div className="inbox-actions sx-actions">{actions}</div> : null}
       </div>
     </div>

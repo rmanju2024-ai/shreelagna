@@ -133,6 +133,7 @@ function CardPhoto({
         </span>
       ) : null}
       <div className="sx-photo-copy">
+        {note.lastOnline ? <span className="sx-seen">{note.lastOnline}</span> : null}
         <h3>{note.name}</h3>
         {facts ? <p>{facts}</p> : null}
       </div>
@@ -176,7 +177,6 @@ export function BrowseCard({ note, priority = false }: { note: BrowseCardNote; p
             </div>
           ) : null}
           <div className="sx-foot">
-            <span>{note.lastOnline ?? ""}</span>
             <em>View profile →</em>
           </div>
         </div>
