@@ -1939,8 +1939,11 @@ a.card-premium:hover,
 }
 .bird-dock-chat {
   position: relative;
+  display: grid;
+  place-items: center;
   width: 2.7rem;
   height: 2.7rem;
+  padding: 0;
   border-radius: 0.85rem;
   color: #6f1d1b;
   background: linear-gradient(180deg, #fffdf8, #f3e6cf);
@@ -1948,6 +1951,11 @@ a.card-premium:hover,
   box-shadow: inset 0 1px 0 #fff, 0 3px 0 #e6d3b4;
   z-index: 2;
   pointer-events: auto;
+  line-height: 0;
+}
+.bird-dock-chat-face {
+  display: grid;
+  place-items: center;
 }
 .bird-dock-chat.is-on {
   background: linear-gradient(180deg, #fff4d6, #f0d7a4);

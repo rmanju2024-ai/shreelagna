@@ -2,7 +2,7 @@ export function ChatIcon({ className }: { className?: string }) {
   return (
     <svg className={className ? `chat-icon ${className}` : "chat-icon"} viewBox="0 0 24 24" aria-hidden="true">
       <path
-        d="M7.2 17.4 4.6 19.6c-.55.46-1.4.07-1.4-.64V7.2A2.2 2.2 0 0 1 5.4 5h13.2A2.2 2.2 0 0 1 20.8 7.2v7.6a2.2 2.2 0 0 1-2.2 2.2H7.2Z"
+        d="M6.2 5.8h11.6a2 2 0 0 1 2 2v6.2a2 2 0 0 1-2 2H11l-3.4 2.7v-2.7H6.2a2 2 0 0 1-2-2V7.8a2 2 0 0 1 2-2Z"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.7"
@@ -10,7 +10,7 @@ export function ChatIcon({ className }: { className?: string }) {
         strokeLinecap="round"
       />
       <path
-        d="M8 10.2h8M8 13.2h5"
+        d="M8 9.6h8M8 12.5h5.2"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.7"

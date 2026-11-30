@@ -7,7 +7,6 @@ import { revealContact, saveShortlist } from "@/app/app/profiles/actions";
 import { SafetyProfileControl } from "@/app/app/safety/safety-profile-control";
 import { BirdDock, type PeekChatNote } from "@/app/browse/bird-dock";
 import { CompletenessMeter } from "@/app/app/profiles/completeness-meter";
-import { ChatIcon } from "@/components/chat-icon";
 import { KindMark } from "@/components/kind-mark";
 import { ownerGateLine } from "@/components/owner-gate";
 import { EVIDENCE_RETENTION_NOTICE } from "@/lib/verification/copy";
@@ -683,31 +682,6 @@ export function ProfileRedesign(props: ProfileData) {
         </div>
         {!props.preview && !props.own && props.user ? (
           <div className="pv-top-actions">
-            {props.thread === "accepted" ? (
-              <Link
-                href={`/app/chat?with=${props.id}`}
-                className="pv-ico-btn pv-chat-btn"
-                aria-label="Open chat"
-                data-tip="Open chat"
-              >
-                <ChatIcon />
-              </Link>
-            ) : (
-              <button
-                type="button"
-                className="pv-ico-btn pv-chat-btn is-muted"
-                aria-label="Chat closed"
-                data-tip={
-                  props.thread === "sent"
-                    ? "Your request is sent. Chat opens when they accept."
-                    : props.thread === "received"
-                      ? "They sent a request. Accept it from Interests to open chat."
-                      : "Send a request first. Chat opens after they accept."
-                }
-              >
-                <ChatIcon />
-              </button>
-            )}
             <button
               type="button"
               className={`pv-ico-btn pv-short${listed ? " is-on" : ""}`}
