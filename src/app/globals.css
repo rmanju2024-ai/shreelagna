@@ -1933,10 +1933,8 @@ a.card-premium:hover,
   background: linear-gradient(180deg, #fff4d6, #e8b84a);
 }
 .bird-dock-chat.is-muted {
-  color: #a89890;
-  background: linear-gradient(180deg, #f4f1ee, #e4ddd8);
-  border-color: #d5ccc6;
-  box-shadow: none;
+  filter: grayscale(0.45);
+  opacity: 0.62;
   cursor: default;
 }
 

@@ -198,15 +198,11 @@ export function BirdDock({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const openedAt = useRef(0);
   const [host, setHost] = useState<HTMLElement | null>(null);
-  const chatOpenable = localThread === "accepted";
+  const chatOpenable = localThread === "sent" || localThread === "received" || localThread === "accepted";
   const chatTip =
-    localThread === "sent"
-      ? "Your request is sent. Chat opens when they accept."
-      : localThread === "received"
-        ? "Accept their request from Interests to open chat."
-        : localThread === "closed"
-          ? "This chat is closed."
-          : "Send a request first. Chat opens after they accept.";
+    localThread === "closed"
+      ? "This chat is closed."
+      : "Send a request first. Chat opens once the interest is sent.";
   const pool = phase === "peck" ? CHIRPS.peck : chirpPool(localThread, needPlan, planLapsed, needQuota, needDaily, canSend, awaitingReview);
   const chirp = pool[line % pool.length];
   const name = chat?.name ?? "Match";
