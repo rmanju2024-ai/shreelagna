@@ -422,7 +422,7 @@ function CardFace({
       ) : (
         <span className="sx-initial">{(note.name || "?").slice(0, 1)}</span>
       )}
-      {note.status ? <b className="sx-badge">{note.status}</b> : null}
+      {note.status && !isClosedHistory(note) ? <b className="sx-badge">{note.status}</b> : null}
       {album.length > 1 ? (
         <span className="sx-photo-dots" aria-hidden>
           {album.map((src, i) => (
@@ -449,7 +449,7 @@ function CardFace({
         {place ? <p className="sx-place">{place}</p> : null}
         {tags.length || note.lastOnline ? (
           <ul className="sx-tags">
-            {note.lastOnline ? <li className="sx-seen">{note.lastOnline}</li> : null}
+            {note.lastOnline && !isClosedHistory(note) ? <li className="sx-seen">{note.lastOnline}</li> : null}
             {tags.map((item) => (
               <li key={item}>{item}</li>
             ))}
