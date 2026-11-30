@@ -50,6 +50,7 @@ export function ThreadView({
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [headMenu, setHeadMenu] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [, startTransition] = useTransition();
   const endRef = useRef<HTMLLIElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -213,7 +214,10 @@ export function ThreadView({
             className="salon-icon"
             aria-label="Chat menu"
             aria-expanded={headMenu}
-            onClick={() => setHeadMenu((open) => !open)}
+            onClick={() => {
+              setConfirmDelete(false);
+              setHeadMenu((open) => !open);
+            }}
           >
             ⋯
           </button>
@@ -234,12 +238,20 @@ export function ThreadView({
                   View profile
                 </Link>
               ) : null}
-              <form action={deleteChatThread}>
-                <input type="hidden" name="thread_id" value={threadId} />
-                <button type="submit" role="menuitem">
+              {confirmDelete ? (
+                <form action={deleteChatThread} className="salon-delete-confirm">
+                  <input type="hidden" name="thread_id" value={threadId} />
+                  <p>Delete this whole conversation? It cannot be brought back.</p>
+                  <button type="submit">Delete</button>
+                  <button type="button" onClick={() => setConfirmDelete(false)}>
+                    Keep
+                  </button>
+                </form>
+              ) : (
+                <button type="button" role="menuitem" onClick={() => setConfirmDelete(true)}>
                   Delete this chat
                 </button>
-              </form>
+              )}
             </div>
           ) : null}
         </div>

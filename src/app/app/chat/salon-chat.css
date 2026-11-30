@@ -208,6 +208,23 @@
 .salon-head-menu button:hover {
   background: rgb(201 169 97 / 12%);
 }
+.salon-delete-confirm {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.7rem 0.8rem 0.75rem;
+}
+.salon-delete-confirm p {
+  margin: 0 0 0.2rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: #6f1d1b;
+}
+.salon-delete-confirm button[type="submit"] {
+  color: #fff8e7;
+  background: #8c2a32;
+  border-radius: 0.45rem;
+  text-align: center;
+}
 
 .salon-plan {
   display: flex;
