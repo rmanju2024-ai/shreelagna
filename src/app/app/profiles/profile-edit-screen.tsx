@@ -11,6 +11,7 @@ import { btnHero, btnHeroGhost } from "@/lib/ui/classes";
 import { watermarkLine } from "@/lib/brand";
 import { displayFirstName } from "@/lib/profile/options";
 import { FieldMark } from "@/app/app/profiles/field-mark";
+import { StudioTabRail } from "@/app/app/profiles/profile-studio";
 
 const EDIT_TABS = [
   { id: "album", label: "Album", short: "Album", mark: "Photograph" },
@@ -88,7 +89,7 @@ export async function ProfileEditScreen({
         ) : null}
       </div>
       <div id="album" className="profile-studio mt-8">
-        <nav className="profile-wizard-steps profile-studio-tabs" aria-label="Edit profile sections">
+        <StudioTabRail label="Edit profile sections">
           {EDIT_TABS.map((tab) => (
             <Link
               key={tab.id}
@@ -106,7 +107,7 @@ export async function ProfileEditScreen({
               </span>
             </Link>
           ))}
-        </nav>
+        </StudioTabRail>
 
         {current === "album" ? (
           <section className="form-3d-panel">

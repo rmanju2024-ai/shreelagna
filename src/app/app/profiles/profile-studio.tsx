@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FieldMark } from "@/app/app/profiles/field-mark";
 import type { ProfileEditTarget } from "@/lib/profile/sections";
 
@@ -39,6 +39,50 @@ export function studioTabFromSection(section?: ProfileEditTarget): StudioTabId {
   return "personal";
 }
 
+export function StudioTabRail({ label, children }: { label: string; children: ReactNode }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ left: false, right: false });
+  function measure() {
+    const el = scroller.current;
+    if (!el) return;
+    setEdge({
+      left: el.scrollLeft > 6,
+      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 6,
+    });
+  }
+  useEffect(() => {
+    measure();
+    const el = scroller.current;
+    if (!el) return;
+    const onScroll = () => measure();
+    el.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      el.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+  function move(dir: number) {
+    scroller.current?.scrollBy({ left: dir * 168, behavior: "smooth" });
+    window.setTimeout(measure, 280);
+  }
+  return (
+    <div className={`studio-tab-rail${edge.left ? " can-left" : ""}${edge.right ? " can-right" : ""}`}>
+      <button type="button" className="studio-tab-arrow is-left" aria-label="Earlier sections" disabled={!edge.left} onClick={() => move(-1)}>
+        ‹
+      </button>
+      <div className="studio-tab-clip" ref={scroller}>
+        <nav className="profile-wizard-steps profile-studio-tabs" aria-label={label}>
+          {children}
+        </nav>
+      </div>
+      <button type="button" className="studio-tab-arrow is-right" aria-label="More sections" disabled={!edge.right} onClick={() => move(1)}>
+        ›
+      </button>
+    </div>
+  );
+}
+
 export function ProfileStudio({
   initial,
   album,
@@ -66,7 +110,7 @@ export function ProfileStudio({
   return (
     <StudioCtx.Provider value={{ tab, page, setTab: choose }}>
       <div className="profile-studio" data-tab={tab}>
-        <nav className="profile-wizard-steps profile-studio-tabs" aria-label="Edit profile sections">
+        <StudioTabRail label="Edit profile sections">
           {STUDIO_TABS.map((item) => (
             <button
               key={item.id}
@@ -84,7 +128,7 @@ export function ProfileStudio({
               </span>
             </button>
           ))}
-        </nav>
+        </StudioTabRail>
         <div className="profile-studio-pane" hidden={tab !== "album"}>
           {album}
         </div>

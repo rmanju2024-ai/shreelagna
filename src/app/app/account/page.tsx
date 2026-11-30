@@ -12,6 +12,7 @@ import { fetchPendingPlanCode, fetchPlans, loadInterestQuota, loadWorkingMembers
 import { unreadLabel } from "@/lib/match/chat-ui";
 import { unreadNoticeBadge } from "@/lib/notices/unread-badge";
 import { createServiceClient } from "@/lib/supabase/server";
+import { isStaffRole } from "@/lib/desk/access";
 import { redirect } from "next/navigation";
 
 function AccountHubHead({
@@ -86,7 +87,8 @@ export default async function AccountHubPage() {
   return (
     <PageShell>
       <main className="account-hub sx-stage">
-        <AccountHubHead planMarks={planMarks} ownerName={ownerName} />
+        <AccountHubHead planMarks={planMarks} ownerName={isStaffRole(me.role) ? null : ownerName} />
+        {isStaffRole(me.role) ? null : (
         <div className="account-hub-board">
           {ACCOUNT_GROUPS.map((group) => (
             <section id={group.id} key={group.id} className="account-hub-panel">
@@ -123,6 +125,7 @@ export default async function AccountHubPage() {
             </section>
           ))}
         </div>
+        )}
       </main>
     </PageShell>
   );
