@@ -28,7 +28,7 @@ export default async function BlockedProfilesPage({ searchParams }: { searchPara
   const [{ data: profiles }, { data: photos }] = ids.length
     ? await Promise.all([
         db.from("profiles").select(
-          "id, subject_full_name, current_city, current_state, current_country, occupation, date_of_birth, height_cm, qualification, mother_tongue, marital_status, employed_in",
+          "id, subject_full_name, status, current_city, current_state, current_country, occupation, date_of_birth, height_cm, qualification, mother_tongue, marital_status, employed_in",
         ).in("id", ids),
         db.from("media").select("profile_id, storage_path, is_primary").in("profile_id", ids).eq("kind", "photo").order("created_at"),
       ])
@@ -79,6 +79,7 @@ export default async function BlockedProfilesPage({ searchParams }: { searchPara
                     </span>
                     <span className="list-card-copy">
                       <strong>{name}</strong>
+                      {p.status === "on_hold" ? <small>Listing on hold. Please add a clear photograph.</small> : null}
                       {lineOne ? <small>{lineOne}</small> : null}
                       {lineTwo ? <small>{lineTwo}</small> : null}
                     </span>

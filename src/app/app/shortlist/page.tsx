@@ -37,7 +37,7 @@ export default async function ShortlistPage({ searchParams }: { searchParams: Pr
     : [{ data: [] }, { data: [] }];
   const byId = new Map(
     (profiles ?? [])
-      .filter((row) => row.status === "active" || row.status === "pending_review")
+      .filter((row) => row.status === "active" || row.status === "pending_review" || row.status === "on_hold")
       .map((row) => [row.id as string, row]),
   );
   const photoOf = new Map<string, string>();
@@ -89,6 +89,7 @@ export default async function ShortlistPage({ searchParams }: { searchParams: Pr
                     </span>
                     <span className="list-card-copy">
                       <strong>{name}</strong>
+                      {p.status === "on_hold" ? <small>Listing on hold. Please add a clear photograph.</small> : null}
                       {lineOne ? <small>{lineOne}</small> : null}
                       {lineTwo ? <small>{lineTwo}</small> : null}
                     </span>

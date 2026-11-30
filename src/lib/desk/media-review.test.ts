@@ -5,19 +5,17 @@ import { memberHoldSentence, mediaRejectLabel, parseMediaRejectReason } from "./
 
 describe("member hold wording", () => {
   it("names the photograph problem and how to go live again", () => {
-    expect(memberHoldSentence("blur", true)).toContain("Your listing is on hold.");
-    expect(memberHoldSentence("blur", true)).toContain("not clear enough");
-    expect(memberHoldSentence("wrong_person", true)).toContain("person named on the profile");
-    expect(memberHoldSentence("inappropriate", true)).toContain("not suitable");
-    expect(memberHoldSentence("duplicate", true)).toContain("already on the profile");
-    expect(memberHoldSentence("hold_intro", true)).toContain("video or voice note");
-    expect(memberHoldSentence("other", true)).toContain("could not be published");
-    expect(memberHoldSentence(null, true)).toContain("Add a clear photograph");
+    expect(memberHoldSentence("blur", true)).toBe("Listing on hold. Please add a clearer photograph.");
+    expect(memberHoldSentence("wrong_person", true)).toBe("Listing on hold. Please add the correct photograph.");
+    expect(memberHoldSentence("inappropriate", true)).toBe("Listing on hold. Please add a suitable photograph.");
+    expect(memberHoldSentence("duplicate", true)).toBe("Listing on hold. Please replace the repeated photograph.");
+    expect(memberHoldSentence("hold_intro", true)).toBe("Listing on hold. Please replace the video or voice note.");
+    expect(memberHoldSentence("other", true)).toBe("Listing on hold. Please add a clear photograph.");
+    expect(memberHoldSentence(null, true)).toBe("Listing on hold. Please add a clear photograph.");
   });
 
-  it("keeps the rest of the listing visible when another photograph is already live", () => {
-    expect(memberHoldSentence("blur", false)).toContain("The rest of the profile stays visible");
-    expect(memberHoldSentence("blur", false)).not.toContain("on hold");
+  it("stays to one short line when the listing remains live", () => {
+    expect(memberHoldSentence("blur", false)).toBe("Please add a clearer photograph.");
   });
 
   it("accepts only the house review reasons", () => {
@@ -36,7 +34,7 @@ describe("member hold wording", () => {
     expect(action).toContain("memberHoldSentence");
     expect(home).toContain('aria-label="Important"');
     expect(home).toContain("memberHoldSentence");
-    expect(profile).toContain("A photograph was not accepted");
+    expect(profile).toContain("Please add a clear photograph.");
     expect(css).toContain(".home-important");
   });
 });

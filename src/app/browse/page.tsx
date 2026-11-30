@@ -140,6 +140,7 @@ export async function BrowsePage({
   const faithPromise = loadFaithCatalog();
 
   let notice: string | null = null;
+  let lookNote: string | null = null;
   let lookingFor: string | null = null;
   let mine: Record<string, unknown> | null = null;
   const catalog: Record<string, BrowseCardNote> = {};
@@ -227,7 +228,7 @@ export async function BrowsePage({
           .data;
       if (!mine) {
         notice = "Create a profile first, then search.";
-      } else if (!canSearchFamilies(mine.status as string | undefined)) {
+      } else if (!canSearchFamilies(mine.status as string | undefined) && mine.status !== "on_hold") {
         notice = "This profile cannot search other families right now.";
       } else {
         const want =
@@ -235,6 +236,9 @@ export async function BrowsePage({
             ? oppositeType(mine.profile_type as ProfileType)
             : null;
         lookingFor = want ? profileKindLabel(want) : null;
+        if (mine.status === "on_hold") {
+          lookNote = "You may look. Interest stays closed until a clear photograph is accepted.";
+        }
         const mediaClient = createServiceClient() ?? supabase;
         const mineId = String(mine.id);
         // One database call (supabase/migrations/058_browse_bundle.sql); falls back to the older multi-call path.
@@ -514,6 +518,7 @@ export async function BrowsePage({
       <BrowseClient
         lookingFor={lookingFor}
         notice={notice}
+        lookNote={lookNote}
         ownerGate={ownerGate}
         ownerHref={mine && typeof mine.id === "string" ? `/app/profiles/${String(mine.id)}` : "/app"}
         user={Boolean(user)}

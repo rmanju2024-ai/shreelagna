@@ -398,7 +398,7 @@ function ListingStatus({ status }: { status?: string | null }) {
     pending_review: { title: "In review", line: "The house has this profile. Approval usually takes two to three days." },
     active: { title: "Live", line: "Review is complete. Families can open this profile." },
     hidden: { title: "Paused", line: "Hidden from Discover until you list it again." },
-    on_hold: { title: "On hold", line: "The house paused this listing. A photograph was not accepted. Open Alerts or Home for the reason, then replace the photograph." },
+    on_hold: { title: "On hold", line: "Listing on hold. Please add a clear photograph." },
     married: { title: "Married", line: "This listing is closed." },
     banned: { title: "Closed", line: "This profile is not listed." },
   };

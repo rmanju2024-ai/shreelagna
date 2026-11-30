@@ -156,6 +156,35 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
     if (!path) continue;
     if ((row as { is_primary?: boolean }).is_primary || !photoOf.has(id)) photoOf.set(id, path);
   }
+  const byProfile = new Map<string, string | null>();
+  for (const item of rejectedMedia.data ?? []) {
+    const profileId = String((item as { profile_id?: string }).profile_id ?? "");
+    const reason =
+      typeof (item as { review_reason?: string }).review_reason === "string"
+        ? (item as { review_reason: string }).review_reason
+        : null;
+    if (!byProfile.has(profileId)) byProfile.set(profileId, reason);
+    else if (byProfile.get(profileId) !== reason) byProfile.set(profileId, null);
+  }
+  const holdPoints = [];
+  for (const [profileId, reason] of byProfile) {
+    const row = listed.find((profile) => profile.id === profileId);
+    const onHold = row?.status === "on_hold";
+    const sentence = memberHoldSentence(reason, onHold);
+    if (row) {
+      await recordCollapsibleNotice(db, {
+        userId: me.id,
+        kind: "media_hold",
+        title: onHold ? "Listing on hold" : "Photograph not accepted",
+        body: sentence,
+        href: `/app/profiles/${profileId}?edit=1&section=album`,
+        forProfileId: profileId,
+        matchProfileId: profileId,
+      });
+    }
+    const who = displayFirstName(row?.subject_full_name ?? "") || "This profile";
+    holdPoints.push({ id: profileId, text: `${who}. ${sentence}` });
+  }
   return (
     <div className="home-family">
       <BannerGreeting asMember holdName />
@@ -173,43 +202,16 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       {needPick || pick ? (
         <p className="home-invite-line home-invite-pick">Choose a bride or groom</p>
       ) : null}
-      {(() => {
-        const points = (rejectedMedia.data ?? []).map((item) => {
-          const profileId = String((item as { profile_id?: string }).profile_id ?? "");
-          const row = listed.find((profile) => profile.id === profileId);
-          const onHold = row?.status === "on_hold";
-          const sentence = memberHoldSentence(
-            typeof (item as { review_reason?: string }).review_reason === "string"
-              ? (item as { review_reason: string }).review_reason
-              : null,
-            onHold,
-          );
-          if (row) {
-            void recordCollapsibleNotice(db, {
-              userId: me.id,
-              kind: "media_hold",
-              title: onHold ? "Listing on hold" : "Photograph not accepted",
-              body: sentence,
-              href: `/app/profiles/${profileId}?edit=1&section=album`,
-              forProfileId: profileId,
-              matchProfileId: profileId,
-            });
-          }
-          const who = displayFirstName(row?.subject_full_name ?? "") || "This profile";
-          return { id: profileId + sentence, text: `${who}: ${sentence}` };
-        });
-        if (!points.length) return null;
-        return (
+      {holdPoints.length ? (
           <section className="home-important" aria-label="Important">
             <p>Important</p>
             <ul>
-              {points.map((point) => (
+              {holdPoints.map((point) => (
                 <li key={point.id}>{point.text}</li>
               ))}
             </ul>
           </section>
-        );
-      })()}
+        ) : null}
       <ul className={`home-family-grid${solo ? " is-solo" : ""}`}>
         {listed.map((row) => {
           const s = stats.get(row.id) ?? emptyStats();

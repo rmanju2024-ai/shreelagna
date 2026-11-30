@@ -245,6 +245,7 @@ function CategoryRow({
 export function BrowseClient({
   lookingFor,
   notice,
+  lookNote = null,
   ownerGate = null,
   ownerHref = "/app",
   user,
@@ -262,6 +263,7 @@ export function BrowseClient({
 }: {
   lookingFor: string | null;
   notice: string | null;
+  lookNote?: string | null;
   ownerGate?: string | null;
   ownerHref?: string;
   user: boolean;
@@ -336,6 +338,7 @@ export function BrowseClient({
         ) : null}
       </header>
       <OwnerGate line={ownerGate} href={ownerHref} />
+      {lookNote ? <p className="browse-look-note">{lookNote}</p> : null}
 
       {error === "need_profile" ? (
         <p className="browse-flash is-warn">Create and activate a profile before sending interest.</p>

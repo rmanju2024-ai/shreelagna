@@ -7600,6 +7600,14 @@ a.browse-view {
   color: #7a1f1a;
 }
 
+.browse-look-note {
+  margin: 0 0 0.75rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 0.85rem;
+  background: #fff6f4;
+  color: #6f1d1b;
+  font-size: 0.92rem;
+}
 .browse-gate h2 {
   margin: 0.25rem 0 0;
   font-size: 1.8rem;

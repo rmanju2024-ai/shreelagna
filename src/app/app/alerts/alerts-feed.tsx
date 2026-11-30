@@ -7,7 +7,9 @@ import { alertHeadline, alertWhen, profileViewedCopy } from "@/lib/match/alert-c
 import { noticesForWorkingProfile } from "@/lib/match/collapse-notices";
 import { displayFirstName } from "@/lib/profile/options";
 import { canAlertProfileView } from "@/lib/match/profile-settings";
+import { memberHoldSentence } from "@/lib/desk/media-review";
 import { noticeProfileListed, recordCollapsibleNotice } from "@/lib/notify/house-notice";
+import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
 import { createServiceClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
@@ -33,6 +35,32 @@ export async function AlertsFeed() {
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
   const media = createServiceClient() ?? supabase;
+  const own = await listOwnProfiles(media, me.id);
+  const ownIds = own.map((row) => row.id);
+  if (ownIds.length) {
+    const { data: rejected } = await media
+      .from("media")
+      .select("profile_id, review_reason")
+      .in("profile_id", ownIds)
+      .eq("status", "rejected");
+    const seen = new Set<string>();
+    for (const item of rejected ?? []) {
+      const profileId = String(item.profile_id ?? "");
+      if (!profileId || seen.has(profileId)) continue;
+      seen.add(profileId);
+      const row = own.find((profile) => profile.id === profileId);
+      const sentence = memberHoldSentence(typeof item.review_reason === "string" ? item.review_reason : null, row?.status === "on_hold");
+      await recordCollapsibleNotice(media, {
+        userId: me.id,
+        kind: "media_hold",
+        title: row?.status === "on_hold" ? "Listing on hold" : "Photograph not accepted",
+        body: sentence,
+        href: `/app/profiles/${profileId}?edit=1&section=album`,
+        forProfileId: profileId,
+        matchProfileId: profileId,
+      });
+    }
+  }
   const since = new Date();
   since.setMonth(since.getMonth() - 6);
   const { data: notices } = await media
