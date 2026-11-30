@@ -208,22 +208,73 @@
 .salon-head-menu button:hover {
   background: rgb(201 169 97 / 12%);
 }
-.salon-delete-confirm {
+.salon-delete-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
   display: grid;
-  gap: 0.35rem;
-  padding: 0.7rem 0.8rem 0.75rem;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgb(28 10 8 / 55%);
+  backdrop-filter: blur(8px);
 }
-.salon-delete-confirm p {
-  margin: 0 0 0.2rem;
-  font-size: 0.82rem;
-  line-height: 1.35;
-  color: #6f1d1b;
-}
-.salon-delete-confirm button[type="submit"] {
-  color: #fff8e7;
-  background: #8c2a32;
-  border-radius: 0.45rem;
+.salon-delete-dialog {
+  width: min(26rem, 100%);
+  margin: 0;
+  padding: 1.35rem 1.35rem 1.2rem;
+  border-radius: 1.25rem;
   text-align: center;
+  background:
+    radial-gradient(18rem 8rem at 50% 0%, rgb(240 212 138 / 55%), transparent 70%),
+    linear-gradient(180deg, #fffdf8, #f8ecd4);
+  border: 1px solid rgb(184 137 76 / 55%);
+  box-shadow: inset 0 1px 0 #fff, 0 24px 50px -24px rgb(63 14 13 / 65%);
+}
+.salon-delete-kicker {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9a3412;
+}
+.salon-delete-dialog h2 {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-british), var(--font-display), Palatino, serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: #3f0e0d;
+}
+.salon-delete-dialog p {
+  margin: 0.55rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: #6b4a3a;
+}
+.salon-delete-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+  margin-top: 1.1rem;
+}
+.salon-delete-keep,
+.salon-delete-go {
+  min-height: 2.7rem;
+  border-radius: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.salon-delete-keep {
+  color: #6f1d1b;
+  background: linear-gradient(180deg, #fffdf8, #f3e0b4);
+  border: 1px solid rgb(184 137 76 / 55%);
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #d7b56a;
+}
+.salon-delete-go {
+  color: #fff8e7;
+  background: linear-gradient(180deg, #c45258, #8c2a32 55%, #5c1418);
+  border: 0;
+  box-shadow: inset 0 1px 0 rgb(255 220 210 / 45%), 0 3px 0 #3a0c0e;
 }
 
 .salon-plan {

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { deleteChatMessage, deleteChatThread, editChatMessage, sendPeekChat } from "@/app/app/match/actions";
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
@@ -238,24 +239,48 @@ export function ThreadView({
                   View profile
                 </Link>
               ) : null}
-              {confirmDelete ? (
-                <form action={deleteChatThread} className="salon-delete-confirm">
-                  <input type="hidden" name="thread_id" value={threadId} />
-                  <p>Delete this whole conversation? It cannot be brought back.</p>
-                  <button type="submit">Delete</button>
-                  <button type="button" onClick={() => setConfirmDelete(false)}>
-                    Keep
-                  </button>
-                </form>
-              ) : (
-                <button type="button" role="menuitem" onClick={() => setConfirmDelete(true)}>
-                  Delete this chat
-                </button>
-              )}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setHeadMenu(false);
+                  setConfirmDelete(true);
+                }}
+              >
+                Delete this chat
+              </button>
             </div>
           ) : null}
         </div>
       </header>
+      {confirmDelete
+        ? createPortal(
+            <div className="salon-delete-layer" role="presentation" onClick={() => setConfirmDelete(false)}>
+              <form
+                action={deleteChatThread}
+                className="salon-delete-dialog"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="salon-delete-title"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <input type="hidden" name="thread_id" value={threadId} />
+                <p className="salon-delete-kicker">Chats</p>
+                <h2 id="salon-delete-title">Delete this conversation?</h2>
+                <p>Every message with {peerName || "this family"} will be removed. This cannot be brought back.</p>
+                <div className="salon-delete-actions">
+                  <button type="button" className="salon-delete-keep" onClick={() => setConfirmDelete(false)}>
+                    Keep chat
+                  </button>
+                  <button type="submit" className="salon-delete-go">
+                    Delete conversation
+                  </button>
+                </div>
+              </form>
+            </div>,
+            document.body,
+          )
+        : null}
       {needPlan ? (
         <div className="salon-plan">
           <p>
