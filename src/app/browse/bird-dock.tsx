@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
-import { cancelInterest, sendInterest } from "@/app/app/profiles/actions";
+import { sendInterest } from "@/app/app/profiles/actions";
 import { markPeekRead, sendPeekChat } from "@/app/app/match/actions";
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import type { InterestThread } from "@/lib/match/interest-status";
@@ -187,11 +187,9 @@ export function BirdDock({
   const [draft, setDraft] = useState("");
   const [extra, setExtra] = useState<PeekChatNote[]>([]);
   const [localThread, setLocalThread] = useState(thread);
-  const [localInterestId, setLocalInterestId] = useState(interestId);
   useEffect(() => {
     setLocalThread(thread);
-    setLocalInterestId(interestId);
-  }, [profileId, thread, interestId]);
+  }, [profileId, thread]);
   const acted = useRef(false);
   const inbound = useRef(0);
   const dockRef = useRef<HTMLDivElement | null>(null);
@@ -387,7 +385,6 @@ export function BirdDock({
       void sendInterest(data).then((res) => {
         if (res.ok) {
           setLocalThread("sent");
-          if (res.interestId) setLocalInterestId(res.interestId);
           emitQuotaSoft(
             buildQuotaSoftNotice(
               { kind: accessKind, live: true, daysLeft },
@@ -475,7 +472,7 @@ export function BirdDock({
     phase === "send"
       ? "Interest sent"
       : localThread === "sent"
-        ? "Cancel Interest"
+        ? "Interest sent"
         : localThread === "accepted"
           ? "Interest sent"
           : localThread === "received"
@@ -664,34 +661,9 @@ export function BirdDock({
           ) : null}
 
           {localThread === "sent" ? (
-            localInterestId ? (
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const prev = localInterestId;
-                  markActed();
-                  setLocalThread("none");
-                  setLocalInterestId(null);
-                  const data = new FormData();
-                  data.set("to_profile_id", profileId);
-                  data.set("interest_id", prev);
-                  void cancelInterest(data).then((res) => {
-                    if (!res.ok) {
-                      setLocalThread("sent");
-                      setLocalInterestId(prev);
-                    }
-                  });
-                }}
-              >
-                <button type="submit" className="bird-dock-cta is-drop">
-                  Cancel Interest
-                </button>
-              </form>
-            ) : (
-              <button type="button" className="bird-dock-cta is-sent">
-                Interest sent
-              </button>
-            )
+            <button type="button" className="bird-dock-cta is-sent" disabled>
+              Interest sent
+            </button>
           ) : null}
 
           {localThread === "received" ? (
