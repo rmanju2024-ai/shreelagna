@@ -386,22 +386,6 @@ export function BirdDock({
       void sendInterest(data).then((res) => {
         if (res.ok) {
           setLocalThread("sent");
-          emitQuotaSoft(
-            buildQuotaSoftNotice(
-              { kind: accessKind, live: true, daysLeft },
-              {
-                limit: res.limit ?? quotaLimit,
-                used: res.used ?? quotaUsed,
-                left: res.left ?? quotaLeft,
-                canSend: (res.left ?? quotaLeft ?? 1) > 0,
-                touchedIds: [],
-                dailyLimit: DAILY_NEW_FAMILY_CAP,
-                dailyUsed: 0,
-                dailyLeft: res.dailyLeft ?? dailyLeft,
-              },
-              "send",
-            ),
-          );
         } else {
           setLocalThread("none");
           if (res.error === "daily" || res.error === "quota") {
