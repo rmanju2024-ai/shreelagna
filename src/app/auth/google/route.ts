@@ -1,77 +1,35 @@
 import { safeNextPath } from "@/lib/auth/safe-next";
-import { fixOAuthStartUrl, requestSiteOrigin, supabaseApiOrigin } from "@/lib/site-url";
-import { trustSystemCa } from "@/lib/node/trust-system-ca";
-import { createServerClient } from "@supabase/ssr";
+import { requestSiteOrigin } from "@/lib/site-url";
 import { NextResponse, type NextRequest } from "next/server";
 
-export async function GET(request: NextRequest) {
-  trustSystemCa();
+const GOOGLE_CLIENT_ID =
+  process.env.GOOGLE_CLIENT_ID?.trim() ||
+  "529323384894-77f22p3otuk3aglr3hu53jdum22pnd5n.apps.googleusercontent.com";
 
+export function googleAuthState(next: string): string {
+  return `g.${Buffer.from(JSON.stringify({ next }), "utf8").toString("base64url")}`;
+}
+
+export function googleRedirectUri(origin: string): string {
+  if (origin.includes("marriageconnect.in")) return "https://www.marriageconnect.in/auth/callback";
+  return `${origin}/auth/callback`;
+}
+
+export async function GET(request: NextRequest) {
   const origin = requestSiteOrigin(request);
   const next = safeNextPath(request.nextUrl.searchParams.get("next"));
-  const url = supabaseApiOrigin();
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  console.error("[auth/google] start", {
-    origin,
-    next,
-    hasUrl: Boolean(url),
-    hasKey: Boolean(key),
-    supabaseHost: url ? new URL(url).host : null,
-  });
-
-  if (!url || !key) {
+  if (!process.env.GOOGLE_CLIENT_SECRET?.trim()) {
     return NextResponse.redirect(`${origin}/login?error=config`);
   }
-
-  type AuthCookie = {
-    name: string;
-    value: string;
-    options?: Parameters<NextResponse["cookies"]["set"]>[2];
-  };
-  const pending: AuthCookie[] = [];
-  const supabase = createServerClient(url, key, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
-      setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value, options }) => {
-          pending.push({ name, value, options });
-        });
-      },
-    },
+  const redirectUri = googleRedirectUri(origin);
+  const params = new URLSearchParams({
+    client_id: GOOGLE_CLIENT_ID,
+    redirect_uri: redirectUri,
+    response_type: "code",
+    scope: "openid email profile",
+    state: googleAuthState(next),
+    prompt: "select_account",
+    access_type: "online",
   });
-
-  const redirectTo = `${origin}/auth/callback?next=${encodeURIComponent(next)}`;
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo,
-      skipBrowserRedirect: true,
-      queryParams: { prompt: "select_account" },
-    },
-  });
-
-  console.error("[auth/google] oauth", {
-    error: error?.message ?? null,
-    hasUrl: Boolean(data?.url),
-    redirectTo,
-    oauthHost: data?.url ? new URL(data.url).host : null,
-  });
-
-  if (error || !data.url) {
-    return NextResponse.redirect(`${origin}/login?error=google`);
-  }
-
-  const redirect = NextResponse.redirect(fixOAuthStartUrl(data.url));
-  pending.forEach(({ name, value, options }) => {
-    redirect.cookies.set(name, value, {
-      ...options,
-      path: "/",
-      sameSite: "lax",
-      secure: origin.startsWith("https://"),
-    });
-  });
-  return redirect;
+  return NextResponse.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
 }
