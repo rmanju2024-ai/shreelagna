@@ -23,6 +23,7 @@ export async function loadHouseReady(
     status: typeof row.status === "string" ? row.status : null,
     subject_full_name: typeof row.subject_full_name === "string" ? row.subject_full_name : null,
     ready,
+    phoneVerified: Boolean(row.phone_otp_verified_at),
   };
 }
 

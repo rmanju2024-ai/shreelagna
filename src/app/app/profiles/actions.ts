@@ -691,6 +691,7 @@ export async function sendInterest(formData: FormData): Promise<{
   const mine = await loadHouseReady(supabase, me.active_profile_id, viewerEmailVerified(me));
 
   if (!mine?.ready || mine.status !== "active") return { ok: false, error: "incomplete" };
+  if (!mine.phoneVerified) return { ok: false, error: "mobile" };
   if (!canSendInterest(mine.id, toId)) return { ok: false, error: "self" };
 
   const access = await loadMembership(supabase, me, { id: mine.id });
@@ -850,6 +851,7 @@ export async function revealContact(toId: string): Promise<{
   ]);
   const target = targetRes.data;
   if (!mine?.ready) return { ok: false, error: "incomplete" };
+  if (!mine.phoneVerified) return { ok: false, error: "mobile" };
   if (mine.status !== "active") return { ok: false, error: "review" };
   if (mine.id === toId) return { ok: false, error: "own" };
   if (!target || target.status !== "active") return { ok: false, error: "unavailable" };

@@ -311,6 +311,7 @@ export async function BrowseProfileView({
   let viewerType: ProfileType | null = null;
   let viewerStatus: string | null = null;
   let canSend = false;
+  let needMobile = false;
   let needPlan = false;
   let needQuota = false;
   let needDaily = false;
@@ -418,7 +419,9 @@ export async function BrowseProfileView({
     const dailyBlocked = quota.dailyLeft === 0 && quota.left !== 0;
     needQuota = complete && !counted && !quota.canSend && !dailyBlocked;
     needDaily = complete && live && !needPlan && !counted && dailyBlocked;
-    canSend = Boolean(complete && live && !needPlan && (quota.canSend || counted));
+    const phoneVerified = Boolean(mine.phone_otp_verified_at);
+    needMobile = complete && live && !phoneVerified && !isStaff;
+    canSend = Boolean(complete && live && phoneVerified && !needPlan && (quota.canSend || counted));
     kundali = kundaliScore(
       {
         rashi: typeof mine.rashi === "string" ? mine.rashi : null,
@@ -900,7 +903,7 @@ export async function BrowseProfileView({
     photoUrl: photoUrls[0] ?? null,
     photoUrls,
     photoHeld: !own && !showAlbum && profile.hide_photo_until_accept !== false,
-    photoNote: own && profile.hide_photo_until_accept !== false ? "Your photo stays hidden until you accept an interest." : null,
+    photoNote: own && profile.hide_photo_until_accept !== false ? "Private until you accept" : null,
     videoUrls,
     voiceUrls,
     memberCode,
@@ -916,6 +919,7 @@ export async function BrowseProfileView({
     interestId: staffPreview ? null : interestId,
     thread: staffPreview ? "none" : thread,
     canSend: staffPreview ? false : canSend,
+    needMobile: staffPreview ? false : needMobile,
     needPlan: needPlan && !accepted,
     planLapsed: access.lapsed && !accepted,
     needQuota,

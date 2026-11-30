@@ -9,6 +9,7 @@ import { type BrowseScoreRow, type BrowseView } from "@/lib/match/browse-match";
 import { pageCount, pageItems } from "@/lib/match/inbox-card";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 import { NavGlyph } from "@/components/nav-icons";
+import { OwnerGate } from "@/components/owner-gate";
 
 type ViewItem = {
   id: BrowseView;
@@ -244,6 +245,8 @@ function CategoryRow({
 export function BrowseClient({
   lookingFor,
   notice,
+  ownerGate = null,
+  ownerHref = "/app",
   user,
   error,
   initialView,
@@ -259,6 +262,8 @@ export function BrowseClient({
 }: {
   lookingFor: string | null;
   notice: string | null;
+  ownerGate?: string | null;
+  ownerHref?: string;
   user: boolean;
   error?: string;
   initialView: BrowseView;
@@ -330,6 +335,7 @@ export function BrowseClient({
           </a>
         ) : null}
       </header>
+      <OwnerGate line={ownerGate} href={ownerHref} />
 
       {error === "need_profile" ? (
         <p className="browse-flash is-warn">Create and activate a profile before sending interest.</p>

@@ -36,6 +36,7 @@ import { subscribedOwnerIds } from "@/lib/desk/look-cards";
 import { yearsFromDob } from "@/lib/profile/completeness";
 import { loadFaithCatalog } from "@/lib/profile/load-form-lists";
 import { formatHeightImperial, matchSelfFromProfile } from "@/lib/profile/match-compare";
+import { ownerGateLine } from "@/components/owner-gate";
 import { canSearchFamilies, oppositeType, type ProfileType } from "@/lib/profile/visibility";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { syncSingleActiveProfile, workingProfileId } from "@/lib/profile/working-profile";
@@ -493,6 +494,18 @@ export async function BrowsePage({
     }
   }
 
+  let ownerGate: string | null = null;
+  if (supabase && mine && typeof mine.id === "string") {
+    const { data: gate } = await supabase
+      .from("profiles")
+      .select("is_complete, phone_otp_verified_at")
+      .eq("id", String(mine.id))
+      .maybeSingle();
+    ownerGate = ownerGateLine({
+      mobile: !gate?.phone_otp_verified_at,
+      details: gate?.is_complete !== true,
+    });
+  }
   const faith = await faithPromise;
 
   return (
@@ -501,6 +514,8 @@ export async function BrowsePage({
       <BrowseClient
         lookingFor={lookingFor}
         notice={notice}
+        ownerGate={ownerGate}
+        ownerHref={mine && typeof mine.id === "string" ? `/app/profiles/${String(mine.id)}` : "/app"}
         user={Boolean(user)}
         error={error}
         initialView={view}

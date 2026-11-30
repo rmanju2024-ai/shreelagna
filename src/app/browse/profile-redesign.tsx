@@ -8,6 +8,7 @@ import { SafetyProfileControl } from "@/app/app/safety/safety-profile-control";
 import { BirdDock, type PeekChatNote } from "@/app/browse/bird-dock";
 import { CompletenessMeter } from "@/app/app/profiles/completeness-meter";
 import { KindMark } from "@/components/kind-mark";
+import { OwnerGate, ownerGateLine } from "@/components/owner-gate";
 import { EVIDENCE_RETENTION_NOTICE } from "@/lib/verification/copy";
 import { visibleVerificationMarks } from "@/lib/verification/marks";
 import { otherProfileLocked } from "@/lib/profile/view-gate";
@@ -95,6 +96,7 @@ export type ProfileData = {
   needPlan: boolean;
   planLapsed?: boolean;
   needQuota: boolean;
+  needMobile?: boolean;
   needDaily?: boolean;
   awaitingReview?: boolean;
   targetAwaitingReview?: boolean;
@@ -211,7 +213,9 @@ function ContactPanel({
         setShown(null);
         setAsk(true);
         setFail(
-          res.error === "incomplete"
+          res.error === "mobile"
+            ? "Verify your mobile before contact can be shown."
+            : res.error === "incomplete"
             ? "Fill every house essential on your biodata first."
             : res.error === "daily"
               ? "Five new families a day. Tomorrow IST midnight opens five more."
@@ -527,6 +531,7 @@ export function ProfileRedesign(props: ProfileData) {
       needPlan={props.needPlan}
       planLapsed={props.planLapsed}
       needQuota={props.needQuota}
+      needMobile={props.needMobile}
       needDaily={props.needDaily}
       awaitingReview={props.awaitingReview}
       quotaLeft={props.quotaLeft}
@@ -609,6 +614,12 @@ export function ProfileRedesign(props: ProfileData) {
         <p className="pv-staff-preview" role="status">
           Staff preview · view only. This does not send a request, start a chat, or change their account.
         </p>
+      ) : null}
+      {!props.preview && !props.own ? (
+        <OwnerGate
+          line={ownerGateLine({ mobile: props.needMobile, details: props.needComplete })}
+          href={props.finishHref ?? "/app"}
+        />
       ) : null}
 
       <header className="pv-hero">
@@ -825,14 +836,16 @@ export function ProfileRedesign(props: ProfileData) {
           ) : null}
           <p className="pv-media-title">Photos, video & voice</p>
           {props.photoNote ? <p className="pv-media-held">{props.photoNote}</p> : null}
-          {visiblePhotos.length ? (
+          {props.photoHeld ? (
+            <p className="pv-media-held">Private until you accept</p>
+          ) : visiblePhotos.length ? (
             <button type="button" className="pv-media-hero" onClick={() => setLightbox(hero)} aria-label="Enlarge photo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={visiblePhotos[hero] ?? visiblePhotos[0]} alt={props.name} />
               <span>View larger</span>
             </button>
           ) : (
-            <div className="pv-media-hero is-blank">{props.photoHeld ? "Photo kept hidden" : props.name.slice(0, 1)}</div>
+            <div className="pv-media-hero is-blank">{props.name.slice(0, 1)}</div>
           )}
           {lightbox === null && spark ? <div className="pv-spark-box">{spark}</div> : null}
           {props.contact && !props.preview ? (

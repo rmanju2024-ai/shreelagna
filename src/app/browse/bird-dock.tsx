@@ -136,6 +136,7 @@ export function BirdDock({
   needPlan,
   planLapsed = false,
   needQuota,
+  needMobile = false,
   needDaily = false,
   awaitingReview = false,
   quotaLeft,
@@ -155,6 +156,7 @@ export function BirdDock({
   needPlan: boolean;
   planLapsed?: boolean;
   needQuota: boolean;
+  needMobile?: boolean;
   needDaily?: boolean;
   awaitingReview?: boolean;
   quotaLeft: number | null;
@@ -480,6 +482,8 @@ export function BirdDock({
                 ? "Tomorrow"
                 : needQuota
                 ? "Five more"
+                : needMobile
+                  ? "Verify mobile"
                 : canSend
                   ? "Send request"
                   : awaitingReview
@@ -626,13 +630,19 @@ export function BirdDock({
             </Link>
           ) : null}
 
+          {localThread === "none" && needMobile && !needPlan ? (
+            <Link href={finishHref} className="bird-dock-cta">
+              {perchLabel}
+            </Link>
+          ) : null}
+
           {localThread === "none" && needQuota && !needDaily ? (
             <Link href="/app/plans" className="bird-dock-cta">
               {perchLabel}
             </Link>
           ) : null}
 
-          {localThread === "none" && !canSend && !needPlan && !needQuota && !awaitingReview ? (
+          {localThread === "none" && !canSend && !needPlan && !needQuota && !needMobile && !awaitingReview ? (
             <Link href={finishHref} className="bird-dock-cta">
               {perchLabel}
             </Link>

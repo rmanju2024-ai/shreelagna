@@ -418,7 +418,7 @@ function CardFace({
           )}
         </span>
       ) : note.photoHidden ? (
-        <span className="sx-photo-held">Photo kept hidden</span>
+        <span className="sx-photo-held"><i aria-hidden>✦</i>Private photo</span>
       ) : (
         <span className="sx-initial">{(note.name || "?").slice(0, 1)}</span>
       )}

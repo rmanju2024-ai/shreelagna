@@ -8,6 +8,8 @@ import { resolveMembership, type Membership, type PaidRow } from "@/lib/membersh
 import { canAddProfile, MAX_PROFILES_PER_ACCOUNT } from "@/lib/profile/caps";
 import { isStaffRole } from "@/lib/desk/access";
 import { parkHouseProfiles } from "@/lib/profile/house-account";
+import { KindMark } from "@/components/kind-mark";
+import { OwnerGate, ownerGateLine } from "@/components/owner-gate";
 import { displayFirstName, profileKindLabel } from "@/lib/profile/options";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { workingProfileId } from "@/lib/profile/working-profile";
@@ -104,7 +106,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
     supabase.from("threads").select("profile_a, profile_b").or(`profile_a.in.(${ids.join(",")}),profile_b.in.(${ids.join(",")})`),
     db.from("media").select("profile_id, storage_path, is_primary").in("profile_id", ids).eq("kind", "photo").order("created_at"),
     db.from("memberships").select("profile_id, plan_code, status, starts_at, ends_at").eq("user_id", me.id).eq("status", "active"),
-    supabase.from("profiles").select("id, hide_photo_until_accept").in("id", ids),
+    supabase.from("profiles").select("id, hide_photo_until_accept, is_complete, phone_otp_verified_at").in("id", ids),
   ]);
   const paidByProfile = new Map<string, PaidRow>();
   for (const row of paidRows.data ?? []) {
@@ -154,6 +156,17 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
   return (
     <div className="home-family">
       <BannerGreeting asMember holdName />
+      <OwnerGate
+        line={ownerGateLine({
+          mobile: (lockRows.data ?? []).some(
+            (row) => String((row as { id: string }).id) === working && !(row as { phone_otp_verified_at?: string | null }).phone_otp_verified_at,
+          ),
+          details: (lockRows.data ?? []).some(
+            (row) => String((row as { id: string }).id) === working && (row as { is_complete?: boolean }).is_complete !== true,
+          ),
+        })}
+        href={working ? `/app/profiles/${working}` : "/app/profiles/new"}
+      />
       {needPick || pick ? (
         <p className="home-invite-line home-invite-pick">Choose a bride or groom</p>
       ) : null}
@@ -176,12 +189,13 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
           return (
             <li key={row.id} className={`home-family-card${on ? " is-on" : ""}${bride ? " is-bride" : " is-groom"}`}>
               <div className="home-family-pic">
+                <KindMark type={row.profile_type} className="home-kind-mark" />
                 {photo ? (
                   <img src={photo} alt={name} width={120} height={148} />
                 ) : (
                   <span aria-hidden>{name.slice(0, 1)}</span>
                 )}
-                {photoHeld.has(row.id) ? <em className="home-photo-held">Hidden until you accept</em> : null}
+                {photoHeld.has(row.id) ? <em className="home-photo-held">Private</em> : null}
               </div>
               <div className="home-family-meta">
                 <div className="home-family-badges">
