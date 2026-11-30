@@ -19,9 +19,11 @@
   min-width: 0;
   min-height: 0;
   height: 100%;
-  background: var(--chat-ivory);
+  background:
+    radial-gradient(28rem 16rem at 12% 0%, rgb(240 212 138 / 35%), transparent 60%),
+    linear-gradient(180deg, #fffaf2, #f6ead6);
   color: var(--chat-ink);
-  font-family: var(--chat-sans);
+  font-family: var(--chat-serif);
 }
 
 .wc-shell .salon-chat {
@@ -36,8 +38,8 @@
   gap: 0.7rem;
   align-items: center;
   padding: 0.85rem 1rem 0.75rem;
-  background: var(--chat-cream);
-  border-bottom: 0.5px solid var(--chat-gold-line);
+  background: linear-gradient(180deg, #fffdf8, #f6e4c0);
+  border-bottom: 1px solid rgb(184 137 76 / 35%);
 }
 
 .salon-back {
@@ -324,8 +326,8 @@
   overscroll-behavior: contain;
   padding: 1rem 1.15rem 1.4rem;
   background:
-    linear-gradient(180deg, rgb(255 252 247 / 70%), transparent 8rem),
-    var(--chat-ivory);
+    radial-gradient(circle at 12% 8%, rgb(240 212 138 / 35%), transparent 32%),
+    linear-gradient(180deg, #fffaf2, #f6ead6);
   display: flex;
   flex-direction: column;
 }
@@ -344,11 +346,14 @@
 .salon-unread {
   align-self: center;
   margin: 0.55rem 0 0.15rem;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: var(--chat-muted);
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #7a4a12;
   text-align: center;
+  background: linear-gradient(180deg, #fff8dc, #f0d48a);
 }
 
 .salon-unread {
@@ -382,28 +387,30 @@
   min-width: 0;
   padding: 0.7rem 0.85rem 0.5rem;
   overflow: visible;
-  background: var(--chat-paper);
-  border: 1px solid rgb(217 199 155 / 70%);
+  background: #fffdf8;
+  border: 1px solid rgb(184 137 76 / 40%);
   box-shadow: 0 8px 18px -16px rgb(46 26 30 / 35%);
 }
 
 .salon-row.is-theirs .salon-slip {
-  border-radius: 4px 14px 14px 14px;
-  border-left: 3px solid var(--chat-gold);
+  border-radius: 1rem 1rem 1rem 0.3rem;
+  color: #3f0e0d;
 }
 
 .salon-row.is-mine .salon-slip {
-  background: #fff6ea;
-  border-radius: 14px 4px 14px 14px;
-  border-right: 3px solid var(--chat-maroon);
+  background: linear-gradient(180deg, #8c2a32, #6f1d1b);
+  border: 0;
+  border-radius: 1rem 1rem 0.3rem 1rem;
   text-align: left;
+  color: #fff8e7;
 }
 
 .salon-slip p {
   margin: 0;
-  font-size: 0.95rem;
+  font-family: var(--chat-serif);
+  font-size: 0.98rem;
   line-height: 1.5;
-  color: var(--chat-ink);
+  color: inherit;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -424,6 +431,10 @@
   font-size: 11px;
   color: var(--chat-muted);
   text-align: right;
+}
+.salon-row.is-mine .salon-slip time,
+.salon-row.is-mine .salon-msg-more {
+  color: rgb(255 248 231 / 80%);
 }
 
 .salon-msg-tools {
@@ -491,8 +502,8 @@
   gap: 0.5rem;
   align-items: end;
   padding: 0.7rem 0.85rem;
-  background: var(--chat-white);
-  border-top: 0.5px solid var(--chat-gold-line);
+  background: #fffdf8;
+  border-top: 1px solid rgb(184 137 76 / 35%);
   position: sticky;
   bottom: 0;
   z-index: 8;
@@ -519,9 +530,9 @@
   overflow-y: auto;
   field-sizing: content;
   padding: 0.65rem 0.85rem;
-  border: 1px solid #ddd2bf;
-  border-radius: 8px;
-  background: var(--chat-white);
+  border: 1px solid rgb(184 137 76 / 45%);
+  border-radius: 1rem;
+  background: #fff8e7;
   color: var(--chat-ink);
   font: inherit;
   font-size: 15px;
@@ -543,9 +554,10 @@
   height: 40px;
   min-width: 40px;
   border: 0;
-  border-radius: 8px;
-  background: var(--chat-maroon);
-  color: #fff8f0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #c45258, #6f1d1b);
+  box-shadow: 0 3px 0 #3a0c0e;
+  color: #fff8e7;
   cursor: pointer;
   display: grid;
   place-items: center;
