@@ -2979,7 +2979,7 @@ button.field-help-btn,
 
 /* ─────────────────────────────────────────────────────────── */
 .home-split {
-  display: grid; grid-template-columns: minmax(16rem, 0.78fr) minmax(0, 1.22fr); align-items: stretch;
+  display: grid; grid-template-columns: 24rem minmax(0, 1fr); align-items: start;
   min-height: 0;
   max-height: none;
   background:
@@ -2988,7 +2988,7 @@ button.field-help-btn,
     linear-gradient(165deg, #fffaf1 0%, #f6e7cf 52%, #efe0c4 100%);
 }
 .home-split-art {
-  position: relative; width: min(100%, 22.5rem); min-height: 22rem; height: auto; max-height: min(80vh, 42rem); aspect-ratio: 9 / 12; justify-self: center;
+  position: relative; width: 22.5rem; height: 30rem; min-height: 30rem; max-height: 30rem; aspect-ratio: auto; justify-self: center; align-self: start; flex: none;
   display: flex; align-items: stretch;
   /* ── Creative border: sweeping-shimmer gold mat ── */
   background: linear-gradient(

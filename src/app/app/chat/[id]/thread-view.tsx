@@ -41,7 +41,7 @@ export function ThreadView({
   planLapsed?: boolean;
   closedNote?: ReactNode;
   readOnly?: boolean;
-  readOnlyNote?: ReactNode;
+  readOnlyNote?: ReactNode | null;
   backHref?: string;
 }) {
   const [pending, setPending] = useState<Msg[]>([]);
@@ -375,7 +375,7 @@ export function ThreadView({
         </ul>
       </div>
       {readOnly ? (
-        <p className="salon-readonly">{readOnlyNote ?? "Read only · staff review · nobody is notified"}</p>
+        readOnlyNote === null ? null : <p className="salon-readonly">{readOnlyNote ?? "Read only · staff review · nobody is notified"}</p>
       ) : (
       <form
           className="salon-composer"

@@ -10,7 +10,6 @@ import { hasAcceptedInterest, pairCanChat } from "@/lib/match/interest-status";
 import { loadMembership } from "@/lib/membership/load";
 import { displayFirstName } from "@/lib/profile/options";
 import { profileOpenHref } from "@/lib/ui/dismiss";
-import { PROFILE_FINISH_LINE } from "@/components/owner-gate";
 import { canSearchFamilies } from "@/lib/profile/visibility";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
@@ -131,11 +130,9 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
         })}
         canSend={!thread.frozen && chatLive && !readOnlyBlock}
         readOnly={readOnlyBlock}
-        readOnlyNote={held ? PROFILE_FINISH_LINE : blocked.has(otherId) ? "This chat is read only." : undefined}
+        readOnlyNote={held ? null : blocked.has(otherId) ? "This chat is read only." : undefined}
         closedNote={
-          held ? (
-            <p className="salon-closed">{PROFILE_FINISH_LINE} <Link href={`/app/profiles/${mine.id}`}>Finish now</Link></p>
-          ) : readOnlyBlock ? (
+          held ? null : readOnlyBlock ? (
             <p className="salon-closed">This chat is read only. One of you has blocked the other. You can still read it, or delete the whole chat.</p>
           ) : thread.frozen ? (
             <p className="salon-closed">This chat is closed.</p>
