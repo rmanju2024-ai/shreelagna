@@ -295,11 +295,12 @@ export async function InterestsView({ only }: { only?: SectionId } = {}) {
         </div>
       </header>
       {working.listed.find((row) => row.id === working.id)?.status === "on_hold" ? (
-        <p className="browse-look-note">Your listing is on hold, so this interest cannot be accepted or declined yet.</p>
+        <p className="browse-look-note">This profile is on hold. You cannot accept or decline until this profile is live again.</p>
       ) : null}
       <LikesSeen />
       <InboxBoard
         holdLocked={working.listed.find((row) => row.id === working.id)?.status === "on_hold"}
+        holdProfileHref={`/app/profiles/${working.id}`}
         only={only}
         received={inbox.map((i) =>
           cardFor(i.from_profile_id, {

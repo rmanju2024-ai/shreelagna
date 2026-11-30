@@ -80,6 +80,7 @@ export function InboxBoard({
   only,
   readOnly = false,
   holdLocked = false,
+  holdProfileHref = "/app",
   viewAllHref,
   openFrom = "likes",
   deskBaseHref,
@@ -87,6 +88,7 @@ export function InboxBoard({
   only?: SectionId;
   readOnly?: boolean;
   holdLocked?: boolean;
+  holdProfileHref?: string;
   viewAllHref?: (section: SectionId) => string;
   openFrom?: "likes" | "desk";
   deskBaseHref?: string;
@@ -136,7 +138,7 @@ export function InboxBoard({
         <article className="sx-board inbox-modern">
           <NoteList empty={section.empty} notes={notes[only]} actions={actions[only]} openFrom={openFrom} deskBaseHref={deskBaseHref} />
         </article>
-        <HoldDialog open={holdOpen} onClose={() => setHoldOpen(false)} />
+        <HoldDialog open={holdOpen} href={holdProfileHref} onClose={() => setHoldOpen(false)} />
         </>
       );
     }
@@ -170,19 +172,20 @@ export function InboxBoard({
         </div>
       ))}
     </article>
-    <HoldDialog open={holdOpen} onClose={() => setHoldOpen(false)} />
+    <HoldDialog open={holdOpen} href={holdProfileHref} onClose={() => setHoldOpen(false)} />
     </>
   );
 }
 
-function HoldDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+function HoldDialog({ open, href, onClose }: { open: boolean; href: string; onClose: () => void }) {
   if (!open) return null;
   return (
     <div className="hold-dialog" role="dialog" aria-modal="true" aria-labelledby="hold-dialog-title">
       <div className="hold-dialog-card">
-        <h2 id="hold-dialog-title">This listing is on hold</h2>
-        <p>Accept and decline stay closed until the listing is live again.</p>
-        <button type="button" className={btnPrimary} onClick={onClose}>Understood</button>
+        <h2 id="hold-dialog-title">This profile is on hold</h2>
+        <p>You cannot accept or decline until this profile is live again.</p>
+        <Link href={href} className={btnPrimary}>Open profile</Link>
+        <button type="button" className="hold-dialog-close" onClick={onClose}>Close</button>
       </div>
     </div>
   );

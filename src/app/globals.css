@@ -7620,6 +7620,16 @@ a.browse-view {
 }
 .hold-dialog-card h2 { margin: 0 0 0.4rem; font-size: 1.2rem; }
 .hold-dialog-card p { margin: 0 0 0.9rem; }
+.hold-dialog-card a { display: inline-flex; }
+.hold-dialog-close {
+  display: block;
+  margin: 0.65rem auto 0;
+  border: 0;
+  background: transparent;
+  color: #6f1d1b;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
 .browse-look-note {
   margin: 0 0 0.75rem;
   padding: 0.55rem 0.85rem;
