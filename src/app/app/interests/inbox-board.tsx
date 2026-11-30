@@ -456,7 +456,8 @@ function CardFace({
         ) : null}
         {note.reason ? <p className="inbox-reason">{note.reason}</p> : null}
         <div className="sx-foot">
-          <span>{note.when ? `${note.whenLabel ? `${note.whenLabel} · ` : ""}${note.when}` : note.lastOnline ?? ""}</span>
+          <span>{note.lastOnline ?? ""}</span>
+          {note.when ? <b className="sx-when">{note.whenLabel ? `${note.whenLabel} · ` : ""}{note.when}</b> : null}
         </div>
         {actions ? <div className="inbox-actions sx-actions">{actions}</div> : null}
       </div>

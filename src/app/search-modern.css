@@ -103,15 +103,6 @@
 }
 .sx-3d-copy p { margin: 0.22rem 0 0; font-size: 0.8rem; font-weight: 650; opacity: 0.78; }
 .sx-3d-banner small { position: relative; z-index: 1; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; opacity: 0.8; white-space: nowrap; }
-.sx-3d-banner.is-visited,
-.sx-3d-banner.is-viewed {
-  color: #f4fff6;
-  background: linear-gradient(180deg, #3d9a62 0%, #1f6b3d 52%, #0e3d22 100%);
-  border-color: rgb(14 61 34 / 55%);
-  box-shadow: inset 0 1px 0 rgb(210 255 220 / 45%), 0 3px 0 #0a2e18, 0 12px 20px -16px rgb(14 61 34 / 70%);
-}
-.sx-3d-banner.is-visited small,
-.sx-3d-banner.is-viewed small { color: #f4fff6; opacity: 0.9; }
 .sx-star {
   position: absolute; z-index: 1; color: #fff8e7; font-size: 0.72rem; pointer-events: none;
   animation: sx-shine 4.8s ease-in-out infinite; text-shadow: 0 0 8px rgb(255 248 231 / 80%);
@@ -306,8 +297,28 @@
   font-size: 0.75rem;
   color: #7c2d12;
 }
-.sx-foot { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: auto; padding-top: 0.5rem; border-top: 1px dashed rgb(184 137 76 / 35%); font-size: 0.74rem; color: var(--muted); }
+.sx-foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 0.5rem; margin-top: auto; padding-top: 0.5rem; border-top: 1px dashed rgb(184 137 76 / 35%); font-size: 0.74rem; color: var(--muted); }
+.sx-foot span:not(:empty) {
+  display: inline-block;
+  max-width: 68%;
+  padding: 0.22rem 0.48rem;
+  border-radius: 0.55rem;
+  color: #14532d;
+  font-weight: 800;
+  line-height: 1.25;
+  background: linear-gradient(180deg, #f3fff6 0%, #b7e7c8 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 2px 0 #6fbf8c;
+}
 .sx-foot em { font-style: normal; font-weight: 700; color: var(--accent); }
+.sx-foot .sx-when {
+  flex: none;
+  max-width: 46%;
+  font-weight: 700;
+  font-size: 0.68rem;
+  line-height: 1.25;
+  text-align: right;
+  color: #6f1d1b;
+}
 
 .sx-empty { padding: 3rem 1rem; text-align: center; border-radius: 1.4rem; border: 1px dashed rgb(184 137 76 / 45%); background: rgb(255 252 246 / 60%); }
 .sx-empty.is-compact { padding: 0.9rem 0.8rem; height: 100%; display: grid; place-items: center; }
