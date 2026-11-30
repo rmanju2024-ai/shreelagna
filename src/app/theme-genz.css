@@ -5094,3 +5094,41 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
   box-shadow: inset 0 1px 0 #fff, 0 4px 0 color-mix(in srgb, var(--btn-edge) 35%, #fff) !important;
 }
 
+/* Inbox chat: letter paper, not a messenger. These selectors win over the older pane rules. */
+.wc-shell .salon-chat,
+.wc-pane.salon-chat {
+  font-family: var(--font-british), Palatino, Georgia, serif;
+}
+.wc-shell .salon-stage.wa-stage,
+.wc-pane .salon-stage.wa-stage {
+  background-color: #f4e7cf !important;
+  background-image:
+    linear-gradient(90deg, rgb(184 137 76 / 55%) 0 2px, transparent 2px),
+    repeating-linear-gradient(0deg, rgb(111 29 27 / 4%) 0 1px, transparent 1px 28px),
+    radial-gradient(40rem 18rem at 100% 0%, rgb(255 248 220 / 80%), transparent 55%) !important;
+  background-position: 1.4rem 0, 0 0, 0 0 !important;
+  background-size: auto, auto, auto !important;
+}
+.wc-shell .salon-head {
+  background: #3f0e0d !important;
+  color: #fff8e7 !important;
+  border-bottom: 3px solid #e0b04a !important;
+}
+.wc-shell .salon-person h1,
+.wc-shell .salon-status {
+  color: #fff8e7 !important;
+}
+.wc-shell .salon-slip {
+  font-family: var(--font-british), Palatino, Georgia, serif !important;
+  box-shadow: 0 10px 0 rgb(184 137 76 / 25%) !important;
+}
+.wc-shell .salon-row.is-mine .salon-slip {
+  background: #6f1d1b !important;
+  color: #fff8e7 !important;
+}
+.wc-shell .salon-row.is-theirs .salon-slip {
+  background: #fffdf8 !important;
+  color: #3f0e0d !important;
+  border-top: 3px solid #e0b04a !important;
+}
+
