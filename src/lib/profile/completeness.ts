@@ -398,7 +398,7 @@ export function extrasFromMedia(
 ) {
   return {
     hasApprovedPhoto: rows.some((row) => row.kind === "photo" && mediaRowSubmitted(row)),
-    hasVideo: rows.some((row) => row.kind === "video" && mediaRowSubmitted(row)),
+    hasVideo: rows.some((row) => row.kind === "video" && row.status === "approved"),
     hasAudio: rows.some((row) => row.kind === "audio" && mediaRowSubmitted(row)),
     emailOtpVerified,
     smsOtpRequired,

@@ -6,7 +6,7 @@ const screen = readFileSync(resolve(process.cwd(), "src/app/app/profiles/profile
 
 describe("amend profile tabs", () => {
   it("links each house chapter to its own edit section", () => {
-    expect(screen).toContain("?edit=1&section=${tab.id}");
+    expect(screen).toContain("?edit=1&section=${tab}");
     for (const id of ["album", "personal", "about", "work", "family", "faith", "partner"]) {
       expect(screen).toContain(`id: "${id}"`);
     }

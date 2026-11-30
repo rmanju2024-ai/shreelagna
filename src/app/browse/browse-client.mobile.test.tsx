@@ -81,8 +81,8 @@ describe("discoverResultsHref", () => {
 describe("Discover feed", () => {
   it("keeps shortlist and blocked as explained icons", () => {
     show();
-    expect(screen.getByRole("link", { name: /shortlist — families you saved/i }).getAttribute("href")).toBe("/app/shortlist");
-    expect(screen.getByRole("link", { name: /blocked — families you chose not to see/i }).getAttribute("href")).toBe("/app/blocked");
+    expect(screen.getByRole("link", { name: /shortlist — saved to revisit/i }).getAttribute("href")).toBe("/app/shortlist");
+    expect(screen.getByRole("link", { name: /blocked — hidden from discover/i }).getAttribute("href")).toBe("/app/blocked");
   });
 
   it("shows every category as its own row", () => {

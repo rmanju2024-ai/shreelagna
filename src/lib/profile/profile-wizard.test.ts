@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const form = readFileSync(resolve(process.cwd(), "src/app/app/profiles/profile-form.tsx"), "utf8");
+const form = [
+  readFileSync(resolve(process.cwd(), "src/app/app/profiles/profile-form.tsx"), "utf8"),
+  readFileSync(resolve(process.cwd(), "src/app/app/profiles/profile-form-parts.tsx"), "utf8"),
+].join("\n");
 const css = readFileSync(resolve(process.cwd(), "src/app/theme-genz.css"), "utf8");
 const birthDatePicker = readFileSync(resolve(process.cwd(), "src/app/app/profiles/birth-date-picker.tsx"), "utf8");
 
@@ -11,7 +14,7 @@ describe("guided profile creation contract", () => {
     for (const stage of ["Basics", "Life today", "Faith", "Your story", "Preferences"]) {
       expect(form).toContain(`title: "${stage}"`);
     }
-    expect(form).toContain("Step {wizardStep} of {WIZARD_STEPS.length}");
+    expect(form).toContain("Step {step} of {total}");
   });
 
   it("keeps every field mounted and only changes panel visibility", () => {
@@ -28,9 +31,9 @@ describe("guided profile creation contract", () => {
 
   it("explains draft restrictions and recovery", () => {
     expect(form).toContain('name="save_intent" value="draft"');
-    expect(form).toContain("cannot send interests, chat, or reveal contact details");
-    expect(form).toContain("Missing fields will be shown clearly");
-    expect(form).toContain("return and improve every section later");
+    expect(form).toContain("you cannot send an interest");
+    expect(form).toContain("Every required field must be filled");
+    expect(form).toContain("The house then reviews the profile");
   });
 
   it("uses a horizontally scrollable stepper on phones", () => {

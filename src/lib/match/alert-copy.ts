@@ -94,6 +94,7 @@ export function alertHeadline(kind: string, title: string, body: string): { name
   if (kind === "profile_view") return { name, detail: "viewed your profile" };
   if (kind === "shortlist") return { name, detail: "shortlisted your profile" };
   if (kind === "contact_view") return { name, detail: "viewed your mobile and email" };
+  if (kind === "media_hold") return { name: title || "Listing on hold", detail: body };
   if (kind === "match" || title === "New match") return { name: "New match", detail: "fits your preference" };
   if (kind === "chat" || title === "New message") {
     const snippet = messageSnippet(name, body);

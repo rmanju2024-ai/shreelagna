@@ -65,8 +65,8 @@ describe("laptop Discover browsing", () => {
     expect(screen.getByRole("link", { name: /open advanced filter/i }).getAttribute("href")).toBe("/browse/filter");
     expect(screen.getByText("Filter matches")).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Your Discover journey" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /shortlist — families you saved/i })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /blocked — families you chose not to see/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /shortlist — saved to revisit/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /blocked — hidden from discover/i })).toBeTruthy();
   });
 
   it("keeps category rows and lets a laptop user page cards then open the full list", () => {

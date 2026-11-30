@@ -2,7 +2,8 @@
 
 import { requireDesk } from "@/lib/desk/access";
 import { writeAudit } from "@/lib/desk/audit";
-import { parseMediaRejectReason } from "@/lib/desk/media-review";
+import { memberHoldSentence, parseMediaRejectReason } from "@/lib/desk/media-review";
+import { recordCollapsibleNotice } from "@/lib/notify/house-notice";
 import { refreshDesk } from "@/lib/desk/refresh";
 import { createServiceClient } from "@/lib/supabase/server";
 import { missingPayloadColumn } from "@/lib/profile/db-errors";
@@ -34,15 +35,33 @@ export async function reviewMediaItem(formData: FormData) {
     ({ error } = await db.from("media").update(payload).eq("id", id));
   }
   if (error) return;
-  if (decision === "rejected" && row.kind === "photo") {
-    const { data: photos } = await db
-      .from("media")
-      .select("id, status")
-      .eq("profile_id", row.profile_id)
-      .eq("kind", "photo");
-    const live = (photos ?? []).some((item) => item.status === "approved" && item.id !== id);
-    if (!live) {
-      await db.from("profiles").update({ status: "on_hold" }).eq("id", row.profile_id).neq("status", "banned");
+  if (decision === "rejected") {
+    let onHold = false;
+    if (row.kind === "photo") {
+      const { data: photos } = await db
+        .from("media")
+        .select("id, status")
+        .eq("profile_id", row.profile_id)
+        .eq("kind", "photo");
+      const live = (photos ?? []).some((item) => item.status === "approved" && item.id !== id);
+      if (!live) {
+        onHold = true;
+        await db.from("profiles").update({ status: "on_hold" }).eq("id", row.profile_id).neq("status", "banned");
+      }
+    }
+    const { data: owner } = await db.from("profiles").select("created_by").eq("id", row.profile_id).maybeSingle();
+    const userId = typeof owner?.created_by === "string" ? owner.created_by : "";
+    if (userId) {
+      const sentence = memberHoldSentence(reason, onHold);
+      await recordCollapsibleNotice(db, {
+        userId,
+        kind: "media_hold",
+        title: onHold ? "Listing on hold" : "Photograph not accepted",
+        body: sentence,
+        href: `/app/profiles/${row.profile_id}?edit=1&section=album`,
+        forProfileId: String(row.profile_id),
+        matchProfileId: String(row.profile_id),
+      });
     }
   }
   await writeAudit({

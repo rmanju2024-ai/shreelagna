@@ -13,6 +13,8 @@ import { OwnerGate, ownerGateLine } from "@/components/owner-gate";
 import { displayFirstName, profileKindLabel } from "@/lib/profile/options";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { workingProfileId } from "@/lib/profile/working-profile";
+import { memberHoldSentence } from "@/lib/desk/media-review";
+import { recordCollapsibleNotice } from "@/lib/notify/house-notice";
 import { formatIstDate } from "@/lib/time/ist";
 import { createServiceClient } from "@/lib/supabase/server";
 import { btnHero, btnHeroGhost, btnGhost, btnPrimary } from "@/lib/ui/classes";
@@ -99,12 +101,13 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
   const stats = new Map<string, Stats>();
   for (const id of ids) stats.set(id, emptyStats());
   const db = createServiceClient() ?? supabase;
-  const [views, rec, sen, threads, photos, paidRows, lockRows] = await Promise.all([
+  const [views, rec, sen, threads, photos, rejectedMedia, paidRows, lockRows] = await Promise.all([
     supabase.from("profile_views").select("viewed_profile_id").in("viewed_profile_id", ids),
     supabase.from("interests").select("to_profile_id").in("to_profile_id", ids),
     supabase.from("interests").select("from_profile_id").in("from_profile_id", ids),
     supabase.from("threads").select("profile_a, profile_b").or(`profile_a.in.(${ids.join(",")}),profile_b.in.(${ids.join(",")})`),
     db.from("media").select("profile_id, storage_path, is_primary").in("profile_id", ids).eq("kind", "photo").order("created_at"),
+    db.from("media").select("profile_id, kind, review_reason").in("profile_id", ids).eq("status", "rejected"),
     db.from("memberships").select("profile_id, plan_code, status, starts_at, ends_at").eq("user_id", me.id).eq("status", "active"),
     supabase.from("profiles").select("id, hide_photo_until_accept, is_complete, phone_otp_verified_at").in("id", ids),
   ]);
@@ -170,6 +173,43 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       {needPick || pick ? (
         <p className="home-invite-line home-invite-pick">Choose a bride or groom</p>
       ) : null}
+      {(() => {
+        const points = (rejectedMedia.data ?? []).map((item) => {
+          const profileId = String((item as { profile_id?: string }).profile_id ?? "");
+          const row = listed.find((profile) => profile.id === profileId);
+          const onHold = row?.status === "on_hold";
+          const sentence = memberHoldSentence(
+            typeof (item as { review_reason?: string }).review_reason === "string"
+              ? (item as { review_reason: string }).review_reason
+              : null,
+            onHold,
+          );
+          if (row) {
+            void recordCollapsibleNotice(db, {
+              userId: me.id,
+              kind: "media_hold",
+              title: onHold ? "Listing on hold" : "Photograph not accepted",
+              body: sentence,
+              href: `/app/profiles/${profileId}?edit=1&section=album`,
+              forProfileId: profileId,
+              matchProfileId: profileId,
+            });
+          }
+          const who = displayFirstName(row?.subject_full_name ?? "") || "This profile";
+          return { id: profileId + sentence, text: `${who}: ${sentence}` };
+        });
+        if (!points.length) return null;
+        return (
+          <section className="home-important" aria-label="Important">
+            <p>Important</p>
+            <ul>
+              {points.map((point) => (
+                <li key={point.id}>{point.text}</li>
+              ))}
+            </ul>
+          </section>
+        );
+      })()}
       <ul className={`home-family-grid${solo ? " is-solo" : ""}`}>
         {listed.map((row) => {
           const s = stats.get(row.id) ?? emptyStats();

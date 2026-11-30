@@ -32,11 +32,12 @@ export async function loadMemberSupportRequests(
   const rows: MemberSupportRequest[] = [];
 
   for (const cols of [COLS, COLS_MIN]) {
-    const owned = await queryTickets(db, cols, (q) =>
-      email ? q.or(`created_by.eq.${user.id},email.ilike.${email}`) : q.eq("created_by", user.id),
-    );
-    if (!owned.error) {
-      rows.push(...owned.data);
+    const owned = await queryTickets(db, cols, (q) => q.eq("created_by", user.id));
+    const mailed = email
+      ? await queryTickets(db, cols, (q) => q.ilike("email", email))
+      : { data: [], error: null };
+    if (!owned.error || !mailed.error) {
+      rows.push(...owned.data, ...mailed.data);
       break;
     }
     if (!/column|schema/i.test(String(owned.error.message ?? ""))) break;

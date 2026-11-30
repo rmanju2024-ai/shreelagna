@@ -21,6 +21,7 @@ const alertStyle = (kind: string) => {
   if (kind === "shortlist") return { icon: "♥", tone: "shortlist" };
   if (kind === "contact_view") return { icon: "📇", tone: "contact" };
   if (kind === "match") return { icon: "💫", tone: "match" };
+  if (kind === "media_hold") return { icon: "!", tone: "interest" };
   return { icon: "🔔", tone: "general" };
 };
 

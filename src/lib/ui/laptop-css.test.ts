@@ -35,12 +35,10 @@ describe("laptop website browsing layout", () => {
   });
 
   it("styles family chat as a salon note, not a green messenger", () => {
-    expect(genz).toContain("Salon notes: family chat, not a messenger clone");
+    expect(genz).toContain("Bright round chat, JioChat manner");
     expect(salon).toContain(".salon-slip");
     expect(salon).toContain("overflow-wrap: anywhere");
-    expect(salon).toContain("border-right: 3px solid var(--chat-maroon)");
     expect(salon).toContain(".salon-plan-go");
-    expect(salon).not.toContain("border-radius: 999px");
     expect(salon).not.toContain("#25d366");
     expect(salon).not.toContain("#d9fdd3");
     expect(salon).not.toContain("#00a884");

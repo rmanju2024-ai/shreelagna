@@ -37,6 +37,14 @@ describe("alert copy", () => {
     expect(chatReceivedCopy("Ananya", "Rohan", "Shall we talk?").body).toBe("Rohan sent a message: Shall we talk?");
   });
 
+  it("keeps the hold reason as the alert detail", () => {
+    const body = "Your listing is on hold. The photograph is not clear enough to publish.";
+    expect(alertHeadline("media_hold", "Listing on hold", body)).toEqual({
+      name: "Listing on hold",
+      detail: body,
+    });
+  });
+
   it("prints date and time together", () => {
     expect(alertWhen("2026-09-24T18:19:00+05:30")).toBe("24 Sep 2026 · 6:19 pm IST");
   });
