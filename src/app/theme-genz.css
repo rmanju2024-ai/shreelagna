@@ -5316,32 +5316,47 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
 .wc-welcome .chat-icon { color: #0b78d0 !important; }
 
 @media (max-width: 820px) {
+  .wc-shell .salon-chat {
+    backdrop-filter: none !important;
+  }
+  .wc-shell.has-thread .salon-chat,
+  .wc-shell.has-thread .wa-app.wc-pane {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
   .wc-shell.has-thread .salon-stage,
   .wc-shell.has-thread .wa-stage {
-    padding-bottom: 5.4rem !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow-y: auto !important;
+    padding-bottom: 0.6rem !important;
   }
   .wc-shell.has-thread .salon-composer,
   .wc-shell.has-thread .wa-composer {
-    position: fixed !important;
-    left: 0.5rem !important;
-    right: 0.5rem !important;
-    bottom: calc(5.35rem + env(safe-area-inset-bottom)) !important;
-    z-index: 10050 !important;
+    position: relative !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    flex: none !important;
+    z-index: 5 !important;
     display: grid !important;
     visibility: visible !important;
     opacity: 1 !important;
     background: #ffffff !important;
-    margin: 0 !important;
+    margin: 0.35rem !important;
     border-radius: 1.25rem !important;
     box-shadow: 0 -6px 18px rgb(16 35 63 / 16%) !important;
+  }
+  body.is-chat-keyboard {
+    overflow: hidden !important;
   }
   body.is-chat-keyboard > .site-nav,
   body.is-chat-keyboard > .site-nav.is-mobile-dock {
     display: none !important;
-  }
-  body.is-chat-keyboard .wc-shell.has-thread .salon-composer,
-  body.is-chat-keyboard .wc-shell.has-thread .wa-composer {
-    bottom: calc(0.4rem + env(safe-area-inset-bottom)) !important;
   }
   .pv-shell .pv-spark-box {
     position: fixed !important;

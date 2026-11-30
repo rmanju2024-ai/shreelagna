@@ -71,7 +71,32 @@ export function ThreadView({
   const rows = useMemo(() => buildSalonRows(shown, myProfileId, peerName), [shown, myProfileId, peerName]);
   const q = query.trim();
 
-  useEffect(() => () => document.body.classList.remove("is-chat-keyboard"), []);
+  useEffect(() => {
+    const root = document.querySelector(".inbox-unified");
+    const vv = window.visualViewport;
+    if (!root || !vv) return;
+    const fit = () => {
+      if (!document.body.classList.contains("is-chat-keyboard")) {
+        root.style.height = "";
+        root.style.maxHeight = "";
+        return;
+      }
+      window.scrollTo(0, 0);
+      const top = Math.max(0, root.getBoundingClientRect().top);
+      const height = Math.max(220, Math.round(vv.height - top));
+      root.style.height = `${height}px`;
+      root.style.maxHeight = `${height}px`;
+    };
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    return () => {
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+      document.body.classList.remove("is-chat-keyboard");
+      root.style.height = "";
+      root.style.maxHeight = "";
+    };
+  }, []);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -411,8 +436,19 @@ export function ThreadView({
           <textarea
             ref={boxRef}
             value={draft}
-            onFocus={() => document.body.classList.add("is-chat-keyboard")}
-            onBlur={() => document.body.classList.remove("is-chat-keyboard")}
+            onFocus={() => {
+              document.body.classList.add("is-chat-keyboard");
+              window.scrollTo(0, 0);
+              window.visualViewport?.dispatchEvent(new Event("resize"));
+            }}
+            onBlur={() => {
+              document.body.classList.remove("is-chat-keyboard");
+              const root = document.querySelector(".inbox-unified");
+              if (root instanceof HTMLElement) {
+                root.style.height = "";
+                root.style.maxHeight = "";
+              }
+            }}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Escape" && editingId) {
