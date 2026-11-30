@@ -42,12 +42,11 @@ export function QuotaLoginReminder({ userId }: { userId: string }) {
       /* keep default */
     }
     if (rec.shown) return;
-    sessionStorage.setItem(key, JSON.stringify(rec));
+    sessionStorage.setItem(key, JSON.stringify({ ...rec, shown: true }));
     const wait = Math.max(0, LOGIN_DELAY_MS - (Date.now() - rec.startedAt));
     const timer = window.setTimeout(() => {
       void fetchQuotaSoftNotice().then((notice) => {
         if (notice) emitQuotaSoft(notice);
-        sessionStorage.setItem(key, JSON.stringify({ ...rec, shown: true }));
       });
     }, wait);
     return () => window.clearTimeout(timer);

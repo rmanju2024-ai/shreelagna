@@ -198,7 +198,15 @@ export function BirdDock({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const openedAt = useRef(0);
   const [host, setHost] = useState<HTMLElement | null>(null);
-  const showChat = localThread === "sent" || localThread === "received" || localThread === "accepted";
+  const chatOpenable = localThread === "accepted";
+  const chatTip =
+    localThread === "sent"
+      ? "Your request is sent. Chat opens when they accept."
+      : localThread === "received"
+        ? "Accept their request from Interests to open chat."
+        : localThread === "closed"
+          ? "This chat is closed."
+          : "Send a request first. Chat opens after they accept.";
   const pool = phase === "peck" ? CHIRPS.peck : chirpPool(localThread, needPlan, planLapsed, needQuota, needDaily, canSend, awaitingReview);
   const chirp = pool[line % pool.length];
   const name = chat?.name ?? "Match";
@@ -493,7 +501,7 @@ export function BirdDock({
                     : "Finish profile";
 
   const panel =
-    open && showChat ? (
+    open && chatOpenable ? (
       <div ref={dockRef} className="bird-chat-layer is-wide" role="presentation">
         <button
           type="button"
@@ -599,7 +607,7 @@ export function BirdDock({
   return (
     <>
       <div className={`bird-dock${inline ? " is-inline" : ""}`} data-phase={phase} data-thread={localThread}>
-        {showChat || holdTip ? null : (
+        {open || holdTip ? null : (
           <p className="bird-chirp" aria-live="polite">
             {chirp}
           </p>
@@ -696,24 +704,25 @@ export function BirdDock({
             </Link>
           ) : null}
 
-          {showChat ? (
-            <button
+          <button
               type="button"
-              className={`bird-dock-chat${badge ? " has-mail" : ""}${phase === "deliver" ? " is-drop-in" : ""}${open ? " is-on" : ""}`}
+              className={`bird-dock-chat bird-dock-tip${badge ? " has-mail" : ""}${phase === "deliver" ? " is-drop-in" : ""}${open ? " is-on" : ""}${chatOpenable ? "" : " is-muted"}`}
+              data-tip={chatOpenable ? (open ? "Close chat" : "Open chat") : chatTip}
               onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => {
+                if (!chatOpenable) return;
                 if (open) closeChat(true);
                 else openChat(event);
               }}
-              aria-label={open ? "Close chat" : "Open chat"}
+              aria-label={chatOpenable ? (open ? "Close chat" : "Open chat") : "Chat closed"}
               aria-expanded={open}
+              aria-disabled={!chatOpenable}
             >
               <span className="bird-dock-chat-face" aria-hidden>
                 💬
               </span>
               {badge > 0 && !open ? <i>{badge > 9 ? "9+" : badge}</i> : null}
             </button>
-          ) : null}
         </div>
       </div>
       {mounted && host && panel ? createPortal(panel, host) : null}
