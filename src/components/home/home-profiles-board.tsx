@@ -9,7 +9,6 @@ import { canAddProfile, MAX_PROFILES_PER_ACCOUNT } from "@/lib/profile/caps";
 import { isStaffRole } from "@/lib/desk/access";
 import { parkHouseProfiles } from "@/lib/profile/house-account";
 import { KindMark } from "@/components/kind-mark";
-import { OwnerGate, ownerGateLine } from "@/components/owner-gate";
 import { displayFirstName, profileKindLabel } from "@/lib/profile/options";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { workingProfileId } from "@/lib/profile/working-profile";
@@ -185,31 +184,34 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
     const who = displayFirstName(row?.subject_full_name ?? "") || "This profile";
     holdPoints.push({ id: profileId, text: `${who}. ${sentence}` });
   }
+  const workingRow = (lockRows.data ?? []).find((row) => String((row as { id: string }).id) === working) as
+    | { phone_otp_verified_at?: string | null; is_complete?: boolean }
+    | undefined;
+  const importantPoints = [
+    workingRow && !workingRow.phone_otp_verified_at
+      ? { id: "mobile", text: "Please verify your mobile. Until then you cannot send interest or chat." }
+      : null,
+    workingRow && workingRow.is_complete !== true
+      ? { id: "details", text: "Please finish the required details. Until then you cannot send interest or chat." }
+      : null,
+    ...holdPoints,
+  ].filter((point): point is { id: string; text: string } => Boolean(point));
+  const finishHref = working ? `/app/profiles/${working}` : "/app/profiles/new";
   return (
     <div className="home-family">
       <BannerGreeting asMember holdName />
-      <OwnerGate
-        line={ownerGateLine({
-          mobile: (lockRows.data ?? []).some(
-            (row) => String((row as { id: string }).id) === working && !(row as { phone_otp_verified_at?: string | null }).phone_otp_verified_at,
-          ),
-          details: (lockRows.data ?? []).some(
-            (row) => String((row as { id: string }).id) === working && (row as { is_complete?: boolean }).is_complete !== true,
-          ),
-        })}
-        href={working ? `/app/profiles/${working}` : "/app/profiles/new"}
-      />
       {needPick || pick ? (
         <p className="home-invite-line home-invite-pick">Choose a bride or groom</p>
       ) : null}
-      {holdPoints.length ? (
+      {importantPoints.length ? (
           <section className="home-important" aria-label="Important">
             <p>Important</p>
             <ul>
-              {holdPoints.map((point) => (
+              {importantPoints.map((point) => (
                 <li key={point.id}>{point.text}</li>
               ))}
             </ul>
+            <Link href={finishHref}>Finish now</Link>
           </section>
         ) : null}
       <ul className={`home-family-grid${solo ? " is-solo" : ""}`}>

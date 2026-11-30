@@ -3331,6 +3331,7 @@ button.field-help-btn,
   background: linear-gradient(180deg, #fff6f4, #f8d7d4);
   border: 1px solid rgb(140 42 50 / 28%);
   color: #6f1d1b;
+  text-align: center;
 }
 .home-important p {
   margin: 0 0 0.35rem;
@@ -3339,8 +3340,19 @@ button.field-help-btn,
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
-.home-important ul { margin: 0; padding-left: 1.1rem; }
-.home-important li { margin: 0.2rem 0; font-size: 0.88rem; line-height: 1.4; }
+.home-important ul { margin: 0; padding-left: 1.1rem; text-align: left; }
+.home-important li { margin: 0.35rem 0; font-size: 0.88rem; line-height: 1.4; }
+.home-important a {
+  display: inline-flex;
+  margin-top: 0.7rem;
+  padding: 0.4rem 0.95rem;
+  border-radius: 999px;
+  color: #fff8e7;
+  text-decoration: none;
+  font-weight: 800;
+  background: linear-gradient(180deg, #c45258, #6f1d1b);
+  box-shadow: 0 3px 0 rgb(63 14 13 / 25%);
+}
 .home-family {
   display: flex;
   flex-direction: column;

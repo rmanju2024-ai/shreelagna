@@ -182,9 +182,10 @@ function HoldDialog({ open, href, onClose }: { open: boolean; href: string; onCl
   return (
     <div className="hold-dialog" role="dialog" aria-modal="true" aria-labelledby="hold-dialog-title">
       <div className="hold-dialog-card">
+        <p className="hold-dialog-kicker">Profile status</p>
         <h2 id="hold-dialog-title">Your profile is on hold</h2>
         <p>Please fix the issues on your profile. You cannot accept or decline until your profile is live again.</p>
-        <Link href={href} className={btnPrimary}>Open profile</Link>
+        <Link href={href} className={`${btnPrimary} hold-dialog-go`}>Open profile</Link>
         <button type="button" className="hold-dialog-close" onClick={onClose}>Close</button>
       </div>
     </div>
