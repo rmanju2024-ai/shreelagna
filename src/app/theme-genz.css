@@ -5094,26 +5094,24 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
   box-shadow: inset 0 1px 0 #fff, 0 4px 0 color-mix(in srgb, var(--btn-edge) 35%, #fff) !important;
 }
 
-/* Durbar silk. Last in the file so it paints over every earlier chat skin. */
+/* Bright round chat, JioChat manner. Last in the file so it paints over every earlier skin. */
 .wc-shell,
 .wc-side,
 .bird-wa,
 .bird-wa.is-max {
-  font-family: var(--font-british), Palatino, Georgia, serif !important;
-  color: #fff6df !important;
-  background-color: #24110e !important;
-  background-image:
-    repeating-linear-gradient(115deg, rgb(232 196 110 / 16%) 0 1px, transparent 1px 8px),
-    repeating-linear-gradient(65deg, rgb(120 24 36 / 28%) 0 1px, transparent 1px 11px) !important;
-  border: 1px solid #e0b04a !important;
+  font-family: var(--font-geist-sans), "Segoe UI", ui-sans-serif, sans-serif !important;
+  color: #10233f !important;
+  background-color: #eef3f8 !important;
+  background-image: none !important;
+  border: 0 !important;
 }
 .wc-side-head,
 .wc-shell .salon-head,
 .bird-wa-head {
-  background: linear-gradient(90deg, #5c1418, #8a5a18) !important;
-  color: #fff6df !important;
+  background: linear-gradient(180deg, #1aa4e8, #0b6fbe) !important;
+  color: #fff !important;
   border: 0 !important;
-  border-bottom: 2px solid #f0d48a !important;
+  border-bottom: 0 !important;
 }
 .wc-side-head h1,
 .wc-side-head p,
@@ -5121,78 +5119,113 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
 .wc-shell .salon-status,
 .bird-wa-who h2,
 .bird-wa-who p {
-  color: #fff6df !important;
-  font-family: var(--font-british), Palatino, Georgia, serif !important;
+  color: #fff !important;
+  font-family: var(--font-geist-sans), "Segoe UI", ui-sans-serif, sans-serif !important;
 }
 .wc-list .wa-row {
-  background: rgb(255 246 223 / 6%) !important;
-  border: 1px solid rgb(224 176 74 / 28%) !important;
-  border-radius: 0 !important;
+  background: #fff !important;
+  border: 0 !important;
+  border-radius: 1rem !important;
 }
 .wc-list .wa-row-top b,
-.wc-row-bottom .wa-preview { color: #fff6df !important; }
+.wc-row-bottom .wa-preview { color: #10233f !important; font-family: var(--font-geist-sans), "Segoe UI", sans-serif !important; }
 .wc-shell .salon-stage.wa-stage,
 .bird-wa-stage {
-  background-color: #1a0c0c !important;
-  background-image:
-    repeating-linear-gradient(115deg, rgb(232 196 110 / 13%) 0 1px, transparent 1px 9px),
-    repeating-linear-gradient(65deg, rgb(90 16 24 / 35%) 0 1px, transparent 1px 13px) !important;
+  background-color: #e7eef5 !important;
+  background-image: none !important;
 }
 .wc-shell .salon-day,
 .bird-wa-day {
-  background: #e0b04a !important;
-  color: #3f0e0d !important;
-  border-radius: 0 !important;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  background: #d5e4f2 !important;
+  color: #3d5a73 !important;
+  border-radius: 999px !important;
+  letter-spacing: 0;
+  text-transform: none;
+  font-family: var(--font-geist-sans), "Segoe UI", sans-serif !important;
 }
 .wc-shell .salon-slip,
 .bird-wa-bubble {
-  border-radius: 0 !important;
-  font-family: var(--font-british), Palatino, Georgia, serif !important;
-  box-shadow: none !important;
+  border-radius: 1.15rem !important;
+  border: 0 !important;
+  font-family: var(--font-geist-sans), "Segoe UI", sans-serif !important;
+  box-shadow: 0 1px 1px rgb(16 35 63 / 8%) !important;
 }
 .wc-shell .salon-row.is-theirs .salon-slip,
 .bird-wa-row.is-theirs .bird-wa-bubble {
-  background: #f6efe2 !important;
-  color: #3f0e0d !important;
-  border: 1px solid #e0b04a !important;
-  border-left: 6px solid #8a5a18 !important;
+  background: #fff !important;
+  color: #10233f !important;
+  border: 0 !important;
+  border-radius: 1.15rem 1.15rem 1.15rem 0.35rem !important;
 }
 .wc-shell .salon-row.is-mine .salon-slip,
 .bird-wa-row.is-mine .bird-wa-bubble {
-  background:
-    repeating-linear-gradient(115deg, rgb(240 212 138 / 16%) 0 1px, transparent 1px 7px),
-    #6b1230 !important;
-  color: #fff6df !important;
-  border: 1px solid #e0b04a !important;
-  border-right: 6px solid #e0b04a !important;
+  background: linear-gradient(180deg, #2eb0f0, #0b78d0) !important;
+  color: #fff !important;
+  border: 0 !important;
+  border-radius: 1.15rem 1.15rem 0.35rem 1.15rem !important;
 }
 .wc-shell .salon-row.is-mine .salon-slip p,
 .wc-shell .salon-row.is-mine .salon-slip time,
 .bird-wa-row.is-mine .bird-wa-bubble,
 .bird-wa-row.is-mine .bird-wa-bubble time {
-  color: #fff6df !important;
+  color: #fff !important;
 }
 .wc-shell .salon-composer,
 .bird-wa-composer {
-  background: #24110e !important;
-  border-top: 2px solid #e0b04a !important;
+  background: #f7fafc !important;
+  border-top: 1px solid #d5e2ee !important;
 }
 .wc-shell .salon-composer textarea,
 .bird-wa-composer textarea {
-  border-radius: 0 !important;
-  border: 1px solid #e0b04a !important;
-  background: #fff6df !important;
-  color: #3f0e0d !important;
-  -webkit-text-fill-color: #3f0e0d !important;
-  box-shadow: none !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  background: #fff !important;
+  color: #10233f !important;
+  -webkit-text-fill-color: #10233f !important;
+  box-shadow: 0 1px 2px rgb(16 35 63 / 8%) !important;
+  font-family: var(--font-geist-sans), "Segoe UI", sans-serif !important;
 }
 .wc-shell .salon-send,
 .bird-wa-send {
-  border-radius: 0 !important;
-  background: #e0b04a !important;
-  color: #3f0e0d !important;
+  border-radius: 999px !important;
+  background: #0b78d0 !important;
+  color: #fff !important;
   box-shadow: none !important;
 }
+.wc-shell .salon-icon,
+.wc-shell .salon-search-toggle,
+.wc-shell .salon-back,
+.bird-wa-icon {
+  color: #fff !important;
+  background: transparent !important;
+}
+.wc-shell .salon-search-box {
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: #fff !important;
+  color: #10233f !important;
+  font-family: var(--font-geist-sans), "Segoe UI", sans-serif !important;
+}
+.wc-shell .salon-row.is-theirs .salon-slip p,
+.wc-shell .salon-row.is-theirs .salon-slip time,
+.bird-wa-row.is-theirs .bird-wa-bubble,
+.bird-wa-row.is-theirs .bird-wa-bubble time {
+  color: #10233f !important;
+}
+.bird-wa-empty,
+.bird-wa-lock,
+.wc-shell .salon-readonly {
+  color: #3d5a73 !important;
+  background: transparent !important;
+}
+.bird-wa-tick,
+.bird-wa-tick.is-read {
+  color: rgb(255 255 255 / 80%) !important;
+}
+.wc-welcome {
+  background: #e7eef5 !important;
+  color: #10233f !important;
+  font-family: var(--font-geist-sans), "Segoe UI", sans-serif !important;
+}
+.wc-welcome .chat-icon { color: #0b78d0 !important; }
 

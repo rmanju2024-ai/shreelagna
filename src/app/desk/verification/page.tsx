@@ -6,6 +6,7 @@ import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { createServiceClient } from "@/lib/supabase/server";
 import { reviewVerificationCase } from "@/app/desk/verification/actions";
 import { btnPrimary, cardClass } from "@/lib/ui/classes";
+import Link from "next/link";
 import { EVIDENCE_BUCKET, evidenceFolder, evidenceStore, purgeExpiredEvidence } from "@/lib/verification/evidence";
 
 export default async function DeskVerificationPage({
@@ -79,7 +80,10 @@ export default async function DeskVerificationPage({
         <li key={item.id} className={`${cardClass} card-3d desk-ticket-row desk-profile-row`}>
           <div className="desk-profile-summary">
             <div className="desk-ticket-row-head"><b>{item.document_type} check</b><span className="desk-profile-chip">{item.status.replace(/_/g, " ")}</span></div>
-            <span className="desk-ticket-meta">Profile {item.profile_id} · Requested {new Date(item.created_at).toLocaleDateString("en-IN")}</span>
+            <span className="desk-ticket-meta">
+              <Link href={`/desk/people?open=${item.profile_id}&peek=profile`}>Preview profile</Link>
+              {" · "}Requested {new Date(item.created_at).toLocaleDateString("en-IN")}
+            </span>
             <SlaMark createdAt={item.created_at} dueAt={"due_at" in item ? String(item.due_at ?? "") : null} status={item.status} assignedTo={"assigned_to" in item ? String(item.assigned_to ?? "") : null} />
             <AssignBar kind="verification" id={item.id} assignedTo={"assigned_to" in item ? String(item.assigned_to ?? "") : null} staff={staff} />
             {(links.get(item.id) ?? []).length ? <span className="desk-ticket-meta">Evidence: {(links.get(item.id) ?? []).map((f, i) => <a key={f.name} href={f.url} target="_blank" rel="noreferrer">File {i + 1}</a>).reduce<React.ReactNode[]>((acc, el, i) => (i ? [...acc, " · ", el] : [el]), [])}</span> : <span className="desk-ticket-meta">No document uploaded yet</span>}

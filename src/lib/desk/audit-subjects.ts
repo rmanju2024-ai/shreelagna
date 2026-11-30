@@ -129,7 +129,7 @@ export async function loadAuditSubjects(db: MiniDb, rows: AuditEventRow[]): Prom
       title,
       email: typeof user?.email === "string" ? user.email : undefined,
       place: placeOf(profile) || undefined,
-      href: profile?.id ? `/browse/${profile.id}` : undefined,
+      href: profile?.id ? `/desk/people?open=${profile.id}&peek=profile` : undefined,
     };
   }
 
@@ -157,7 +157,11 @@ export async function loadAuditSubjects(db: MiniDb, rows: AuditEventRow[]): Prom
     const toRow = profileById.get(toId);
     map.set(`interest:${row.entity_id}`, {
       title: profileTitle(toRow) || profileTitle(fromRow),
-      href: toRow?.id ? `/browse/${toRow.id}` : fromRow?.id ? `/browse/${fromRow.id}` : undefined,
+      href: toRow?.id
+        ? `/desk/people?open=${toRow.id}&peek=profile`
+        : fromRow?.id
+          ? `/desk/people?open=${fromRow.id}&peek=profile`
+          : undefined,
       fromTitle: profileTitle(fromRow) || undefined,
       toTitle: profileTitle(toRow) || undefined,
     });

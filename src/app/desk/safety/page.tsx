@@ -111,7 +111,7 @@ export default async function DeskSafetyPage({
                       {reported ? (
                         <span className="desk-safety-links">
                           <Link href={profileOpenHref(reported.id, "safety")}>Preview</Link>
-                          <Link href={`/app/profiles/${reported.id}`}>Edit in desk</Link>
+                          <Link href={`/desk/people?open=${reported.id}&peek=edit`}>Edit in desk</Link>
                         </span>
                       ) : null}
                     </dd>
