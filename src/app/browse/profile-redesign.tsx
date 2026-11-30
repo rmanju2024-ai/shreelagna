@@ -390,12 +390,14 @@ function PlanLock({
   );
 }
 
-function ListingStatus({ status }: { status?: string | null }) {
+function ListingStatus({ status, needMobile }: { status?: string | null; needMobile?: boolean }) {
   const key = status || "draft";
   const copy: Record<string, { title: string; line: string }> = {
     draft: { title: "Draft", line: "Still with you. Finish the must-haves and it goes to the house." },
     pending_review: { title: "In review", line: "The house has this profile. Approval usually takes two to three days." },
-    active: { title: "Live", line: "Review is complete. Families can open this profile." },
+    active: needMobile
+      ? { title: "Live", line: "Mobile is not verified. View only. Interest and chat stay closed." }
+      : { title: "Live", line: "Profile is public." },
     hidden: { title: "Paused", line: "Hidden from Discover until you list it again." },
     on_hold: { title: "On hold", line: PROFILE_FINISH_LINE },
     married: { title: "Married", line: "This listing is closed." },
@@ -639,7 +641,7 @@ export function ProfileRedesign(props: ProfileData) {
               </span>
             ) : null}
           </h1>
-          {props.own ? <ListingStatus status={props.listingStatus} /> : null}
+          {props.own ? <ListingStatus status={props.listingStatus} needMobile={props.needMobile} /> : null}
           <p className="pv-meta">
             <span>
               {[props.age ? `${props.age} yrs` : null, props.place || null].filter(Boolean).join(" · ")}
