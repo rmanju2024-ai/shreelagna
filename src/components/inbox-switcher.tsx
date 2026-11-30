@@ -50,7 +50,7 @@ export function InboxSwitcherNav({
               key={tab.id}
               href={hrefFor ? hrefFor(tab.id) : tab.href}
               prefetch
-              className={tab.id === active ? "is-on" : undefined}
+              className={`is-${tab.id}${tab.id === active ? " is-on" : ""}`}
               aria-current={tab.id === active ? "page" : undefined}
               scroll={false}
             >
