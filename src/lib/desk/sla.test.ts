@@ -17,9 +17,8 @@ describe("desk SLA queue", () => {
     expect(fitsQueue(row, "open")).toBe(true);
     expect(fitsQueue(row, "closed")).toBe(false);
     expect(fitsQueue({ ...row, status: "done" }, "closed")).toBe(true);
-    expect(fitsQueue(row, "all")).toBe(true);
     expect(parseQueueView("open")).toBe("open");
-    expect(parseQueueView("nope")).toBe("all");
+    expect(parseQueueView("nope")).toBe("open");
   });
 
   it("labels open and closed", () => {

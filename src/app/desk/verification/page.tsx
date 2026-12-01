@@ -1,8 +1,8 @@
 import { DeskLane } from "@/app/desk/desk-lane";
-import { AssignBar, QueueViewLinks, SlaMark } from "@/app/desk/queue-tools";
+import { AutoSelect } from "@/app/desk/auto-select";
+import { AssignBar, SlaMark } from "@/app/desk/queue-tools";
 import { requireDesk } from "@/lib/desk/access";
 import { cachedStaffRoster } from "@/lib/desk/cached";
-import { fitsQueue, parseQueueView } from "@/lib/desk/sla";
 import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { createServiceClient } from "@/lib/supabase/server";
 import { reviewVerificationCase } from "@/app/desk/verification/actions";
@@ -13,12 +13,12 @@ import { EVIDENCE_BUCKET, evidenceFolder, evidenceStore, purgeExpiredEvidence } 
 export default async function DeskVerificationPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ status?: string }>;
 }) {
   const desk = await requireDesk("/desk/verification");
   if (!desk.allowed) return null;
-  const { view: rawView } = await searchParams;
-  const view = parseQueueView(rawView);
+  const { status: statusRaw } = await searchParams;
+  const status = ["requested", "in_review", "appealed"].includes(String(statusRaw ?? "")) ? String(statusRaw) : "";
   const db = createServiceClient() ?? desk.supabase;
   const listed = await db
     .from("profile_verification_cases")
@@ -36,17 +36,7 @@ export default async function DeskVerificationPage({
           .limit(100)
       ).data ?? [])
     : (listed.data ?? []);
-  const cases = rawCases.filter((item) =>
-    fitsQueue(
-      {
-        assignedTo: "assigned_to" in item ? (item.assigned_to as string | null) : null,
-        createdAt: item.created_at,
-        dueAt: "due_at" in item ? (item.due_at as string | null) : null,
-        status: item.status,
-      },
-      view,
-    ),
-  );
+  const cases = rawCases.filter((item) => (status ? item.status === status : true));
   const roster = await cachedStaffRoster().catch(() => []);
   const staff = roster.map((row) => ({ id: row.id, label: staffOptionLabel(row) }));
   // Short-lived signed links (10 min) are created only for admins reviewing a case.
@@ -76,7 +66,19 @@ export default async function DeskVerificationPage({
       <DeskLane kind="cases" />
       <header className="desk-panel-head"><div><p className="browse-kicker">Verify</p><h2>Cases</h2></div><p>{cases?.length ?? 0} waiting</p></header>
       <p className="desk-profile-queue-note">Staff and administrators can approve identity checks (name, age, date of birth). Documents are deleted as soon as review is complete; the profile keeps only the result.</p>
-      <QueueViewLinks path="/desk/verification" view={view} />
+      <form className="desk-id-search" action="/desk/verification" method="get">
+        <AutoSelect
+          name="status"
+          label="Status"
+          value={status}
+          options={[
+            { id: "", label: "Open" },
+            { id: "requested", label: "Requested" },
+            { id: "in_review", label: "In review" },
+            { id: "appealed", label: "Appealed" },
+          ]}
+        />
+      </form>
       {cases?.length ? <ul className="desk-ticket-list">{cases.map((item) => (
         <li key={item.id} className={`${cardClass} card-3d desk-ticket-row desk-profile-row`}>
           <div className="desk-profile-summary">

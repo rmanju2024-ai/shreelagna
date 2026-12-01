@@ -1,12 +1,12 @@
 import { DeskLane } from "@/app/desk/desk-lane";
 import { Suspense } from "react";
 import { DeskPager } from "@/app/desk/desk-pager";
-import { QueueViewLinks } from "@/app/desk/queue-tools";
+import { AutoSelect } from "@/app/desk/auto-select";
 import { TicketBoard } from "@/app/desk/tickets/ticket-board";
 import { requireDesk } from "@/lib/desk/access";
 import { cachedDeskTickets, cachedStaffRoster } from "@/lib/desk/cached";
 import { deskPage, deskRange } from "@/lib/desk/pager";
-import { fitsQueue, parseQueueView } from "@/lib/desk/sla";
+import { isClosedDeskStatus } from "@/lib/desk/sla";
 import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { fetchDeskTicket, fetchDeskTickets, fetchTicketNotes } from "@/lib/desk/ticket-rows";
 import { isOpenTicket } from "@/lib/desk/tickets";
@@ -14,12 +14,12 @@ import { isOpenTicket } from "@/lib/desk/tickets";
 export default async function DeskTicketsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; open?: string; view?: string }>;
+  searchParams: Promise<{ page?: string; open?: string; status?: string }>;
 }) {
   const desk = await requireDesk("/desk/tickets");
   if (!desk.allowed) return null;
-  const { page: rawPage, open: openId, view: rawView } = await searchParams;
-  const view = parseQueueView(rawView);
+  const { page: rawPage, open: openId, status: statusRaw } = await searchParams;
+  const status = ["new", "in_progress", "on_hold", "done"].includes(String(statusRaw ?? "")) ? String(statusRaw) : "";
   const page = deskPage(rawPage);
   const { from, to } = deskRange(page);
   const loaded = await cachedDeskTickets(from, to).catch(() => fetchDeskTickets(desk.supabase, from, to));
@@ -27,13 +27,10 @@ export default async function DeskTicketsPage({
   const names = new Map(roster.map((row) => [row.id, staffOptionLabel(row)]));
   const rows = loaded.rows
     .filter((row) =>
-      fitsQueue(
-        { assignedTo: row.assigned_to, createdAt: row.created_at, dueAt: row.due_at, status: row.status },
-        view,
-      ),
+      status ? row.status === status : !isClosedDeskStatus(row.status),
     )
     .map((row) => ({ ...row, assigned_name: row.assigned_to ? names.get(row.assigned_to) ?? null : null }));
-  const count = view === "all" ? loaded.count : rows.length;
+  const count = rows.length;
   const extraP =
     openId && !rows.some((row) => String(row.id) === openId)
       ? fetchDeskTicket(desk.supabase, openId)
@@ -57,7 +54,20 @@ export default async function DeskTicketsPage({
           {open} open on this page · {count} total
         </p>
       </header>
-      <QueueViewLinks path="/desk/tickets" view={view} />
+      <form className="desk-id-search" action="/desk/tickets" method="get">
+        <AutoSelect
+          name="status"
+          label="Status"
+          value={status}
+          options={[
+            { id: "", label: "Open" },
+            { id: "new", label: "New" },
+            { id: "in_progress", label: "In progress" },
+            { id: "on_hold", label: "On hold" },
+            { id: "done", label: "Closed" },
+          ]}
+        />
+      </form>
       {rows.length ? (
         <Suspense fallback={<p className="desk-empty">Opening tickets…</p>}>
           <TicketBoard

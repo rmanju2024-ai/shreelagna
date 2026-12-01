@@ -4,14 +4,15 @@ import { cachedStaffRoster } from "@/lib/desk/cached";
 import { createServiceClient } from "@/lib/supabase/server";
 import { updateSafetyCase } from "@/app/desk/safety/actions";
 import { SafetyThreadPeek } from "@/app/desk/safety/thread-peek";
-import { AssignBar, QueueViewLinks, SlaMark } from "@/app/desk/queue-tools";
+import { AutoSelect } from "@/app/desk/auto-select";
+import { AssignBar, SlaMark } from "@/app/desk/queue-tools";
 import {
   loadSafetyParties,
   safetyCategoryLabel,
   safetyPartyLabel,
   safetyStatusLabel,
 } from "@/lib/desk/safety-cases";
-import { fitsQueue, parseQueueView } from "@/lib/desk/sla";
+import { isClosedDeskStatus } from "@/lib/desk/sla";
 import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { formatIstDateTime } from "@/lib/time/ist";
 import { btnPrimary } from "@/lib/ui/classes";
@@ -21,12 +22,12 @@ import { profileOpenHref } from "@/lib/ui/dismiss";
 export default async function DeskSafetyPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ status?: string }>;
 }) {
   const desk = await requireDesk("/desk/safety");
   if (!desk.allowed) return null;
-  const { view: rawView } = await searchParams;
-  const view = parseQueueView(rawView);
+  const { status: statusRaw } = await searchParams;
+  const status = ["new", "in_review", "resolved", "dismissed"].includes(String(statusRaw ?? "")) ? String(statusRaw) : "";
   const db = createServiceClient() ?? desk.supabase;
   const listed = await db
     .from("safety_reports")
@@ -42,17 +43,7 @@ export default async function DeskSafetyPage({
           .limit(40)
       ).data ?? [])
     : (listed.data ?? []);
-  const cases = rawCases.filter((item) =>
-    fitsQueue(
-      {
-        assignedTo: "assigned_to" in item ? (item.assigned_to as string | null) : null,
-        createdAt: item.created_at,
-        dueAt: "due_at" in item ? (item.due_at as string | null) : null,
-        status: item.status,
-      },
-      view,
-    ),
-  );
+  const cases = rawCases.filter((item) => (status ? item.status === status : !isClosedDeskStatus(item.status)));
   const roster = await cachedStaffRoster().catch(() => []);
   const staff = roster.map((row) => ({ id: row.id, label: staffOptionLabel(row) }));
   const people = await loadSafetyParties(
@@ -71,7 +62,20 @@ export default async function DeskSafetyPage({
         </div>
         <p>{openCount} still open</p>
       </header>
-      <QueueViewLinks path="/desk/safety" view={view} />
+      <form className="desk-id-search" action="/desk/safety" method="get">
+        <AutoSelect
+          name="status"
+          label="Status"
+          value={status}
+          options={[
+            { id: "", label: "Open" },
+            { id: "new", label: "New" },
+            { id: "in_review", label: "In review" },
+            { id: "resolved", label: "Resolved" },
+            { id: "dismissed", label: "Dismissed" },
+          ]}
+        />
+      </form>
       {cases.length ? (
         <ul className="desk-safety-list">
           {cases.map((item) => {

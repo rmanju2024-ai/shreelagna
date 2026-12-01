@@ -4345,6 +4345,11 @@ button.desk-ticket-row,
 .desk-ticket-list {
   gap: 0.75rem;
 }
+.desk-ticket-list .desk-profile-row {
+  width: fit-content;
+  max-width: 100%;
+  grid-template-columns: auto auto;
+}
 .desk-profile-row {
   padding: 0.9rem 1rem;
   border-radius: 1.15rem;
@@ -4397,9 +4402,16 @@ button.desk-ticket-row,
   text-transform: uppercase;
 }
 
+.desk-ticket-list .desk-ticket-row,
+.desk-safety-list .desk-safety-case {
+  width: fit-content;
+  max-width: 100%;
+}
 .desk-queue-views {
   display: grid;
   gap: 0.45rem;
+  width: fit-content;
+  max-width: 100%;
   margin: 0 0 1rem;
   padding: 0.55rem;
   border-radius: 1.15rem;

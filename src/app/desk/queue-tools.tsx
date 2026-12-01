@@ -5,7 +5,6 @@ import { btnPrimary } from "@/lib/ui/classes";
 
 export function QueueViewLinks({ path, view }: { path: string; view: QueueView }) {
   const items: { id: QueueView; label: string; hint: string }[] = [
-    { id: "all", label: "All", hint: "Every case." },
     { id: "open", label: "Open", hint: "Still to be handled." },
     { id: "closed", label: "Closed", hint: "Finished." },
   ];

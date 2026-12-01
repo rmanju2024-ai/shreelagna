@@ -1,3 +1,4 @@
+import { AutoSelect } from "@/app/desk/auto-select";
 import { DeskLane } from "@/app/desk/desk-lane";
 import { DeskPager } from "@/app/desk/desk-pager";
 import { setProfileStatus } from "@/app/desk/profiles/actions";
@@ -14,6 +15,17 @@ const SELECT =
   "id, member_code, subject_full_name, status, is_complete, profile_type, created_by, created_at, about, trust_tier";
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const PROFILE_STATUSES = [
+  { id: "", label: "Ready for review" },
+  { id: "pending_review", label: "In review" },
+  { id: "draft", label: "Draft" },
+  { id: "on_hold", label: "On hold" },
+  { id: "active", label: "Live" },
+  { id: "hidden", label: "Hidden" },
+  { id: "married", label: "Married" },
+  { id: "banned", label: "Closed" },
+] as const;
+
 type QueueView = "ready" | "incomplete";
 
 function statusLabel(status: string) {
@@ -102,11 +114,12 @@ function excludeAdmins<T>(query: T, adminIds: Set<string>): T {
 export default async function DeskProfilesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string; view?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; view?: string; status?: string }>;
 }) {
   const desk = await requireDesk("/desk/profiles");
   if (!desk.allowed) return null;
-  const { q: rawQ, page: rawPage, view: rawView } = await searchParams;
+  const { q: rawQ, page: rawPage, view: rawView, status: statusRaw } = await searchParams;
+  const status = PROFILE_STATUSES.some((item) => item.id === statusRaw && item.id) ? String(statusRaw) : "";
   const q = (rawQ ?? "").trim();
   const view: QueueView = rawView === "incomplete" ? "incomplete" : "ready";
   const page = deskPage(rawPage);
@@ -120,7 +133,15 @@ export default async function DeskProfilesPage({
   let incompleteCount = 0;
   let missing = false;
 
-  if (q) {
+  if (q || status) {
+    if (!q) {
+      const listedStatus = await excludeAdmins(
+        db.from("profiles").select(SELECT).eq("status", status).order("created_at", { ascending: false }).limit(50),
+        adminIds,
+      );
+      found = ((await listedStatus).data ?? []).filter((row) => desk.admin || !adminIds.has(String((row as DeskProfile).created_by))) as DeskProfile[];
+      missing = found.length === 0;
+    } else {
     const code = q.trim().toUpperCase();
     const compact = code.replace(/[^A-Z0-9]/g, "");
     const digits = compact.replace(/\D/g, "");
@@ -142,8 +163,11 @@ export default async function DeskProfilesPage({
           )
           .order("member_code")
           .limit(50);
-    found = (data ?? []).filter((row) => desk.admin || !adminIds.has(String(row.created_by)));
+    let rows = (data ?? []) as DeskProfile[];
+    if (status) rows = rows.filter((row) => row.status === status);
+    found = rows.filter((row) => desk.admin || !adminIds.has(String(row.created_by)));
     missing = found.length === 0;
+    }
   } else {
     const readyQuery = () =>
       excludeAdmins(
@@ -195,7 +219,7 @@ export default async function DeskProfilesPage({
           <p className="browse-kicker">Review</p>
           <h2>Queue</h2>
         </div>
-        <p>{q ? (found.length ? `${found.length} found` : "No match") : `${view === "ready" ? readyCount : incompleteCount} shown`}</p>
+        <p>{q || status ? (found.length ? `${found.length} found` : "No match") : `${view === "ready" ? readyCount : incompleteCount} shown`}</p>
       </header>
       <form className="desk-id-search" action="/desk/profiles" method="get">
         <label className="sr-only" htmlFor="desk-profile-id">
@@ -209,16 +233,17 @@ export default async function DeskProfilesPage({
           placeholder="Member ID or part of an ID"
           autoComplete="off"
         />
+        <AutoSelect name="status" label="Status" value={status} options={[...PROFILE_STATUSES]} />
         <button className={btnPrimary} type="submit">
           Find
         </button>
-        {q ? (
+        {q || status ? (
           <Link href="/desk/profiles" className={btnGhost}>
             Queue
           </Link>
         ) : null}
       </form>
-      {q ? (
+      {q || status ? (
         found.length ? (
           <ul className="desk-ticket-list">
             {found.map((row) => (

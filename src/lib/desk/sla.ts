@@ -1,11 +1,11 @@
 export const DESK_SLA_MS = 24 * 60 * 60 * 1000;
 
-export const QUEUE_VIEWS = ["all", "open", "closed"] as const;
+export const QUEUE_VIEWS = ["open", "closed"] as const;
 export type QueueView = (typeof QUEUE_VIEWS)[number];
 
 export function parseQueueView(raw?: string | null): QueueView {
   const value = String(raw ?? "").trim();
-  return QUEUE_VIEWS.includes(value as QueueView) ? (value as QueueView) : "all";
+  return QUEUE_VIEWS.includes(value as QueueView) ? (value as QueueView) : "open";
 }
 
 export function impliedDueAt(createdAt?: string | null, dueAt?: string | null): string | null {
@@ -39,8 +39,7 @@ export function fitsQueue(
   view: QueueView,
 ): boolean {
   if (view === "closed") return isClosedDeskStatus(row.status);
-  if (view === "open") return !isClosedDeskStatus(row.status);
-  return true;
+  return !isClosedDeskStatus(row.status);
 }
 
 export function slaChip(input: {
