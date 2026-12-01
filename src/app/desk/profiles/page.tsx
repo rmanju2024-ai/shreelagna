@@ -79,16 +79,23 @@ function ProfileDeskRow({ row, previewHref }: { row: DeskProfile; previewHref: s
       </div>
       <div className="desk-ticket-ops desk-profile-actions">
         <form action={setProfileStatus} className="desk-status-move">
-          <textarea name="review_comment" rows={2} maxLength={500} placeholder="Review comment for the member" className={inputClass} aria-label="Review comment" />
-          <select name="status" defaultValue={PROFILE_STATUSES.some((item) => item.id === status) ? status : "pending_review"} className={inputClass} aria-label="Move status">
-            {PROFILE_STATUSES.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </select>
+          <input type="hidden" name="id" value={row.id} />
+          <label className="desk-review-note">
+            <span>Comment for the member</span>
+            <textarea name="review_comment" rows={2} maxLength={500} placeholder="What they should change" className={inputClass} />
+          </label>
+          <label className="desk-review-status">
+            <span>Status</span>
+            <select name="status" defaultValue={PROFILE_STATUSES.some((item) => item.id === status) ? status : "pending_review"} className={inputClass} aria-label="Status">
+              {PROFILE_STATUSES.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <button className={`${btnPrimary} btn-3d-sm`} type="submit">
-            Move
+            Save
           </button>
         </form>
         <Link href={previewHref} className={`${btnGhost} btn-3d-sm`}>
