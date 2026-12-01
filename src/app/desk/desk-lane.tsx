@@ -4,8 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const QUEUE = [
-  { href: "/desk/profiles", label: "Review", hint: "Ready for a decision", tone: "review" },
-  { href: "/desk/started", label: "Started", hint: "Signed in, not finished", tone: "started" },
+  { href: "/desk/profiles", label: "Review", hint: "Profiles in review", tone: "review" },
   { href: "/desk/media", label: "Media", hint: "Photos, video, voice", tone: "media" },
 ] as const;
 

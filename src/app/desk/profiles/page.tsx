@@ -16,7 +16,6 @@ const SELECT =
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PROFILE_STATUSES = [
-  { id: "", label: "In this queue" },
   { id: "pending_review", label: "In review" },
   { id: "draft", label: "Draft" },
   { id: "on_hold", label: "On hold" },
@@ -25,8 +24,6 @@ const PROFILE_STATUSES = [
   { id: "married", label: "Married" },
   { id: "banned", label: "Closed" },
 ] as const;
-
-type QueueView = "ready" | "incomplete";
 
 function statusLabel(status: string) {
   if (status === "on_hold") return "On hold";
@@ -118,30 +115,19 @@ export default async function DeskProfilesPage({
 }) {
   const desk = await requireDesk("/desk/profiles");
   if (!desk.allowed) return null;
-  const { q: rawQ, page: rawPage, view: rawView, status: statusRaw } = await searchParams;
-  const status = PROFILE_STATUSES.some((item) => item.id === statusRaw && item.id) ? String(statusRaw) : "";
+  const { q: rawQ, page: rawPage, status: statusRaw } = await searchParams;
+  const status = PROFILE_STATUSES.some((item) => item.id === statusRaw) ? String(statusRaw) : "pending_review";
   const q = (rawQ ?? "").trim();
-  const view: QueueView = rawView === "incomplete" ? "incomplete" : "ready";
   const page = deskPage(rawPage);
   const { from, to } = deskRange(page);
   const db = createServiceClient() ?? desk.supabase;
   const adminIds = desk.admin ? new Set<string>() : await fetchAdminUserIds(db as never);
 
-  let found: DeskProfile[] = [];
-  let listed: DeskProfile[] = [];
-  let readyCount = 0;
-  let incompleteCount = 0;
+  let shown: DeskProfile[] = [];
+  let total = 0;
   let missing = false;
 
-  if (q || status) {
-    if (!q) {
-      const listedStatus = await excludeAdmins(
-        db.from("profiles").select(SELECT).eq("status", status).order("created_at", { ascending: false }).limit(50),
-        adminIds,
-      );
-      found = ((await listedStatus).data ?? []).filter((row) => desk.admin || !adminIds.has(String((row as DeskProfile).created_by))) as DeskProfile[];
-      missing = found.length === 0;
-    } else {
+  if (q) {
     const code = q.trim().toUpperCase();
     const compact = code.replace(/[^A-Z0-9]/g, "");
     const digits = compact.replace(/\D/g, "");
@@ -164,51 +150,19 @@ export default async function DeskProfilesPage({
           .order("member_code")
           .limit(50);
     let rows = (data ?? []) as DeskProfile[];
-    if (status) rows = rows.filter((row) => row.status === status);
-    found = rows.filter((row) => desk.admin || !adminIds.has(String(row.created_by)));
-    missing = found.length === 0;
-    }
+    rows = rows.filter((row) => row.status === status);
+    shown = rows.filter((row) => desk.admin || !adminIds.has(String(row.created_by)));
+    total = shown.length;
+    missing = shown.length === 0;
   } else {
-    const readyQuery = () =>
-      excludeAdmins(
-        db
-        .from("profiles")
-        .select(SELECT, { count: "exact" })
-        .or("status.eq.pending_review,and(status.eq.draft,is_complete.eq.true)")
-        .order("created_at", { ascending: false }),
-        adminIds,
-      );
-    const incompleteQuery = () =>
-      excludeAdmins(
-        db
-          .from("profiles")
-          .select(SELECT, { count: "exact" })
-          .eq("status", "draft")
-          .eq("is_complete", false)
-          .order("created_at", { ascending: false }),
-        adminIds,
-      );
-    const readyListed = view === "ready";
-    const [readyResult, incompleteResult] = await Promise.all([
-      readyListed
-        ? readyQuery().range(from, to)
-        : excludeAdmins(
-            db
-              .from("profiles")
-              .select("id", { count: "exact", head: true })
-              .or("status.eq.pending_review,and(status.eq.draft,is_complete.eq.true)"),
-            adminIds,
-          ),
-      readyListed
-        ? excludeAdmins(
-            db.from("profiles").select("id", { count: "exact", head: true }).eq("status", "draft").eq("is_complete", false),
-            adminIds,
-          )
-        : incompleteQuery().range(from, to),
-    ]);
-    readyCount = readyResult.count ?? 0;
-    incompleteCount = incompleteResult.count ?? 0;
-    listed = (view === "ready" ? readyResult.data : incompleteResult.data) ?? [];
+    const listedStatus = await excludeAdmins(
+      db.from("profiles").select(SELECT, { count: "exact" }).eq("status", status).order("created_at", { ascending: false }),
+      adminIds,
+    );
+    const result = await listedStatus.range(from, to);
+    shown = (result.data ?? []) as DeskProfile[];
+    total = result.count ?? shown.length;
+    missing = shown.length === 0;
   }
 
   return (
@@ -219,7 +173,7 @@ export default async function DeskProfilesPage({
           <p className="browse-kicker">Review</p>
           <h2>Queue</h2>
         </div>
-        <p>{q || status ? (found.length ? `${found.length} found` : "No match") : `${view === "ready" ? readyCount : incompleteCount} shown`}</p>
+        <p>{missing ? "No match" : `${total} shown`}</p>
       </header>
       <form className="desk-id-search" action="/desk/profiles" method="get">
         <label className="sr-only" htmlFor="desk-profile-id">
@@ -237,47 +191,23 @@ export default async function DeskProfilesPage({
         <button className={btnPrimary} type="submit">
           Find
         </button>
-        {q || status ? (
-          <Link href="/desk/profiles" className={btnGhost}>
-            Queue
+        {q ? (
+          <Link href={`/desk/profiles?status=${status}`} className={btnGhost}>
+            Clear
           </Link>
         ) : null}
       </form>
-      {q || status ? (
-        found.length ? (
-          <ul className="desk-ticket-list">
-            {found.map((row) => (
-              <ProfileDeskRow key={row.id} row={row} />
-            ))}
-          </ul>
-        ) : missing ? (
-          <p className="desk-empty">No profile for that ID.</p>
-        ) : null
-      ) : (
+      {shown.length ? (
         <>
-          <nav className="desk-profile-queues" aria-label="Profile queues">
-            <Link className={view === "ready" ? "is-active" : ""} href="/desk/profiles">
-              Ready <span>{readyCount}</span>
-            </Link>
-            <Link className={view === "incomplete" ? "is-active" : ""} href="/desk/profiles?view=incomplete">
-              Incomplete <span>{incompleteCount}</span>
-            </Link>
-          </nav>
-          {listed.length ? (
-            <>
           <ul className="desk-ticket-list">
-            {listed.map((row) => (
+            {shown.map((row) => (
               <ProfileDeskRow key={row.id} row={row} />
             ))}
           </ul>
-              <DeskPager path="/desk/profiles" page={page} count={view === "ready" ? readyCount : incompleteCount} extra={view === "incomplete" ? { view } : {}} />
-            </>
-          ) : (
-            <p className="desk-empty">
-              {view === "ready" ? "None waiting." : "None incomplete."}
-            </p>
-          )}
+          {q ? null : <DeskPager path="/desk/profiles" page={page} count={total} extra={{ status }} />}
         </>
+      ) : (
+        <p className="desk-empty">{q ? "No profile for that ID." : "None in this status."}</p>
       )}
     </section>
   );
