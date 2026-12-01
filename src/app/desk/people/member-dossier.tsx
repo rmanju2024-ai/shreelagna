@@ -288,7 +288,7 @@ export async function MemberDossier({
         <header className="desk-file-panel-head">
           <div>
             <h3>Plan history</h3>
-            <p>Payment requests, grants, and cancels.</p>
+            <p>Plans and payments.</p>
           </div>
         </header>
         <div className="desk-file-panel-body">
@@ -321,7 +321,7 @@ export async function MemberDossier({
               )}
             </ul>
           ) : (
-            <p className="desk-file-muted">No payment requests, grants, or plan changes yet.</p>
+            <p className="desk-file-muted">No plan history yet.</p>
           )}
         </div>
       </section>
@@ -423,9 +423,7 @@ export async function MemberDossier({
                 </li>
               ))}
             </ul>
-          ) : (
-            <p className="desk-file-muted">This profile has not been named in a report.</p>
-          )}
+          ) : null}
         </div>
       </section>
     </div>
