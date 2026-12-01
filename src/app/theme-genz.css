@@ -4532,7 +4532,17 @@ button.desk-ticket-row,
   text-align: left;
   padding: 0.4rem 0.55rem;
 }
-.desk-comment-menu button.is-on { background: #f6e7cf; }
+.desk-comment-menu button {
+  margin: 0.2rem 0;
+  border: 1px solid #e7d3ae !important;
+  background: #fffdf8 !important;
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #ead9b4 !important;
+}
+.desk-comment-menu button.is-on {
+  border-color: #8a5a18 !important;
+  background: #f6e7cf !important;
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #c9a45a !important;
+}
 .desk-comment-menu button small {
   display: block;
   margin-top: 0.15rem;

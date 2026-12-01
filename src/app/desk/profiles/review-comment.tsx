@@ -29,6 +29,7 @@ const TEMPLATES: { label: string; text: string }[] = [
 export function ReviewComment({ inputClass }: { inputClass: string }) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
+  const [hover, setHover] = useState<string | null>(null);
   const [box, setBox] = useState<{ top: number; left: number; width: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -74,13 +75,19 @@ export function ReviewComment({ inputClass }: { inputClass: string }) {
                     key={item.label}
                     type="button"
                     role="option"
+                    className={hover === item.label ? "is-on" : ""}
+                    onMouseEnter={() => setHover(item.label)}
+                    onMouseLeave={() => setHover(null)}
+                    onFocus={() => setHover(item.label)}
+                    onBlur={() => setHover(null)}
                     onClick={() => {
                       setText(item.text);
                       setOpen(false);
+                      setHover(null);
                     }}
                   >
                     <span>{item.label}</span>
-                    <small>{item.text}</small>
+                    {hover === item.label ? <small>{item.text}</small> : null}
                   </button>
                 ))}
               </div>,
