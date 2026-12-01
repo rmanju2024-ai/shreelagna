@@ -4,7 +4,7 @@ import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import { ChatThreadList } from "@/app/app/chat/chat-thread-list";
 import { ThreadView } from "@/app/app/chat/[id]/thread-view";
 import { InboxBoard } from "@/app/app/interests/inbox-board";
-import { type InboxTab } from "@/components/inbox-switcher";
+import { InboxSwitcherNav, type InboxTab } from "@/components/inbox-switcher";
 import { loadStaffInbox, loadStaffThread } from "@/lib/desk/member-inbox";
 import { alertHeadline, loadStaffAlerts, loadStaffLikes } from "@/lib/desk/staff-inbox-extras";
 import { alertWhen } from "@/lib/match/alert-copy";
@@ -74,15 +74,12 @@ export async function StaffInboxPreview({
   ]);
 
   return (
-    <div className="desk-review">
-      <p className="desk-review-note">
-        This member&apos;s inbox · not your profile · read only · nobody is notified
-      </p>
-      <nav className="desk-review-tabs" aria-label="Inbox sections">
-        <TabLink href={hrefFor("chats")} on={active === "chats"} label="Chats" count={inbox.threads.length} />
-        <TabLink href={hrefFor("likes")} on={active === "likes"} label="Interests" count={likes.received.length + likes.sent.length} />
-        <TabLink href={hrefFor("alerts")} on={active === "alerts"} label="Alerts" count={alerts.alerts.length} />
-      </nav>
+    <div className="inbox-unified desk-member-inbox">
+      <InboxSwitcherNav
+        active={active}
+        hrefFor={hrefFor}
+        counts={{ chatUnread: 0, likesPending: likes.pendingCount, alertUnread: alerts.unread }}
+      />
 
       {active === "chats" ? (
         <StaffChatPane inbox={inbox} threadId={threadId} baseHref={baseHref} db={db} inspectHref={inspectHref} />
@@ -170,15 +167,6 @@ export async function StaffInboxPreview({
   );
 }
 
-function TabLink({ href, on, label, count }: { href: string; on: boolean; label: string; count: number }) {
-  return (
-    <Link href={href} className={on ? "is-on" : undefined} aria-current={on ? "page" : undefined} scroll={false}>
-      {label}
-      <b>{count}</b>
-    </Link>
-  );
-}
-
 async function StaffChatPane({
   db,
   inbox,
@@ -243,8 +231,8 @@ async function StaffChatPane({
         <section className="wc-welcome" aria-label="No chat selected">
           <div>
             <ChatIcon />
-            <h2>Their conversations</h2>
-            <p>Pick a thread to read it as this member sees it. You cannot send, edit, or delete. Nobody is notified.</p>
+            <h2>Your conversations</h2>
+            <p>Pick a match on the left. This view is read only.</p>
           </div>
         </section>
       )}
