@@ -1,6 +1,7 @@
 import { DeskPager } from "@/app/desk/desk-pager";
 import { requireDesk } from "@/lib/desk/access";
 import { deskPage } from "@/lib/desk/pager";
+import { expandStoredChange } from "@/lib/profile/change-log";
 import { formatIstDateTime } from "@/lib/time/ist";
 import { createServiceClient } from "@/lib/supabase/server";
 
@@ -40,15 +41,32 @@ export async function ProfileChangeLog({
     const who = row.metadata?.by === "staff" || row.actor_role === "service" || row.actor_role === "admin" ? "Staff" : "Member";
     return changes
       .filter((item) => item.field)
-      .map((item, index) => ({
-        id: `${row.id}-${index}`,
-        at: row.at,
-        who,
-        field: item.field || "Field",
-        from: item.from && item.from !== "—" ? item.from : "Empty",
-        to: item.to && item.to !== "—" ? item.to : "Empty",
-      }));
+      .flatMap((item, index) => {
+        const from = item.from && item.from !== "—" ? item.from : "Empty";
+        const to = item.to && item.to !== "—" ? item.to : "Empty";
+        const expanded = expandStoredChange(item.field || "", item.from || "", item.to || "");
+        const parts = expanded ?? [{ field: item.field || "Field", from, to }];
+        return parts.map((part, partIndex) => ({
+          id: `${row.id}-${index}-${partIndex}`,
+          at: row.at,
+          who,
+          field: part.field || "Field",
+          from: part.from && part.from !== "—" ? part.from : "Empty",
+          to: part.to && part.to !== "—" ? part.to : "Empty",
+        }));
+      });
   });
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const faithIds = [...new Set(lines.flatMap((line) => [line.from, line.to]).filter((value) => uuid.test(value)))];
+  const names = new Map<string, string>();
+  if (faithIds.length) {
+    const [religions, communities] = await Promise.all([
+      db.from("religions").select("id, name").in("id", faithIds),
+      db.from("communities").select("id, name").in("id", faithIds),
+    ]);
+    for (const row of religions.data ?? []) names.set(String(row.id), String(row.name));
+    for (const row of communities.data ?? []) names.set(String(row.id), String(row.name));
+  }
   const page = deskPage(pageRaw);
   const start = (page - 1) * PAGE;
   const shown = lines.slice(start, start + PAGE);
@@ -77,9 +95,9 @@ export async function ProfileChangeLog({
               <tr key={line.id}>
                 <td>{formatIstDateTime(String(line.at))}</td>
                 <td>{line.who}</td>
-                <td>{line.field}</td>
-                <td>{line.from}</td>
-                <td>{line.to}</td>
+                <td>{line.field === "religion id" ? "Religion" : line.field === "community id" ? "Community" : line.field}</td>
+                <td>{names.get(line.from) ?? line.from}</td>
+                <td>{names.get(line.to) ?? line.to}</td>
               </tr>
             ))}
           </tbody>

@@ -1,3 +1,5 @@
+import { HOPE_BAG_KEYS, joinDisplay, unpackHopeBag } from "@/lib/profile/multi-values";
+
 const SKIP = new Set([
   "id",
   "created_by",
@@ -39,7 +41,56 @@ const LABELS: Record<string, string> = {
   height_cm: "Height",
   diet: "Diet",
   gotra: "Gothra",
+  religion_id: "Religion",
+  community_id: "Community",
+  siblings_note: "Family note",
+  pref_age_min: "Preferred age from",
+  pref_age_max: "Preferred age to",
+  pref_height_min: "Preferred height from",
+  pref_height_max: "Preferred height to",
+  pref_marital: "Preferred marital status",
+  pref_education: "Preferred education",
+  pref_occupation: "Preferred work",
+  pref_country: "Preferred country",
+  pref_state: "Preferred state",
+  pref_notes: "Preferred note",
+  pref_tongues: "Preferred mother tongue",
+  pref_religions: "Preferred religion",
+  pref_communities: "Preferred community",
+  pref_countries: "Preferred country",
+  pref_states: "Preferred state",
+  pref_cities: "Preferred city",
+  pref_educations: "Preferred education",
+  pref_occupations: "Preferred work",
+  pref_maritals: "Preferred marital status",
+  pref_employed: "Preferred employment",
+  pref_incomes: "Preferred income",
+  pref_diets: "Preferred diet",
+  pref_managed: "Preferred family",
+  pref_horoscope: "Preferred horoscope",
 };
+
+const BAG_FIELD = "pref community mode";
+
+function listText(value: unknown) {
+  const text = joinDisplay(Array.isArray(value) ? value.map(String) : [], "");
+  return text || clip(value);
+}
+
+function bagChanges(before: unknown, after: unknown, skip: Set<string>) {
+  const left = unpackHopeBag(typeof before === "string" ? before : "");
+  const right = unpackHopeBag(typeof after === "string" ? after : "");
+  const keys = [...new Set([...Object.keys(left), ...Object.keys(right)])];
+  const rows: { field: string; from: string; to: string }[] = [];
+  for (const key of keys) {
+    if (skip.has(key)) continue;
+    const from = joinDisplay(left[key] ?? [], "—");
+    const to = joinDisplay(right[key] ?? [], "—");
+    if (from === to) continue;
+    rows.push({ field: LABELS[key] ?? key.replace(/_/g, " "), from, to });
+  }
+  return rows;
+}
 
 function clip(value: unknown) {
   if (value == null || value === "") return "—";
@@ -49,16 +100,28 @@ function clip(value: unknown) {
 
 export function profileFieldChanges(before: Record<string, unknown>, after: Record<string, unknown>) {
   const changes: { field: string; from: string; to: string }[] = [];
+  const own = new Set(Object.keys(after).filter((key) => key !== "pref_community_mode"));
   for (const key of Object.keys(after)) {
     if (SKIP.has(key) || key.endsWith("_at")) continue;
     const from = before[key];
     const to = after[key];
+    if (key === "pref_community_mode") {
+      changes.push(...bagChanges(from, to, own));
+      continue;
+    }
     if (String(from ?? "") === String(to ?? "")) continue;
+    const listed = HOPE_BAG_KEYS.includes(key as (typeof HOPE_BAG_KEYS)[number]);
     changes.push({
       field: LABELS[key] ?? key.replace(/_/g, " "),
-      from: clip(from),
-      to: clip(to),
+      from: listed ? listText(from) : clip(from),
+      to: listed ? listText(to) : clip(to),
     });
   }
   return changes.slice(0, 12);
+}
+
+export function expandStoredChange(field: string, from: string, to: string) {
+  if (field !== BAG_FIELD && field !== "Preferred community mode") return null;
+  const rows = bagChanges(from === "—" || from === "Empty" ? "" : from, to === "—" || to === "Empty" ? "" : to, new Set());
+  return rows.length ? rows : null;
 }
