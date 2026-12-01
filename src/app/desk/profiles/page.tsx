@@ -155,11 +155,10 @@ export default async function DeskProfilesPage({
     total = shown.length;
     missing = shown.length === 0;
   } else {
-    const listedStatus = await excludeAdmins(
-      db.from("profiles").select(SELECT, { count: "exact" }).eq("status", status).order("created_at", { ascending: false }),
+    const result = await excludeAdmins(
+      db.from("profiles").select(SELECT, { count: "exact" }).eq("status", status).order("created_at", { ascending: false }).range(from, to),
       adminIds,
     );
-    const result = await listedStatus.range(from, to);
     shown = (result.data ?? []) as DeskProfile[];
     total = result.count ?? shown.length;
     missing = shown.length === 0;
