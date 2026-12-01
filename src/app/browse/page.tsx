@@ -148,7 +148,7 @@ export async function BrowsePage({
   const viewNotes: Partial<Record<BrowseView, string>> = {};
 
   if (!supabase || !user) {
-    notice = "Sign in and create a profile to search families.";
+    notice = "Sign in and create a profile to search.";
   } else {
     const me = await timed("ensureAppUser", ensureAppUser(supabase, user));
     const listed = me ? await listOwnProfiles(supabase, me.id) : [];
@@ -229,7 +229,7 @@ export async function BrowsePage({
       if (!mine) {
         notice = "Create a profile first, then search.";
       } else if (!canSearchFamilies(mine.status as string | undefined) && mine.status !== "on_hold") {
-        notice = "This profile cannot search other families right now.";
+        notice = "This profile cannot search right now.";
       } else {
         const want =
           mine.profile_type === "vadhu" || mine.profile_type === "vara"
@@ -297,7 +297,7 @@ export async function BrowsePage({
           const myPlace = { city: asText(mine.current_city), state: asText(mine.current_state) };
           const myCommunity = nestedName(mine.communities);
           if (!myPlace.city) {
-            viewNotes.nearby = "Add your current city on the profile to see families within 100 km.";
+            viewNotes.nearby = "Add your current city on the profile to see profiles within 100 km.";
           }
           if (!myCommunity) {
             viewNotes.community = "Add your community on the profile to use this list.";

@@ -18,7 +18,7 @@ function PlanFields({ plan, readOnly = false }: { plan?: PlanCard; readOnly?: bo
           <p className="plan-edit-kicker">{plan ? plan.code : "new"}</p>
           <h3>{plan ? plan.name : "Compose a plan"}</h3>
           <p className="plan-edit-meta">
-            {plan ? `${plan.months} months · ${formatInr(plan.priceInr)} · ${plan.interestLimit} families` : "Name it, price it, put it on sale"}
+            {plan ? `${plan.months} months · ${formatInr(plan.priceInr)} · ${plan.interestLimit} profiles` : "Name it, price it, put it on sale"}
           </p>
         </div>
         {plan?.featured ? <span className="plan-edit-ribbon">Recommended</span> : null}

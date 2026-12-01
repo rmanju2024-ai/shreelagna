@@ -31,7 +31,7 @@ const DEFAULT_VIEWS: ViewItem[] = [
 ];
 
 const EXTRA_VIEWS: ViewItem[] = [
-  { id: "nearby", label: "Nearby", short: "Nearby", hint: "Within 100 km", empty: "No families within 100 km yet" },
+  { id: "nearby", label: "Nearby", short: "Nearby", hint: "Within 100 km", empty: "No profiles within 100 km yet" },
   { id: "community", label: "Same community", short: "Same community", hint: "Your community", empty: "No one from your community yet" },
   { id: "custom", label: "Advanced filter", short: "Advanced filter", hint: "Age, city, community", empty: "No profiles match these choices" },
 ];

@@ -21,8 +21,8 @@ describe("quota soft notice", () => {
     expect(note?.who).toBe("Jayesh");
     expect(note?.points).toEqual([
       "Expires 3 Jan 2027",
-      "15 of 20 families used",
-      "5 new families a day",
+      "15 of 20 profiles used",
+      "5 new profiles a day",
     ]);
   });
 
@@ -36,7 +36,7 @@ describe("quota soft notice", () => {
     expect(note?.kind).toBe("daily");
     expect(note?.title).toBe("Welcome gift");
     expect(note?.who).toBe("Jayesh");
-    expect(note?.points).toContain("8 of 20 families used");
-    expect(note?.points).toContain("Today's 5 new families are used");
+    expect(note?.points).toContain("8 of 20 profiles used");
+    expect(note?.points).toContain("Today's 5 new profiles are used");
   });
 });

@@ -14,7 +14,7 @@ describe("plan status popup", () => {
       title: "Welcome gift",
       who: "Jayesh",
       body: "Welcome gift · Jayesh · Expires 4 Dec 2026",
-      points: ["Expires 4 Dec 2026", "3 of 20 families used", "5 new families a day"],
+      points: ["Expires 4 Dec 2026", "3 of 20 profiles used", "5 new profiles a day"],
       holdMs: 1000,
     });
 
@@ -26,7 +26,7 @@ describe("plan status popup", () => {
     expect(dialog.querySelector(".quota-soft-brand .site-name-word.is-connect")?.textContent).toBe("Connect");
     expect(dialog.textContent).toContain("Your plan");
     expect(screen.getByText("Jayesh").className).toContain("quota-soft-who");
-    expect(screen.getByText("3 of 20 families used").closest("ul")?.className).toContain("quota-soft-points");
+    expect(screen.getByText("3 of 20 profiles used").closest("ul")?.className).toContain("quota-soft-points");
     expect(screen.getByRole("link", { name: "View plan" }).getAttribute("href")).toBe("/app/plans");
   });
 

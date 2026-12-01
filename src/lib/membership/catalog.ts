@@ -68,7 +68,7 @@ export const SALE_PLANS: PlanCard[] = [
   {
     code: PLUS5_PLAN_CODE,
     name: "Five more",
-    tagline: "Add five extra unique families to the cover you already have.",
+    tagline: "Add five extra profiles to the plan you already have.",
     months: 1,
     priceInr: 499,
     featured: false,
@@ -77,10 +77,10 @@ export const SALE_PLANS: PlanCard[] = [
     interestLimit: PLUS5_SLOTS,
     addon: true,
     perks: [
-      "5 extra unique families",
-      "Adds on to your current cover",
+      "5 extra profiles",
+      "Adds on to your current plan",
       "Does not replace your plan",
-      "Chat stays open with families already introduced",
+      "Chat stays open with profiles already introduced",
     ],
   },
 ];

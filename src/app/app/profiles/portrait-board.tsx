@@ -195,7 +195,7 @@ export function PortraitSheet({
           ) : null}
           <div className="portrait-tab-live">
             {detailsLocked ? (
-              <div className="portrait-empty">Profile details are shared after this family accepts your interest.</div>
+              <div className="portrait-empty">Profile details are shared after this profile accepts your interest.</div>
             ) : null}
             {!detailsLocked && tab === "personal" ? (
               <FactGroups

@@ -41,7 +41,7 @@ function expiryPoint(access: { daysLeft: number; until?: Date | string | null })
 function usagePoint(quota: InterestQuota) {
   if (quota.limit == null) return "";
   const used = Math.max(0, quota.used);
-  return `${used} of ${quota.limit} families used`;
+  return `${used} of ${quota.limit} profiles used`;
 }
 
 function notice(kind: QuotaSoftKind, title: string, who: string, points: string[], holdMs: number): QuotaSoftNotice {
@@ -62,14 +62,14 @@ export function buildQuotaSoftNotice(
 
   const member = firstName(who?.name);
   const plan = planName(access);
-  const pace = `${DAILY_NEW_FAMILY_CAP} new families a day`;
+  const pace = `${DAILY_NEW_FAMILY_CAP} new profiles a day`;
 
   if (reason === "daily" || (quota.dailyLeft === 0 && quota.left !== 0)) {
     return notice(
       "daily",
       plan,
       member,
-      [expiryPoint(access), usagePoint(quota), `Today's ${DAILY_NEW_FAMILY_CAP} new families are used`],
+      [expiryPoint(access), usagePoint(quota), `Today's ${DAILY_NEW_FAMILY_CAP} new profiles are used`],
       7000,
     );
   }

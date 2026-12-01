@@ -218,9 +218,9 @@ function ContactPanel({
             : res.error === "incomplete"
             ? "Fill every required detail on your biodata first."
             : res.error === "daily"
-              ? "Five new families a day. Tomorrow IST midnight opens five more."
+              ? "Five new profiles a day. Tomorrow IST midnight opens five more."
               : res.error === "quota"
-                ? "This cover’s family limit is used. Request Five more on Plans."
+                ? "This plan’s profile limit is used. Request Five more on Plans."
                 : res.error === "review"
                   ? "Staff review is still open on your profile. Contact waits until it is live."
                 : res.error === "contact_private"
@@ -228,7 +228,7 @@ function ContactPanel({
                 : res.error === "need_interest"
                   ? "Send interest first. Then contact can be shown."
                 : res.error === "need_accept"
-                  ? "Contact opens after this family accepts your interest."
+                  ? "Contact opens after this profile accepts your interest."
                 : "Could not show contact just now. Try again.",
         );
         return;
@@ -258,7 +258,7 @@ function ContactPanel({
     <section className="pv-contact">
       <p className="pv-contact-title">{contact.self ? "Your mobile & email" : "Mobile & email"}</p>
       {contact.self ? null : (
-        <p className="pv-contact-quota">{quotaLine}. One family, one count.</p>
+        <p className="pv-contact-quota">{quotaLine}. One profile, one count.</p>
       )}
       {shown ? (
         <>
@@ -278,7 +278,7 @@ function ContactPanel({
       ) : contact.needInterest ? (
         <p className="pv-contact-note">Send interest first. Mobile and email open after you send.</p>
       ) : contact.needAccept ? (
-        <p className="pv-contact-note">Mobile and email open only after this family accepts your interest.</p>
+        <p className="pv-contact-note">Mobile and email open only after this profile accepts your interest.</p>
       ) : contact.needPlan ? (
         <p className="pv-contact-note">
           A live plan is needed to view contact. <Link href="/app/plans">See plans</Link>

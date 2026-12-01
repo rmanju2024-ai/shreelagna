@@ -51,7 +51,7 @@ export default async function PlansPage({
         <div className="plans-header">
           <p className="browse-kicker">Membership</p>
           <h1>Plans</h1>
-          <p className="plans-intro">Each bride or groom has their own plan. One unique family is one count on this profile. Five new families a day. Chat stays open on families already introduced.</p>
+          <p className="plans-intro">Each bride or groom has their own plan. One profile is one count. Five new profiles a day. Chat stays open with profiles already introduced.</p>
         </div>
 
         <div className={`plans-status is-${access.kind}`}>
@@ -69,7 +69,7 @@ export default async function PlansPage({
                 Used {quota.used} of {quota.limit} · {quota.left ?? 0} left
               </p>
             ) : access.live ? (
-              <p>This profile used: {quota.used} (unique families viewed or sent interest)</p>
+              <p>This profile used: {quota.used} (profiles viewed or sent interest)</p>
             ) : (
               <p>
                 {access.lapsed
@@ -90,7 +90,7 @@ export default async function PlansPage({
           <details className="plans-usage">
             <summary>How this count works · click for more details</summary>
             <p>
-              Interest sent or contact viewed on the same family is one count. A later action on that family is not counted again.
+              Interest sent or contact viewed on the same profile is one count. A later action on that profile is not counted again.
             </p>
             <p>
               This period: {quota.used} used · {quota.left ?? 0} left of {quota.limit}.
@@ -125,7 +125,7 @@ export default async function PlansPage({
           <div>
             <h3>🎁 {WELCOME_PLAN_NAME}</h3>
             <p>
-              {WELCOME_INTEREST_LIMIT} families in the first 2 months. Interest sent or contact viewed on the same family is one count.
+              {WELCOME_INTEREST_LIMIT} profiles in the first 2 months. Interest sent or contact viewed on the same profile is one count.
             </p>
           </div>
         </div>

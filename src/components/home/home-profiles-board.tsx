@@ -175,24 +175,31 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
         matchProfileId: profileId,
       });
     }
-    const who = displayFirstName(row?.subject_full_name ?? "") || "This profile";
-    const code = row?.member_code ? `${row.member_code}. ` : "";
-    holdPoints.push({ id: profileId, text: `${code}${who}. ${sentence}` });
+    holdPoints.push({ profileId, id: `hold-${profileId}`, text: sentence });
   }
-  const workingProfile = listed.find((row) => row.id === working);
-  const workingCode = workingProfile?.member_code ? `${workingProfile.member_code}. ` : "";
   const workingRow = (lockRows.data ?? []).find((row) => String((row as { id: string }).id) === working) as
     | { phone_otp_verified_at?: string | null; is_complete?: boolean }
     | undefined;
-  const importantPoints = [
-    workingRow && !workingRow.phone_otp_verified_at
-      ? { id: "mobile", text: `${workingCode}Please verify your mobile. Until then you cannot send interest or chat.` }
+  const notes = [
+    working && workingRow && !workingRow.phone_otp_verified_at
+      ? { profileId: working, id: "mobile", text: "Please verify your mobile. Until then you cannot send interest or chat." }
       : null,
-    workingRow && workingRow.is_complete !== true
-      ? { id: "details", text: `${workingCode}Please finish the required details. Until then you cannot send interest or chat.` }
+    working && workingRow && workingRow.is_complete !== true
+      ? { profileId: working, id: "details", text: "Please finish the required details. Until then you cannot send interest or chat." }
       : null,
     ...holdPoints,
-  ].filter((point): point is { id: string; text: string } => Boolean(point));
+  ].filter((point): point is { profileId: string; id: string; text: string } => Boolean(point));
+  const importantGroups: { profileId: string; code: string; points: { id: string; text: string }[] }[] = [];
+  for (const note of notes) {
+    let group = importantGroups.find((item) => item.profileId === note.profileId);
+    if (!group) {
+      const row = listed.find((profile) => profile.id === note.profileId);
+      const code = row?.member_code || displayFirstName(row?.subject_full_name ?? "") || "Profile";
+      group = { profileId: note.profileId, code, points: [] };
+      importantGroups.push(group);
+    }
+    group.points.push({ id: note.id, text: note.text });
+  }
   const finishHref = working ? `/app/profiles/${working}` : "/app/profiles/new";
   return (
     <div className="home-family">
@@ -200,14 +207,19 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       {needPick || pick ? (
         <p className="home-invite-line home-invite-pick">Choose a bride or groom</p>
       ) : null}
-      {importantPoints.length ? (
+      {importantGroups.length ? (
           <section className="home-important" aria-label="Important">
             <p>Important</p>
-            <ul>
-              {importantPoints.map((point) => (
-                <li key={point.id}>{point.text}</li>
-              ))}
-            </ul>
+            {importantGroups.map((group) => (
+              <div key={group.profileId} className="home-important-group">
+                <span className="member-code">{group.code}</span>
+                <ul>
+                  {group.points.map((point) => (
+                    <li key={point.id}>{point.text}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
             <Link href={finishHref}>Finish now</Link>
           </section>
         ) : null}
