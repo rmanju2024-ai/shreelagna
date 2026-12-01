@@ -13,7 +13,8 @@ import { displayFirstName, profileKindLabel } from "@/lib/profile/options";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { workingProfileId } from "@/lib/profile/working-profile";
 import { memberHoldGuide } from "@/lib/desk/media-review";
-import { recordCollapsibleNotice } from "@/lib/notify/house-notice";
+import { recordCollapsibleNotice, recordStaffReviewNotice } from "@/lib/notify/house-notice";
+import { clearExpertNote } from "@/app/app/profiles/clear-note";
 import { formatIstDate } from "@/lib/time/ist";
 import { createServiceClient } from "@/lib/supabase/server";
 import { btnHero, btnHeroGhost, btnGhost, btnPrimary } from "@/lib/ui/classes";
@@ -195,6 +196,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
     const comment = note?.trust_review_note?.trim();
     if (comment && !seenHold.has(`note:${row.id}`)) {
       seenHold.add(`note:${row.id}`);
+      await recordStaffReviewNotice(db, { userId: me.id, profileId: row.id, body: comment });
       holdPoints.push({
         profileId: row.id,
         id: `note-${row.id}`,
@@ -254,6 +256,12 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
                     <li key={point.id}>
                       {point.mark ? <strong className="home-expert-note">{point.mark}</strong> : null}{" "}
                       {point.text}
+                      {point.mark ? (
+                        <form action={clearExpertNote} className="home-important-acts">
+                          <input type="hidden" name="id" value={group.profileId} />
+                          <button type="submit">Done</button>
+                        </form>
+                      ) : null}
                       {point.actions.length ? (
                         <span className="home-important-acts">
                           {point.actions.map((action) => (

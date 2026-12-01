@@ -94,8 +94,14 @@ function sourceLabel(source: string) {
 function coverLabel(status: string) {
   if (status === "pending") return "Waiting";
   if (status === "active") return "Live";
+  if (status === "expired") return "Expired";
   if (status === "declined") return "Declined";
   return status.replace(/_/g, " ");
+}
+
+function planState(row: { status: string; ends_at: string | null }) {
+  if (row.status === "active" && row.ends_at && new Date(row.ends_at).getTime() < Date.now()) return "expired";
+  return row.status;
 }
 
 type Row = {
@@ -121,7 +127,7 @@ export default async function DeskPlansPage({
   const page = deskPage(rawPage);
   const { from, to } = deskRange(page);
   const db = createServiceClient() ?? desk.supabase;
-  const [catalog, listed, pendingCount, liveCount] = await Promise.all([
+  const [catalog, listed, pendingCount, liveCount, expiredCount] = await Promise.all([
     fetchPlans(db),
     db
       .from("memberships")
@@ -129,7 +135,8 @@ export default async function DeskPlansPage({
       .order("created_at", { ascending: false })
       .range(from, to),
     db.from("memberships").select("id", { count: "exact", head: true }).eq("status", "pending"),
-    db.from("memberships").select("id", { count: "exact", head: true }).eq("status", "active"),
+    db.from("memberships").select("id", { count: "exact", head: true }).eq("status", "active").or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`),
+    db.from("memberships").select("id", { count: "exact", head: true }).eq("status", "active").lt("ends_at", new Date().toISOString()),
   ]);
   const list = (listed.data ?? []) as Row[];
   const total = listed.count ?? list.length;
@@ -145,6 +152,7 @@ export default async function DeskPlansPage({
   const grants = list.filter((row) => row.source === "grant");
   const pending = pendingCount.count ?? 0;
   const live = liveCount.count ?? 0;
+  const expired = expiredCount.count ?? 0;
 
   return (
     <section className="desk-panel">
@@ -154,7 +162,7 @@ export default async function DeskPlansPage({
           <h2>Membership</h2>
         </div>
         <p>
-          {pending} waiting · {live} live
+          {pending} waiting · {live} live · {expired} expired
         </p>
       </header>
       <p className="browse-saved-note">
@@ -218,15 +226,16 @@ export default async function DeskPlansPage({
             const person = names.get(row.user_id);
             const plan = planByCode(row.plan_code, catalog);
             const who = person?.display_name?.trim() || "Member";
+            const state = planState(row);
             return (
               <li key={row.id} className={`${cardClass} desk-client-card`}>
                 <header className="desk-client-head">
                   <div>
-                    <p className="desk-client-kicker">{coverLabel(row.status)}</p>
+                    <p className="desk-client-kicker">{coverLabel(state)}</p>
                     <h3>{who}</h3>
                   </div>
-                  <span className={`desk-pill ${row.status === "active" ? "is-done" : row.status === "pending" ? "is-open" : ""}`}>
-                    {coverLabel(row.status)}
+                  <span className={`desk-pill ${state === "active" ? "is-done" : state === "expired" ? "is-hold" : state === "pending" ? "is-open" : ""}`}>
+                    {coverLabel(state)}
                   </span>
                 </header>
                 <dl className="desk-client-facts">
@@ -322,7 +331,7 @@ export default async function DeskPlansPage({
           <ul className="desk-staff-list">
             {grants.map((row) => (
               <li key={`g-${row.id}`} className="desk-ticket-meta">
-                {names.get(row.user_id)?.email || row.user_id} · {row.plan_code} · {coverLabel(row.status)} · {formatIstDateTime(row.created_at)}
+                {names.get(row.user_id)?.email || row.user_id} · {row.plan_code} · {coverLabel(planState(row))} · {formatIstDateTime(row.created_at)}
               </li>
             ))}
           </ul>

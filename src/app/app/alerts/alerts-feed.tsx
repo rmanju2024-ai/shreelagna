@@ -8,7 +8,7 @@ import { noticesForWorkingProfile } from "@/lib/match/collapse-notices";
 import { displayFirstName } from "@/lib/profile/options";
 import { canAlertProfileView } from "@/lib/match/profile-settings";
 import { memberHoldSentence } from "@/lib/desk/media-review";
-import { noticeProfileListed, recordCollapsibleNotice } from "@/lib/notify/house-notice";
+import { noticeProfileListed, recordCollapsibleNotice, recordStaffReviewNotice } from "@/lib/notify/house-notice";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -42,14 +42,10 @@ export async function AlertsFeed() {
     for (const row of reviewNotes ?? []) {
       const comment = String(row.trust_review_note ?? "").trim();
       if (!comment) continue;
-      await recordCollapsibleNotice(media, {
+      await recordStaffReviewNotice(media, {
         userId: me.id,
-        kind: "staff_review",
-        title: "Expert's note",
+        profileId: String(row.id),
         body: comment,
-        href: `/app/profiles/${row.id}`,
-        forProfileId: String(row.id),
-        matchProfileId: String(row.id),
       });
     }
     const { data: rejected } = await media

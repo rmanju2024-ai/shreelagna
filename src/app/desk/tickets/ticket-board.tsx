@@ -166,8 +166,12 @@ export function TicketBoard({
                 <article className={`${cardClass} card-3d desk-case`}>
                   <dl className="desk-ticket-facts">
                     <div>
-                      <dt>Name</dt>
+                      <dt>Sent by</dt>
                       <dd>{String(ticket.name || "—")}</dd>
+                    </div>
+                    <div>
+                      <dt>Handling</dt>
+                      <dd>{staff.find((person) => person.id === ticket.assigned_to)?.label || "Unassigned"}</dd>
                     </div>
                     <div>
                       <dt>City</dt>
@@ -229,10 +233,13 @@ export function TicketBoard({
                   {ticketStatusLabel(String(row.status ?? ""))}
                 </span>
                 <span className="desk-ticket-meta">
+                  Sent by {String(row.name || "Member")}
+                  {" · "}
+                  Handling {staff.find((person) => person.id === row.assigned_to)?.label || "Unassigned"}
+                  {" · "}
                   {ticketEnquiryLabel(String(row.enquiry_type ?? ""))}
                   {" · "}
                   {formatIstDateTime(String(row.created_at))}
-                  {row.city ? ` · ${row.city}` : ""}
                 </span>
               </span>
               <span className="desk-ticket-open">View</span>

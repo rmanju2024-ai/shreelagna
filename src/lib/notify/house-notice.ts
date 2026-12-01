@@ -83,6 +83,35 @@ export async function recordAndDeliverNotice(
   });
 }
 
+/** Keep every staff comment. A new sentence is a new alert. The same sentence is not stored twice. */
+export async function recordStaffReviewNotice(
+  supabase: NoticeClient,
+  input: { userId: string; profileId: string; body: string },
+): Promise<void> {
+  const client = supabase as { from: (table: string) => any };
+  const body = input.body.trim();
+  if (!body) return;
+  const latest = await client
+    .from("notices")
+    .select("body")
+    .eq("user_id", input.userId)
+    .eq("kind", "staff_review")
+    .eq("for_profile_id", input.profileId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (String(latest.data?.body ?? "").trim() === body) return;
+  await client.from("notices").insert({
+    user_id: input.userId,
+    kind: "staff_review",
+    title: "Expert's note",
+    body,
+    href: `/app/profiles/${input.profileId}`,
+    match_profile_id: input.profileId,
+    for_profile_id: input.profileId,
+  });
+}
+
 export function noticeProfileListed(status: string | null | undefined): boolean {
   if (!status || status === "banned") return false;
   return status !== "deleted";
