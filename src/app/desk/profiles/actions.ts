@@ -10,6 +10,7 @@ import { hasDeleteConfirmation } from "@/lib/profile/delete-confirmation";
 import { createServiceClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { refreshDesk } from "@/lib/desk/refresh";
+import { recordCollapsibleNotice } from "@/lib/notify/house-notice";
 
 const OPS = ["pending_review", "draft", "on_hold", "active", "hidden", "married", "banned"] as const;
 
@@ -35,6 +36,17 @@ export async function setProfileStatus(formData: FormData) {
   if (error) return;
   if (status === "active") {
     await db.from("media").update({ status: "approved", review_reason: null }).eq("profile_id", id).neq("status", "approved");
+  }
+  if (comment && profile.created_by) {
+    await recordCollapsibleNotice(db, {
+      userId: String(profile.created_by),
+      kind: "staff_review",
+      title: "Message from staff",
+      body: comment,
+      href: `/app/profiles/${id}`,
+      forProfileId: id,
+      matchProfileId: id,
+    });
   }
   await writeAudit({
     actorUserId: desk.me?.id,

@@ -193,7 +193,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       | { trust_review_note?: string | null }
       | undefined;
     const comment = note?.trust_review_note?.trim();
-    if (comment && row.status !== "active" && !seenHold.has(`note:${row.id}`)) {
+    if (comment && !seenHold.has(`note:${row.id}`)) {
       seenHold.add(`note:${row.id}`);
       holdPoints.push({
         profileId: row.id,

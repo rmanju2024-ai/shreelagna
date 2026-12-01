@@ -23,7 +23,7 @@ const alertStyle = (kind: string) => {
   if (kind === "shortlist") return { icon: "♥", tone: "shortlist" };
   if (kind === "contact_view") return { icon: "📇", tone: "contact" };
   if (kind === "match") return { icon: "💫", tone: "match" };
-  if (kind === "media_hold") return { icon: "!", tone: "interest" };
+  if (kind === "media_hold" || kind === "staff_review") return { icon: "!", tone: "interest" };
   return { icon: "🔔", tone: "general" };
 };
 
@@ -38,6 +38,20 @@ export async function AlertsFeed() {
   const own = await listOwnProfiles(media, me.id);
   const ownIds = own.map((row) => row.id);
   if (ownIds.length) {
+    const { data: reviewNotes } = await media.from("profiles").select("id, trust_review_note, created_by").in("id", ownIds);
+    for (const row of reviewNotes ?? []) {
+      const comment = String(row.trust_review_note ?? "").trim();
+      if (!comment) continue;
+      await recordCollapsibleNotice(media, {
+        userId: me.id,
+        kind: "staff_review",
+        title: "Message from staff",
+        body: comment,
+        href: `/app/profiles/${row.id}`,
+        forProfileId: String(row.id),
+        matchProfileId: String(row.id),
+      });
+    }
     const { data: rejected } = await media
       .from("media")
       .select("profile_id, review_reason")
