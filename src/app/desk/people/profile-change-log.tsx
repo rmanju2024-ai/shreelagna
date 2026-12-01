@@ -68,6 +68,12 @@ export async function ProfileChangeLog({
     for (const row of religions.data ?? []) names.set(String(row.id), String(row.name));
     for (const row of communities.data ?? []) names.set(String(row.id), String(row.name));
   }
+  const known = new Map<string, string>();
+  for (const line of [...lines].reverse()) {
+    const earlier = known.get(line.field);
+    if ((line.from === "Empty" || line.from === "—") && earlier) line.from = earlier;
+    if (line.to && line.to !== "Empty" && line.to !== "—") known.set(line.field, line.to);
+  }
   const page = deskPage(pageRaw);
   const start = (page - 1) * PAGE;
   const shown = lines.slice(start, start + PAGE);

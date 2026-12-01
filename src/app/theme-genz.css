@@ -4165,9 +4165,9 @@ button.field-help-btn,
 .profile-log-table td:nth-child(5) { font-weight: 700; }
 .profile-log-clip {
   position: relative;
-  display: block;
-  width: 14rem;
-  max-width: 100%;
+  display: -webkit-box;
+  width: 16rem;
+  max-width: 22vw;
   padding: 0;
   border: 0;
   background: transparent;
@@ -4176,6 +4176,10 @@ button.field-help-btn,
   font-weight: inherit;
   text-align: left;
   cursor: pointer;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.35;
 }
 .profile-log-shade {
   position: fixed;

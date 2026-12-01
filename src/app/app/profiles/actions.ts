@@ -75,7 +75,7 @@ async function loadEditableProfile(
   me: { id: string; role?: string | null },
   profileId: string,
 ) {
-  const { data } = await supabase.from("profiles").select("id, created_by").eq("id", profileId).maybeSingle();
+  const { data } = await supabase.from("profiles").select("*").eq("id", profileId).maybeSingle();
   if (!data) return null;
   if (data.created_by === me.id) return data;
   if (!isStaffRole(me.role)) return null;
