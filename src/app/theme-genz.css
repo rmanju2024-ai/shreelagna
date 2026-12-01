@@ -4481,6 +4481,16 @@ button.desk-ticket-row,
   display: block;
   margin: 0;
 }
+.desk-review-note {
+  display: grid;
+  gap: 0.35rem;
+}
+.desk-comment-template {
+  height: 2rem;
+  min-height: 0;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
 .desk-status-move textarea,
 .desk-status-move select,
 .desk-status-move button,

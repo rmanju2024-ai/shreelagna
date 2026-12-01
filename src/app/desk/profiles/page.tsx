@@ -8,6 +8,7 @@ import { ProfileChangeLog } from "@/app/desk/people/profile-change-log";
 import { StaffMemberEdit } from "@/app/desk/people/staff-edit";
 import { DeskPager } from "@/app/desk/desk-pager";
 import { setProfileStatus } from "@/app/desk/profiles/actions";
+import { ReviewComment } from "@/app/desk/profiles/review-comment";
 import { fetchAdminUserIds } from "@/lib/desk/admin-ids";
 import { canReviewMemberProfile, requireDesk } from "@/lib/desk/access";
 import { deskPage, deskRange } from "@/lib/desk/pager";
@@ -82,7 +83,7 @@ function ProfileDeskRow({ row, previewHref }: { row: DeskProfile; previewHref: s
           <input type="hidden" name="id" value={row.id} />
           <label className="desk-review-note">
             <span className="sr-only">Comment for the member</span>
-            <textarea name="review_comment" rows={2} maxLength={500} placeholder="Comment for the member" className={inputClass} />
+            <ReviewComment inputClass={inputClass} />
           </label>
           <label className="desk-review-status">
             <span className="sr-only">Status</span>
