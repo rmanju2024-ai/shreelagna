@@ -135,14 +135,14 @@ export async function MemberDossier({
         ? access.label.replace(/\s+plan$/i, "")
         : access?.kind === "welcome"
           ? WELCOME_PLAN_NAME
-          : "No live plan";
+          : "None";
   const currentHint = access?.live
     ? access.until
       ? `${access.daysLeft} days left · until ${formatIstDate(access.until)}`
       : "Staff access"
     : waiting
       ? `${planByCode(String(waiting.plan_code))?.name ?? waiting.plan_code} waiting for payment`
-      : "No live cover";
+      : "";
 
   const interests = interestRows.data ?? [];
   const statuses = interests.map((row: { status?: string | null; created_at?: string | null }) =>
@@ -257,10 +257,7 @@ export async function MemberDossier({
           <dt>Current membership</dt>
           <dd>
             {currentPlan}
-            <small>
-              {access?.live ? "Live" : "Not live"}
-              {currentHint ? ` · ${currentHint}` : ""}
-            </small>
+            {currentHint ? <small>{currentHint}</small> : null}
           </dd>
         </div>
       </dl>
@@ -288,7 +285,6 @@ export async function MemberDossier({
         <header className="desk-file-panel-head">
           <div>
             <h3>Plan history</h3>
-            <p>Plans and payments.</p>
           </div>
         </header>
         <div className="desk-file-panel-body">
