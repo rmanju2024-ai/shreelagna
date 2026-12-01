@@ -7,7 +7,6 @@ import { loadMembership } from "@/lib/membership/load";
 import { effectiveInterestStatus } from "@/lib/match/interest-status";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
 import { formatIstDate, formatIstDateTime } from "@/lib/time/ist";
-import { memberHoldSentence } from "@/lib/desk/media-review";
 import { completenessFromRecord, completenessScore, smsOtpRequiredFromEnv } from "@/lib/profile/completeness";
 import { btnGhost } from "@/lib/ui/classes";
 import Image from "next/image";
@@ -60,7 +59,7 @@ export async function MemberDossier({
     )
     .eq("id", id)
     .maybeSingle();
-  if (!profile) return <p className="desk-empty">This profile is no longer on file.</p>;
+  if (!profile) return <p className="desk-empty">Not found.</p>;
 
   const ownerId = String(profile.created_by ?? "");
   const owner = ownerId
@@ -73,7 +72,7 @@ export async function MemberDossier({
   const { user, supabase } = await getAuth();
   const me = supabase && user ? await ensureAppUser(supabase, user) : null;
   if (me && isStaffRole(me.role) && !canReviewMemberProfile(me, owner.data)) {
-    return <p className="desk-empty">Admin profiles are not available for staff review.</p>;
+    return <p className="desk-empty">Admin profile.</p>;
   }
   const ticketOr = [
     profile.subject_mobile ? `mobile.eq.${profile.subject_mobile}` : "",
@@ -215,11 +214,7 @@ export async function MemberDossier({
       {profile.status === "draft" || profile.status === "pending_review" || profile.status === "on_hold" ? (
         <section className="desk-gap" aria-label="Missing details">
           <p>
-            {profile.status === "draft"
-              ? "Still a draft"
-              : profile.status === "on_hold"
-                ? memberHoldSentence(holdReason, true)
-                : "In review"}
+            {profile.status === "draft" ? "Draft" : profile.status === "on_hold" ? holdReason || "On hold" : "In review"}
           </p>
           {gaps.length ? (
             <ul>
@@ -228,7 +223,7 @@ export async function MemberDossier({
               ))}
             </ul>
           ) : (
-            <p className="desk-gap-clear">Required details are complete.</p>
+            <p className="desk-gap-clear">Complete.</p>
           )}
         </section>
       ) : null}
@@ -317,7 +312,7 @@ export async function MemberDossier({
               )}
             </ul>
           ) : (
-            <p className="desk-file-muted">No plan history yet.</p>
+            <p className="desk-file-muted">None.</p>
           )}
         </div>
       </section>
@@ -389,9 +384,7 @@ export async function MemberDossier({
                 </li>
               ))}
             </ul>
-          ) : (
-            <p className="desk-file-muted">No notes from this Gmail or mobile.</p>
-          )}
+          ) : null}
         </div>
       </section>
 

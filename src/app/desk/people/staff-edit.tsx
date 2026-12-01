@@ -30,9 +30,9 @@ export async function StaffMemberEdit({
   if (!profile) {
     profile = (await db.from("profiles").select("*").eq("id", id).maybeSingle()).data;
   }
-  if (!profile) return <p className="desk-empty">This profile is no longer on file.</p>;
+  if (!profile) return <p className="desk-empty">Not found.</p>;
   const { data: owner } = await db.from("app_users").select("id, email, role").eq("id", profile.created_by).maybeSingle();
-  if (!canEditMemberProfile(me, owner)) return <p className="desk-empty">You cannot amend this biodata.</p>;
+  if (!canEditMemberProfile(me, owner)) return <p className="desk-empty">Admin profile.</p>;
 
   const photos = (media.data ?? []).filter((row) => row.kind === "photo");
   const video = (media.data ?? []).find((row) => row.kind === "video") ?? null;

@@ -147,7 +147,7 @@ export default async function DeskPeoplePage({
   const closeQs = listQuery().toString();
   const closeList = closeQs ? `/desk/people?${closeQs}` : "/desk/people";
   const sealed = (
-    <p className="desk-empty">Admin profiles are not available for staff review.</p>
+    <p className="desk-empty">Admin profile.</p>
   );
 
   return (
@@ -208,12 +208,12 @@ export default async function DeskPeoplePage({
       <DeskPager path="/desk/people" page={page} count={total} extra={listExtra} always />
 
       {open && openBlocked ? (
-        <DeskPeek title="Not available" kicker="Staff review · admin profile" closeHref={closeList} wide>
+        <DeskPeek title="Not available" kicker="Admin profile" closeHref={closeList} wide>
           {sealed}
         </DeskPeek>
       ) : null}
       {open && !openBlocked && !peek ? (
-        <DeskPeek title="Member file" kicker="Staff review · not your login" closeHref={closeList} wide>
+        <DeskPeek title="Member file" kicker="Staff" closeHref={closeList} wide>
           <MemberDossier db={db} id={open} fileHref={fileHref} />
         </DeskPeek>
       ) : null}
@@ -226,13 +226,7 @@ export default async function DeskPeoplePage({
                 ? "Other profile"
                 : "This member's profile"
           }
-          kicker={
-            inspectBlocked
-              ? "Staff review · admin profile"
-              : inspectId && inspectId !== open
-                ? "Staff review · not your login · another family's profile"
-                : "Staff review · not your login · this member's profile"
-          }
+          kicker={inspectBlocked ? "Admin profile" : "Profile"}
           closeHref={profileCloseHref}
           wide
         >
@@ -247,12 +241,12 @@ export default async function DeskPeoplePage({
         </DeskPeek>
       ) : null}
       {open && !openBlocked && peek === "changes" ? (
-        <DeskPeek title="Change log" kicker="Staff review · previous value and new value" closeHref={fileHref} wide>
+        <DeskPeek title="Change log" kicker="Before and after" closeHref={fileHref} wide>
           <ProfileChangeLog profileId={open} pageRaw={cpage} />
         </DeskPeek>
       ) : null}
       {open && !openBlocked && peek === "inbox" ? (
-        <DeskPeek title="This member's inbox" kicker="Staff review · not your login · read only" closeHref={fileHref} wide>
+        <DeskPeek title="Inbox" kicker="Read only" closeHref={fileHref} wide>
           <StaffInboxPreview
             db={db}
             profileId={open}
@@ -265,7 +259,7 @@ export default async function DeskPeoplePage({
         </DeskPeek>
       ) : null}
       {open && !openBlocked && peek === "edit" ? (
-        <DeskPeek title="Edit member biodata" kicker="Staff edit · not your profile" closeHref={fileHref} wide>
+        <DeskPeek title="Edit biodata" kicker="Staff" closeHref={fileHref} wide>
           <StaffMemberEdit
             id={open}
             fileHref={fileHref}

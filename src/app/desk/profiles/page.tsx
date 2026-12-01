@@ -297,17 +297,17 @@ async function ReviewFile({
   }
   const inboxHref = `${fileHref}&peek=inbox${tab ? `&tab=${encodeURIComponent(tab)}` : ""}${thread ? `&thread=${encodeURIComponent(thread)}` : ""}${section ? `&section=${encodeURIComponent(section)}` : ""}`;
   const profileCloseHref = inspectId ? inboxHref : fileHref;
-  const sealed = <p className="desk-empty">Admin profiles are not available for staff review.</p>;
+  const sealed = <p className="desk-empty">Admin profile.</p>;
   if (blocked) {
     return (
-      <DeskPeek title="Not available" kicker="Staff review · admin profile" closeHref={listHref} wide>
+      <DeskPeek title="Not available" kicker="Admin profile" closeHref={listHref} wide>
         {sealed}
       </DeskPeek>
     );
   }
   if (!peek) {
     return (
-      <DeskPeek title="Member file" kicker="Staff review · not your login" closeHref={listHref} wide>
+      <DeskPeek title="Member file" kicker="Staff" closeHref={listHref} wide>
         <MemberDossier db={db} id={open} fileHref={fileHref} />
       </DeskPeek>
     );
@@ -315,8 +315,8 @@ async function ReviewFile({
   if (peek === "profile") {
     return (
       <DeskPeek
-        title={inspectBlocked ? "Not available" : inspectId && inspectId !== open ? "Other profile" : "This member's profile"}
-        kicker="Staff review · not your login · this member's profile"
+        title={inspectBlocked ? "Not available" : inspectId && inspectId !== open ? "Other profile" : "Profile"}
+        kicker={inspectBlocked ? "Admin profile" : "Profile"}
         closeHref={profileCloseHref}
         wide
       >
@@ -333,21 +333,21 @@ async function ReviewFile({
   }
   if (peek === "changes") {
     return (
-      <DeskPeek title="Change log" kicker="Staff review · previous value and new value" closeHref={fileHref} wide>
+      <DeskPeek title="Change log" kicker="Before and after" closeHref={fileHref} wide>
         <ProfileChangeLog profileId={open} pageRaw={cpage} />
       </DeskPeek>
     );
   }
   if (peek === "inbox") {
     return (
-      <DeskPeek title="This member's inbox" kicker="Staff review · not your login · read only" closeHref={fileHref} wide>
+      <DeskPeek title="Inbox" kicker="Read only" closeHref={fileHref} wide>
         <StaffInboxPreview db={db} profileId={open} ownerId={ownerId} tab={tab} threadId={thread} section={section} baseHref={fileHref} />
       </DeskPeek>
     );
   }
   if (peek === "edit") {
     return (
-      <DeskPeek title="Edit member biodata" kicker="Staff edit · not your profile" closeHref={fileHref} wide>
+      <DeskPeek title="Edit biodata" kicker="Staff" closeHref={fileHref} wide>
         <StaffMemberEdit id={open} fileHref={fileHref} section={section} saved={saved === "1"} error={error} />
       </DeskPeek>
     );
