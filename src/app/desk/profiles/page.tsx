@@ -1,5 +1,7 @@
+import { BrowseProfileView } from "@/app/browse/browse-profile-view";
 import { AutoSelect } from "@/app/desk/auto-select";
 import { DeskLane } from "@/app/desk/desk-lane";
+import { DeskPeek } from "@/app/desk/people/desk-peek";
 import { DeskPager } from "@/app/desk/desk-pager";
 import { setProfileStatus } from "@/app/desk/profiles/actions";
 import { fetchAdminUserIds } from "@/lib/desk/admin-ids";
@@ -10,7 +12,6 @@ import { activeContactFlags, contentFlagLabel } from "@/lib/moderation/content-f
 import { formatIstDate } from "@/lib/time/ist";
 import { btnGhost, btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
 import Link from "next/link";
-import { profileOpenHref } from "@/lib/ui/dismiss";
 const SELECT =
   "id, member_code, subject_full_name, status, is_complete, profile_type, created_by, created_at, about, trust_tier";
 const UUID =
@@ -51,7 +52,7 @@ function needsReview(row: DeskProfile) {
   return status === "pending_review" || (Boolean(row.is_complete) && status === "draft");
 }
 
-function ProfileDeskRow({ row }: { row: DeskProfile }) {
+function ProfileDeskRow({ row, previewHref }: { row: DeskProfile; previewHref: string }) {
   const status = String(row.status ?? "draft");
   const review = needsReview(row);
   const flags = review ? activeContactFlags(typeof row.about === "string" ? row.about : "") : [];
@@ -73,25 +74,20 @@ function ProfileDeskRow({ row }: { row: DeskProfile }) {
         ) : null}
       </div>
       <div className="desk-ticket-ops desk-profile-actions">
-        {review && status !== "active" ? (
-          <form action={setProfileStatus}>
-            <input type="hidden" name="id" value={row.id} />
-            <input type="hidden" name="status" value="active" />
-            <button className={btnPrimary} type="submit">
-              Approve
-            </button>
-          </form>
-        ) : null}
-        {status !== "on_hold" ? (
-          <form action={setProfileStatus}>
-            <input type="hidden" name="id" value={row.id} />
-            <input type="hidden" name="status" value="on_hold" />
-            <button className={btnGhost} type="submit">
-              Hold
-            </button>
-          </form>
-        ) : null}
-        <Link href={profileOpenHref(row.id, "desk")} className={btnGhost}>
+        <form action={setProfileStatus} className="desk-status-move">
+          <input type="hidden" name="id" value={row.id} />
+          <select name="status" defaultValue={PROFILE_STATUSES.some((item) => item.id === status) ? status : "pending_review"} className={inputClass} aria-label="Move status">
+            {PROFILE_STATUSES.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+          <button className={btnPrimary} type="submit">
+            Move
+          </button>
+        </form>
+        <Link href={previewHref} className={btnGhost}>
           Preview
         </Link>
       </div>
@@ -111,11 +107,11 @@ function excludeAdmins<T>(query: T, adminIds: Set<string>): T {
 export default async function DeskProfilesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string; view?: string; status?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; status?: string; open?: string }>;
 }) {
   const desk = await requireDesk("/desk/profiles");
   if (!desk.allowed) return null;
-  const { q: rawQ, page: rawPage, status: statusRaw } = await searchParams;
+  const { q: rawQ, page: rawPage, status: statusRaw, open } = await searchParams;
   const status = PROFILE_STATUSES.some((item) => item.id === statusRaw) ? String(statusRaw) : "pending_review";
   const q = (rawQ ?? "").trim();
   const page = deskPage(rawPage);
@@ -200,7 +196,11 @@ export default async function DeskProfilesPage({
         <>
           <ul className="desk-ticket-list">
             {shown.map((row) => (
-              <ProfileDeskRow key={row.id} row={row} />
+              <ProfileDeskRow
+                key={row.id}
+                row={row}
+                previewHref={`/desk/profiles?${new URLSearchParams({ status, ...(q ? { q } : {}), open: row.id }).toString()}`}
+              />
             ))}
           </ul>
           {q ? null : <DeskPager path="/desk/profiles" page={page} count={total} extra={{ status }} />}
@@ -208,6 +208,19 @@ export default async function DeskProfilesPage({
       ) : (
         <p className="desk-empty">{q ? "No profile for that ID." : "None in this status."}</p>
       )}
+      {open ? (
+        <DeskPeek
+          title="Preview"
+          kicker="Review · this stays on the queue"
+          closeHref={`/desk/profiles?${new URLSearchParams({ status, ...(q ? { q } : {}) }).toString()}`}
+          wide
+        >
+          <BrowseProfileView
+            params={Promise.resolve({ id: open })}
+            searchParams={Promise.resolve({ from: "desk", preview: "1" })}
+          />
+        </DeskPeek>
+      ) : null}
     </section>
   );
 }

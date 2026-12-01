@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 
 const QUEUE = [
   { href: "/desk/profiles", label: "Review", hint: "Profiles in review", tone: "review" },
-  { href: "/desk/media", label: "Media", hint: "Photos, video, voice", tone: "media" },
 ] as const;
 
 const CASES = [
@@ -17,6 +16,7 @@ const CASES = [
 export function DeskLane({ kind }: { kind: "queue" | "cases" }) {
   const path = usePathname();
   const lanes = kind === "queue" ? QUEUE : CASES;
+  if (lanes.length < 2) return null;
   return (
     <div className="desk-lane" role="tablist" aria-label={kind === "queue" ? "Review queue" : "Cases"}>
       {lanes.map((lane) => {

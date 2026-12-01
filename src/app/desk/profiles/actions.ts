@@ -11,7 +11,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { refreshDesk } from "@/lib/desk/refresh";
 
-const OPS = ["active", "on_hold", "hidden"] as const;
+const OPS = ["pending_review", "draft", "on_hold", "active", "hidden", "married", "banned"] as const;
 
 function refresh() {
   refreshDesk(["/desk/profiles", "/desk/analytics"]);
@@ -28,7 +28,6 @@ export async function setProfileStatus(formData: FormData) {
   if (!profile) return;
   const { data: owner } = await db.from("app_users").select("role").eq("id", profile.created_by).maybeSingle();
   if (owner?.role === "admin" && !desk.admin) return;
-  if (status === "active" && !profile.is_complete) return;
   const { error } = await db.from("profiles").update({ status }).eq("id", id);
   if (error) return;
   await writeAudit({

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { NavGlyph } from "@/components/nav-icons";
 
 export const DESK_ITEMS = [
-  { href: "/desk/profiles", id: "queue", icon: "profile", label: "Queue", hint: "Review and media", group: "review", match: ["/desk/profiles", "/desk/media"] },
+  { href: "/desk/profiles", id: "queue", icon: "profile", label: "Queue", hint: "Profiles in review", group: "review", match: ["/desk/profiles"] },
   { href: "/desk/tickets", id: "cases", icon: "tickets", label: "Cases", hint: "Tickets, safety, and verify", group: "review", match: ["/desk/tickets", "/desk/safety", "/desk/verification"] },
   { href: "/desk/analytics", id: "analytics", icon: "analytics", label: "Insights", hint: "Totals and place", group: "analytics" },
   { href: "/desk/audit", id: "audit", icon: "audit", label: "Audit", hint: "Staff and admin log", group: "analytics" },
