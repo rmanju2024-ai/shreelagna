@@ -6,6 +6,7 @@ import { toArattaiMobile } from "@/lib/notify/arattai";
 import { channelOperatorHint, notifyConfigured, sendChannelOtp } from "@/lib/notify/channel";
 import { isUniqueViolation, missingPayloadColumn } from "@/lib/profile/db-errors";
 import { findProfileUsingMobile, MOBILE_IN_USE } from "@/lib/profile/mobile-unique";
+import { writeAudit } from "@/lib/desk/audit";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { readSessionFromCookies } from "@/lib/supabase/user-rest";
 import { revalidatePath } from "next/cache";
@@ -165,6 +166,14 @@ export async function verifyMobileOtp(
     }
   }
 
+  await writeAudit({
+    actorUserId: me.id,
+    actorRole: me.role,
+    action: "profile.change",
+    entityType: "profile",
+    entityId: profile.id,
+    metadata: { by: "member", changes: [{ field: "Mobile", from: "—", to: "Verified" }] },
+  });
   await db.from("whatsapp_otps").delete().eq("user_id", me.id).eq("purpose", "verify_mobile");
   revalidatePath(`/app/profiles/${profile.id}`);
   revalidatePath("/app/settings");

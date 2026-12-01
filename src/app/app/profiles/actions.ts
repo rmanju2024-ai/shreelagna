@@ -26,6 +26,7 @@ import { canEditMemberProfile, isStaffRole } from "@/lib/desk/access";
 import { hasDeleteConfirmation } from "@/lib/profile/delete-confirmation";
 import { contentFlags, MEMBER_CONTACT_WARNING } from "@/lib/moderation/content-flags";
 import { writeAudit } from "@/lib/desk/audit";
+import { profileFieldChanges } from "@/lib/profile/change-log";
 import { recordAndDeliverNotice } from "@/lib/notify/house-notice";
 import { digitsOnly } from "@/lib/notify/phone";
 import { complimentaryPaidProfileAccess, pairPlanLive } from "@/lib/membership/access";
@@ -357,7 +358,7 @@ export async function saveProfile(formData: FormData) {
   if (editingId) {
     const { data: row } = await supabase
       .from("profiles")
-      .select("id, created_by, creator_relationship, profile_type, member_code")
+      .select("*")
       .eq("id", editingId)
       .maybeSingle();
     if (!row) redirect(isStaffRole(me.role) ? "/desk/profiles" : "/");
@@ -465,6 +466,17 @@ export async function saveProfile(formData: FormData) {
     if (!saved) {
       await recordSaveError(lastError);
       bounceSave(saveErrorMessage(lastError));
+    }
+    const changes = profileFieldChanges((row ?? {}) as Record<string, unknown>, current);
+    if (changes.length) {
+      await writeAudit({
+        actorUserId: me.id,
+        actorRole: me.role,
+        action: "profile.change",
+        entityType: "profile",
+        entityId: editingId,
+        metadata: { by: houseEdit ? "staff" : "member", changes },
+      });
     }
   } else {
     if (isStaffRole(me.role)) {
@@ -998,6 +1010,17 @@ export async function saveAboutIntro(
     error = retry.error;
   }
   if (error) return { ok: false, error: saveErrorMessage(error) };
+  const aboutChanges = profileFieldChanges(mine as Record<string, unknown>, payload);
+  if (aboutChanges.length) {
+    await writeAudit({
+      actorUserId: me.id,
+      actorRole: me.role,
+      action: "profile.change",
+      entityType: "profile",
+      entityId: profileId,
+      metadata: { by: isStaffRole(me.role) ? "staff" : "member", changes: aboutChanges },
+    });
+  }
   await writeCompleteness(supabase, profileId, Boolean(me.email_otp_verified_at), {
     contentChanged: !isStaffRole(me.role),
     actorUserId: me.id,
@@ -1037,6 +1060,19 @@ export async function saveIntroChoice(
     .from("profiles")
     .update({ intro_shown: shown })
     .eq("id", profileId);
+  if (!error) {
+    await writeAudit({
+      actorUserId: me.id,
+      actorRole: me.role,
+      action: "profile.change",
+      entityType: "profile",
+      entityId: profileId,
+      metadata: {
+        by: isStaffRole(me.role) ? "staff" : "member",
+        changes: [{ field: "Introduction", from: "—", to: shown === "video" ? "Video" : "Voice" }],
+      },
+    });
+  }
   if (error) {
     if (missingPayloadColumn(error, { intro_shown: shown })) {
       return {
@@ -1067,6 +1103,24 @@ export async function setIntroShown(profileId: string, shown: "about" | "video" 
   if (error && missingPayloadColumn(error, { intro_shown: shown })) return;
   revalidatePath("/app");
   revalidatePath(`/app/profiles/${profileId}`);
+}
+
+export async function logMemberMediaChange(profileId: string, kind: "photo" | "video" | "audio", what: "added" | "replaced" | "removed") {
+  const { supabase, me } = await requireMember();
+  const mine = await loadEditableProfile(supabase, me, profileId);
+  if (!mine) return;
+  const field = kind === "photo" ? "Photo" : kind === "video" ? "Video" : "Voice";
+  await writeAudit({
+    actorUserId: me.id,
+    actorRole: me.role,
+    action: "profile.change",
+    entityType: "profile",
+    entityId: profileId,
+    metadata: {
+      by: "member",
+      changes: [{ field, from: "—", to: what === "replaced" ? "Replaced" : what === "removed" ? "Removed" : "Added" }],
+    },
+  });
 }
 
 export async function refreshProfileCompleteness(profileId: string) {

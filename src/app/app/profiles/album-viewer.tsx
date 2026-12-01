@@ -1,6 +1,6 @@
 "use client";
 
-import { refreshProfileCompleteness } from "@/app/app/profiles/actions";
+import { logMemberMediaChange, refreshProfileCompleteness } from "@/app/app/profiles/actions";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -116,6 +116,7 @@ export function AlbumViewer({
           setError("This photograph could not be stored.");
           break;
         }
+        await logMemberMediaChange(profileId, "photo", "added");
       }
       setNote("Saving your photograph…");
       await refreshProfileCompleteness(profileId);
@@ -162,6 +163,7 @@ export function AlbumViewer({
         return;
       }
       await removeStaleMedia(supabase, [current]);
+      await logMemberMediaChange(profileId, "photo", "replaced");
       setNote("Saving your photograph…");
       await refreshProfileCompleteness(profileId);
       router.refresh();
@@ -175,6 +177,7 @@ export function AlbumViewer({
     if (!editable || !current) return;
     setBusy(true);
     await removeStaleMedia(supabase, [current]);
+    await logMemberMediaChange(profileId, "photo", "removed");
     setIndex(0);
     setBusy(false);
     await refreshProfileCompleteness(profileId);

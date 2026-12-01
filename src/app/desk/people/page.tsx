@@ -3,6 +3,7 @@ import { DeskPager } from "@/app/desk/desk-pager";
 import { DeskPeek } from "@/app/desk/people/desk-peek";
 import { StaffInboxPreview } from "@/app/desk/people/inbox-preview";
 import { MemberDossier } from "@/app/desk/people/member-dossier";
+import { ProfileChangeLog } from "@/app/desk/people/profile-change-log";
 import { StaffMemberEdit } from "@/app/desk/people/staff-edit";
 import { canReviewMemberProfile, requireDesk } from "@/lib/desk/access";
 import { fetchAdminUserIds } from "@/lib/desk/admin-ids";
@@ -237,10 +238,13 @@ export default async function DeskPeoplePage({
           {inspectBlocked ? (
             sealed
           ) : (
+            <>
+            <ProfileChangeLog profileId={inspectId || open} />
             <BrowseProfileView
               params={Promise.resolve({ id: inspectId || open })}
               searchParams={Promise.resolve({ from: "desk", preview: "1" })}
             />
+            </>
           )}
         </DeskPeek>
       ) : null}

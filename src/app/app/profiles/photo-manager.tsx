@@ -1,6 +1,6 @@
 "use client";
 
-import { refreshProfileCompleteness } from "@/app/app/profiles/actions";
+import { logMemberMediaChange, refreshProfileCompleteness } from "@/app/app/profiles/actions";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -72,6 +72,7 @@ export function PhotoManager({
           setError(ins.error.message);
           break;
         }
+        await logMemberMediaChange(profileId, "photo", "added");
       }
       router.refresh();
       await refreshProfileCompleteness(profileId);
@@ -114,6 +115,7 @@ export function PhotoManager({
         return;
       }
       await removeStaleMedia(supabase, [photo]);
+      await logMemberMediaChange(profileId, "photo", "replaced");
       router.refresh();
       await refreshProfileCompleteness(profileId);
     } finally {
@@ -124,6 +126,7 @@ export function PhotoManager({
   async function remove(photo: Photo) {
     setBusy(true);
     await removeStaleMedia(supabase, [photo]);
+    await logMemberMediaChange(profileId, "photo", "removed");
     setBusy(false);
     await refreshProfileCompleteness(profileId);
     router.refresh();

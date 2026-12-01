@@ -1,3 +1,4 @@
+import { ProfileChangeLog } from "@/app/desk/people/profile-change-log";
 import { canReviewMemberProfile, isStaffRole } from "@/lib/desk/access";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { safetyCategoryLabel } from "@/lib/desk/safety-cases";
@@ -166,6 +167,7 @@ export async function MemberDossier({
 
   return (
     <div className="desk-file desk-file-dossier">
+      {me && isStaffRole(me.role) ? <ProfileChangeLog profileId={id} /> : null}
       <header className="desk-panel-head desk-file-id">
         <span className="desk-file-photo">
           {photoUrl ? (

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
-import { refreshProfileCompleteness, saveIntroChoice } from "@/app/app/profiles/actions";
+import { logMemberMediaChange, refreshProfileCompleteness, saveIntroChoice } from "@/app/app/profiles/actions";
 import { MAX_INTRO_SECONDS } from "@/lib/profile/caps";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 import { MediaMark } from "@/app/app/profiles/media-mark";
@@ -474,6 +474,7 @@ export function IntroStudio({
       }
       if (kind === "video") setClipVideo(ins.data);
       else setClipAudio(ins.data);
+      await logMemberMediaChange(profileId, kind, previous?.id && previous.id !== "local" ? "replaced" : "added");
       const selected = await saveIntroChoice(profileId, kind);
       if (!selected.ok) {
         setError(selected.error);
@@ -585,6 +586,7 @@ export function IntroStudio({
     void refreshProfileCompleteness(profileId);
     if (item.id !== "local" && item.storage_path) {
       await removeStaleMedia(supabase, [item]);
+      await logMemberMediaChange(profileId, item.kind === "audio" ? "audio" : "video", "removed");
     }
     setBusy(false);
   }
