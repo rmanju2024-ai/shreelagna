@@ -198,7 +198,8 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       holdPoints.push({
         profileId: row.id,
         id: `note-${row.id}`,
-        text: `A note from our experts: ${comment}`,
+        text: comment,
+        mark: "Expert's note",
         actions: [],
       });
     }
@@ -247,6 +248,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
                 <ul>
                   {group.points.map((point) => (
                     <li key={point.id}>
+                      {"mark" in point && point.mark ? <strong className="home-expert-note">{point.mark}</strong> : null}{" "}
                       {point.text}
                       {point.actions.length ? (
                         <span className="home-important-acts">
