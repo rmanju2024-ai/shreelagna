@@ -66,7 +66,9 @@ export async function ProfileEditScreen({
 
   const body = (
     <>
-      {embedded ? null : <BackToMyProfile href={cancelHref} />}
+      {embedded || staffEdit || me.role === "service" || me.role === "admin" ? null : (
+        <BackToMyProfile href={cancelHref} />
+      )}
       <div className={`page-head-panel atelier${staffEdit ? " is-staff-edit" : ""}`}>
         <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent)]">
           {staffEdit || me.role === "service" || me.role === "admin" ? "Staff edit" : "Amend profile"}
