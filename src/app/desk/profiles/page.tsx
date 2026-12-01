@@ -2,10 +2,14 @@ import { BrowseProfileView } from "@/app/browse/browse-profile-view";
 import { AutoSelect } from "@/app/desk/auto-select";
 import { DeskLane } from "@/app/desk/desk-lane";
 import { DeskPeek } from "@/app/desk/people/desk-peek";
+import { StaffInboxPreview } from "@/app/desk/people/inbox-preview";
+import { MemberDossier } from "@/app/desk/people/member-dossier";
+import { ProfileChangeLog } from "@/app/desk/people/profile-change-log";
+import { StaffMemberEdit } from "@/app/desk/people/staff-edit";
 import { DeskPager } from "@/app/desk/desk-pager";
 import { setProfileStatus } from "@/app/desk/profiles/actions";
 import { fetchAdminUserIds } from "@/lib/desk/admin-ids";
-import { requireDesk } from "@/lib/desk/access";
+import { canReviewMemberProfile, requireDesk } from "@/lib/desk/access";
 import { deskPage, deskRange } from "@/lib/desk/pager";
 import { createServiceClient } from "@/lib/supabase/server";
 import { activeContactFlags, contentFlagLabel } from "@/lib/moderation/content-flags";
@@ -88,7 +92,7 @@ function ProfileDeskRow({ row, previewHref }: { row: DeskProfile; previewHref: s
           </button>
         </form>
         <Link href={previewHref} className={`${btnGhost} btn-3d-sm`}>
-          Preview
+          Member file
         </Link>
       </div>
     </li>
@@ -107,11 +111,25 @@ function excludeAdmins<T>(query: T, adminIds: Set<string>): T {
 export default async function DeskProfilesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string; status?: string; open?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    page?: string;
+    status?: string;
+    open?: string;
+    peek?: string;
+    thread?: string;
+    tab?: string;
+    section?: string;
+    view?: string;
+    saved?: string;
+    error?: string;
+    cpage?: string;
+  }>;
 }) {
   const desk = await requireDesk("/desk/profiles");
   if (!desk.allowed) return null;
-  const { q: rawQ, page: rawPage, status: statusRaw, open } = await searchParams;
+  const { q: rawQ, page: rawPage, status: statusRaw, open, peek, thread, tab, section, view, saved, error, cpage } =
+    await searchParams;
   const status = PROFILE_STATUSES.some((item) => item.id === statusRaw) ? String(statusRaw) : "pending_review";
   const q = (rawQ ?? "").trim();
   const page = deskPage(rawPage);
@@ -197,7 +215,7 @@ export default async function DeskProfilesPage({
               <ProfileDeskRow
                 key={row.id}
                 row={row}
-                previewHref={`/desk/profiles?${new URLSearchParams({ status, ...(q ? { q } : {}), open: row.id }).toString()}`}
+                previewHref={`/desk/profiles?${new URLSearchParams({ status, ...(q ? { q } : {}), ...(page > 1 ? { page: String(page) } : {}), open: row.id }).toString()}`}
               />
             ))}
           </ul>
@@ -207,18 +225,132 @@ export default async function DeskProfilesPage({
         <p className="desk-empty">{q ? "No profile for that ID." : "None in this status."}</p>
       )}
       {open ? (
-        <DeskPeek
-          title="Preview"
-          kicker="Review · this stays on the queue"
-          closeHref={`/desk/profiles?${new URLSearchParams({ status, ...(q ? { q } : {}) }).toString()}`}
-          wide
-        >
-          <BrowseProfileView
-            params={Promise.resolve({ id: open })}
-            searchParams={Promise.resolve({ from: "desk", preview: "1" })}
-          />
-        </DeskPeek>
+        <ReviewFile
+          db={db}
+          desk={desk}
+          open={open}
+          peek={peek}
+          thread={thread}
+          tab={tab}
+          section={section}
+          view={view}
+          saved={saved}
+          error={error}
+          cpage={cpage}
+          listHref={`/desk/profiles?${new URLSearchParams({ status, ...(q ? { q } : {}), ...(page > 1 ? { page: String(page) } : {}) }).toString()}`}
+          fileHref={`/desk/profiles?${new URLSearchParams({
+            status,
+            ...(q ? { q } : {}),
+            ...(page > 1 ? { page: String(page) } : {}),
+            open,
+          }).toString()}`}
+        />
       ) : null}
     </section>
   );
+}
+
+async function ReviewFile({
+  db,
+  desk,
+  open,
+  peek,
+  thread,
+  tab,
+  section,
+  view,
+  saved,
+  error,
+  cpage,
+  listHref,
+  fileHref,
+}: {
+  db: { from: (table: string) => any };
+  desk: { me: Parameters<typeof canReviewMemberProfile>[0] };
+  open: string;
+  peek?: string;
+  thread?: string;
+  tab?: string;
+  section?: string;
+  view?: string;
+  saved?: string;
+  error?: string;
+  cpage?: string;
+  listHref: string;
+  fileHref: string;
+}) {
+  const { data: ownerRow } = await db.from("profiles").select("created_by").eq("id", open).maybeSingle();
+  const ownerId = String(ownerRow?.created_by ?? "");
+  const { data: owner } = ownerId
+    ? await db.from("app_users").select("id, role").eq("id", ownerId).maybeSingle()
+    : { data: null };
+  const blocked = !canReviewMemberProfile(desk.me, owner);
+  const inspectId = view && UUID.test(view) ? view : "";
+  let inspectBlocked = false;
+  if (inspectId && inspectId !== open) {
+    const { data: viewRow } = await db.from("profiles").select("created_by").eq("id", inspectId).maybeSingle();
+    const viewOwnerId = String(viewRow?.created_by ?? "");
+    const { data: viewOwner } = viewOwnerId
+      ? await db.from("app_users").select("id, role").eq("id", viewOwnerId).maybeSingle()
+      : { data: null };
+    inspectBlocked = !canReviewMemberProfile(desk.me, viewOwner);
+  }
+  const inboxHref = `${fileHref}&peek=inbox${tab ? `&tab=${encodeURIComponent(tab)}` : ""}${thread ? `&thread=${encodeURIComponent(thread)}` : ""}${section ? `&section=${encodeURIComponent(section)}` : ""}`;
+  const profileCloseHref = inspectId ? inboxHref : fileHref;
+  const sealed = <p className="desk-empty">Admin profiles are not available for staff review.</p>;
+  if (blocked) {
+    return (
+      <DeskPeek title="Not available" kicker="Staff review · admin profile" closeHref={listHref} wide>
+        {sealed}
+      </DeskPeek>
+    );
+  }
+  if (!peek) {
+    return (
+      <DeskPeek title="Member file" kicker="Staff review · not your login" closeHref={listHref} wide>
+        <MemberDossier db={db} id={open} fileHref={fileHref} />
+      </DeskPeek>
+    );
+  }
+  if (peek === "profile") {
+    return (
+      <DeskPeek
+        title={inspectBlocked ? "Not available" : inspectId && inspectId !== open ? "Other profile" : "This member's profile"}
+        kicker="Staff review · not your login · this member's profile"
+        closeHref={profileCloseHref}
+        wide
+      >
+        {inspectBlocked ? (
+          sealed
+        ) : (
+          <BrowseProfileView
+            params={Promise.resolve({ id: inspectId || open })}
+            searchParams={Promise.resolve({ from: "desk", preview: "1" })}
+          />
+        )}
+      </DeskPeek>
+    );
+  }
+  if (peek === "changes") {
+    return (
+      <DeskPeek title="Change log" kicker="Staff review · previous value and new value" closeHref={fileHref} wide>
+        <ProfileChangeLog profileId={open} pageRaw={cpage} />
+      </DeskPeek>
+    );
+  }
+  if (peek === "inbox") {
+    return (
+      <DeskPeek title="This member's inbox" kicker="Staff review · not your login · read only" closeHref={fileHref} wide>
+        <StaffInboxPreview db={db} profileId={open} ownerId={ownerId} tab={tab} threadId={thread} section={section} baseHref={fileHref} />
+      </DeskPeek>
+    );
+  }
+  if (peek === "edit") {
+    return (
+      <DeskPeek title="Edit member biodata" kicker="Staff edit · not your profile" closeHref={fileHref} wide>
+        <StaffMemberEdit id={open} fileHref={fileHref} section={section} saved={saved === "1"} error={error} />
+      </DeskPeek>
+    );
+  }
+  return null;
 }
