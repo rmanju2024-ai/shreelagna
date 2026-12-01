@@ -5,29 +5,17 @@ import { NavigationFeedback } from "@/components/navigation-feedback";
 import { SceneLayer } from "@/components/scene-layer";
 import { HeaderSkeleton, SiteFooter, SiteHeader, pageFull, pageInner, readScene } from "@/components/site-chrome";
 import { ThemeQuickPicker } from "@/components/theme-quick-picker";
-import { QuotaLoginReminder, QuotaSoftHost } from "@/components/quota-soft-toast";
-import { getAuth } from "@/lib/auth/session";
 
 /**
  * Persistent page frame for /app and /browse. It lives in a layout, so the header, clock and menu
  * stay mounted (no blink) while only the page underneath changes.
  */
-async function SignedInQuota() {
-  const { user } = await getAuth();
-  if (!user) return null;
-  return <QuotaLoginReminder userId={user.id} />;
-}
-
 export async function ChromeLayout({ children }: { children: React.ReactNode }) {
   const scene = await readScene();
   return (
     <InstallAppRoot>
       <div className={`relative flex min-h-dvh w-full flex-col page-scene is-${scene}`}>
         <NavigationFeedback />
-        <QuotaSoftHost />
-        <Suspense fallback={null}>
-          <SignedInQuota />
-        </Suspense>
         <SceneLayer initial={scene} />
         <Suspense fallback={<HeaderSkeleton overlay={false} />}>
           <SiteHeader overlay={false} glass />
