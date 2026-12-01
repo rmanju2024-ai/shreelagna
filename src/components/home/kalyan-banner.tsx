@@ -641,11 +641,16 @@ export function KalyanBanner({
     const onError   = () => setVideoPlaying(false);
     v.addEventListener("playing", onPlaying);
     v.addEventListener("error",   onError);
-    void v.play().then(() => setVideoPlaying(true)).catch(() => setVideoPlaying(false));
+    const start = () => {
+      void v.play().then(() => setVideoPlaying(true)).catch(() => setVideoPlaying(false));
+    };
+    v.addEventListener("canplay", start);
+    start();
     if (!v.paused && v.readyState >= 3) setVideoPlaying(true);
     return () => {
       v.removeEventListener("playing", onPlaying);
       v.removeEventListener("error",   onError);
+      v.removeEventListener("canplay", start);
     };
   }, []);
 
@@ -658,8 +663,12 @@ export function KalyanBanner({
         aria-hidden
         style={wash ? { opacity: 0.25, filter: "saturate(0.6)" } : undefined}
       >
-        {/* Canvas fallback — plays until video is ready */}
-        <OysterCanvas hidden={videoPlaying} />
+        <div className="home-split-mark" aria-hidden style={{ opacity: videoPlaying ? 0 : 1 }}>
+          <svg viewBox="0 0 72 68">
+            <path d="M36 60 C22 52 6 40 4 24 3 13 11 5 20 5 26 5 31 9 36 16" fill="#a02030" />
+            <path d="M36 60 C50 52 66 40 68 24 69 13 61 5 52 5 46 5 41 9 36 16" fill="#e8b23a" />
+          </svg>
+        </div>
 
         {/* Video — primary, fades in once playing.
             poster: solid-black 1×1 prevents any cached-frame flash before play. */}

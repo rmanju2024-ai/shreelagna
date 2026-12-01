@@ -3047,7 +3047,14 @@ button.field-help-btn,
   background:
     linear-gradient(180deg, rgb(20 10 4 / 16%) 0%, transparent 22%, transparent 82%, rgb(20 10 4 / 12%) 100%);
 }
+.lotus-lake .home-split-mark {
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  transition: opacity 0.8s ease;
+}
 .lotus-lake-video {
+  z-index: 2;
   position: absolute;
   inset: 0;
   width: 100%;
