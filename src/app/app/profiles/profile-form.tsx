@@ -809,6 +809,7 @@ export function ProfileForm({
               key={religionId || "religion"}
               prefer={values?.community_id ? [values.community_id] : []}
               disabled={!religionId}
+              letters
               className={inputClass}
             >
               <option value="">{religionId ? "Select" : "Pick a religion first"}</option>

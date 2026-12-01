@@ -567,6 +567,43 @@ a.card-premium:hover,
   padding: 0.45rem;
 }
 
+.select-3d-letters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.22rem;
+  padding: 0.15rem 0.1rem 0.45rem;
+  margin-bottom: 0.35rem;
+  border-bottom: 1px solid rgba(201, 174, 130, 0.55);
+}
+
+.select-3d-letters button {
+  min-width: 1.55rem;
+  height: 1.55rem;
+  padding: 0 0.28rem;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 176, 120, 0.7);
+  background: #fffefb;
+  color: #5c1816;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 #fff;
+}
+
+.select-3d-letters button.is-on {
+  color: #fff8f0;
+  border-color: #3f0e0d;
+  background: linear-gradient(180deg, #a24a3c, #5c1816);
+}
+
+.select-3d-letters button:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
 .select-3d-options {
   overflow: auto;
   display: grid;
