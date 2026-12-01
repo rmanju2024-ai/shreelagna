@@ -56,7 +56,7 @@ function ProfileDeskRow({ row }: { row: DeskProfile }) {
           </span>
         </div>
         <span className="desk-ticket-meta">
-          {row.member_code || "No ID"} · {row.profile_type || "Profile"}
+          {row.member_code || "No ID"} · {row.profile_type === "vadhu" ? "Bride" : row.profile_type === "vara" ? "Groom" : "Profile"}
           {row.created_at ? ` · ${formatIstDate(new Date(String(row.created_at)))}` : ""}
         </span>
         {flags.length ? (

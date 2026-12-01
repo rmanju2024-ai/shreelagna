@@ -109,6 +109,7 @@ export default async function DeskStartedPage({
                   <span className="desk-ticket-meta">
                     {account.email || "No Gmail"}
                     {draft?.member_code ? ` · ${draft.member_code}` : ""}
+                    {draft?.profile_type === "vadhu" ? " · Bride" : draft?.profile_type === "vara" ? " · Groom" : ""}
                     {seen ? ` · ${formatIstDate(new Date(String(seen)))}` : ""}
                   </span>
                 </div>
