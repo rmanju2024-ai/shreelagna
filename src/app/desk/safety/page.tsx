@@ -17,6 +17,7 @@ import { deskPage, deskRange } from "@/lib/desk/pager";
 import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { formatIstDateTime } from "@/lib/time/ist";
 import { btnPrimary } from "@/lib/ui/classes";
+import { SaveSubmit } from "@/components/save-submit";
 import Link from "next/link";
 import { profileOpenHref } from "@/lib/ui/dismiss";
 
@@ -169,7 +170,7 @@ export default async function DeskSafetyPage({
                     <input type="checkbox" name="freeze_chat" />
                     Freeze their chat
                   </label>
-                  <button className={btnPrimary}>Save</button>
+                  <SaveSubmit className={btnPrimary} />
                 </form>
               </li>
             );

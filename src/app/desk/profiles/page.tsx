@@ -8,6 +8,7 @@ import { ProfileChangeLog } from "@/app/desk/people/profile-change-log";
 import { StaffMemberEdit } from "@/app/desk/people/staff-edit";
 import { DeskPager } from "@/app/desk/desk-pager";
 import { setProfileStatus } from "@/app/desk/profiles/actions";
+import { SaveSubmit } from "@/components/save-submit";
 import { ReviewComment } from "@/app/desk/profiles/review-comment";
 import { fetchAdminUserIds } from "@/lib/desk/admin-ids";
 import { canReviewMemberProfile, requireDesk } from "@/lib/desk/access";
@@ -95,9 +96,7 @@ function ProfileDeskRow({ row, previewHref }: { row: DeskProfile; previewHref: s
               ))}
             </select>
           </label>
-          <button className={`${btnPrimary} btn-3d-sm`} type="submit">
-            Save
-          </button>
+          <SaveSubmit className={`${btnPrimary} btn-3d-sm`} />
         </form>
         <Link href={previewHref} className={`${btnGhost} btn-3d-sm`}>
           Member file

@@ -1,5 +1,6 @@
 import { savePrivacy } from "@/app/app/match/actions";
 import { btnHero } from "@/lib/ui/classes";
+import { SaveSubmit } from "@/components/save-submit";
 
 export function PrivacyForm({
   profileId,
@@ -29,9 +30,7 @@ export function PrivacyForm({
         />
         <span>Show photographs only after you accept interest.</span>
       </label>
-      <button type="submit" className={`${btnHero} mt-6`}>
-        Save privacy
-      </button>
+      <SaveSubmit label="Save privacy" className={`${btnHero} mt-6`} />
     </form>
   );
 }

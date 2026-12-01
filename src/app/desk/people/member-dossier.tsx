@@ -12,7 +12,7 @@ import { btnGhost } from "@/lib/ui/classes";
 import Image from "next/image";
 import Link from "next/link";
 
-function mediaStatusLines(rows: { kind?: string; status?: string }[]) {
+function mediaStatusLines(rows: { kind?: string; status?: string; storage_path?: string | null }[]) {
   const kinds = [
     ["photo", "Photograph"],
     ["video", "Video"],
@@ -20,7 +20,7 @@ function mediaStatusLines(rows: { kind?: string; status?: string }[]) {
   ] as const;
   const lines: string[] = [];
   for (const [kind, label] of kinds) {
-    const items = rows.filter((row) => row.kind === kind);
+    const items = rows.filter((row) => row.kind === kind && String(row.storage_path ?? "").trim());
     if (!items.length) continue;
     const pending = items.some((row) => row.status === "pending");
     const rejected = items.some((row) => row.status === "rejected");
@@ -28,7 +28,7 @@ function mediaStatusLines(rows: { kind?: string; status?: string }[]) {
     if (rejected && pending) lines.push(`${label} was not accepted. A new one is waiting for approval.`);
     else if (pending) lines.push(`${label} is waiting for approval.`);
     else if (rejected && !approved) lines.push(`${label} was not accepted.`);
-    else if (approved) lines.push(`${label} is approved.`);
+    else if (approved) lines.push(`${label} is accepted.`);
   }
   return lines;
 }
@@ -189,7 +189,7 @@ export async function MemberDossier({
     photos[0];
   const photoUrl = publicMediaUrl(primary?.storage_path);
   const full = await db.from("profiles").select("*").eq("id", id).maybeSingle();
-  const clips = await db.from("media").select("kind, status, review_reason").eq("profile_id", id);
+  const clips = await db.from("media").select("kind, status, review_reason, storage_path").eq("profile_id", id);
   const clipRows = (clips.data ?? []) as { kind?: string; status?: string; review_reason?: string | null }[];
   const live = (kind: string) => clipRows.some((row) => row.kind === kind && row.status !== "rejected");
   const photoReady = (photos as { status?: string | null }[]).some((row) => row.status === "approved" || row.status === "pending");
@@ -242,13 +242,15 @@ export async function MemberDossier({
           <p>
             {profile.status === "draft" ? "Draft" : profile.status === "on_hold" ? holdReason || "On hold" : "In review"}
           </p>
-          {gaps.length ? (
+          {gaps.filter((item) => !(profile.trust_review_note && item.key === "intro")).length ? (
             <ul>
-              {gaps.map((item) => (
-                <li key={item.key}>{item.label}</li>
-              ))}
+              {gaps
+                .filter((item) => !(profile.trust_review_note && item.key === "intro"))
+                .map((item) => (
+                  <li key={item.key}>{item.label}</li>
+                ))}
             </ul>
-          ) : (
+          ) : profile.trust_review_note ? null : (
             <p className="desk-gap-clear">No missing details.</p>
           )}
           {profile.trust_review_note ? <p className="desk-gap-clear">{profile.trust_review_note}</p> : null}

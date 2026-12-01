@@ -9,6 +9,7 @@ import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { createServiceClient } from "@/lib/supabase/server";
 import { reviewVerificationCase } from "@/app/desk/verification/actions";
 import { btnPrimary, cardClass } from "@/lib/ui/classes";
+import { SaveSubmit } from "@/components/save-submit";
 import Link from "next/link";
 import { EVIDENCE_BUCKET, evidenceFolder, evidenceStore, purgeExpiredEvidence } from "@/lib/verification/evidence";
 
@@ -107,7 +108,7 @@ export default async function DeskVerificationPage({
             <input type="hidden" name="id" value={item.id} />
             <select name="status" defaultValue="in_review"><option value="in_review">In review</option><option value="approved">Approve</option><option value="rejected">Reject</option><option value="expired">Expire</option></select>
             <input name="note" defaultValue={item.review_note ?? ""} maxLength={500} placeholder="Internal reason / decision note" />
-            <button className={btnPrimary}>Save decision</button>
+            <SaveSubmit label="Save decision" className={btnPrimary} />
           </form>
         </li>
       ))}</ul> : <p className="desk-empty">No verification cases are waiting.</p>}

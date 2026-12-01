@@ -6,6 +6,7 @@ import { PushAlertsControl } from "@/components/push-alerts";
 import { Select3d } from "@/components/select3d";
 import type { ProfileSettings } from "@/lib/match/profile-settings";
 import { btnHero } from "@/lib/ui/classes";
+import { SaveSubmit } from "@/components/save-submit";
 
 function Toggle({
   name,
@@ -133,9 +134,7 @@ export function SettingsForm({
         <p className="set-note">Your profile is paused and hidden from Search.</p>
       ) : null}
 
-      <button type="submit" className={`${btnHero} set-save`}>
-        Save settings
-      </button>
+      <SaveSubmit label="Save settings" className={`${btnHero} set-save`} />
       </form>
 
       {canDelete ? (
