@@ -7,7 +7,7 @@ export function BrandMotto({
 }) {
   return (
     <Tag className="brand-motto" aria-label={SITE_TAGLINE}>
-      <span>Where hearts unite and families bloom.</span>
+      <span>{SITE_TAGLINE}</span>
       <i className="brand-motto-rule" aria-hidden />
     </Tag>
   );

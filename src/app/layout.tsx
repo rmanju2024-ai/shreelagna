@@ -4,7 +4,7 @@ import { ChromeLayout } from "@/components/chrome-layout";
 import { OpeningSplash } from "@/components/opening-splash";
 import { WebVitals } from "@/components/web-vitals";
 import { Butterflies } from "@/components/butterflies";
-import { SITE_BRAND } from "@/lib/brand";
+import { SITE_BRAND, SITE_TAGLINE } from "@/lib/brand";
 import "./globals.css";
 import "./search-modern.css";
 import "./theme-genz.css";
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     template: `%s · ${SITE_BRAND}`,
   },
   description:
-    "Where hearts unite and families bloom.",
+    SITE_TAGLINE,
   applicationName: "Marriage Connect.in",
   appleWebApp: {
     capable: true,

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SITE_BRAND } from "@/lib/brand";
+import { SITE_BRAND, SITE_TAGLINE } from "@/lib/brand";
 import { BrandCrest } from "@/components/brand-crest";
 import { SiteName } from "@/components/site-name";
 
@@ -12,7 +12,7 @@ export function BrandMark({ light = false }: { light?: boolean }) {
           <SiteName light={light} />
         </span>
         <span className={`brand-header-tagline${light ? " is-light" : ""}`}>
-          Where hearts unite and families bloom.
+          {SITE_TAGLINE}
         </span>
       </span>
     </Link>
