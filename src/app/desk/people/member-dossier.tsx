@@ -223,7 +223,7 @@ export async function MemberDossier({
               ))}
             </ul>
           ) : (
-            <p className="desk-gap-clear">Complete.</p>
+            <p className="desk-gap-clear">No missing details.</p>
           )}
         </section>
       ) : null}
