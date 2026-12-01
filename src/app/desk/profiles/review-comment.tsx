@@ -13,6 +13,7 @@ const TEMPLATES: { label: string; text: string }[] = [
   { label: "Profile looks good", text: "Your profile looks very good. Please sign in regularly and respond to interested profiles." },
   { label: "Keep in touch", text: "Your profile is ready. Please sign in often and reply when someone shows interest." },
   { label: "Well prepared", text: "This is a well prepared profile. Please stay active and talk with profiles that interest you." },
+  { label: "Plan ending", text: "Your plan is about to end. Please renew it so you can stay in touch with interested profiles." },
   { label: "Your own photograph", text: "Please use a clear photograph of yourself, not a group photo." },
   { label: "Clear video", text: "Please upload a short, clear video of yourself." },
   { label: "Clear voice note", text: "Please record a short, clear voice note." },
