@@ -5827,9 +5827,31 @@ a.browse-view {
 .desk-id-search {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
+  align-items: end;
+  gap: 0.55rem;
   margin: 0 0 1rem;
+}
+
+.desk-auto-select {
+  display: grid;
+  gap: 0.28rem;
+  margin: 0;
+  color: #6f1d1b;
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.desk-id-search input,
+.desk-id-search select,
+.desk-id-search button,
+.desk-id-search a {
+  height: 2.75rem;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+}
+
+.desk-id-search select {
+  min-width: 11rem;
 }
 
 .desk-id-search input {
