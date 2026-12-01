@@ -2,8 +2,8 @@
 
 export const MEMBER_CODE_PREFIX = "MC";
 const LEGACY_WIDTH = 6;
-const SERIAL_WIDTH = 8;
-const SERIAL_MAX = 99_999_999;
+const SERIAL_WIDTH = 5;
+const SERIAL_MAX = 99_999;
 
 /** ISO 3166-2:IN subdivision codes keyed by our state labels. */
 export const INDIA_STATE_ISO: Record<string, string> = {
@@ -113,7 +113,7 @@ export function allocateMemberCode(meta?: {
   });
 }
 
-const NEW_CODE = /^MC-[A-Z]{2}-[FMX]-\d{6,8}$/;
+const NEW_CODE = /^MC-[A-Z]{2}-[FMX]-\d{5,8}$/;
 const OLD_CODE = /^SL\d{6,}$/;
 
 export function isMemberCode(value: string | null | undefined): boolean {
