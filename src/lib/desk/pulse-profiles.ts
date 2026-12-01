@@ -1,11 +1,11 @@
 import type { ProfilePulseRow } from "@/lib/desk/breakdown";
 
 const HEALTH =
-  "id, profile_type, status, date_of_birth, native_state, current_state, current_city, native_country, current_country, citizenship, occupation, marital_status, income_band, qualification, last_seen_at, about, height_cm, subject_full_name, surname, subject_mobile, creator_relationship, birth_time, birth_city";
+  "id, profile_type, status, date_of_birth, native_state, current_state, current_city, native_country, current_country, citizenship, occupation, marital_status, income_band, qualification, last_seen_at, about, height_cm, subject_full_name, surname, subject_mobile, creator_relationship, birth_time, birth_city, created_by";
 const FULL =
-  "id, profile_type, status, date_of_birth, native_state, current_state, current_city, native_country, current_country, citizenship, occupation, marital_status, income_band, qualification, creator_relationship";
+  "id, profile_type, status, date_of_birth, native_state, current_state, current_city, native_country, current_country, citizenship, occupation, marital_status, income_band, qualification, creator_relationship, created_by";
 const BASIC =
-  "id, profile_type, status, date_of_birth, native_state, current_city, occupation, marital_status, income_band, qualification, creator_relationship";
+  "id, profile_type, status, date_of_birth, native_state, current_city, occupation, marital_status, income_band, qualification, creator_relationship, created_by";
 
 type SelectResult = PromiseLike<{ data: ProfilePulseRow[] | null; error: unknown }>;
 type Db = {

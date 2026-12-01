@@ -43,6 +43,7 @@ export type ProfilePulseRow = {
   qualification?: string | null;
   creator_relationship?: string | null;
   created_at?: string | null;
+  created_by?: string | null;
 };
 
 export function countBy(values: Array<string | null | undefined>, empty = "Not shared"): CountRow[] {

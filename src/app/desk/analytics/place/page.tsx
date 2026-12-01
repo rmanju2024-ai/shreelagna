@@ -1,5 +1,6 @@
 import { BreakdownCard, Stat } from "@/app/desk/analytics/breakdown-card";
 import { requireDesk } from "@/lib/desk/access";
+import { fetchAdminUserIds, profilesStaffCanList } from "@/lib/desk/admin-ids";
 import { cachedPulseProfiles } from "@/lib/desk/cached";
 import { placeBreakdown } from "@/lib/desk/breakdown";
 import { fetchPulseProfiles } from "@/lib/desk/pulse-profiles";
@@ -11,7 +12,9 @@ export default async function AnalyticsPlacePage() {
   const profiles = await cachedPulseProfiles().catch(async () =>
     fetchPulseProfiles(createServiceClient() ?? desk.supabase),
   );
-  const place = placeBreakdown(profiles);
+  const db = createServiceClient() ?? desk.supabase;
+  const adminIds = desk.admin ? new Set<string>() : await fetchAdminUserIds(db as never);
+  const place = placeBreakdown(profilesStaffCanList(profiles, adminIds, desk.admin));
 
   return (
     <>

@@ -1,5 +1,6 @@
 import { BreakdownCard, Stat } from "@/app/desk/analytics/breakdown-card";
 import { requireDesk } from "@/lib/desk/access";
+import { fetchAdminUserIds, profilesStaffCanList } from "@/lib/desk/admin-ids";
 import { cachedPulseMedia, cachedPulseProfiles, cachedWeekPresence } from "@/lib/desk/cached";
 import { healthBreakdown, tallyWeekPresence } from "@/lib/desk/breakdown";
 import { fetchPulseMedia, fetchPulseProfiles, fetchWeekPresence } from "@/lib/desk/pulse-profiles";
@@ -16,7 +17,9 @@ export default async function AnalyticsHealthPage() {
     cachedPulseMedia().catch(() => fetchPulseMedia(db)),
     cachedWeekPresence().catch(() => fetchWeekPresence(db, istWeekStartKey(now), istDayKey(now))),
   ]);
-  const health = healthBreakdown(profiles, media);
+  const adminIds = desk.admin ? new Set<string>() : await fetchAdminUserIds(db as never);
+  const visible = profilesStaffCanList(profiles, adminIds, desk.admin);
+  const health = healthBreakdown(visible, media);
   const week = tallyWeekPresence(visits, 4);
 
   return (

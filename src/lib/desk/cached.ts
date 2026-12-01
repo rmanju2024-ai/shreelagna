@@ -74,7 +74,7 @@ export const cachedStaffRoster = () =>
 export const cachedPulseProfiles = () =>
   unstable_cache(
     async () => fetchPulseProfiles(serviceDb()),
-    ["desk-pulse-profiles"],
+    ["desk-pulse-profiles-v2"],
     { revalidate: 30, tags: ["desk"] },
   )();
 

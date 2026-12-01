@@ -12,3 +12,13 @@ export async function fetchAdminUserIds(db: Db): Promise<Set<string>> {
 export function ownerIsAdmin(createdBy: unknown, adminIds: Set<string>): boolean {
   return adminIds.has(String(createdBy ?? ""));
 }
+
+/** Staff see the same profiles in analytics as in the member directory. Admin-owned profiles stay out. */
+export function profilesStaffCanList<T extends { created_by?: string | null }>(
+  rows: T[],
+  adminIds: Set<string>,
+  isAdmin: boolean,
+): T[] {
+  if (isAdmin) return rows;
+  return rows.filter((row) => !ownerIsAdmin(row.created_by, adminIds));
+}

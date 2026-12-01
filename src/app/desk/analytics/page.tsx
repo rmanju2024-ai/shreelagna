@@ -1,11 +1,26 @@
 import { BreakdownCard, PulseGroup, Stat } from "@/app/desk/analytics/breakdown-card";
 import { requireDesk } from "@/lib/desk/access";
+import { fetchAdminUserIds, profilesStaffCanList } from "@/lib/desk/admin-ids";
 import { cachedDeskPulse } from "@/lib/desk/cached";
+import { tallyProfiles } from "@/lib/desk/stats";
+import { createServiceClient } from "@/lib/supabase/server";
 
 export default async function DeskAnalyticsPage() {
   const desk = await requireDesk("/desk/analytics");
   if (!desk.allowed) return null;
   const { pulse, created, purchased, usage } = await cachedDeskPulse();
+  const db = createServiceClient() ?? desk.supabase;
+  let shown = pulse;
+  if (!desk.admin) {
+    const adminIds = await fetchAdminUserIds(db as never);
+    const { data } = await db.from("profiles").select("profile_type, status, created_by").limit(4000);
+    const rows = profilesStaffCanList(
+      (data ?? []) as { profile_type?: string | null; status?: string | null; created_by?: string | null }[],
+      adminIds,
+      false,
+    );
+    shown = { ...pulse, ...tallyProfiles(rows) };
+  }
 
   return (
     <>
@@ -15,11 +30,11 @@ export default async function DeskAnalyticsPage() {
         <Stat label="Last 30 days" value={created.lastMonth} />
       </PulseGroup>
       <PulseGroup title="Total profiles">
-        <Stat label="Total" value={pulse.profiles} />
-        <Stat label="Brides" value={pulse.vadhu} />
-        <Stat label="Grooms" value={pulse.vara} />
-        <Stat label="Active" value={pulse.active} />
-        <Stat label="Hidden / hold" value={pulse.hidden} />
+        <Stat label="Total" value={shown.profiles} />
+        <Stat label="Brides" value={shown.vadhu} />
+        <Stat label="Grooms" value={shown.vara} />
+        <Stat label="Active" value={shown.active} />
+        <Stat label="Hidden / hold" value={shown.hidden} />
       </PulseGroup>
       <PulseGroup title="Tickets">
         <Stat label="New" value={pulse.ticketsNew} />
