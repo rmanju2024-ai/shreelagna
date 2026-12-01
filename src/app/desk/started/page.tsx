@@ -3,7 +3,7 @@ import { DeskPager } from "@/app/desk/desk-pager";
 import { requireDesk } from "@/lib/desk/access";
 import { DESK_PAGE_SIZE, deskPage } from "@/lib/desk/pager";
 import { createServiceClient } from "@/lib/supabase/server";
-import { formatIstDateTime } from "@/lib/time/ist";
+import { formatIstDate } from "@/lib/time/ist";
 import { btnGhost, cardClass } from "@/lib/ui/classes";
 import Link from "next/link";
 
@@ -93,9 +93,6 @@ export default async function DeskStartedPage({
         </div>
         <p>{waiting.length} waiting</p>
       </header>
-      <p className="desk-profile-nudge">
-        These members signed in with Gmail and have not finished a profile. A draft stays private until they complete it and it is approved on Review. Reach them on the Gmail shown here. Do not approve, list, or match these files.
-      </p>
       {shown.length ? (
         <ul className="desk-ticket-list">
           {shown.map(({ account, draft }) => {
@@ -106,27 +103,19 @@ export default async function DeskStartedPage({
                   <div className="desk-ticket-row-head">
                     <span className="desk-ticket-name">{account.display_name || account.email || "Member"}</span>
                     <span className={`desk-pill ${draft ? "is-hold" : "is-new"}`}>
-                      {draft ? "Draft" : "Signed in only"}
+                      {draft ? "Draft" : "No profile"}
                     </span>
                   </div>
                   <span className="desk-ticket-meta">
-                    <b>{account.email || "No Gmail"}</b>
-                    {seen ? ` · Last seen ${formatIstDateTime(String(seen))}` : ""}
+                    {account.email || "No Gmail"}
+                    {draft?.member_code ? ` · ${draft.member_code}` : ""}
+                    {seen ? ` · ${formatIstDate(new Date(String(seen)))}` : ""}
                   </span>
-                  {draft ? (
-                    <span className="desk-profile-nudge">
-                      Started {draft.subject_full_name || "an unnamed profile"}
-                      {draft.member_code ? ` · ${draft.member_code}` : ""}
-                      {draft.profile_type ? ` · ${draft.profile_type}` : ""}
-                    </span>
-                  ) : (
-                    <span className="desk-profile-nudge">No profile yet. They may be stuck before the first step.</span>
-                  )}
                 </div>
                 {draft ? (
                   <div className="desk-ticket-ops desk-profile-actions">
                     <Link href={`/desk/people?open=${draft.id}&peek=edit`} className={btnGhost}>
-                      Open draft
+                      Open
                     </Link>
                   </div>
                 ) : null}

@@ -63,9 +63,6 @@ export default async function DeskMediaPage() {
         </div>
         <p>{changed.length} pending</p>
       </header>
-      <p className="desk-profile-queue-note">
-        A live profile sent a new photo, voice, or video after the first review. New profiles stay on the profile queue.
-      </p>
       {changed.length ? (
         <ul className="desk-media-grid">
           {changed.map((row) => {
@@ -73,7 +70,7 @@ export default async function DeskMediaPage() {
             const kind = mediaKindLabel(row.kind);
             return (
               <li key={row.id} className={`${cardClass} desk-media-card`}>
-                <p className="desk-media-change">{kind} came for review</p>
+                <p className="desk-media-change">{kind}</p>
                 <p className="desk-ticket-name">{person?.subject_full_name || "Unnamed"}</p>
                 <p className="desk-ticket-meta">
                   {person?.member_code || row.profile_id} · {formatIstDateTime(row.created_at)}
@@ -106,14 +103,14 @@ export default async function DeskMediaPage() {
                   ) : null}
                 </form>
                 <Link href={profileOpenHref(row.profile_id, "desk")} className="desk-media-preview">
-                  Open profile to check the {kind.toLowerCase()}
+                  Open profile
                 </Link>
               </li>
             );
           })}
         </ul>
       ) : (
-        <p className="desk-empty">No changes from live profiles. New profiles stay on the profile queue.</p>
+        <p className="desk-empty">None waiting.</p>
       )}
     </section>
   );

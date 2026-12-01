@@ -6,7 +6,7 @@ import { requireDesk } from "@/lib/desk/access";
 import { deskPage, deskRange } from "@/lib/desk/pager";
 import { createServiceClient } from "@/lib/supabase/server";
 import { activeContactFlags, contentFlagLabel } from "@/lib/moderation/content-flags";
-import { formatIstDateTime } from "@/lib/time/ist";
+import { formatIstDate } from "@/lib/time/ist";
 import { btnGhost, btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
 import Link from "next/link";
 import { profileOpenHref } from "@/lib/ui/dismiss";
@@ -42,7 +42,7 @@ function needsReview(row: DeskProfile) {
   return status === "pending_review" || (Boolean(row.is_complete) && status === "draft");
 }
 
-function ProfileDeskRow({ row, queue }: { row: DeskProfile; queue: QueueView }) {
+function ProfileDeskRow({ row }: { row: DeskProfile }) {
   const status = String(row.status ?? "draft");
   const review = needsReview(row);
   const flags = review ? activeContactFlags(typeof row.about === "string" ? row.about : "") : [];
@@ -54,17 +54,11 @@ function ProfileDeskRow({ row, queue }: { row: DeskProfile; queue: QueueView }) 
           <span className={`desk-pill ${status === "active" ? "is-done" : review ? "is-new" : status === "on_hold" ? "is-hold" : "is-new"}`}>
             {statusLabel(review ? "pending_review" : status)}
           </span>
-          <span className={`desk-profile-chip${row.is_complete ? " is-ready" : ""}`}>{row.is_complete ? "Complete" : "Needs details"}</span>
         </div>
         <span className="desk-ticket-meta">
-          <b>{row.member_code || row.id}</b> · {row.profile_type || "Profile"} · Submitted {formatIstDateTime(String(row.created_at ?? ""))}
+          {row.member_code || "No ID"} · {row.profile_type || "Profile"}
+          {row.created_at ? ` · ${formatIstDate(new Date(String(row.created_at)))}` : ""}
         </span>
-        {review ? <span className="desk-profile-check">Review: photos, introduction and About</span> : null}
-        {queue === "incomplete" ? (
-          <span className="desk-profile-nudge">
-            Not visible in search or matches yet. This profile cannot send requests or start chats until required details are complete and the profile is approved.
-          </span>
-        ) : null}
         {flags.length ? (
           <span className="desk-ticket-flags">{flags.map((flag) => contentFlagLabel(flag)).join(" · ")}</span>
         ) : null}
@@ -212,7 +206,7 @@ export default async function DeskProfilesPage({
         found.length ? (
           <ul className="desk-ticket-list">
             {found.map((row) => (
-              <ProfileDeskRow key={row.id} row={row} queue={row.is_complete ? "ready" : "incomplete"} />
+              <ProfileDeskRow key={row.id} row={row} />
             ))}
           </ul>
         ) : missing ? (
@@ -222,29 +216,24 @@ export default async function DeskProfilesPage({
         <>
           <nav className="desk-profile-queues" aria-label="Profile queues">
             <Link className={view === "ready" ? "is-active" : ""} href="/desk/profiles">
-              Ready for review <span>{readyCount}</span>
+              Ready <span>{readyCount}</span>
             </Link>
             <Link className={view === "incomplete" ? "is-active" : ""} href="/desk/profiles?view=incomplete">
-              Needs required details <span>{incompleteCount}</span>
+              Incomplete <span>{incompleteCount}</span>
             </Link>
           </nav>
-          {view === "incomplete" ? (
-            <p className="desk-profile-queue-note">
-              These drafts stay private until their required details are complete. They cannot appear in search or matches, send requests, or start chats.
-            </p>
-          ) : null}
           {listed.length ? (
             <>
           <ul className="desk-ticket-list">
             {listed.map((row) => (
-              <ProfileDeskRow key={row.id} row={row} queue={view} />
+              <ProfileDeskRow key={row.id} row={row} />
             ))}
           </ul>
               <DeskPager path="/desk/profiles" page={page} count={view === "ready" ? readyCount : incompleteCount} extra={view === "incomplete" ? { view } : {}} />
             </>
           ) : (
             <p className="desk-empty">
-              {view === "ready" ? "No completed profiles are waiting for review." : "No incomplete draft profiles need follow-up."}
+              {view === "ready" ? "None waiting." : "None incomplete."}
             </p>
           )}
         </>
