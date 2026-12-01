@@ -4303,12 +4303,56 @@ button.field-help-btn,
 .desk-menu-tile[data-desk="media"] { --theme-accent: #8a5a44; }
 .desk-menu-tile[data-desk="people"] { --theme-accent: #5a6ea6; }
 
+.desk-panel-head {
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, #c9ae82, transparent) 1;
+}
+.desk-panel-head h2 {
+  font-family: var(--font-british), Palatino, serif;
+  font-size: 1.7rem;
+  letter-spacing: 0.01em;
+}
+.desk-lane {
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 1px 0 #e7d3ae,
+    0 14px 28px -16px rgba(63, 14, 13, 0.55);
+}
+.desk-lane-tab.is-on {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 8px 0 #3a0c0b,
+    0 16px 24px -12px rgba(63, 14, 13, 0.65);
+}
+button.desk-ticket-row,
+.desk-ticket-row {
+  padding: 0.9rem 1rem;
+  border-radius: 1.15rem;
+  border: 1px solid rgba(226, 196, 138, 0.95);
+  background: linear-gradient(180deg, #fffdf8 0%, #f6e7cf 100%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 10px 0 #e4d0aa,
+    0 22px 30px -18px rgba(47, 22, 14, 0.45);
+}
+.desk-ticket-row .desk-ticket-name {
+  font-family: var(--font-british), Palatino, serif;
+  font-size: 1.2rem;
+}
+.desk-ticket-list {
+  gap: 0.75rem;
+}
 .desk-profile-row {
   padding: 0.9rem 1rem;
   border-radius: 1.15rem;
   border: 1px solid rgba(226, 196, 138, 0.9);
   background: linear-gradient(180deg, #fffdf8 0%, #f7ead4 100%);
-  box-shadow: inset 0 1px 0 #fff, 0 12px 24px -18px rgba(63, 14, 13, 0.5);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 10px 0 #e4d0aa,
+    0 22px 30px -18px rgba(47, 22, 14, 0.45);
 }
 .desk-profile-row .desk-ticket-row-main {
   display: grid;
