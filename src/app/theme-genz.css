@@ -4177,39 +4177,18 @@ button.field-help-btn,
   text-align: left;
   cursor: pointer;
 }
-.profile-log-clip span {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.profile-log-clip em {
-  display: none;
-  position: absolute;
-  z-index: 20;
-  left: 0;
-  top: calc(100% + 0.35rem);
-  width: min(22rem, 70vw);
-  padding: 0.65rem 0.75rem;
-  border-radius: 0.75rem;
-  background: #fffaf2;
-  color: #3f0e0d;
-  font-style: normal;
-  font-weight: 600;
-  line-height: 1.45;
-  white-space: pre-wrap;
-  border: 1px solid rgb(184 137 76 / 55%);
-  box-shadow: 0 16px 28px -18px rgb(63 14 13 / 55%);
-}
-.profile-log-clip:hover em,
-.profile-log-clip:focus-visible em { display: block; }
-.profile-log-pop-cell { position: static; padding: 0; border: 0; background: transparent; }
-.profile-log-pop {
+.profile-log-shade {
   position: fixed;
+  inset: 0;
   z-index: 80;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgb(63 14 13 / 28%);
+}
+.profile-log-pop {
+  position: relative;
+  z-index: 81;
   width: min(36rem, calc(100vw - 2rem));
   max-height: min(70vh, 32rem);
   overflow: auto;

@@ -51,27 +51,36 @@ function ChangeLogDialog({
   onClose: () => void;
 }) {
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    setMounted(true);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   if (!mounted) return null;
   return createPortal(
-    <div className="profile-log-pop" role="dialog" aria-modal="true" aria-label={`${field} change`}>
-      <header>
+    <div className="profile-log-shade" onClick={onClose}>
+      <div className="profile-log-pop" role="dialog" aria-modal="true" aria-label={`${field} change`} onClick={(event) => event.stopPropagation()}>
+        <header>
+          <div>
+            <p>{who}</p>
+            <h3>{field}</h3>
+          </div>
+          <button type="button" onClick={onClose}>
+            Close
+          </button>
+        </header>
+        <p className="profile-log-pop-when">{when}</p>
         <div>
-          <p>{who}</p>
-          <h3>{field}</h3>
+          <h4>Previous</h4>
+          <p>{from}</p>
         </div>
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
-      </header>
-      <p className="profile-log-pop-when">{when}</p>
-      <div>
-        <h4>Previous</h4>
-        <p>{from}</p>
-      </div>
-      <div>
-        <h4>Updated</h4>
-        <p>{to}</p>
+        <div>
+          <h4>Updated</h4>
+          <p>{to}</p>
+        </div>
       </div>
     </div>,
     document.body,
@@ -80,9 +89,8 @@ function ChangeLogDialog({
 
 function LogClip({ label, text, onOpen }: { label: string; text: string; onOpen: () => void }) {
   return (
-    <button type="button" className="profile-log-clip" onClick={onOpen} aria-label={`${label}. Open full text.`}>
-      <span>{text}</span>
-      <em>{text}</em>
+    <button type="button" className="profile-log-clip" onClick={onOpen} aria-label={`${label}. Open the full change.`}>
+      {text}
     </button>
   );
 }
