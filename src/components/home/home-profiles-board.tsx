@@ -150,7 +150,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
     if (!path) continue;
     if ((row as { is_primary?: boolean }).is_primary || !photoOf.has(id)) photoOf.set(id, path);
   }
-  const holdPoints: { profileId: string; id: string; text: string; actions: { href: string; label: string }[] }[] = [];
+  const holdPoints: { profileId: string; id: string; text: string; mark?: string; actions: { href: string; label: string }[] }[] = [];
   const seenHold = new Set<string>();
   for (const item of rejectedMedia.data ?? []) {
     const profileId = String((item as { profile_id?: string }).profile_id ?? "");
@@ -220,8 +220,8 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       ? { profileId: working as string, id: "finish", text: "Finish the required details. Until then you cannot send interest or chat.", actions: [] as { href: string; label: string }[] }
       : null,
     ...holdPoints,
-  ].filter((point): point is { profileId: string; id: string; text: string; actions: { href: string; label: string }[] } => Boolean(point));
-  const importantGroups: { profileId: string; code: string; points: { id: string; text: string; actions: { href: string; label: string }[] }[] }[] = [];
+  ].filter((point): point is { profileId: string; id: string; text: string; mark?: string; actions: { href: string; label: string }[] } => Boolean(point));
+  const importantGroups: { profileId: string; code: string; points: { id: string; text: string; mark?: string; actions: { href: string; label: string }[] }[] }[] = [];
   for (const note of notes) {
     let group = importantGroups.find((item) => item.profileId === note.profileId);
     if (!group) {
@@ -230,7 +230,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       group = { profileId: note.profileId, code, points: [] };
       importantGroups.push(group);
     }
-    group.points.push({ id: note.id, text: note.text, actions: note.actions });
+    group.points.push({ id: note.id, text: note.text, mark: note.mark, actions: note.actions });
   }
   const finishHref = working ? `/app/profiles/${working}` : "/app/profiles/new";
   return (
@@ -248,7 +248,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
                 <ul>
                   {group.points.map((point) => (
                     <li key={point.id}>
-                      {"mark" in point && point.mark ? <strong className="home-expert-note">{point.mark}</strong> : null}{" "}
+                      {point.mark ? <strong className="home-expert-note">{point.mark}</strong> : null}{" "}
                       {point.text}
                       {point.actions.length ? (
                         <span className="home-important-acts">
