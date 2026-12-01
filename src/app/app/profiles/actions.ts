@@ -1112,6 +1112,7 @@ export async function logMemberMediaChange(profileId: string, kind: "photo" | "v
   const mine = await loadEditableProfile(supabase, me, profileId);
   if (!mine) return;
   const field = kind === "photo" ? "Photo" : kind === "video" ? "Video" : "Voice";
+  const by = isStaffRole(me.role) ? "staff" : "member";
   await writeAudit({
     actorUserId: me.id,
     actorRole: me.role,
@@ -1119,7 +1120,7 @@ export async function logMemberMediaChange(profileId: string, kind: "photo" | "v
     entityType: "profile",
     entityId: profileId,
     metadata: {
-      by: "member",
+      by,
       changes: [{ field, from: "—", to: what === "replaced" ? "Replaced" : what === "removed" ? "Removed" : "Added" }],
     },
   });

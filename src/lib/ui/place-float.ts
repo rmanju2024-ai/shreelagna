@@ -25,7 +25,7 @@ export function placeFloat(
   const maxHeight = Math.min(cap, Math.max(10 * 16, openUp ? above : below));
   return {
     position: "fixed",
-    zIndex: 700,
+    zIndex: 12050,
     left,
     width,
     maxHeight,
