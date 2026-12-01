@@ -73,18 +73,14 @@ export async function ProfileEditScreen({
           {memberCode ? ` · ${memberCode}` : ""}
         </p>
         <h1 className="mt-2 font-[family-name:var(--font-british)] text-4xl">{profile.subject_full_name}</h1>
-        {staffEdit ? (
-          <p className="mt-3 text-sm font-medium text-[#6f1d1b]">You can correct any section on this profile. Each saved change is written to the change log, with the previous value and the new value.</p>
-        ) : me.role === "service" || me.role === "admin" ? (
+        {staffEdit ? null : me.role === "service" || me.role === "admin" ? (
           <p className="mt-3 text-sm font-medium text-[#6f1d1b]">
             This desk login should not carry a listed profile. The file stays in edit and is not shown to families. Use a separate member Gmail if this person is seeking a match.
           </p>
         ) : null}
         {saved ? (
           <p className="mt-3 text-sm font-medium text-emerald-800">
-            {staffEdit
-              ? "Saved. The change log has the previous value and the new value. Close this window to return to the member file."
-              : "Saved. Stay here to keep editing, or go back to my profile when you are done."}
+            {staffEdit ? "Saved." : "Saved. Stay here to keep editing, or go back to my profile when you are done."}
           </p>
         ) : null}
       </div>
