@@ -5057,6 +5057,22 @@ html[data-scene="rain"] .home-greeting-role {
     align-items: center;
     min-width: 0;
   }
+  .page-scene > header .brand-mark,
+  .page-scene > header .brand-wordmark,
+  .page-scene > header .live-clock,
+  .page-scene > header .site-nav,
+  .page-scene > header .site-nav-row {
+    align-items: center !important;
+  }
+  .page-scene > header .brand-wordmark {
+    justify-content: center !important;
+  }
+  .page-scene > header .brand-header-tagline {
+    align-self: center !important;
+  }
+  .page-scene > header .live-clock {
+    justify-content: center !important;
+  }
   .page-scene > header .live-clock {
     display: flex !important;
     flex: 0 0 auto;

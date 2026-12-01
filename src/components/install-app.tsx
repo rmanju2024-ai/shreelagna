@@ -39,6 +39,7 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
   const [ios, setIos] = useState(false);
   const [banner, setBanner] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [progress, setProgress] = useState<null | "ask" | "add" | "done">(null);
 
   useEffect(() => {
     setMounted(true);
@@ -60,6 +61,8 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
       setPrompt(null);
       setStandalone(true);
       setBanner(false);
+      setProgress("done");
+      window.setTimeout(() => setProgress(null), 1800);
     }
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
@@ -80,12 +83,18 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
       install: async () => {
         const ready = promptRef.current;
         if (!ready) return;
+        setProgress("ask");
         await ready.prompt();
         const choice = await ready.userChoice;
-        if (choice.outcome === "accepted") {
-          promptRef.current = null;
-          setPrompt(null);
+        if (choice.outcome !== "accepted") {
+          setProgress(null);
+          return;
         }
+        promptRef.current = null;
+        setPrompt(null);
+        setProgress("add");
+        window.setTimeout(() => setProgress((step) => (step === "add" ? "done" : step)), 4000);
+        window.setTimeout(() => setProgress((step) => (step === "done" ? null : step)), 6000);
       },
     }),
     [prompt, ios, standalone],
@@ -118,6 +127,22 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
               <button type="button" className="install-app-skip" onClick={dismissBanner} aria-label="Not now">
                 ✕
               </button>
+            </div>,
+            document.body,
+          )
+        : null}
+      {mounted && progress
+        ? createPortal(
+            <div className="install-progress" role="status" aria-live="polite">
+              <b>{progress === "done" ? "Installed" : "Installing"}</b>
+              <span>
+                {progress === "ask"
+                  ? "1 of 3 · Confirm on the phone"
+                  : progress === "add"
+                    ? "2 of 3 · Adding the heart icon"
+                    : "3 of 3 · Ready on the home screen"}
+              </span>
+              <i data-step={progress} />
             </div>,
             document.body,
           )
