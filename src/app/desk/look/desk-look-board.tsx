@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BrowseCard, type BrowseCardNote } from "@/app/browse/browse-card";
 import { BrowseFilterDesk } from "@/app/browse/browse-filter-desk";
 import { DISCOVER_RESULTS_PAGE_SIZE } from "@/app/browse/browse-client";
@@ -86,6 +86,43 @@ export function sortLookNotes(notes: BrowseCardNote[], sort: LookSort): BrowseCa
   return next;
 }
 
+const LOOK_KEY = "desk-look-filters";
+
+function readLookMemory(): {
+  filters: BrowseFilters;
+  sort: LookSort;
+  audience: LookAudience;
+  login: LookLogin;
+  fields: LookFields;
+  page: number;
+  applied: boolean;
+} | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const parsed = JSON.parse(sessionStorage.getItem(LOOK_KEY) ?? "") as {
+      filters?: BrowseFilters;
+      sort?: LookSort;
+      audience?: LookAudience;
+      login?: LookLogin;
+      fields?: LookFields;
+      page?: number;
+      applied?: boolean;
+    };
+    if (!parsed?.applied || !parsed.filters) return null;
+    return {
+      filters: { ...EMPTY_BROWSE_FILTERS, ...parsed.filters },
+      sort: parsed.sort ?? "newest",
+      audience: parsed.audience ?? "any",
+      login: parsed.login ?? "any",
+      fields: parsed.fields ?? "any",
+      page: parsed.page && parsed.page > 0 ? parsed.page : 1,
+      applied: true,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function DeskLookBoard({
   notes,
   religions,
@@ -102,6 +139,29 @@ export function DeskLookBoard({
   const [fields, setFields] = useState<LookFields>("any");
   const [applied, setApplied] = useState(false);
   const [page, setPage] = useState(1);
+  const [booted, setBooted] = useState(false);
+
+  useEffect(() => {
+    const saved = readLookMemory();
+    if (saved) {
+      setFilters(saved.filters);
+      setSort(saved.sort);
+      setAudience(saved.audience);
+      setLogin(saved.login);
+      setFields(saved.fields);
+      setPage(saved.page);
+      setApplied(true);
+    }
+    setBooted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!booted) return;
+    sessionStorage.setItem(
+      LOOK_KEY,
+      JSON.stringify({ filters, sort, audience, login, fields, page, applied }),
+    );
+  }, [applied, audience, booted, fields, filters, login, page, sort]);
 
   const ranked = useMemo(() => {
     if (!applied) return [];
@@ -164,6 +224,7 @@ export function DeskLookBoard({
           setFields("any");
           setPage(1);
           setApplied(false);
+          sessionStorage.removeItem(LOOK_KEY);
         }}
       />
       <header className="sx-results-head">

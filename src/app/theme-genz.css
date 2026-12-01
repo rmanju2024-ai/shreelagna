@@ -4453,9 +4453,18 @@ button.desk-ticket-row,
   flex-wrap: nowrap;
 }
 .desk-status-move {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
+}
+.desk-status-move textarea {
+  flex: 1 1 12rem;
+  min-height: 2.6rem;
+  border-radius: 0.8rem;
+  border: 1px solid #e2c48a;
+  background: #fffdf8;
+  padding: 0.45rem 0.7rem;
 }
 .desk-status-move select {
   min-width: 8.5rem;

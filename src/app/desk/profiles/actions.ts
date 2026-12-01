@@ -28,16 +28,23 @@ export async function setProfileStatus(formData: FormData) {
   if (!profile) return;
   const { data: owner } = await db.from("app_users").select("role").eq("id", profile.created_by).maybeSingle();
   if (owner?.role === "admin" && !desk.admin) return;
-  const { error } = await db.from("profiles").update({ status }).eq("id", id);
+  const comment = String(formData.get("review_comment") ?? "").trim().slice(0, 500);
+  const payload: { status: string; trust_review_note?: string } = { status };
+  if (comment) payload.trust_review_note = comment;
+  const { error } = await db.from("profiles").update(payload).eq("id", id);
   if (error) return;
+  if (status === "active") {
+    await db.from("media").update({ status: "approved", review_reason: null }).eq("profile_id", id).neq("status", "approved");
+  }
   await writeAudit({
     actorUserId: desk.me?.id,
     actorRole: desk.me?.role,
     action: "profile.status",
     entityType: "profile",
     entityId: id,
-    metadata: {
+      metadata: {
       status,
+      note: comment || undefined,
       profile: profile.subject_full_name ?? undefined,
       memberCode: profile.member_code ?? undefined,
       place: [profile.current_city, profile.current_state].filter(Boolean).join(", ") || undefined,

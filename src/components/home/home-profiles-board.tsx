@@ -94,7 +94,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
   const stats = new Map<string, Stats>();
   for (const id of ids) stats.set(id, emptyStats());
   const db = createServiceClient() ?? supabase;
-  const [views, rec, sen, threads, photos, rejectedMedia, paidRows, lockRows] = await Promise.all([
+  const [views, rec, sen, threads, photos, rejectedMedia, paidRows, lockRows, reviewNotes] = await Promise.all([
     supabase.from("profile_views").select("viewed_profile_id").in("viewed_profile_id", ids),
     supabase.from("interests").select("to_profile_id").in("to_profile_id", ids),
     supabase.from("interests").select("from_profile_id").in("from_profile_id", ids),
@@ -103,6 +103,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
     db.from("media").select("profile_id, kind, review_reason").in("profile_id", ids).eq("status", "rejected"),
     db.from("memberships").select("profile_id, plan_code, status, starts_at, ends_at").eq("user_id", me.id).eq("status", "active"),
     supabase.from("profiles").select("id, hide_photo_until_accept, is_complete, phone_otp_verified_at").in("id", ids),
+    db.from("profiles").select("id, trust_review_note").in("id", ids),
   ]);
   const paidByProfile = new Map<string, PaidRow>();
   for (const row of paidRows.data ?? []) {
@@ -188,6 +189,19 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
     });
   }
   for (const row of listed) {
+    const note = (reviewNotes.data ?? []).find((item) => String((item as { id: string }).id) === row.id) as
+      | { trust_review_note?: string | null }
+      | undefined;
+    const comment = note?.trust_review_note?.trim();
+    if (comment && row.status !== "active" && !seenHold.has(`note:${row.id}`)) {
+      seenHold.add(`note:${row.id}`);
+      holdPoints.push({
+        profileId: row.id,
+        id: `note-${row.id}`,
+        text: comment,
+        actions: [{ href: `/app/profiles/${row.id}?edit=1`, label: "Update profile" }],
+      });
+    }
     if (row.status !== "on_hold" || seenHold.has(`notice:${row.id}`)) continue;
     holdPoints.push({
       profileId: row.id,

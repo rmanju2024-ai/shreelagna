@@ -79,7 +79,7 @@ function ProfileDeskRow({ row, previewHref }: { row: DeskProfile; previewHref: s
       </div>
       <div className="desk-ticket-ops desk-profile-actions">
         <form action={setProfileStatus} className="desk-status-move">
-          <input type="hidden" name="id" value={row.id} />
+          <textarea name="review_comment" rows={2} maxLength={500} placeholder="Review comment for the member" className={inputClass} aria-label="Review comment" />
           <select name="status" defaultValue={PROFILE_STATUSES.some((item) => item.id === status) ? status : "pending_review"} className={inputClass} aria-label="Move status">
             {PROFILE_STATUSES.map((item) => (
               <option key={item.id} value={item.id}>

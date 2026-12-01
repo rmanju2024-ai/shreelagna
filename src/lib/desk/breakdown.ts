@@ -238,7 +238,7 @@ export function healthBreakdown(rows: ProfilePulseRow[], mediaRows: MediaPulseRo
       about: row.about ?? null,
       communityId: null,
       preferNotCommunity: true,
-      hasApprovedPhoto: flags[index].photoApproved || (row.status === "active" && flags[index].photo),
+      hasApprovedPhoto: flags[index].photoApproved || row.status === "active",
       hasVideo: flags[index].video,
       hasAudio: flags[index].audio,
       emailOtpVerified: true,

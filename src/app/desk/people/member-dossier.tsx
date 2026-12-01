@@ -76,7 +76,7 @@ export async function MemberDossier({
   const { data: profile } = await db
     .from("profiles")
     .select(
-      "id, member_code, subject_full_name, status, profile_type, created_by, created_at, subject_mobile, phone_otp_verified_at, current_city, current_state, last_seen_at",
+      "id, member_code, subject_full_name, status, profile_type, created_by, created_at, subject_mobile, phone_otp_verified_at, current_city, current_state, last_seen_at, trust_review_note",
     )
     .eq("id", id)
     .maybeSingle();
@@ -247,6 +247,7 @@ export async function MemberDossier({
           ) : (
             <p className="desk-gap-clear">No missing details.</p>
           )}
+          {profile.trust_review_note ? <p className="desk-gap-clear">{profile.trust_review_note}</p> : null}
           {mediaNotes.length ? (
             <ul>
               {mediaNotes.map((line) => (
