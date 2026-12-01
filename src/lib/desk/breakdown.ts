@@ -164,6 +164,36 @@ export function idleBand(lastSeen: string | null | undefined, now = new Date()):
   return "Quiet 6 months+";
 }
 
+const PROFILE_STATUSES: ReadonlyArray<readonly [string, string]> = [
+  ["active", "Live"],
+  ["hidden", "Hidden"],
+  ["on_hold", "Paused"],
+  ["draft", "Draft"],
+  ["pending_review", "In review"],
+  ["married", "Married"],
+  ["banned", "Closed"],
+];
+
+function profileStatusRows(rows: ProfilePulseRow[]): CountRow[] {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const key = String(row.status ?? "").trim() || "none";
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const known = new Set(PROFILE_STATUSES.map(([code]) => code));
+  const listed: CountRow[] = PROFILE_STATUSES.map(([code, label]) => ({
+    label,
+    count: counts.get(code) ?? 0,
+  }));
+  if (counts.has("none")) listed.push({ label: "No status", count: counts.get("none") ?? 0 });
+  for (const [code, count] of counts) {
+    if (code === "none" || known.has(code)) continue;
+    const label = code.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+    listed.push({ label, count });
+  }
+  return listed;
+}
+
 function orderLabels(rows: CountRow[], labels: readonly string[]): CountRow[] {
   const rank = new Map(labels.map((label, index) => [label, index]));
   return [...rows].sort((a, b) => (rank.get(a.label) ?? 99) - (rank.get(b.label) ?? 99) || b.count - a.count);
@@ -237,7 +267,7 @@ export function healthBreakdown(rows: ProfilePulseRow[], mediaRows: MediaPulseRo
       { label: "Video uploaded", count: flags.filter((row) => row.video).length },
       { label: "Voice uploaded", count: flags.filter((row) => row.audio).length },
     ],
-    status: countBy(rows.map((row) => row.status), "No status"),
+    status: profileStatusRows(rows),
   };
 }
 
