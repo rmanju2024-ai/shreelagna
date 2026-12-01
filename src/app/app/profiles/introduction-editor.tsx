@@ -66,7 +66,7 @@ export function IntroductionEditor({
   video: Clip | null;
   audio: Clip | null;
   self: boolean;
-  cancelHref: string;
+  cancelHref?: string;
   watermark?: string;
 }) {
   const hasAbout = about.trim().length > 0;
@@ -204,9 +204,11 @@ export function IntroductionEditor({
           </div>
           {storedMessage ? <p className="mt-3 text-sm font-medium text-emerald-700">{storedMessage}</p> : null}
           <div className="form-3d-actions mt-6">
-            <Link href={cancelHref} className={`${btnHeroGhost} form-3d-cancel`}>
-              Cancel
-            </Link>
+            {cancelHref ? (
+              <Link href={cancelHref} className={`${btnHeroGhost} form-3d-cancel`}>
+                Cancel
+              </Link>
+            ) : null}
             <button type="submit" className={btnHero} disabled={saving}>
               {saving ? "Saving…" : "Save"}
             </button>
@@ -239,9 +241,11 @@ export function IntroductionEditor({
             Upload saves and selects the clip. Tap Save to keep this introduction.
           </p>
           <div className="form-3d-actions mt-6">
-            <Link href={cancelHref} className={`${btnHeroGhost} form-3d-cancel`}>
-              Cancel
-            </Link>
+            {cancelHref ? (
+              <Link href={cancelHref} className={`${btnHeroGhost} form-3d-cancel`}>
+                Cancel
+              </Link>
+            ) : null}
             <button
               type="button"
               className={btnHero}
@@ -279,9 +283,11 @@ export function IntroductionEditor({
             Upload saves and selects the voice note. Tap Save to keep this introduction.
           </p>
           <div className="form-3d-actions mt-6">
-            <Link href={cancelHref} className={`${btnHeroGhost} form-3d-cancel`}>
-              Cancel
-            </Link>
+            {cancelHref ? (
+              <Link href={cancelHref} className={`${btnHeroGhost} form-3d-cancel`}>
+                Cancel
+              </Link>
+            ) : null}
             <button
               type="button"
               className={btnHero}
@@ -296,9 +302,11 @@ export function IntroductionEditor({
 
       {!kind ? (
         <div className="form-3d-actions mt-6">
-          <Link href={cancelHref} className={`${btnHeroGhost} form-3d-cancel`}>
-            Cancel
-          </Link>
+          {cancelHref ? (
+            <Link href={cancelHref} className={`${btnHeroGhost} form-3d-cancel`}>
+              Cancel
+            </Link>
+          ) : null}
         </div>
       ) : null}
     </section>
