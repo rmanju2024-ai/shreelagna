@@ -2993,6 +2993,21 @@ button.field-help-btn,
     radial-gradient(ellipse at 70% 78%, rgb(184 80 70 / 10%), transparent 46%),
     linear-gradient(165deg, #fffaf1 0%, #f6e7cf 52%, #efe0c4 100%);
 }
+.home-split-mark {
+  position: absolute;
+  inset: 0.7rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 1.05rem;
+  background:
+    radial-gradient(ellipse at 50% 42%, #fffdf8 0%, #f6e7cf 72%, #efe0c4 100%);
+}
+.home-split-mark svg {
+  width: 58%;
+  height: auto;
+  filter: drop-shadow(0 10px 16px rgb(63 14 13 / 22%));
+}
 .home-split-art {
   position: relative; width: 22.5rem; height: 30rem; min-height: 30rem; max-height: 30rem; aspect-ratio: auto; justify-self: start; align-self: start; flex: none;
   display: flex; align-items: stretch;

@@ -2,7 +2,6 @@ import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { GoogleSignIn } from "./google-button";
 import { getAuth } from "@/lib/auth/session";
 import { safeNextPath } from "@/lib/auth/safe-next";
-import { KalyanBanner } from "@/components/home/kalyan-banner";
 import { BrandMotto } from "@/components/brand-motto";
 import { cardClass } from "@/lib/ui/classes";
 import { redirect } from "next/navigation";
@@ -23,7 +22,12 @@ export default async function LoginPage({
     <PageShell bleed>
       <div className="login-genz grid min-h-0 flex-1 lg:grid-cols-2">
         <section className="login-genz-visual home-split-art relative overflow-hidden" aria-hidden>
-          <KalyanBanner intensity="hero" presentation="complete" veil={false} />
+          <div className="home-split-mark" aria-hidden>
+            <svg viewBox="0 0 72 68">
+              <path d="M36 60 C22 52 6 40 4 24 3 13 11 5 20 5 26 5 31 9 36 16" fill="#a02030" />
+              <path d="M36 60 C50 52 66 40 68 24 69 13 61 5 52 5 46 5 41 9 36 16" fill="#e8b23a" />
+            </svg>
+          </div>
         </section>
         <section className="login-genz-action home-split-copy relative flex flex-col justify-center">
           <div className="home-invite">
