@@ -4423,7 +4423,7 @@ button.desk-ticket-row,
   width: 100%;
   max-width: 100%;
   grid-template-columns: minmax(11rem, 16rem) minmax(0, 1fr) auto;
-  align-items: end;
+  align-items: center;
 }
 .desk-profile-row .desk-ticket-ops {
   display: contents;
@@ -4459,33 +4459,38 @@ button.desk-ticket-row,
 .desk-status-move {
   display: grid;
   grid-template-columns: minmax(12rem, 1fr) 9.5rem auto;
-  align-items: end;
+  align-items: center;
   gap: 0.55rem;
   width: 100%;
 }
 .desk-review-note,
 .desk-review-status {
-  display: grid;
-  gap: 0.2rem;
+  display: block;
   margin: 0;
-  font-size: 0.68rem;
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #8a5a18;
+}
+.desk-status-move textarea,
+.desk-status-move select,
+.desk-status-move button,
+.desk-profile-row > a {
+  height: 2.75rem;
+  box-sizing: border-box;
 }
 .desk-status-move textarea {
   width: 100%;
-  min-height: 2.7rem;
-  resize: vertical;
-  border-radius: 0.8rem;
+  min-height: 2.75rem;
+  resize: none;
+  border-radius: 0.9rem;
   border: 1px solid #e2c48a;
   background: #fffdf8;
-  padding: 0.45rem 0.7rem;
-  text-transform: none;
-  letter-spacing: 0;
+  padding: 0.65rem 0.75rem;
   font-weight: 600;
   color: #3f0e0d;
+}
+.desk-status-move button,
+.desk-profile-row > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .desk-status-move select {
   min-width: 8.5rem;
