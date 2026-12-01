@@ -33,14 +33,21 @@ export default async function DeskAnalyticsPage() {
         <Stat label="Total" value={shown.profiles} />
         <Stat label="Brides" value={shown.vadhu} />
         <Stat label="Grooms" value={shown.vara} />
-        <Stat label="Active" value={shown.active} />
-        <Stat label="Hidden / hold" value={shown.hidden} />
+        <Stat label="Live" value={shown.active} />
+        <Stat label="In review" value={shown.inReview} />
+        <Stat label="Draft" value={shown.draft} />
+        <Stat label="On hold" value={shown.onHold} />
+        <Stat label="Hidden" value={shown.hidden} />
+      </PulseGroup>
+      <PulseGroup title="No profile yet">
+        <Stat label="Signed in, no profile" value={shown.signedInNoProfile} />
+        <Stat label="Draft profiles" value={shown.draft} />
       </PulseGroup>
       <PulseGroup title="Tickets">
         <Stat label="New" value={pulse.ticketsNew} />
         <Stat label="In progress" value={pulse.ticketsBusy} />
         <Stat label="On hold" value={pulse.ticketsHold} />
-        <Stat label="Done" value={pulse.ticketsDone} />
+        <Stat label="Closed" value={pulse.ticketsDone} />
       </PulseGroup>
       <PulseGroup title="Interest">
         <Stat label="Pending" value={pulse.interestsPending} />

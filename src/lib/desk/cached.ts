@@ -2,7 +2,7 @@ import { unstable_cache } from "next/cache";
 import { createdTrend, planUsage } from "@/lib/desk/breakdown";
 import { fetchDeskTickets } from "@/lib/desk/ticket-rows";
 import { fetchPulseMedia, fetchPulseProfiles, fetchWeekPresence } from "@/lib/desk/pulse-profiles";
-import { EMPTY_DESK_PULSE, tallyProfiles, tallyTickets } from "@/lib/desk/stats";
+import { countSignedInWithoutProfile, EMPTY_DESK_PULSE, tallyProfiles, tallyTickets } from "@/lib/desk/stats";
 import { daysLeft, welcomeUntil } from "@/lib/membership/access";
 import { WELCOME_DAYS } from "@/lib/membership/catalog";
 import { fetchPlans } from "@/lib/membership/load";
@@ -115,11 +115,11 @@ export const cachedDeskPulse = () =>
         catalog,
         purchaseRows,
       ] = await Promise.all([
-        db.from("profiles").select("profile_type, status, created_at").limit(4000),
+        db.from("profiles").select("profile_type, status, created_at, created_by").limit(4000),
         db.from("tickets").select("status").limit(2000),
         db.from("interests").select("status").limit(4000),
         db.from("profile_views").select("id", { count: "exact", head: true }).gte("viewed_at", weekAgo),
-        db.from("app_users").select("id", { count: "exact", head: true }).eq("role", "member"),
+        db.from("app_users").select("id, last_seen_at", { count: "exact" }).eq("role", "member").limit(4000),
         db.from("memberships").select("user_id, plan_code, ends_at").eq("status", "active").limit(3000),
         db
           .from("app_users")
@@ -139,13 +139,15 @@ export const cachedDeskPulse = () =>
         profile_type?: string | null;
         status?: string | null;
         created_at?: string | null;
+        created_by?: string | null;
       }[];
       const tickets = (ticketRows.data ?? []) as { status?: string | null }[];
       const interests = (interestRows.data ?? []) as { status?: string | null }[];
       const pulse = {
         ...EMPTY_DESK_PULSE,
-        members: memberCount.count ?? 0,
+        members: memberCount.count ?? (memberCount.data ?? []).length,
         ...tallyProfiles(profiles),
+        signedInNoProfile: countSignedInWithoutProfile(memberCount.data ?? [], profiles.map((row) => row.created_by)),
         ...tallyTickets(tickets),
         interestsPending: interests.filter((row) => row.status === "pending").length,
         interestsAccepted: interests.filter((row) => row.status === "accepted").length,

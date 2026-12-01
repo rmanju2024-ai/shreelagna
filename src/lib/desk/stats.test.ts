@@ -9,7 +9,7 @@ describe("desk analytics", () => {
         { profile_type: "vara", status: "hidden" },
         { profile_type: "vara", status: "active" },
       ]),
-    ).toEqual({ profiles: 3, vadhu: 1, vara: 2, active: 2, hidden: 1 });
+    ).toEqual({ profiles: 3, vadhu: 1, vara: 2, active: 2, hidden: 1, onHold: 0, draft: 0, inReview: 0 });
   });
 
   it("counts tickets by status", () => {

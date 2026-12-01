@@ -5,6 +5,10 @@ export type DeskPulse = {
   vara: number;
   active: number;
   hidden: number;
+  onHold: number;
+  draft: number;
+  inReview: number;
+  signedInNoProfile: number;
   ticketsNew: number;
   ticketsBusy: number;
   ticketsHold: number;
@@ -21,6 +25,10 @@ export const EMPTY_DESK_PULSE: DeskPulse = {
   vara: 0,
   active: 0,
   hidden: 0,
+  onHold: 0,
+  draft: 0,
+  inReview: 0,
+  signedInNoProfile: 0,
   ticketsNew: 0,
   ticketsBusy: 0,
   ticketsHold: 0,
@@ -32,14 +40,28 @@ export const EMPTY_DESK_PULSE: DeskPulse = {
 
 export function tallyProfiles(
   rows: { profile_type?: string | null; status?: string | null }[],
-): Pick<DeskPulse, "profiles" | "vadhu" | "vara" | "active" | "hidden"> {
+): Pick<DeskPulse, "profiles" | "vadhu" | "vara" | "active" | "hidden" | "onHold" | "draft" | "inReview"> {
   return {
     profiles: rows.length,
     vadhu: rows.filter((row) => row.profile_type === "vadhu").length,
     vara: rows.filter((row) => row.profile_type === "vara").length,
     active: rows.filter((row) => row.status === "active").length,
-    hidden: rows.filter((row) => row.status === "hidden" || row.status === "on_hold").length,
+    hidden: rows.filter((row) => row.status === "hidden").length,
+    onHold: rows.filter((row) => row.status === "on_hold").length,
+    draft: rows.filter((row) => row.status === "draft").length,
+    inReview: rows.filter((row) => row.status === "pending_review").length,
   };
+}
+
+export function countSignedInWithoutProfile(
+  members: { id?: string | null; last_seen_at?: string | null }[],
+  ownerIds: Iterable<string | null | undefined>,
+) {
+  const owners = new Set([...ownerIds].map((id) => String(id ?? "")).filter(Boolean));
+  return members.filter((row) => {
+    const id = String(row.id ?? "");
+    return id && row.last_seen_at && !owners.has(id);
+  }).length;
 }
 
 export function tallyTickets(
