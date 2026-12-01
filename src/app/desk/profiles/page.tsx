@@ -64,9 +64,6 @@ function ProfileDeskRow({ row }: { row: DeskProfile }) {
         ) : null}
       </div>
       <div className="desk-ticket-ops desk-profile-actions">
-        <Link href={profileOpenHref(row.id, "desk")} className={btnGhost}>
-          Preview
-        </Link>
         {review && status !== "active" ? (
           <form action={setProfileStatus}>
             <input type="hidden" name="id" value={row.id} />
@@ -85,6 +82,9 @@ function ProfileDeskRow({ row }: { row: DeskProfile }) {
             </button>
           </form>
         ) : null}
+        <Link href={profileOpenHref(row.id, "desk")} className={btnGhost}>
+          Preview
+        </Link>
       </div>
     </li>
   );
@@ -121,11 +121,27 @@ export default async function DeskProfilesPage({
   let missing = false;
 
   if (q) {
-    const code = q.toUpperCase();
-    const byId = UUID.test(q);
+    const code = q.trim().toUpperCase();
+    const compact = code.replace(/[^A-Z0-9]/g, "");
+    const digits = compact.replace(/\D/g, "");
+    const shaped = compact.match(/^MC([A-Z]{2})([FMX])(\d+)$/);
+    const byId = UUID.test(q.trim());
     const { data } = byId
-      ? await db.from("profiles").select(SELECT).eq("id", q)
-      : await db.from("profiles").select(SELECT).ilike("member_code", `%${code}%`).order("member_code").limit(50);
+      ? await db.from("profiles").select(SELECT).eq("id", q.trim())
+      : await db
+          .from("profiles")
+          .select(SELECT)
+          .or(
+            [
+              `member_code.ilike.%${code.replace(/[%_,]/g, "")}%`,
+              shaped ? `member_code.ilike.%MC-${shaped[1]}-${shaped[2]}-${shaped[3]}%` : "",
+              digits.length >= 4 ? `member_code.ilike.%${digits}%` : "",
+            ]
+              .filter(Boolean)
+              .join(","),
+          )
+          .order("member_code")
+          .limit(50);
     found = (data ?? []).filter((row) => desk.admin || !adminIds.has(String(row.created_by)));
     missing = found.length === 0;
   } else {
