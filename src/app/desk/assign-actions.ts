@@ -12,17 +12,18 @@ const TABLES = {
   verification: { table: "profile_verification_cases", path: "/desk/verification" },
 } as const;
 
-export async function assignDeskWork(formData: FormData) {
+export async function assignDeskWork(formData: FormData): Promise<boolean> {
   const desk = await requireDesk();
-  if (!desk.allowed) return;
+  if (!desk.allowed) return false;
   const kind = String(formData.get("kind") ?? "") as keyof typeof TABLES;
   const id = String(formData.get("id") ?? "");
   const assigned = String(formData.get("assigned_to") ?? "").trim();
   const claim = String(formData.get("claim") ?? "") === "1";
-  if (!id || !(kind in TABLES)) return;
+  if (!id || !(kind in TABLES)) return false;
   const target = TABLES[kind];
   const db = createServiceClient() ?? desk.supabase;
   const assignedTo = claim ? desk.me?.id ?? null : assigned || null;
+  if (!assignedTo) return false;
   const payload: Record<string, unknown> = {
     assigned_to: assignedTo,
   };
@@ -33,15 +34,15 @@ export async function assignDeskWork(formData: FormData) {
     delete payload[missing];
     ({ error } = await db.from(target.table).update(payload).eq("id", id));
   }
-  if (!error) {
-    await writeAudit({
-      actorUserId: desk.me?.id,
-      actorRole: desk.me?.role,
-      action: `${kind}.assign`,
-      entityType: kind,
-      entityId: id,
-      metadata: { assignedTo, claim },
-    });
-  }
+  if (error || !("assigned_to" in payload)) return false;
+  await writeAudit({
+    actorUserId: desk.me?.id,
+    actorRole: desk.me?.role,
+    action: `${kind}.assign`,
+    entityType: kind,
+    entityId: id,
+    metadata: { assignedTo, claim },
+  });
   refreshDesk([target.path]);
+  return true;
 }

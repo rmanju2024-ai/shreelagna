@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { assignDeskWork } from "@/app/desk/assign-actions";
 import { slaChip, type QueueView } from "@/lib/desk/sla";
@@ -46,23 +47,30 @@ export function AssignBar({
   onTaken?: () => void;
 }) {
   const router = useRouter();
+  const [phase, setPhase] = useState<"idle" | "saving" | "failed">("idle");
   const mine = Boolean(meId && assignedTo && assignedTo === meId);
   if (mine) return <span className="desk-pill is-done">You have this</span>;
   return (
     <form
       className="desk-assign-bar"
       action={async (formData) => {
+        setPhase("saving");
         formData.set("claim", "1");
-        await assignDeskWork(formData);
+        const ok = await assignDeskWork(formData);
+        if (!ok) {
+          setPhase("failed");
+          return;
+        }
         onTaken?.();
         router.refresh();
       }}
     >
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={id} />
-      <button type="submit" className={btnPrimary}>
-        Take this
+      <button type="submit" className={btnPrimary} disabled={phase === "saving"}>
+        {phase === "saving" ? "Saving…" : "Take this"}
       </button>
+      {phase === "failed" ? <p className="desk-save-state">Could not take this.</p> : null}
     </form>
   );
 }

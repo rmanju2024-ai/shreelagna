@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { TicketNoteTrail } from "@/app/desk/tickets/ticket-status";
@@ -20,9 +20,21 @@ function TicketWorkForm({
   staff?: { id: string; label: string }[];
 }) {
   const [status, setStatus] = useState(String(ticket.status ?? "new"));
+  const [phase, setPhase] = useState<"idle" | "saving" | "saved">("idle");
+  const formRef = useRef<HTMLFormElement>(null);
 
   return (
-    <form action={saveTicketWork} className={`${cardClass} card-3d desk-case desk-ticket-work-form`}>
+    <form
+      ref={formRef}
+      action={async (formData) => {
+        setPhase("saving");
+        await saveTicketWork(formData);
+        const body = formRef.current?.elements.namedItem("body");
+        if (body instanceof HTMLTextAreaElement) body.value = "";
+        setPhase("saved");
+      }}
+      className={`${cardClass} card-3d desk-case desk-ticket-work-form`}
+    >
       <input type="hidden" name="id" value={String(ticket.id)} />
       <label className="desk-ticket-note-label">
         Status
@@ -62,9 +74,11 @@ function TicketWorkForm({
         <input type="checkbox" name="reply_family" />
         Also send this note to the family (in-app)
       </label>
-      <button type="submit" className={btnPrimary}>
-        Save
+      <button type="submit" className={btnPrimary} disabled={phase === "saving"} aria-busy={phase === "saving"}>
+        {phase === "saving" ? "Saving…" : phase === "saved" ? "Saved" : "Save"}
       </button>
+      {phase === "saving" ? <p className="desk-save-state" role="status">Saving the note.</p> : null}
+      {phase === "saved" ? <p className="desk-save-state" role="status">Saved.</p> : null}
     </form>
   );
 }
@@ -222,7 +236,7 @@ export function TicketBoard({
                 </article>
 
                 <TicketWorkForm
-                  key={`${ticket.id}-${ticket.status}-${trail.length}`}
+                  key={String(ticket.id)}
                   ticket={ticket}
                   notes={trail}
                 />

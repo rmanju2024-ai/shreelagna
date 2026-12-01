@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 const TEMPLATES: { label: string; text: string }[] = [
@@ -30,22 +30,38 @@ export function ReviewComment({ inputClass }: { inputClass: string }) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
-  const [box, setBox] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [ready, setReady] = useState(false);
+  const pickId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open || !buttonRef.current) return;
-    const place = () => {
-      const rect = buttonRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      setBox({ top: rect.bottom + 6, left: rect.left, width: Math.max(rect.width, 360) });
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    const onOther = (event: Event) => {
+      if ((event as CustomEvent<string>).detail !== pickId) setOpen(false);
     };
-    place();
-    window.addEventListener("scroll", place, true);
-    window.addEventListener("resize", place);
+    window.addEventListener("desk-comment-open", onOther);
+    return () => window.removeEventListener("desk-comment-open", onOther);
+  }, [pickId]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (buttonRef.current?.contains(target) || menuRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
     return () => {
-      window.removeEventListener("scroll", place, true);
-      window.removeEventListener("resize", place);
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("keydown", onKey);
     };
   }, [open]);
 
@@ -58,18 +74,19 @@ export function ReviewComment({ inputClass }: { inputClass: string }) {
           className={`${inputClass} desk-comment-template`}
           aria-expanded={open}
           aria-label="Comment template"
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => {
+            setOpen((value) => {
+              const next = !value;
+              if (next) window.dispatchEvent(new CustomEvent("desk-comment-open", { detail: pickId }));
+              return next;
+            });
+          }}
         >
           Use a comment
         </button>
-        {open && box
+        {open && ready
           ? createPortal(
-              <div
-                className="desk-comment-menu"
-                role="listbox"
-                aria-label="Comment templates"
-                style={{ top: box.top, left: box.left, width: box.width }}
-              >
+              <div ref={menuRef} className="desk-comment-menu" role="listbox" aria-label="Comment templates">
                 {TEMPLATES.map((item) => (
                   <button
                     key={item.label}

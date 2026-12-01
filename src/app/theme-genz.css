@@ -4507,14 +4507,18 @@ button.desk-ticket-row,
 .desk-comment-menu {
   position: fixed;
   z-index: 12090;
+  top: 4.5rem;
+  left: 50%;
+  transform: translateX(-50%);
   display: grid;
-  max-height: min(70vh, 28rem);
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: min(70vh, 32rem);
   overflow: auto;
-  padding: 0.35rem;
+  padding: 0.45rem;
   border-radius: 0.9rem;
   border: 1px solid #e2c48a;
   background: #fffdf8;
-  box-shadow: 0 16px 30px -18px rgba(63, 14, 13, 0.45);
+  box-shadow: 0 18px 36px -16px rgba(63, 14, 13, 0.45);
 }
 .desk-comment-menu button {
   display: grid !important;
@@ -4807,6 +4811,12 @@ button.desk-ticket-row,
   .desk-tabs { grid-template-columns: 1fr 1fr; }
   .plans-grant { display: grid; gap: 0.55rem; }
   .desk-ticket-note-form { justify-items: stretch; }
+.desk-save-state {
+  margin: 0.35rem 0 0;
+  color: #14532d;
+  font-size: 0.82rem;
+  font-weight: 750;
+}
   .plans-desk-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .plans-desk-actions form,
   .plans-desk-actions button { width: 100%; }
