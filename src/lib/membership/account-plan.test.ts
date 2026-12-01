@@ -16,7 +16,7 @@ describe("account hub plan marks", () => {
     });
     expect(marks.map((item) => `${item.hint}:${item.text}`)).toEqual([
       "Plan:Welcome gift",
-      "Days left:59d",
+      "Days left:59",
       "Expiry date:3 Dec",
       "Profiles used:2 of 20",
     ]);

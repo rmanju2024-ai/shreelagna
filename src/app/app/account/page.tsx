@@ -35,7 +35,7 @@ function AccountHubHead({
           <p className="browse-kicker">Current plan</p>
           <ul>
             {planMarks.map((mark) => (
-              <li key={mark.id} className={`is-${mark.tone}`}>
+              <li key={mark.id} className={`is-${mark.tone}${mark.id === "days" ? " is-days" : ""}`}>
                 <span>{mark.hint}</span>
                 <strong>{mark.text}</strong>
               </li>

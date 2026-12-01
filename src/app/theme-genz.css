@@ -4873,6 +4873,12 @@ html[data-scene="rain"] .home-greeting-role {
   font-size: 0.98rem;
   font-weight: 700;
 }
+.app-main .account-pulse-plan li.is-days strong {
+  font-variant-numeric: lining-nums;
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
 .app-main .account-pulse-plan li.is-live strong { color: #166534; }
 .app-main .account-pulse-plan small {
   color: #7a5a32;

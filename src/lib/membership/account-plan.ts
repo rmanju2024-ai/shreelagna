@@ -34,7 +34,7 @@ export function planHeaderMarks(input: {
   if (access.kind !== "house") {
     marks.push({
       id: "days",
-      text: `${access.live ? access.daysLeft : 0}d`,
+      text: `${access.live ? access.daysLeft : 0}`,
       hint: "Days left",
       tone: "soft",
     });
