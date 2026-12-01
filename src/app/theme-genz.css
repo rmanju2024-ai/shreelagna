@@ -4490,6 +4490,47 @@ button.desk-ticket-row,
   min-height: 0;
   font-size: 0.78rem;
   font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+.desk-comment-pick { position: relative; }
+.desk-comment-menu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  display: grid;
+  width: min(28rem, 86vw);
+  max-height: 18rem;
+  overflow: auto;
+  padding: 0.35rem;
+  border-radius: 0.9rem;
+  border: 1px solid #e2c48a;
+  background: #fffdf8;
+  box-shadow: 0 16px 30px -18px rgba(63, 14, 13, 0.45);
+}
+.desk-comment-menu button {
+  height: auto;
+  min-height: 2rem;
+  justify-content: flex-start;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  box-shadow: none;
+  color: #3f0e0d;
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-align: left;
+}
+.desk-comment-menu button.is-on { background: #f6e7cf; }
+.desk-comment-menu button small {
+  display: block;
+  margin-top: 0.15rem;
+  color: #7c4a32;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
 }
 .desk-status-move textarea,
 .desk-status-move select,
@@ -4527,6 +4568,11 @@ button.desk-ticket-row,
 .desk-profile-actions a {
   white-space: nowrap;
   flex-shrink: 0;
+}
+.desk-comment-menu button {
+  height: auto;
+  min-height: 2rem;
+  white-space: normal;
 }
 .desk-media-card {
   padding: 1rem;
@@ -4721,7 +4767,29 @@ button.desk-ticket-row,
 
   .desk-id-search { flex-direction: column; align-items: stretch; }
   .desk-id-search input { min-width: 0; max-width: 100%; flex: 1 1 auto; }
-  .desk-id-search button { width: 100%; }
+  .desk-id-search button,
+  .desk-id-search a { width: 100%; }
+  .desk-lane { grid-template-columns: 1fr 1fr; }
+  .desk-ticket-list .desk-profile-row {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .desk-profile-row .desk-ticket-ops {
+    display: grid;
+    width: 100%;
+  }
+  .desk-status-move {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk-status-move select,
+  .desk-status-move button,
+  .desk-profile-actions a {
+    width: 100%;
+    min-width: 0;
+  }
+  .desk-panel-head h2 { font-size: 1.35rem; }
+  .desk-pager { flex-wrap: wrap; justify-content: center; }
+  .desk-tabs { grid-template-columns: 1fr 1fr; }
   .plans-grant { display: grid; gap: 0.55rem; }
   .desk-ticket-note-form { justify-items: stretch; }
   .plans-desk-actions { display: grid; grid-template-columns: 1fr 1fr; }

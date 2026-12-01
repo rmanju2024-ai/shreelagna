@@ -27,25 +27,44 @@ const TEMPLATES: { label: string; text: string }[] = [
 
 export function ReviewComment({ inputClass }: { inputClass: string }) {
   const [text, setText] = useState("");
+  const [open, setOpen] = useState(false);
+  const [hover, setHover] = useState<string | null>(null);
   return (
     <>
-      <select
-        className={`${inputClass} desk-comment-template`}
-        aria-label="Comment template"
-        defaultValue=""
-        onChange={(event) => {
-          const next = event.target.value;
-          if (next) setText(next);
-          event.target.value = "";
-        }}
-      >
-        <option value="">Use a comment</option>
-        {TEMPLATES.map((item) => (
-          <option key={item.label} value={item.text}>
-            {item.label}
-          </option>
-        ))}
-      </select>
+      <div className="desk-comment-pick">
+        <button
+          type="button"
+          className={`${inputClass} desk-comment-template`}
+          aria-expanded={open}
+          aria-label="Comment template"
+          onClick={() => setOpen((value) => !value)}
+        >
+          Use a comment
+        </button>
+        {open ? (
+          <div className="desk-comment-menu" role="listbox" aria-label="Comment templates">
+            {TEMPLATES.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                role="option"
+                className={hover === item.label ? "is-on" : ""}
+                onMouseEnter={() => setHover(item.label)}
+                onFocus={() => setHover(item.label)}
+                title={item.text}
+                onClick={() => {
+                  setText(item.text);
+                  setOpen(false);
+                  setHover(null);
+                }}
+              >
+                <span>{item.label}</span>
+                {hover === item.label ? <small>{item.text}</small> : null}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
       <textarea
         name="review_comment"
         rows={2}
