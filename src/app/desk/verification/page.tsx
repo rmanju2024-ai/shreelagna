@@ -72,7 +72,6 @@ export default async function DeskVerificationPage({
     <section className="desk-panel">
       <DeskLane kind="cases" />
       <header className="desk-panel-head"><div><p className="browse-kicker">Verify</p><h2>Cases</h2></div><p>{matchedCount} {status === "requested" ? "requested" : status === "in_review" ? "in review" : status === "appealed" ? "appealed" : ""} {matchedCount === 1 ? "case" : "cases"}</p></header>
-      <p className="desk-profile-queue-note">Name, age, and date of birth.</p>
       <form className="desk-id-search" action="/desk/verification" method="get">
         <AutoSelect
           name="status"
@@ -89,13 +88,19 @@ export default async function DeskVerificationPage({
       {cases?.length ? <ul className="desk-ticket-list">{cases.map((item) => (
         <li key={item.id} className={`${cardClass} card-3d desk-ticket-row desk-profile-row`}>
           <div className="desk-profile-summary">
-            <div className="desk-ticket-row-head"><b>{item.document_type} check</b><span className="desk-profile-chip">{item.status.replace(/_/g, " ")}</span></div>
+            <div className="desk-ticket-row-head">
+              <b>{item.document_type} check</b>
+              <span className="desk-profile-chip">{item.status.replace(/_/g, " ")}</span>
+              <span className="desk-pill is-hold">
+                Handling {("assigned_to" in item && item.assigned_to ? staff.find((person) => person.id === String(item.assigned_to))?.label : null) || "Unassigned"}
+              </span>
+            </div>
             <span className="desk-ticket-meta">
               <Link href={`/desk/people?open=${item.profile_id}&peek=profile`}>Preview profile</Link>
               {" · "}Requested {new Date(item.created_at).toLocaleDateString("en-IN")}
             </span>
             <SlaMark createdAt={item.created_at} dueAt={"due_at" in item ? String(item.due_at ?? "") : null} status={item.status} assignedTo={"assigned_to" in item ? String(item.assigned_to ?? "") : null} />
-            <AssignBar kind="verification" id={item.id} assignedTo={"assigned_to" in item ? String(item.assigned_to ?? "") : null} staff={staff} />
+            <AssignBar kind="verification" id={item.id} assignedTo={"assigned_to" in item ? String(item.assigned_to ?? "") : null} meId={desk.me?.id ?? null} staff={staff} />
             {(links.get(item.id) ?? []).length ? <span className="desk-ticket-meta">Evidence: {(links.get(item.id) ?? []).map((f, i) => <a key={f.name} href={f.url} target="_blank" rel="noreferrer">File {i + 1}</a>).reduce<React.ReactNode[]>((acc, el, i) => (i ? [...acc, " · ", el] : [el]), [])}</span> : <span className="desk-ticket-meta">No document uploaded yet</span>}
           </div>
           <form action={reviewVerificationCase} className="desk-profile-actions">

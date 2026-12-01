@@ -24,7 +24,10 @@ export default async function DeskTicketsPage({
   const loaded = await cachedDeskTickets(from, to, status).catch(() => fetchDeskTickets(desk.supabase, from, to, status));
   const roster = await cachedStaffRoster().catch(() => [] as { id: string; email?: string | null; display_name?: string | null }[]);
   const names = new Map(roster.map((row) => [row.id, staffOptionLabel(row)]));
-  const rows = loaded.rows.map((row) => ({ ...row, assigned_name: row.assigned_to ? names.get(row.assigned_to) ?? null : null }));
+  const rows = loaded.rows.map((row) => ({
+    ...row,
+    assigned_name: row.assigned_to ? names.get(String(row.assigned_to)) ?? "Staff" : null,
+  }));
   const count = loaded.count;
   const extraP =
     openId && !rows.some((row) => String(row.id) === openId)

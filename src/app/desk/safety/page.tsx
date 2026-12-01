@@ -90,6 +90,9 @@ export default async function DeskSafetyPage({
                   <span className={`desk-pill ${item.status === "resolved" || item.status === "dismissed" ? "is-done" : item.status === "in_review" ? "is-busy" : "is-new"}`}>
                     {safetyStatusLabel(item.status)}
                   </span>
+                  <span className="desk-pill is-hold">
+                    Handling {("assigned_to" in item && item.assigned_to ? staff.find((person) => person.id === item.assigned_to)?.label : null) || "Unassigned"}
+                  </span>
                   <time>{item.created_at ? formatIstDateTime(String(item.created_at)) : "Recently"}</time>
                 </header>
                 <dl className="desk-safety-parties">
@@ -142,6 +145,7 @@ export default async function DeskSafetyPage({
                   kind="safety"
                   id={item.id}
                   assignedTo={"assigned_to" in item ? String(item.assigned_to ?? "") : null}
+                  meId={desk.me?.id ?? null}
                   staff={staff}
                 />
                 <form action={updateSafetyCase} className="desk-safety-tools">
