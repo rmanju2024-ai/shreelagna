@@ -41,7 +41,8 @@ import { redirect } from "next/navigation";
 
 function deskPeopleEditReturn(formData: FormData, profileId: string, extra: Record<string, string | undefined>) {
   const next = String(formData.get("next") ?? "").trim();
-  if (!next.startsWith("/desk/people")) return null;
+  if (!next.startsWith("/desk/")) return null;
+  const path = next.split("?")[0] || "/desk/people";
   const params = new URLSearchParams(next.includes("?") ? next.slice(next.indexOf("?") + 1) : "");
   params.set("open", profileId);
   params.set("peek", "edit");
@@ -49,7 +50,7 @@ function deskPeopleEditReturn(formData: FormData, profileId: string, extra: Reco
     if (value) params.set(key, value);
     else params.delete(key);
   }
-  return `/desk/people?${params.toString()}`;
+  return `${path}?${params.toString()}`;
 }
 
 async function requireMember() {

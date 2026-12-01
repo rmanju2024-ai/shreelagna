@@ -7,7 +7,7 @@ import { IntroductionEditor } from "@/app/app/profiles/introduction-editor";
 import { loadFaithCatalog, loadFormLists } from "@/lib/profile/load-form-lists";
 import { aboutPlainText } from "@/lib/profile/about-html";
 import { isProfileEditSection, portraitTabForSection, type ProfileEditTarget } from "@/lib/profile/sections";
-import { btnHero, btnHeroGhost } from "@/lib/ui/classes";
+import { btnGhost, btnHero, btnHeroGhost } from "@/lib/ui/classes";
 import { watermarkLine } from "@/lib/brand";
 import { displayFirstName } from "@/lib/profile/options";
 import { FieldMark } from "@/app/app/profiles/field-mark";
@@ -36,6 +36,7 @@ export async function ProfileEditScreen({
   embedded = false,
   staffEdit = false,
   cancelHref: cancelOverride,
+  closeHref,
   sectionHref,
   nextHref,
 }: {
@@ -51,6 +52,7 @@ export async function ProfileEditScreen({
   embedded?: boolean;
   staffEdit?: boolean;
   cancelHref?: string;
+  closeHref?: string;
   sectionHref?: (section: string) => string;
   nextHref?: string;
 }) {
@@ -75,6 +77,13 @@ export async function ProfileEditScreen({
           {memberCode ? ` · ${memberCode}` : ""}
         </p>
         <h1 className="mt-2 font-[family-name:var(--font-british)] text-4xl">{profile.subject_full_name}</h1>
+        {staffEdit && closeHref ? (
+          <p className="mt-3">
+            <Link href={closeHref} className={`${btnGhost} btn-3d-sm`}>
+              Close
+            </Link>
+          </p>
+        ) : null}
         {saved ? (
           <p className="mt-3 text-sm font-medium text-emerald-800">
             Saved.

@@ -63,8 +63,9 @@ export async function StaffMemberEdit({
       saved={saved}
       embedded
       staffEdit
-      cancelHref={fileHref}
-      nextHref={fileHref}
+      cancelHref={tabHref(editSection || "album")}
+      closeHref={fileHref}
+      nextHref={tabHref(editSection || "album")}
       sectionHref={tabHref}
     />
   );
