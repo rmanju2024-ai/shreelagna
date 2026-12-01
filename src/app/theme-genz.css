@@ -2980,6 +2980,15 @@ button.field-help-btn,
 /* ─────────────────────────────────────────────────────────── */
 .home-split {
   display: grid; grid-template-columns: 24rem minmax(0, 1fr); align-items: start;
+  padding-inline: 1.5rem;
+}
+@media (min-width: 640px) {
+  .home-split { padding-inline: 2rem; }
+}
+@media (min-width: 1024px) {
+  .home-split { padding-inline: 3rem; }
+}
+.home-split {
   min-height: 0;
   max-height: none;
   background:
@@ -2988,7 +2997,7 @@ button.field-help-btn,
     linear-gradient(165deg, #fffaf1 0%, #f6e7cf 52%, #efe0c4 100%);
 }
 .home-split-art {
-  position: relative; width: 22.5rem; height: 30rem; min-height: 30rem; max-height: 30rem; aspect-ratio: auto; justify-self: center; align-self: start; flex: none;
+  position: relative; width: 22.5rem; height: 30rem; min-height: 30rem; max-height: 30rem; aspect-ratio: auto; justify-self: start; align-self: start; flex: none;
   display: flex; align-items: stretch;
   /* ── Creative border: sweeping-shimmer gold mat ── */
   background: linear-gradient(
