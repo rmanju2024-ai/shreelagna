@@ -33,7 +33,7 @@ export function QueueViewLinks({ path, view }: { path: string; view: QueueView }
 export function AssignBar({
   kind,
   id,
-  assignedTo,
+  onTaken,
 }: {
   kind: "ticket" | "safety" | "verification";
   id: string;
