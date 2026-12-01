@@ -1,4 +1,4 @@
-import { isProfileComplete, yearsFromDob } from "@/lib/profile/completeness";
+import { completenessScore, yearsFromDob } from "@/lib/profile/completeness";
 import { CREATOR_ROLES, MARITAL_STATUSES } from "@/lib/profile/options";
 import { WELCOME_PLAN_NAME } from "@/lib/membership/catalog";
 import { formatIstDate, formatIstMonth, istDayKey, istMonthKey, parseInstant } from "@/lib/time/ist";
@@ -224,8 +224,8 @@ export function healthBreakdown(rows: ProfilePulseRow[], mediaRows: MediaPulseRo
     return at ? now.getTime() - at.getTime() : Number.POSITIVE_INFINITY;
   });
   const flags = rows.map((row) => (row.id ? media.get(row.id) ?? empty : empty));
-  const complete = rows.map((row, index) =>
-    isProfileComplete({
+  const scores = rows.map((row, index) =>
+    completenessScore({
       subjectFullName: row.subject_full_name ?? null,
       surname: row.surname ?? null,
       dateOfBirth: row.date_of_birth ?? null,
@@ -257,8 +257,10 @@ export function healthBreakdown(rows: ProfilePulseRow[], mediaRows: MediaPulseRo
     inactive4Weeks: idleMs.filter((ms) => ms >= 4 * WEEK_MS).length,
     inactive3Months: idleMs.filter((ms) => ms >= 13 * WEEK_MS).length,
     inactive6Months: idleMs.filter((ms) => ms >= 26 * WEEK_MS).length,
-    completed: complete.filter(Boolean).length,
-    uncompleted: complete.filter((value) => !value).length,
+    completed: scores.filter((score) => score.pendingMandatory.length === 0).length,
+    uncompleted: scores.filter((score) => score.pendingMandatory.length > 0).length,
+    allFields: scores.filter((score) => score.pendingMandatory.length === 0 && score.pendingRecommended.length === 0).length,
+    optionalOpen: scores.filter((score) => score.pendingRecommended.length > 0).length,
     video: flags.filter((row) => row.video).length,
     voice: flags.filter((row) => row.audio).length,
     photo: flags.filter((row) => row.photo).length,

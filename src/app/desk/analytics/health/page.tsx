@@ -25,8 +25,10 @@ export default async function AnalyticsHealthPage() {
   return (
     <>
       <div className="desk-stats">
-        <Stat label="Completed" value={health.completed} />
-        <Stat label="Uncompleted" value={health.uncompleted} />
+        <Stat label="Mandatory complete" value={health.completed} />
+        <Stat label="Mandatory missing" value={health.uncompleted} />
+        <Stat label="All fields complete" value={health.allFields} />
+        <Stat label="Optional missing" value={health.optionalOpen} />
         <Stat label="On 4+ days this week" value={week.activeCount} />
         <Stat label="Quiet ≥ 1 week" value={health.inactiveWeek} />
         <Stat label="Quiet ≥ 2 weeks" value={health.inactive2Weeks} />
