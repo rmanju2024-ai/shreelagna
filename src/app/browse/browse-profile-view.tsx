@@ -880,10 +880,15 @@ export async function BrowseProfileView({
           hasAudio: voices.some((row) => mediaSubmitted(row)),
           photoInReview:
             sortedPhotos.some((row) => mediaSubmitted(row)) && !sortedPhotos.some((row) => mediaReady(row)),
+          photoNotAccepted: sortedPhotos.length > 0 && sortedPhotos.every((row) => row.status === "rejected"),
           introInReview:
             !aboutReady &&
             [...videos, ...voices].some((row) => mediaSubmitted(row)) &&
             ![...videos, ...voices].some((row) => mediaReady(row)),
+          introNotAccepted:
+            !aboutReady &&
+            [...videos, ...voices].length > 0 &&
+            ![...videos, ...voices].some((row) => mediaSubmitted(row)),
           emailOtpVerified: Boolean(me.email_otp_verified_at || me.email),
           smsOtpRequired: smsOtpRequiredFromEnv(),
         }),

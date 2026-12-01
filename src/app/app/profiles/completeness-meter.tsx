@@ -64,7 +64,7 @@ export function CompletenessMeter({
           ) : (
             <>
               <PendingGroup
-                title="1 · Must-have — required before review"
+                title="Required"
                 items={pendingMandatory}
                 profileId={profileId}
                 empty="Every must-have is filled."
@@ -77,10 +77,11 @@ export function CompletenessMeter({
                 hideEmpty
               />
               <PendingGroup
-                title="2 · Full story — optional, not required"
+                title="Optional"
                 items={pendingRecommended}
                 profileId={profileId}
-                empty="No optional details are waiting."
+                empty=""
+                hideEmpty
               />
             </>
           )}

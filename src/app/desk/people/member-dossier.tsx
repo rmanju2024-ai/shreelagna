@@ -7,13 +7,14 @@ import { loadMembership } from "@/lib/membership/load";
 import { effectiveInterestStatus } from "@/lib/match/interest-status";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
 import { formatIstDate, formatIstDateTime } from "@/lib/time/ist";
+import { memberHoldSentence } from "@/lib/desk/media-review";
 import { completenessFromRecord, completenessScore, smsOtpRequiredFromEnv } from "@/lib/profile/completeness";
 import { btnGhost } from "@/lib/ui/classes";
 import Image from "next/image";
 import Link from "next/link";
 
 function statusLabel(status: string | null | undefined) {
-  if (status === "on_hold") return "Paused";
+  if (status === "on_hold") return "On hold";
   if (status === "hidden") return "Hidden";
   if (status === "active") return "Live";
   if (status === "pending_review") return "Review";
@@ -164,16 +165,21 @@ export async function MemberDossier({
     photos[0];
   const photoUrl = publicMediaUrl(primary?.storage_path);
   const full = await db.from("profiles").select("*").eq("id", id).maybeSingle();
-  const clips = await db.from("media").select("kind, status").eq("profile_id", id);
-  const clipRows = (clips.data ?? []) as { kind?: string; status?: string }[];
+  const clips = await db.from("media").select("kind, status, review_reason").eq("profile_id", id);
+  const clipRows = (clips.data ?? []) as { kind?: string; status?: string; review_reason?: string | null }[];
   const live = (kind: string) => clipRows.some((row) => row.kind === kind && row.status !== "rejected");
   const photoReady = (photos as { status?: string | null }[]).some((row) => row.status === "approved" || row.status === "pending");
+  const photoNotAccepted = photos.length > 0 && (photos as { status?: string | null }[]).every((row) => row.status === "rejected");
+  const introClips = clipRows.filter((row) => row.kind === "video" || row.kind === "audio");
+  const holdReason = clipRows.find((row) => row.status === "rejected" && row.review_reason)?.review_reason ?? null;
   const gaps = full.data
     ? completenessScore(
         completenessFromRecord(full.data as Record<string, unknown>, {
           hasApprovedPhoto: photoReady,
           hasVideo: live("video"),
           hasAudio: live("audio"),
+          photoNotAccepted,
+          introNotAccepted: introClips.length > 0 && introClips.every((row) => row.status === "rejected"),
           emailOtpVerified: Boolean((owner.data as { email_otp_verified_at?: string | null } | null)?.email_otp_verified_at),
           smsOtpRequired: smsOtpRequiredFromEnv(),
         }),
@@ -206,9 +212,15 @@ export async function MemberDossier({
         </div>
         <span className="desk-pill">{statusLabel(profile.status)}</span>
       </header>
-      {profile.status === "draft" || profile.status === "pending_review" ? (
+      {profile.status === "draft" || profile.status === "pending_review" || profile.status === "on_hold" ? (
         <section className="desk-gap" aria-label="Missing details">
-          <p>{profile.status === "draft" ? "Still a draft" : "In review"}</p>
+          <p>
+            {profile.status === "draft"
+              ? "Still a draft"
+              : profile.status === "on_hold"
+                ? memberHoldSentence(holdReason, true)
+                : "In review"}
+          </p>
           {gaps.length ? (
             <ul>
               {gaps.map((item) => (

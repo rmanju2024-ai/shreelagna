@@ -24,7 +24,7 @@ export function asText(value: unknown): string | null {
 
 export function lookStatusLine(status: string | null): string {
   if (status === "pending_review") return "In review";
-  if (status === "on_hold") return "Paused";
+  if (status === "on_hold") return "On hold";
   if (status === "hidden") return "Hidden";
   return "";
 }

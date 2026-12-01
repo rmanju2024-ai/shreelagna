@@ -379,10 +379,16 @@ export function ProfilePortrait({
           hasVideo: mediaSubmitted(video),
           hasAudio: mediaSubmitted(audio),
           photoInReview: photos.some((row) => mediaSubmitted(row)) && !photos.some((row) => mediaReady(row)),
+          photoNotAccepted: photos.length > 0 && photos.every((row) => row.status === "rejected"),
           introInReview:
             !aboutReady &&
             (mediaSubmitted(video) || mediaSubmitted(audio)) &&
             !(mediaReady(video) || mediaReady(audio)),
+          introNotAccepted:
+            !aboutReady &&
+            Boolean(video || audio) &&
+            !mediaSubmitted(video) &&
+            !mediaSubmitted(audio),
           emailOtpVerified: Boolean(loginEmail?.trim()),
           smsOtpRequired: smsOtpRequiredFromEnv(),
         }),

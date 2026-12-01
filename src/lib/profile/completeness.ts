@@ -19,7 +19,9 @@ export type CompletenessInput = {
   hasAudio?: boolean;
   /** Saved, not yet approved. Counts as uploaded, and is listed as with the house. */
   photoInReview?: boolean;
+  photoNotAccepted?: boolean;
   introInReview?: boolean;
+  introNotAccepted?: boolean;
   emailOtpVerified: boolean;
   subjectMobile: string | null;
   phoneOtpVerified: boolean;
@@ -261,12 +263,12 @@ export function completenessChecks(p: CompletenessInput): CompletenessItem[] {
     },
     {
       key: "intro",
-      label: "Introduction is not uploaded yet. Add About, a short video, or a voice note.",
+      label: introGapLabel(p),
       section: "about",
       mandatory: true,
       filled: introChoiceCount(p) >= 1,
     },
-    { key: "photo", label: "Photograph is not uploaded yet", section: "album", mandatory: true, filled: p.hasApprovedPhoto },
+    { key: "photo", label: p.photoNotAccepted ? "Photograph was not accepted. Please add another." : "Photograph is not added yet.", section: "album", mandatory: true, filled: p.hasApprovedPhoto },
     { key: "email", label: "Gmail sign-in", section: "personal", mandatory: true, filled: p.emailOtpVerified },
     { key: "mobile", label: "Mobile number", section: "personal", mandatory: true, filled: mobileOk },
   );
@@ -405,6 +407,13 @@ export function extrasFromMedia(
   };
 }
 
+function introGapLabel(p: CompletenessInput): string {
+  if (p.introNotAccepted) return "Video or voice note was not accepted. Add About, or upload another.";
+  const aboutLen = p.about ? aboutPlainText(p.about).length : 0;
+  if (aboutLen > 0 && aboutLen < ABOUT_MIN) return "About is too short. Write a little more, or add a video or voice note.";
+  return "No introduction yet. Add About, a short video, or a voice note.";
+}
+
 export function introChoiceCount(p: CompletenessInput): number {
   const aboutOk = Boolean(p.about && aboutPlainText(p.about).length >= ABOUT_MIN);
   return [aboutOk, Boolean(p.hasVideo), Boolean(p.hasAudio)].filter(Boolean).length;
@@ -469,7 +478,9 @@ export function completenessFromRecord(
     hasVideo?: boolean;
     hasAudio?: boolean;
     photoInReview?: boolean;
+    photoNotAccepted?: boolean;
     introInReview?: boolean;
+    introNotAccepted?: boolean;
     smsOtpRequired?: boolean;
   },
 ): CompletenessInput {
@@ -509,7 +520,9 @@ export function completenessFromRecord(
     hasVideo: extras.hasVideo,
     hasAudio: extras.hasAudio,
     photoInReview: extras.photoInReview,
+    photoNotAccepted: extras.photoNotAccepted,
     introInReview: extras.introInReview,
+    introNotAccepted: extras.introNotAccepted,
     emailOtpVerified: extras.emailOtpVerified,
     subjectMobile: asText(row.subject_mobile),
     phoneOtpVerified: Boolean(row.phone_otp_verified_at),

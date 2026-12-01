@@ -167,7 +167,7 @@ export function idleBand(lastSeen: string | null | undefined, now = new Date()):
 const PROFILE_STATUSES: ReadonlyArray<readonly [string, string]> = [
   ["active", "Live"],
   ["hidden", "Hidden"],
-  ["on_hold", "Paused"],
+  ["on_hold", "On hold"],
   ["draft", "Draft"],
   ["pending_review", "In review"],
   ["married", "Married"],

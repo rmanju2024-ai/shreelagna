@@ -21,7 +21,7 @@ const HIT_COLS =
   "id, member_code, subject_full_name, status, profile_type, current_city, current_state, created_at, updated_at, last_seen_at";
 
 function statusLabel(status: string | null | undefined) {
-  if (status === "on_hold") return "Paused";
+  if (status === "on_hold") return "On hold";
   if (status === "hidden") return "Hidden";
   if (status === "active") return "Live";
   if (status === "pending_review") return "Review";

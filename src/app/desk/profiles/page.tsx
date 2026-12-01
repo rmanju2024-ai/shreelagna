@@ -17,7 +17,7 @@ const UUID =
 type QueueView = "ready" | "incomplete";
 
 function statusLabel(status: string) {
-  if (status === "on_hold") return "Paused";
+  if (status === "on_hold") return "On hold";
   if (status === "hidden") return "Hidden";
   if (status === "active") return "Live";
   if (status === "pending_review") return "Review";
