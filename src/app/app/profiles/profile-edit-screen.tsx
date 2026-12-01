@@ -75,12 +75,12 @@ export async function ProfileEditScreen({
         <h1 className="mt-2 font-[family-name:var(--font-british)] text-4xl">{profile.subject_full_name}</h1>
         {staffEdit ? null : me.role === "service" || me.role === "admin" ? (
           <p className="mt-3 text-sm font-medium text-[#6f1d1b]">
-            This desk login should not carry a listed profile. The file stays in edit and is not shown to families. Use a separate member Gmail if this person is seeking a match.
+            A desk Gmail cannot have a public profile. Families will not see this file. Use a member Gmail for a match.
           </p>
         ) : null}
         {saved ? (
           <p className="mt-3 text-sm font-medium text-emerald-800">
-            {staffEdit ? "Saved." : "Saved. Stay here to keep editing, or go back to my profile when you are done."}
+            Saved.
           </p>
         ) : null}
       </div>
