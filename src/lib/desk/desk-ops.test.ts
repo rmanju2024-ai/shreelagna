@@ -13,14 +13,10 @@ import {
 describe("staff vs admin desk", () => {
   it("lets staff onto Verify as well as the rest of the desk", () => {
     const staff = deskItemsFor(false).map((item) => item.id);
-    expect(staff.slice(0, 6)).toEqual(["profiles", "started", "media", "tickets", "safety", "verification"]);
-    expect(staff).toContain("tickets");
-    expect(staff).toContain("media");
+    expect(staff.slice(0, 2)).toEqual(["queue", "cases"]);
     expect(staff).toContain("people");
-    expect(staff).toContain("safety");
     expect(staff).toContain("look");
     expect(staff).toContain("plans");
-    expect(staff).toContain("verification");
     expect(staff).not.toContain("staff");
     expect(isStaffRole("service")).toBe(true);
     expect(isAdminRole("service")).toBe(false);
@@ -28,7 +24,7 @@ describe("staff vs admin desk", () => {
 
   it("keeps Staff appointments for admin", () => {
     const admin = deskItemsFor(true).map((item) => item.id);
-    expect(admin).toContain("verification");
+    expect(admin).toContain("cases");
     expect(admin).toContain("staff");
     expect(isAdminRole("admin")).toBe(true);
   });

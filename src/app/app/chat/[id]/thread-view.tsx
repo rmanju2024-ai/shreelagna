@@ -404,6 +404,7 @@ export function ThreadView({
       {readOnly && readOnlyNote !== null ? (
         <p className="salon-readonly">{readOnlyNote ?? "Read only · staff review · nobody is notified"}</p>
       ) : null}
+      {readOnly ? null : (
       <form
           className="salon-composer"
           onSubmit={(event) => {
@@ -483,6 +484,7 @@ export function ThreadView({
             </svg>
           </button>
         </form>
+      )}
       {closedNote && !needPlan && !readOnly ? closedNote : null}
     </article>
   );
