@@ -41,7 +41,7 @@ export async function setProfileStatus(formData: FormData) {
     await recordCollapsibleNotice(db, {
       userId: String(profile.created_by),
       kind: "staff_review",
-      title: "Message from staff",
+        title: "A note from our experts",
       body: comment,
       href: `/app/profiles/${id}`,
       forProfileId: id,

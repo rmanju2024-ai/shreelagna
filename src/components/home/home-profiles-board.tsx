@@ -198,8 +198,8 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       holdPoints.push({
         profileId: row.id,
         id: `note-${row.id}`,
-        text: comment,
-        actions: [{ href: `/app/profiles/${row.id}?edit=1`, label: "Update profile" }],
+        text: `A note from our experts: ${comment}`,
+        actions: [],
       });
     }
     if (row.status !== "on_hold" || seenHold.has(`notice:${row.id}`)) continue;

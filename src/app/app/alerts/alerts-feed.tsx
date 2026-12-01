@@ -45,7 +45,7 @@ export async function AlertsFeed() {
       await recordCollapsibleNotice(media, {
         userId: me.id,
         kind: "staff_review",
-        title: "Message from staff",
+        title: "A note from our experts",
         body: comment,
         href: `/app/profiles/${row.id}`,
         forProfileId: String(row.id),
