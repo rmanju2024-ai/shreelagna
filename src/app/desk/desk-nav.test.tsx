@@ -16,28 +16,28 @@ afterEach(() => {
 });
 
 describe("Desk menu", () => {
-  it("shows Verify to staff and admin, and Staff only to admin", () => {
+  it("shows Queue and Cases to staff, and Staff only to admin", () => {
     const { rerender } = render(<DeskNav admin={false} />);
-    expect(screen.getByRole("link", { name: "Verify" }).getAttribute("href")).toBe("/desk/verification");
+    expect(screen.getByRole("link", { name: "Cases" }).getAttribute("href")).toBe("/desk/tickets");
     expect(screen.queryByRole("link", { name: "Staff" })).toBeNull();
     rerender(<DeskNav admin />);
     expect(screen.getByRole("link", { name: "Staff" }).getAttribute("href")).toBe("/desk/staff");
   });
 
-  it("stays a compact rail and highlights Tickets on the default desk", () => {
+  it("stays a compact rail and highlights Cases on the ticket desk", () => {
     render(<DeskNav admin={false} />);
     const nav = screen.getByRole("navigation", { name: "Staff desk" });
     expect(nav.className).toContain("is-rail");
     expect(nav.className).not.toContain("is-hub");
-    expect(screen.getByRole("link", { name: "Tickets" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "Browse" }).getAttribute("href")).toBe("/desk/look");
+    expect(screen.getByRole("link", { name: "Cases" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Filters" }).getAttribute("href")).toBe("/desk/look");
   });
 
   it("highlights the open desk on another page", () => {
     path.mockReturnValue("/desk/look");
     render(<DeskNav admin />);
     expect(screen.getByRole("navigation", { name: "Staff desk" }).className).toContain("is-rail");
-    expect(screen.getByRole("link", { name: "Browse" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("link", { name: "Tickets" }).getAttribute("aria-current")).toBeNull();
+    expect(screen.getByRole("link", { name: "Filters" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Cases" }).getAttribute("aria-current")).toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+import { DeskLane } from "@/app/desk/desk-lane";
 import { requireDesk } from "@/lib/desk/access";
 import { cachedStaffRoster } from "@/lib/desk/cached";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -64,6 +65,7 @@ export default async function DeskSafetyPage({
 
   return (
     <section className="desk-panel">
+      <DeskLane kind="cases" />
       <header className="desk-panel-head">
         <div>
           <p className="browse-kicker">Safety</p>

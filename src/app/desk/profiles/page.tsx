@@ -1,3 +1,4 @@
+import { DeskLane } from "@/app/desk/desk-lane";
 import { DeskPager } from "@/app/desk/desk-pager";
 import { setProfileStatus } from "@/app/desk/profiles/actions";
 import { fetchAdminUserIds } from "@/lib/desk/admin-ids";
@@ -178,6 +179,7 @@ export default async function DeskProfilesPage({
 
   return (
     <section className="desk-panel">
+      <DeskLane kind="queue" />
       <header className="desk-panel-head">
         <div>
           <p className="browse-kicker">Review</p>

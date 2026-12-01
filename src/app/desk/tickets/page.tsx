@@ -1,3 +1,4 @@
+import { DeskLane } from "@/app/desk/desk-lane";
 import { Suspense } from "react";
 import { DeskPager } from "@/app/desk/desk-pager";
 import { QueueViewLinks } from "@/app/desk/queue-tools";
@@ -48,6 +49,7 @@ export default async function DeskTicketsPage({
 
   return (
     <section className="desk-panel">
+      <DeskLane kind="cases" />
       <header className="desk-panel-head">
         <div>
           <p className="browse-kicker">Tickets</p>

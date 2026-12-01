@@ -1,3 +1,4 @@
+import { DeskLane } from "@/app/desk/desk-lane";
 import { AssignBar, QueueViewLinks, SlaMark } from "@/app/desk/queue-tools";
 import { requireDesk } from "@/lib/desk/access";
 import { cachedStaffRoster } from "@/lib/desk/cached";
@@ -73,6 +74,7 @@ export default async function DeskVerificationPage({
   }
   return (
     <section className="desk-panel">
+      <DeskLane kind="cases" />
       <header className="desk-panel-head"><div><p className="browse-kicker">Verify</p><h2>Cases</h2></div><p>{cases?.length ?? 0} waiting</p></header>
       <p className="desk-profile-queue-note">Staff and administrators can approve identity checks (name, age, date of birth). Documents are deleted as soon as review is complete; the profile keeps only the result.</p>
       <QueueViewLinks path="/desk/verification" view={view} />

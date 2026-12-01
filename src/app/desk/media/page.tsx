@@ -1,3 +1,4 @@
+import { DeskLane } from "@/app/desk/desk-lane";
 import { reviewMediaItem } from "@/app/desk/media/actions";
 import { requireDesk } from "@/lib/desk/access";
 import { MEDIA_REJECT_REASONS, mediaRejectLabel } from "@/lib/desk/media-review";
@@ -54,6 +55,7 @@ export default async function DeskMediaPage() {
 
   return (
     <section className="desk-panel">
+      <DeskLane kind="queue" />
       <header className="desk-panel-head">
         <div>
           <p className="browse-kicker">Media</p>

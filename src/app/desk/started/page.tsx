@@ -1,3 +1,4 @@
+import { DeskLane } from "@/app/desk/desk-lane";
 import { DeskPager } from "@/app/desk/desk-pager";
 import { requireDesk } from "@/lib/desk/access";
 import { DESK_PAGE_SIZE, deskPage } from "@/lib/desk/pager";
@@ -84,6 +85,7 @@ export default async function DeskStartedPage({
 
   return (
     <section className="desk-panel">
+      <DeskLane kind="queue" />
       <header className="desk-panel-head">
         <div>
           <p className="browse-kicker">Review</p>

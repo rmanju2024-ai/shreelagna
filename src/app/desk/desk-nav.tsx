@@ -5,16 +5,12 @@ import { usePathname } from "next/navigation";
 import { NavGlyph } from "@/components/nav-icons";
 
 export const DESK_ITEMS = [
-  { href: "/desk/profiles", id: "profiles", icon: "profile", label: "Review", hint: "Queue and ID search", group: "review" },
-  { href: "/desk/started", id: "started", icon: "profile", label: "Started", hint: "Signed in, profile not finished", group: "review" },
-  { href: "/desk/media", id: "media", icon: "look", label: "Media", hint: "Changes on live profiles", group: "review" },
-  { href: "/desk/tickets", id: "tickets", icon: "tickets", label: "Tickets", hint: "Family requests", group: "review" },
-  { href: "/desk/safety", id: "safety", icon: "safety", label: "Safety", hint: "Reports and blocks", group: "review" },
-  { href: "/desk/verification", id: "verification", icon: "verify", label: "Verify", hint: "Identity cases", group: "review" },
+  { href: "/desk/profiles", id: "queue", icon: "profile", label: "Queue", hint: "Review, started, and media", group: "review", match: ["/desk/profiles", "/desk/started", "/desk/media"] },
+  { href: "/desk/tickets", id: "cases", icon: "tickets", label: "Cases", hint: "Tickets, safety, and verify", group: "review", match: ["/desk/tickets", "/desk/safety", "/desk/verification"] },
   { href: "/desk/analytics", id: "analytics", icon: "analytics", label: "Insights", hint: "Totals and place", group: "analytics" },
   { href: "/desk/audit", id: "audit", icon: "audit", label: "Audit", hint: "Staff and admin log", group: "analytics" },
   { href: "/desk/people", id: "people", icon: "profile", label: "Members", hint: "One member file", group: "analytics" },
-  { href: "/desk/look", id: "look", icon: "look", label: "Browse", hint: "Live bride and groom list", group: "analytics" },
+  { href: "/desk/look", id: "look", icon: "look", label: "Filters", hint: "Live bride and groom list", group: "analytics" },
   { href: "/desk/plans", id: "plans", icon: "plans", label: "Plans", hint: "Membership", group: "analytics" },
   { href: "/desk/staff", id: "staff", icon: "staff", label: "Staff", hint: "Appoint and remove", group: "analytics", adminOnly: true },
 ] as const;
@@ -28,8 +24,9 @@ export function deskItemsFor(admin: boolean) {
   return DESK_ITEMS.filter((item) => !("adminOnly" in item && item.adminOnly) || admin);
 }
 
-function isOn(path: string, href: string) {
-  return path === href || path.startsWith(`${href}/`);
+function isOn(path: string, href: string, match?: readonly string[]) {
+  const roots = match ?? [href];
+  return roots.some((root) => path === root || path.startsWith(`${root}/`));
 }
 
 export function DeskNav({ admin }: { admin: boolean }) {
@@ -45,7 +42,7 @@ export function DeskNav({ admin }: { admin: boolean }) {
             <p className="desk-menu-group-label">{group.label}</p>
             <div className="desk-menu-group-row">
               {groupItems.map((item) => {
-                const on = isOn(path, item.href);
+                const on = isOn(path, item.href, "match" in item ? item.match : undefined);
                 return (
                   <Link
                     key={item.id}

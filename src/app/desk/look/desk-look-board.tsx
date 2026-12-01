@@ -109,7 +109,7 @@ export function DeskLookBoard({
     <section className="desk-panel sx-results" aria-live="polite">
       <header className="desk-panel-head">
         <div>
-          <p className="browse-kicker">Browse</p>
+          <p className="browse-kicker">Filters</p>
           <h2>Filters</h2>
           <p>
             Same Discover filters, plus membership and last login. Active is a login within {ACTIVE_DAYS} days.
