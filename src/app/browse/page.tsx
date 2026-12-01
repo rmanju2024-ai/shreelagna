@@ -346,10 +346,10 @@ export async function BrowsePage({
             const listed = !status || status === "active" || status === "pending_review";
             return (
             listed &&
+            String(row.created_by) !== me.id &&
             !blockedIds.has(String(row.id)) &&
             !closedIds.has(String(row.id)) &&
             (me.role === "admin" ||
-              String(row.created_by) === me.id ||
               !(row.by_admin === true || adminIds.has(String(row.created_by))))
             );
           };
