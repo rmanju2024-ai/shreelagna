@@ -12,27 +12,6 @@ import { btnGhost } from "@/lib/ui/classes";
 import Image from "next/image";
 import Link from "next/link";
 
-function mediaStatusLines(rows: { kind?: string; status?: string; storage_path?: string | null }[]) {
-  const kinds = [
-    ["photo", "Photograph"],
-    ["video", "Video"],
-    ["audio", "Voice note"],
-  ] as const;
-  const lines: string[] = [];
-  for (const [kind, label] of kinds) {
-    const items = rows.filter((row) => row.kind === kind && String(row.storage_path ?? "").trim());
-    if (!items.length) continue;
-    const pending = items.some((row) => row.status === "pending");
-    const rejected = items.some((row) => row.status === "rejected");
-    const approved = items.some((row) => row.status === "approved");
-    if (rejected && pending) lines.push(`${label} was not accepted. A new one is waiting for approval.`);
-    else if (pending) lines.push(`${label} is waiting for approval.`);
-    else if (rejected && !approved) lines.push(`${label} was not accepted.`);
-    else if (approved) lines.push(`${label} is accepted.`);
-  }
-  return lines;
-}
-
 function statusLabel(status: string | null | undefined) {
   if (status === "on_hold") return "On hold";
   if (status === "hidden") return "Hidden";
@@ -210,7 +189,6 @@ export async function MemberDossier({
       ).pendingMandatory
     : [];
   const join = (extra: string) => (fileHref.includes("?") ? `${fileHref}&${extra}` : `${fileHref}?${extra}`);
-  const mediaNotes = mediaStatusLines(clipRows);
 
   return (
     <div className="desk-file desk-file-dossier">
@@ -254,13 +232,6 @@ export async function MemberDossier({
             <p className="desk-gap-clear">No missing details.</p>
           )}
           {profile.trust_review_note ? <p className="desk-gap-clear">{profile.trust_review_note}</p> : null}
-          {mediaNotes.length ? (
-            <ul>
-              {mediaNotes.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          ) : null}
         </section>
       ) : null}
 
