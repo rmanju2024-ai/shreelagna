@@ -19,21 +19,34 @@ function TicketWorkForm({
   notes: TicketNote[];
   staff?: { id: string; label: string }[];
 }) {
+  const router = useRouter();
   const [status, setStatus] = useState(String(ticket.status ?? "new"));
-  const [phase, setPhase] = useState<"idle" | "saving" | "saved">("idle");
+  const [phase, setPhase] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const formRef = useRef<HTMLFormElement>(null);
+
+  async function saveNote() {
+    const form = formRef.current;
+    if (!form || phase === "saving") return;
+    setPhase("saving");
+    try {
+      await saveTicketWork(new FormData(form));
+      const body = form.elements.namedItem("body");
+      if (body instanceof HTMLTextAreaElement) body.value = "";
+      setPhase("saved");
+      router.refresh();
+    } catch {
+      setPhase("failed");
+    }
+  }
 
   return (
     <form
       ref={formRef}
-      action={async (formData) => {
-        setPhase("saving");
-        await saveTicketWork(formData);
-        const body = formRef.current?.elements.namedItem("body");
-        if (body instanceof HTMLTextAreaElement) body.value = "";
-        setPhase("saved");
-      }}
       className={`${cardClass} card-3d desk-case desk-ticket-work-form`}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void saveNote();
+      }}
     >
       <input type="hidden" name="id" value={String(ticket.id)} />
       <label className="desk-ticket-note-label">
@@ -74,11 +87,12 @@ function TicketWorkForm({
         <input type="checkbox" name="reply_family" />
         Also send this note to the family (in-app)
       </label>
-      <button type="submit" className={btnPrimary} disabled={phase === "saving"} aria-busy={phase === "saving"}>
+      <button type="button" className={btnPrimary} disabled={phase === "saving"} aria-busy={phase === "saving"} onClick={() => void saveNote()}>
         {phase === "saving" ? "Saving…" : phase === "saved" ? "Saved" : "Save"}
       </button>
       {phase === "saving" ? <p className="desk-save-state" role="status">Saving the note.</p> : null}
       {phase === "saved" ? <p className="desk-save-state" role="status">Saved.</p> : null}
+      {phase === "failed" ? <p className="desk-save-state" role="status">Could not save. Try again.</p> : null}
     </form>
   );
 }

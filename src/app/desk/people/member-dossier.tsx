@@ -140,12 +140,16 @@ export async function MemberDossier({
   const place = [profile.current_city, profile.current_state].filter(Boolean).join(", ");
   const plans = memberships.data ?? [];
   const access = owner.data
-    ? await loadMembership(db, {
-        id: ownerId,
-        role: (owner.data as { role?: string | null }).role,
-        welcome_started_at: (owner.data as { welcome_started_at?: string | null }).welcome_started_at,
-        welcome_days: (owner.data as { welcome_days?: number | null }).welcome_days,
-      })
+    ? await loadMembership(
+        db,
+        {
+          id: ownerId,
+          role: (owner.data as { role?: string | null }).role,
+          welcome_started_at: (owner.data as { welcome_started_at?: string | null }).welcome_started_at,
+          welcome_days: (owner.data as { welcome_days?: number | null }).welcome_days,
+        },
+        { id: profile.id, created_at: profile.created_at },
+      )
     : null;
   const waiting = plans.find((row: { status?: string | null }) => String(row.status) === "pending");
   const currentPlan =
