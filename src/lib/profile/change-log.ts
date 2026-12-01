@@ -109,7 +109,7 @@ function bagChanges(before: unknown, after: unknown, skip: Set<string>) {
 function clip(value: unknown) {
   if (value == null || value === "") return "—";
   const text = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : String(value);
-  return text.length > 80 ? `${text.slice(0, 77)}…` : text;
+  return text.length > 4000 ? `${text.slice(0, 3997)}…` : text;
 }
 
 export function profileFieldChanges(before: Record<string, unknown>, after: Record<string, unknown>) {

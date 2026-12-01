@@ -4163,6 +4163,97 @@ button.field-help-btn,
 }
 .profile-log-table td:nth-child(4) { color: #7d6b63; }
 .profile-log-table td:nth-child(5) { font-weight: 700; }
+.profile-log-clip {
+  position: relative;
+  display: block;
+  width: 14rem;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.profile-log-clip span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.profile-log-clip em {
+  display: none;
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  top: calc(100% + 0.35rem);
+  width: min(22rem, 70vw);
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.75rem;
+  background: #fffaf2;
+  color: #3f0e0d;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  border: 1px solid rgb(184 137 76 / 55%);
+  box-shadow: 0 16px 28px -18px rgb(63 14 13 / 55%);
+}
+.profile-log-clip:hover em,
+.profile-log-clip:focus-visible em { display: block; }
+.profile-log-pop-cell { position: static; padding: 0; border: 0; background: transparent; }
+.profile-log-pop {
+  position: fixed;
+  z-index: 80;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: min(70vh, 32rem);
+  overflow: auto;
+  padding: 1rem 1.1rem 1.15rem;
+  border-radius: 1.1rem;
+  background: linear-gradient(180deg, #fffaf2, #f7ecda);
+  border: 1px solid rgb(184 137 76 / 55%);
+  box-shadow: 0 24px 48px -24px rgb(63 14 13 / 55%);
+}
+.profile-log-pop header { display: flex; align-items: flex-start; gap: 0.75rem; }
+.profile-log-pop header p {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8a5a18;
+}
+.profile-log-pop h3 {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-british), Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: #6f1d1b;
+}
+.profile-log-pop header button {
+  margin-left: auto;
+  border: 1px solid rgb(184 137 76 / 55%);
+  border-radius: 999px;
+  background: #fff;
+  padding: 0.35rem 0.8rem;
+  font-weight: 700;
+  color: #6f1d1b;
+  cursor: pointer;
+}
+.profile-log-pop-when { margin: 0.45rem 0 0.8rem; color: #7d6b63; font-size: 0.82rem; }
+.profile-log-pop h4 {
+  margin: 0.7rem 0 0.25rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a5a18;
+}
+.profile-log-pop div p { margin: 0; white-space: pre-wrap; line-height: 1.5; color: #3f0e0d; }
 .profile-log-empty { margin: 0.4rem 0 0; font-size: 0.88rem; color: #7d6b63; }
 .profile-log-head { align-items: center; }
 .profile-log-head div { display: grid; gap: 0.1rem; }

@@ -1,3 +1,4 @@
+import { ChangeLogRow } from "@/app/desk/people/change-log-row";
 import { DeskPager } from "@/app/desk/desk-pager";
 import { requireDesk } from "@/lib/desk/access";
 import { deskPage } from "@/lib/desk/pager";
@@ -92,13 +93,14 @@ export async function ProfileChangeLog({
           </thead>
           <tbody>
             {shown.map((line) => (
-              <tr key={line.id}>
-                <td>{formatIstDateTime(String(line.at))}</td>
-                <td>{line.who}</td>
-                <td>{line.field === "religion id" ? "Religion" : line.field === "community id" ? "Community" : line.field}</td>
-                <td>{names.get(line.from) ?? line.from}</td>
-                <td>{names.get(line.to) ?? line.to}</td>
-              </tr>
+              <ChangeLogRow
+                key={line.id}
+                when={formatIstDateTime(String(line.at))}
+                who={line.who}
+                field={line.field === "religion id" ? "Religion" : line.field === "community id" ? "Community" : line.field}
+                from={names.get(line.from) ?? line.from}
+                to={names.get(line.to) ?? line.to}
+              />
             ))}
           </tbody>
         </table>
