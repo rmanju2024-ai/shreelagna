@@ -25,7 +25,7 @@ export async function setProfileStatus(formData: FormData) {
   const status = String(formData.get("status") ?? "");
   if (!id || !OPS.includes(status as (typeof OPS)[number])) return;
   const db = createServiceClient() ?? desk.supabase;
-  const { data: profile } = await db.from("profiles").select("id, created_by, is_complete, subject_full_name, member_code, current_city, current_state").eq("id", id).maybeSingle();
+  const { data: profile } = await db.from("profiles").select("id, created_by, is_complete, subject_full_name, member_code, current_city, current_state, trust_review_note, status").eq("id", id).maybeSingle();
   if (!profile) return;
   const { data: owner } = await db.from("app_users").select("role").eq("id", profile.created_by).maybeSingle();
   if (owner?.role === "admin" && !desk.admin) return;
@@ -46,6 +46,25 @@ export async function setProfileStatus(formData: FormData) {
       href: `/app/profiles/${id}`,
       forProfileId: id,
       matchProfileId: id,
+    });
+  }
+  if (comment && comment !== String(profile.trust_review_note ?? "").trim()) {
+    await writeAudit({
+      actorUserId: desk.me?.id,
+      actorRole: desk.me?.role,
+      action: "profile.change",
+      entityType: "profile",
+      entityId: id,
+      metadata: {
+        by: "staff",
+        changes: [
+          {
+            field: "Review comment",
+            from: String(profile.trust_review_note ?? "").trim() || "—",
+            to: comment,
+          },
+        ],
+      },
     });
   }
   await writeAudit({
