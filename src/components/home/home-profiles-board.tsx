@@ -12,7 +12,7 @@ import { KindMark } from "@/components/kind-mark";
 import { displayFirstName, profileKindLabel } from "@/lib/profile/options";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { workingProfileId } from "@/lib/profile/working-profile";
-import { memberHoldSentence } from "@/lib/desk/media-review";
+import { memberHoldGuide } from "@/lib/desk/media-review";
 import { recordCollapsibleNotice } from "@/lib/notify/house-notice";
 import { formatIstDate } from "@/lib/time/ist";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -99,7 +99,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
     supabase.from("interests").select("to_profile_id").in("to_profile_id", ids),
     supabase.from("interests").select("from_profile_id").in("from_profile_id", ids),
     supabase.from("threads").select("profile_a, profile_b").or(`profile_a.in.(${ids.join(",")}),profile_b.in.(${ids.join(",")})`),
-    db.from("media").select("profile_id, storage_path, is_primary").in("profile_id", ids).eq("kind", "photo").order("created_at"),
+    db.from("media").select("profile_id, storage_path, is_primary, status").in("profile_id", ids).eq("kind", "photo").neq("status", "rejected").order("created_at"),
     db.from("media").select("profile_id, kind, review_reason").in("profile_id", ids).eq("status", "rejected"),
     db.from("memberships").select("profile_id, plan_code, status, starts_at, ends_at").eq("user_id", me.id).eq("status", "active"),
     supabase.from("profiles").select("id, hide_photo_until_accept, is_complete, phone_otp_verified_at").in("id", ids),
@@ -149,33 +149,52 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
     if (!path) continue;
     if ((row as { is_primary?: boolean }).is_primary || !photoOf.has(id)) photoOf.set(id, path);
   }
-  const byProfile = new Map<string, string | null>();
+  const holdPoints: { profileId: string; id: string; text: string; actions: { href: string; label: string }[] }[] = [];
+  const seenHold = new Set<string>();
   for (const item of rejectedMedia.data ?? []) {
     const profileId = String((item as { profile_id?: string }).profile_id ?? "");
     const reason =
       typeof (item as { review_reason?: string }).review_reason === "string"
         ? (item as { review_reason: string }).review_reason
         : null;
-    if (!byProfile.has(profileId)) byProfile.set(profileId, reason);
-    else if (byProfile.get(profileId) !== reason) byProfile.set(profileId, null);
-  }
-  const holdPoints = [];
-  for (const [profileId, reason] of byProfile) {
+    const kind = String((item as { kind?: string }).kind ?? "photo");
     const row = listed.find((profile) => profile.id === profileId);
     const onHold = row?.status === "on_hold";
-    const sentence = memberHoldSentence(reason, onHold);
-    if (row) {
+    const guide = memberHoldGuide(reason, kind, onHold);
+    const key = `${profileId}:${guide.text}`;
+    if (seenHold.has(key)) continue;
+    seenHold.add(key);
+    const editHref = `/app/profiles/${profileId}?edit=1&section=${guide.section}`;
+    if (row && !seenHold.has(`notice:${profileId}`)) {
+      seenHold.add(`notice:${profileId}`);
       await recordCollapsibleNotice(db, {
         userId: me.id,
         kind: "media_hold",
         title: onHold ? "Your profile is on hold" : "Photograph not accepted",
-        body: sentence,
-        href: `/app/profiles/${profileId}?edit=1&section=album`,
+        body: guide.text,
+        href: editHref,
         forProfileId: profileId,
         matchProfileId: profileId,
       });
     }
-    holdPoints.push({ profileId, id: `hold-${profileId}`, text: sentence });
+    holdPoints.push({
+      profileId,
+      id: `hold-${profileId}-${holdPoints.length}`,
+      text: guide.text,
+      actions: [
+        { href: editHref, label: guide.section === "about" ? "Update introduction" : "Upload a new photo" },
+        { href: "/about?tab=requests", label: "Ask staff to look again" },
+      ],
+    });
+  }
+  for (const row of listed) {
+    if (row.status !== "on_hold" || seenHold.has(`notice:${row.id}`)) continue;
+    holdPoints.push({
+      profileId: row.id,
+      id: `hold-${row.id}`,
+      text: "Your profile is on hold. Ask staff to look again.",
+      actions: [{ href: "/about?tab=requests", label: "Ask staff to look again" }],
+    });
   }
   const workingRow = (lockRows.data ?? []).find((row) => String((row as { id: string }).id) === working) as
     | { phone_otp_verified_at?: string | null; is_complete?: boolean }
@@ -183,11 +202,11 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
   const needsFinish = Boolean(working && workingRow && (!workingRow.phone_otp_verified_at || workingRow.is_complete !== true));
   const notes = [
     needsFinish
-      ? { profileId: working as string, id: "finish", text: "Finish the required details. Until then you cannot send interest or chat." }
+      ? { profileId: working as string, id: "finish", text: "Finish the required details. Until then you cannot send interest or chat.", actions: [] as { href: string; label: string }[] }
       : null,
     ...holdPoints,
-  ].filter((point): point is { profileId: string; id: string; text: string } => Boolean(point));
-  const importantGroups: { profileId: string; code: string; points: { id: string; text: string }[] }[] = [];
+  ].filter((point): point is { profileId: string; id: string; text: string; actions: { href: string; label: string }[] } => Boolean(point));
+  const importantGroups: { profileId: string; code: string; points: { id: string; text: string; actions: { href: string; label: string }[] }[] }[] = [];
   for (const note of notes) {
     let group = importantGroups.find((item) => item.profileId === note.profileId);
     if (!group) {
@@ -196,7 +215,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       group = { profileId: note.profileId, code, points: [] };
       importantGroups.push(group);
     }
-    group.points.push({ id: note.id, text: note.text });
+    group.points.push({ id: note.id, text: note.text, actions: note.actions });
   }
   const finishHref = working ? `/app/profiles/${working}` : "/app/profiles/new";
   return (
@@ -213,7 +232,18 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
                 <span className="member-code">{group.code}</span>
                 <ul>
                   {group.points.map((point) => (
-                    <li key={point.id}>{point.text}</li>
+                    <li key={point.id}>
+                      {point.text}
+                      {point.actions.length ? (
+                        <span className="home-important-acts">
+                          {point.actions.map((action) => (
+                            <Link key={action.label} href={action.href}>
+                              {action.label}
+                            </Link>
+                          ))}
+                        </span>
+                      ) : null}
+                    </li>
                   ))}
                 </ul>
               </div>

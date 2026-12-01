@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { memberHoldSentence, mediaRejectLabel, parseMediaRejectReason } from "./media-review";
+import { memberHoldGuide, memberHoldSentence, mediaRejectLabel, parseMediaRejectReason } from "./media-review";
 
 describe("member hold wording", () => {
   it("names the photograph problem and how to go live again", () => {
@@ -12,6 +12,14 @@ describe("member hold wording", () => {
     expect(memberHoldSentence("hold_intro", true)).toBe("Your profile is on hold. Please replace the video or voice note.");
     expect(memberHoldSentence("other", true)).toBe("Your profile is on hold. Please add a clear photograph.");
     expect(memberHoldSentence(null, true)).toBe("Your profile is on hold. Please review the latest update.");
+  });
+
+  it("tells the member what was rejected and the next step", () => {
+    expect(memberHoldGuide("blur", "photo", true)).toEqual({
+      text: "Your photograph was not accepted because it is not clear. The profile is on hold. Upload a new photograph.",
+      section: "album",
+    });
+    expect(memberHoldGuide("hold_intro", "video", true).section).toBe("about");
   });
 
   it("stays to one short line when the listing remains live", () => {
@@ -33,7 +41,8 @@ describe("member hold wording", () => {
     expect(action).toContain('kind: "media_hold"');
     expect(action).toContain("memberHoldSentence");
     expect(home).toContain('aria-label="Important"');
-    expect(home).toContain("memberHoldSentence");
+    expect(home).toContain("memberHoldGuide");
+    expect(home).toContain("Ask staff to look again");
     expect(profile).toContain("PROFILE_FINISH_LINE");
     expect(css).toContain(".home-important");
   });

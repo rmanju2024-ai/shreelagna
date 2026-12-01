@@ -440,7 +440,7 @@ export function ProfilePortrait({
       <PortraitSheet
         album={
           <AlbumViewer
-            photos={photos}
+            photos={photos.filter((row) => row.status !== "rejected")}
             profileId={profile.id}
             locked={photoLocked}
             gateExtras={needPlan || lockAlbumExtras}

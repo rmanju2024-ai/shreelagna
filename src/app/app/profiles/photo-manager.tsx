@@ -9,7 +9,7 @@ import { removeStaleMedia } from "@/lib/media/discard-stale";
 import { canAddPhoto, MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 import { btnGhost, cardClass } from "@/lib/ui/classes";
 
-type Photo = { id: string; storage_path: string };
+type Photo = { id: string; storage_path: string; status?: string | null };
 
 export function PhotoManager({
   profileId,
@@ -151,6 +151,7 @@ export function PhotoManager({
               alt=""
               className="aspect-[3/4] w-full object-cover"
             />
+            {p.status === "rejected" ? <p className="px-3 pt-3 text-sm font-medium text-[#6f1d1b]">Not accepted. Replace this photo.</p> : null}
             <button type="button" className={`${btnGhost} m-3 w-[calc(100%-1.5rem)]`} disabled={busy} onClick={() => remove(p)}>
               Remove
             </button>

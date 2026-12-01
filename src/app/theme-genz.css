@@ -3372,7 +3372,14 @@ button.field-help-btn,
 .home-important-group .member-code { font-size: 0.78rem; }
 .home-important ul { margin: 0.35rem 0 0; padding-left: 1.1rem; text-align: left; }
 .home-important li { margin: 0.35rem 0; font-size: 0.88rem; line-height: 1.4; }
-.home-important a {
+.home-important-acts { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 0.35rem; }
+.home-important-acts a {
+  color: #6f1d1b;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15rem;
+}
+.home-important > a {
   display: inline-flex;
   margin-top: 0.7rem;
   padding: 0.4rem 0.95rem;

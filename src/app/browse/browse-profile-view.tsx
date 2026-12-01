@@ -598,7 +598,7 @@ export async function BrowseProfileView({
     .sort((a, b) => Number(Boolean((b as { is_primary?: boolean }).is_primary)) - Number(Boolean((a as { is_primary?: boolean }).is_primary)));
   const reviewingOther =
     !own && !isStaff && typeof profile.status === "string" && profile.status === "pending_review";
-  const photos = showAlbum && !reviewingOther ? sortedPhotos : [];
+  const photos = showAlbum && !reviewingOther ? sortedPhotos.filter((row) => row.status !== "rejected") : [];
   const videos = reviewingOther ? [] : mediaRows.filter((m) => m.kind === "video");
   const voices = reviewingOther ? [] : mediaRows.filter((m) => m.kind === "audio");
 
