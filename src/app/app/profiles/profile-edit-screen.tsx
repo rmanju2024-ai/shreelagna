@@ -69,15 +69,10 @@ export async function ProfileEditScreen({
       {embedded ? null : <BackToMyProfile href={cancelHref} />}
       <div className={`page-head-panel atelier${staffEdit ? " is-staff-edit" : ""}`}>
         <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent)]">
-          {staffEdit ? "Staff edit · this member’s biodata" : "Amend profile"}
+          {staffEdit || me.role === "service" || me.role === "admin" ? "Staff edit" : "Amend profile"}
           {memberCode ? ` · ${memberCode}` : ""}
         </p>
         <h1 className="mt-2 font-[family-name:var(--font-british)] text-4xl">{profile.subject_full_name}</h1>
-        {staffEdit ? null : me.role === "service" || me.role === "admin" ? (
-          <p className="mt-3 text-sm font-medium text-[#6f1d1b]">
-            A desk Gmail cannot have a public profile. Families will not see this file. Use a member Gmail for a match.
-          </p>
-        ) : null}
         {saved ? (
           <p className="mt-3 text-sm font-medium text-emerald-800">
             Saved.
