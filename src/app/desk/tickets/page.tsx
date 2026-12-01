@@ -6,7 +6,6 @@ import { TicketBoard } from "@/app/desk/tickets/ticket-board";
 import { requireDesk } from "@/lib/desk/access";
 import { cachedDeskTickets, cachedStaffRoster } from "@/lib/desk/cached";
 import { deskPage, deskRange } from "@/lib/desk/pager";
-import { isClosedDeskStatus } from "@/lib/desk/sla";
 import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { fetchDeskTicket, fetchDeskTickets, fetchTicketNotes } from "@/lib/desk/ticket-rows";
 import { isOpenTicket } from "@/lib/desk/tickets";
@@ -27,7 +26,7 @@ export default async function DeskTicketsPage({
   const names = new Map(roster.map((row) => [row.id, staffOptionLabel(row)]));
   const rows = loaded.rows
     .filter((row) =>
-      status ? row.status === status : !isClosedDeskStatus(row.status),
+      status ? row.status === status : true,
     )
     .map((row) => ({ ...row, assigned_name: row.assigned_to ? names.get(row.assigned_to) ?? null : null }));
   const count = rows.length;
@@ -60,7 +59,7 @@ export default async function DeskTicketsPage({
           label="Status"
           value={status}
           options={[
-            { id: "", label: "Open" },
+            { id: "", label: "All statuses" },
             { id: "new", label: "New" },
             { id: "in_progress", label: "In progress" },
             { id: "on_hold", label: "On hold" },

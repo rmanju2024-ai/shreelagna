@@ -16,7 +16,7 @@ const SELECT =
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PROFILE_STATUSES = [
-  { id: "", label: "Ready for review" },
+  { id: "", label: "In this queue" },
   { id: "pending_review", label: "In review" },
   { id: "draft", label: "Draft" },
   { id: "on_hold", label: "On hold" },

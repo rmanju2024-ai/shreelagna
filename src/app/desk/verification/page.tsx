@@ -72,7 +72,7 @@ export default async function DeskVerificationPage({
           label="Status"
           value={status}
           options={[
-            { id: "", label: "Open" },
+            { id: "", label: "All statuses" },
             { id: "requested", label: "Requested" },
             { id: "in_review", label: "In review" },
             { id: "appealed", label: "Appealed" },

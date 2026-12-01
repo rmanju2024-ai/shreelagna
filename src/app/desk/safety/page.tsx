@@ -12,7 +12,6 @@ import {
   safetyPartyLabel,
   safetyStatusLabel,
 } from "@/lib/desk/safety-cases";
-import { isClosedDeskStatus } from "@/lib/desk/sla";
 import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { formatIstDateTime } from "@/lib/time/ist";
 import { btnPrimary } from "@/lib/ui/classes";
@@ -43,7 +42,7 @@ export default async function DeskSafetyPage({
           .limit(40)
       ).data ?? [])
     : (listed.data ?? []);
-  const cases = rawCases.filter((item) => (status ? item.status === status : !isClosedDeskStatus(item.status)));
+  const cases = rawCases.filter((item) => (status ? item.status === status : true));
   const roster = await cachedStaffRoster().catch(() => []);
   const staff = roster.map((row) => ({ id: row.id, label: staffOptionLabel(row) }));
   const people = await loadSafetyParties(
@@ -68,7 +67,7 @@ export default async function DeskSafetyPage({
           label="Status"
           value={status}
           options={[
-            { id: "", label: "Open" },
+            { id: "", label: "All statuses" },
             { id: "new", label: "New" },
             { id: "in_review", label: "In review" },
             { id: "resolved", label: "Resolved" },
