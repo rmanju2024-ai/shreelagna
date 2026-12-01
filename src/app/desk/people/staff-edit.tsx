@@ -40,13 +40,14 @@ export async function StaffMemberEdit({
   const memberCode = typeof profile.member_code === "string" ? profile.member_code : undefined;
   const editSection = section && isProfileEditTarget(section) ? section : undefined;
   const tabHref = (tab: string) => {
-    const q = new URLSearchParams(fileHref.split("?")[1] ?? "");
+    const [path, query] = fileHref.split("?");
+    const q = new URLSearchParams(query ?? "");
     q.set("open", id);
     q.set("peek", "edit");
     q.set("section", tab);
     q.delete("saved");
     q.delete("error");
-    return `/desk/people?${q.toString()}`;
+    return `${path || "/desk/people"}?${q.toString()}`;
   };
 
   return (
