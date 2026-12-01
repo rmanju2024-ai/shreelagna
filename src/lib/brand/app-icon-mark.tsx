@@ -37,7 +37,7 @@ export function AppIconMark({ size }: { size: number }) {
               marginTop: 10,
               color: "#6f1d1b",
               fontSize: 26,
-              fontFamily: "Georgia, serif",
+              fontFamily: "Playfair",
             }}
           >
             <span>Marriage Connect</span>
@@ -51,11 +51,11 @@ export function AppIconMark({ size }: { size: number }) {
               marginTop: 4,
               color: "#8a5a18",
               fontSize: 15,
-              fontFamily: "Georgia, serif",
+              fontFamily: "Playfair",
               fontStyle: "italic",
             }}
           >
-            Love Begins Here
+            Love begins here
           </div>
         ) : null}
       </div>

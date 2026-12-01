@@ -74,18 +74,25 @@ export function TicketBoard({
   extra,
   notes,
   staff = [],
+  meLabel = "Staff",
   children,
 }: {
   tickets: DeskTicketRow[];
   extra?: DeskTicketRow | null;
   notes: TicketNote[];
   staff?: { id: string; label: string }[];
+  meLabel?: string;
   children: React.ReactNode;
 }) {
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
   const [mounted, setMounted] = useState(false);
+  const [handlers, setHandlers] = useState<Record<string, string>>({});
+  function handlerName(row: { id?: string; assigned_to?: string | null; assigned_name?: string | null }) {
+    const id = String(row.id ?? "");
+    return handlers[id] || row.assigned_name || staff.find((person) => person.id === row.assigned_to)?.label || "Unassigned";
+  }
   const openId = params.get("open");
   const ticket = useMemo(
     () =>
@@ -157,6 +164,13 @@ export function TicketBoard({
                 <span className={`desk-pill ${ticketStatusClass(String(ticket.status ?? ""))}`}>
                   {ticketStatusLabel(String(ticket.status ?? ""))}
                 </span>
+                <AssignBar
+                  kind="ticket"
+                  id={String(ticket.id)}
+                  assignedTo={ticket.assigned_to}
+                  staff={staff}
+                  onTaken={() => setHandlers((current) => ({ ...current, [String(ticket.id)]: meLabel }))}
+                />
                 <button type="button" className={`${btnGhost} desk-ticket-modal-close`} onClick={close}>
                   Close
                 </button>
@@ -171,7 +185,7 @@ export function TicketBoard({
                     </div>
                     <div>
                       <dt>Handling</dt>
-                      <dd>{staff.find((person) => person.id === ticket.assigned_to)?.label || "Unassigned"}</dd>
+                      <dd>{handlerName(ticket)}</dd>
                     </div>
                     <div>
                       <dt>City</dt>
@@ -209,7 +223,6 @@ export function TicketBoard({
                   ticket={ticket}
                   notes={trail}
                 />
-                <AssignBar kind="ticket" id={String(ticket.id)} assignedTo={ticket.assigned_to} staff={staff} />
               </div>
             </div>
           </div>,
@@ -235,7 +248,7 @@ export function TicketBoard({
                 <span className="desk-ticket-meta">
                   Sent by {String(row.name || "Member")}
                   {" · "}
-                  Handling {staff.find((person) => person.id === row.assigned_to)?.label || "Unassigned"}
+                  Handling {handlerName(row)}
                   {" · "}
                   {ticketEnquiryLabel(String(row.enquiry_type ?? ""))}
                   {" · "}

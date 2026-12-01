@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { assignDeskWork } from "@/app/desk/assign-actions";
 import { slaChip, type QueueView } from "@/lib/desk/sla";
@@ -37,13 +39,14 @@ export function AssignBar({
   id: string;
   assignedTo?: string | null;
   staff: { id: string; label: string }[];
+  onTaken?: () => void;
 }) {
   return (
     <form action={assignDeskWork} className="desk-assign-bar">
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={id} />
-      <button type="submit" name="claim" value="1" className={btnPrimary}>
-        {assignedTo ? "Take this" : "Take this"}
+      <button type="submit" name="claim" value="1" className={btnPrimary} onClick={() => onTaken?.()}>
+        Take this
       </button>
     </form>
   );

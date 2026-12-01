@@ -69,6 +69,7 @@ export default async function DeskTicketsPage({
             extra={extra as (typeof rows)[number] | null}
             notes={notes}
             staff={roster.map((row) => ({ id: row.id, label: staffOptionLabel(row) }))}
+            meLabel={desk.me ? staffOptionLabel(desk.me) : "Staff"}
           >
             <DeskPager path="/desk/tickets" page={page} count={count} extra={{ status: status || "all" }} always />
           </TicketBoard>

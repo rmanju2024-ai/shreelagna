@@ -25,7 +25,7 @@ const sourceSerif = Source_Serif_4({
 const playfair = Playfair_Display({
   variable: "--font-british",
   subsets: ["latin"],
-  display: "swap",
+  display: "block",
 });
 
 export const metadata: Metadata = {
