@@ -4180,7 +4180,7 @@ button.field-help-btn,
 .profile-log-shade {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 12080;
   display: grid;
   place-items: center;
   padding: 1.25rem;
