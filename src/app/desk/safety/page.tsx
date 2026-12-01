@@ -30,7 +30,8 @@ export default async function DeskSafetyPage({
   const { status: statusRaw, page: pageRaw } = await searchParams;
   const page = deskPage(pageRaw);
   const { from, to } = deskRange(page);
-  const status = ["new", "in_review", "resolved", "dismissed"].includes(String(statusRaw ?? "")) ? String(statusRaw) : "";
+  const picked = String(statusRaw ?? "new");
+  const status = picked === "all" ? "" : ["new", "in_review", "resolved", "dismissed"].includes(picked) ? picked : "new";
   const db = createServiceClient() ?? desk.supabase;
   const full = db
     .from("safety_reports")
@@ -64,9 +65,9 @@ export default async function DeskSafetyPage({
         <AutoSelect
           name="status"
           label="Status"
-          value={status}
+          value={status || "all"}
           options={[
-            { id: "", label: "All statuses" },
+            { id: "all", label: "All statuses" },
             { id: "new", label: "New" },
             { id: "in_review", label: "In review" },
             { id: "resolved", label: "Resolved" },
@@ -170,7 +171,7 @@ export default async function DeskSafetyPage({
       ) : (
         <p className="desk-empty">No safety reports yet.</p>
       )}
-      <DeskPager path="/desk/safety" page={page} count={matchedCount} extra={status ? { status } : {}} />
+      <DeskPager path="/desk/safety" page={page} count={matchedCount} extra={{ status: status || "all" }} />
     </section>
   );
 }

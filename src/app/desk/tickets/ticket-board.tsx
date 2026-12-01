@@ -8,7 +8,7 @@ import { TICKET_STATUSES, ticketEnquiryLabel, ticketStatusClass, ticketStatusLab
 import type { DeskTicketRow } from "@/lib/desk/ticket-rows";
 import { formatIstDateTime } from "@/lib/time/ist";
 import { btnGhost, btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
-import { AssignBar, SlaMark } from "@/app/desk/queue-tools";
+import { AssignBar } from "@/app/desk/queue-tools";
 import { saveTicketWork } from "./actions";
 
 function TicketWorkForm({
@@ -228,12 +228,6 @@ export function TicketBoard({
                 <span className={`desk-pill ${ticketStatusClass(String(row.status ?? ""))}`}>
                   {ticketStatusLabel(String(row.status ?? ""))}
                 </span>
-                <SlaMark
-                  createdAt={row.created_at}
-                  dueAt={row.due_at}
-                  status={row.status}
-                  assignedTo={row.assigned_to}
-                />
                 <span className="desk-ticket-meta">
                   {ticketEnquiryLabel(String(row.enquiry_type ?? ""))}
                   {" · "}

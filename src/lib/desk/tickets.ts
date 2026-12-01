@@ -12,7 +12,7 @@ export function parseTicketStatus(raw: unknown): TicketStatus | null {
 export function ticketStatusLabel(status: string | null | undefined): string {
   if (status === "in_progress") return "In progress";
   if (status === "on_hold") return "On hold";
-  if (status === "done") return "Done";
+  if (status === "done") return "Closed";
   if (status === "new") return "New";
   return "New";
 }

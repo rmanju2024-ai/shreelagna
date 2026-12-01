@@ -17,7 +17,8 @@ export default async function DeskTicketsPage({
   const desk = await requireDesk("/desk/tickets");
   if (!desk.allowed) return null;
   const { page: rawPage, open: openId, status: statusRaw } = await searchParams;
-  const status = ["new", "in_progress", "on_hold", "done"].includes(String(statusRaw ?? "")) ? String(statusRaw) : "";
+  const picked = String(statusRaw ?? "new");
+  const status = picked === "all" ? "" : ["new", "in_progress", "on_hold", "done"].includes(picked) ? picked : "new";
   const page = deskPage(rawPage);
   const { from, to } = deskRange(page);
   const loaded = await cachedDeskTickets(from, to, status).catch(() => fetchDeskTickets(desk.supabase, from, to, status));
@@ -50,9 +51,9 @@ export default async function DeskTicketsPage({
         <AutoSelect
           name="status"
           label="Status"
-          value={status}
+          value={status || "all"}
           options={[
-            { id: "", label: "All statuses" },
+            { id: "all", label: "All statuses" },
             { id: "new", label: "New" },
             { id: "in_progress", label: "In progress" },
             { id: "on_hold", label: "On hold" },
@@ -68,13 +69,13 @@ export default async function DeskTicketsPage({
             notes={notes}
             staff={roster.map((row) => ({ id: row.id, label: staffOptionLabel(row) }))}
           >
-            <DeskPager path="/desk/tickets" page={page} count={count} extra={status ? { status } : {}} always />
+            <DeskPager path="/desk/tickets" page={page} count={count} extra={{ status: status || "all" }} always />
           </TicketBoard>
         </Suspense>
       ) : (
         <>
           <p className="desk-empty">No contact tickets yet.</p>
-          <DeskPager path="/desk/tickets" page={page} count={count} extra={status ? { status } : {}} always />
+          <DeskPager path="/desk/tickets" page={page} count={count} extra={{ status: status || "all" }} always />
         </>
       )}
     </section>

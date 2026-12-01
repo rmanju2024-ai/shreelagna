@@ -82,6 +82,9 @@ export function auditDetails(
   }
 
   if (metadata) {
+    const changes = Array.isArray(metadata.changes) ? metadata.changes : [];
+    const fields = [...new Set(changes.map((item) => String((item as { field?: string }).field ?? "").trim()).filter(Boolean))];
+    if (fields.length) add(fields.join(", "));
     if (metadata.status) add(nice(metadata.status));
     const doc = metadata.documentType ?? metadata.document_type;
     if (doc) add(`${nice(doc)} document`);

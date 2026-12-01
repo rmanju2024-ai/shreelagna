@@ -22,7 +22,8 @@ export default async function DeskVerificationPage({
   const { status: statusRaw, page: pageRaw } = await searchParams;
   const page = deskPage(pageRaw);
   const { from, to } = deskRange(page);
-  const status = ["requested", "in_review", "appealed"].includes(String(statusRaw ?? "")) ? String(statusRaw) : "";
+  const picked = String(statusRaw ?? "requested");
+  const status = picked === "all" ? "" : ["requested", "in_review", "appealed"].includes(picked) ? picked : "requested";
   const db = createServiceClient() ?? desk.supabase;
   const openStatuses = status ? [status] : ["requested", "in_review", "appealed"];
   const listed = await db
@@ -76,9 +77,9 @@ export default async function DeskVerificationPage({
         <AutoSelect
           name="status"
           label="Status"
-          value={status}
+          value={status || "all"}
           options={[
-            { id: "", label: "All statuses" },
+            { id: "all", label: "All statuses" },
             { id: "requested", label: "Requested" },
             { id: "in_review", label: "In review" },
             { id: "appealed", label: "Appealed" },
@@ -105,7 +106,7 @@ export default async function DeskVerificationPage({
           </form>
         </li>
       ))}</ul> : <p className="desk-empty">No verification cases are waiting.</p>}
-      <DeskPager path="/desk/verification" page={page} count={matchedCount} extra={status ? { status } : {}} />
+      <DeskPager path="/desk/verification" page={page} count={matchedCount} extra={{ status: status || "all" }} />
     </section>
   );
 }
