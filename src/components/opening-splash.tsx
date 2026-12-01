@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { SiteName } from "@/components/site-name";
+import { SITE_TAGLINE } from "@/lib/brand";
 
 function installedApp() {
   return (
@@ -20,7 +22,7 @@ export function OpeningSplash() {
     root.dataset.opening = "1";
     const timer = window.setTimeout(() => {
       delete root.dataset.opening;
-    }, 1600);
+    }, 2200);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -31,9 +33,9 @@ export function OpeningSplash() {
         <path d="M36 60 C50 52 66 40 68 24 69 13 61 5 52 5 46 5 41 9 36 16" fill="#e8b23a" />
       </svg>
       <p className="opening-splash-name">
-        Marriage Connect<span>.in</span>
+        <SiteName />
       </p>
-      <p className="opening-splash-line">Love begins here</p>
+      <p className="brand-header-tagline opening-splash-line">{SITE_TAGLINE}</p>
     </div>
   );
 }
