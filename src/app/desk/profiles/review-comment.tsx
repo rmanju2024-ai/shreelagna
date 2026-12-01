@@ -10,6 +10,18 @@ const TEMPLATES: { label: string; text: string }[] = [
   { label: "Remove contact details", text: "Please remove your phone number and email from the profile text." },
   { label: "Finish details", text: "A few required details are still open. Please finish them." },
   { label: "Accepted", text: "Your profile is in good shape. We have accepted it." },
+  { label: "Profile looks good", text: "Your profile looks very good. Please sign in regularly and respond to interested profiles." },
+  { label: "Keep in touch", text: "Your profile is ready. Please sign in often and reply when someone shows interest." },
+  { label: "Well prepared", text: "This is a well prepared profile. Please stay active and talk with profiles that interest you." },
+  { label: "Your own photograph", text: "Please use a clear photograph of yourself, not a group photo." },
+  { label: "Clear video", text: "Please upload a short, clear video of yourself." },
+  { label: "Clear voice note", text: "Please record a short, clear voice note." },
+  { label: "Check date of birth", text: "Please check your date of birth and age." },
+  { label: "Add your city", text: "Please add the city you live in." },
+  { label: "Add family details", text: "Please add a few family details." },
+  { label: "Check the name", text: "Please check that the name matches your details." },
+  { label: "Remove a link", text: "Please remove website links from the profile text." },
+  { label: "Kept on hold", text: "We have kept this profile on hold. Please update the details mentioned here." },
 ];
 
 export function ReviewComment({ inputClass }: { inputClass: string }) {
