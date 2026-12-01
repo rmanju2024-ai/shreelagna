@@ -57,7 +57,7 @@ export default async function DeskAuditPage({
     <div className="desk-audit">
       <div className="desk-audit-toolbar">
         <p className="browse-saved-note">
-          Staff and Admin activity — who acted, what they did, and on which member. 20 per page, newest first.
+          {total} {total === 1 ? "event" : "events"}. Newest first.
         </p>
         <a href="/desk/audit/export" className={btnGhost}>
           Export CSV

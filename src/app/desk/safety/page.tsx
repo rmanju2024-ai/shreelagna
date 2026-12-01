@@ -59,7 +59,10 @@ export default async function DeskSafetyPage({
           <p className="browse-kicker">Safety</p>
           <h2>Reports</h2>
         </div>
-        <p>{matchedCount} reports</p>
+        <p>
+          {matchedCount} {status === "new" ? "new" : status === "in_review" ? "in review" : status === "resolved" ? "resolved" : status === "dismissed" ? "dismissed" : ""}{" "}
+          {matchedCount === 1 ? "report" : "reports"}
+        </p>
       </header>
       <form className="desk-id-search" action="/desk/safety" method="get">
         <AutoSelect

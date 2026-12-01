@@ -44,7 +44,8 @@ export default async function DeskTicketsPage({
           <h2>Requests</h2>
         </div>
         <p>
-          {count} requests
+          {count} {status === "new" ? "new" : status === "in_progress" ? "in progress" : status === "on_hold" ? "on hold" : status === "done" ? "closed" : ""}{" "}
+          {count === 1 ? "ticket" : "tickets"}
         </p>
       </header>
       <form className="desk-id-search" action="/desk/tickets" method="get">

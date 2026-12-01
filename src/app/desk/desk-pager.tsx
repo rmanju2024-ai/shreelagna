@@ -37,21 +37,24 @@ export function DeskPager({
     <nav className="desk-pager" aria-label="Pages">
       {page > 1 ? (
         <Link href={href(page - 1)} className={btnGhost}>
-          Prev
+          Previous
         </Link>
       ) : (
-        <span />
+        <span className={`${btnGhost} is-off`} aria-disabled="true">
+          Previous
+        </span>
       )}
       <span>
-        {start}–{end} of {count}
-        {pages > 1 ? ` · ${page} / ${pages}` : ""}
+        Showing {start}–{end} of {count}
       </span>
       {page < pages ? (
         <Link href={href(page + 1)} className={btnGhost}>
           Next
         </Link>
       ) : (
-        <span />
+        <span className={`${btnGhost} is-off`} aria-disabled="true">
+          Next
+        </span>
       )}
     </nav>
   );

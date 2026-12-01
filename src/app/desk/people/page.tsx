@@ -161,7 +161,7 @@ export default async function DeskPeoplePage({
           <h2>Directory</h2>
         </div>
         <em className="desk-peek-mark">Staff review</em>
-        <p>{total} on file</p>
+        <p>{total} {total === 1 ? "profile" : "profiles"}</p>
       </header>
       <PeopleToolbar q={q} sort={sort} status={status} />
       {(q || status) && !hits.length ? <p className="desk-empty">No profile matched this list.</p> : null}

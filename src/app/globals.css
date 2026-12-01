@@ -6444,6 +6444,10 @@ a.browse-view {
   font-size: 0.88rem;
   color: var(--muted);
 }
+.desk-pager .is-off {
+  opacity: 0.45;
+  pointer-events: none;
+}
 
 .desk-ticket-list,
 .desk-staff-list {

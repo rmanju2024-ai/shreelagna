@@ -71,7 +71,7 @@ export default async function DeskVerificationPage({
   return (
     <section className="desk-panel">
       <DeskLane kind="cases" />
-      <header className="desk-panel-head"><div><p className="browse-kicker">Verify</p><h2>Cases</h2></div><p>{matchedCount} cases</p></header>
+      <header className="desk-panel-head"><div><p className="browse-kicker">Verify</p><h2>Cases</h2></div><p>{matchedCount} {status === "requested" ? "requested" : status === "in_review" ? "in review" : status === "appealed" ? "appealed" : ""} {matchedCount === 1 ? "case" : "cases"}</p></header>
       <p className="desk-profile-queue-note">Name, age, and date of birth.</p>
       <form className="desk-id-search" action="/desk/verification" method="get">
         <AutoSelect

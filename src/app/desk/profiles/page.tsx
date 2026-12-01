@@ -184,7 +184,10 @@ export default async function DeskProfilesPage({
           <p className="browse-kicker">Review</p>
           <h2>Queue</h2>
         </div>
-        <p>{missing ? "No match" : `${total} shown`}</p>
+        <p>
+          {total} {total === 1 ? "profile" : "profiles"}{" "}
+          {(PROFILE_STATUSES.find((item) => item.id === status)?.label ?? "In review").toLowerCase()}
+        </p>
       </header>
       <form className="desk-id-search" action="/desk/profiles" method="get">
         <label className="sr-only" htmlFor="desk-profile-id">
