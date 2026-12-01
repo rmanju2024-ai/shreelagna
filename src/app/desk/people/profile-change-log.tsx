@@ -1,4 +1,6 @@
+import { DeskPager } from "@/app/desk/desk-pager";
 import { requireDesk } from "@/lib/desk/access";
+import { deskPage } from "@/lib/desk/pager";
 import { formatIstDateTime } from "@/lib/time/ist";
 import { createServiceClient } from "@/lib/supabase/server";
 
@@ -6,110 +8,93 @@ type Change = { field?: string; from?: string; to?: string };
 type LogRow = {
   id: number;
   at: string;
-  action: string;
   actor_role?: string | null;
-  metadata?: { by?: string; status?: string; decision?: string; kind?: string; changes?: Change[] } | null;
+  metadata?: { by?: string; changes?: Change[] } | null;
 };
 
-const STATUS: Record<string, string> = {
-  active: "Live",
-  hidden: "Hidden",
-  on_hold: "Paused",
-  draft: "Draft",
-  pending_review: "In review",
-  married: "Married",
-  banned: "Closed",
-};
+const PAGE = 10;
 
-function mediaWord(kind?: string) {
-  if (kind === "video") return "Video";
-  if (kind === "audio") return "Voice";
-  return "Photo";
-}
-
-function decisionWord(decision?: string) {
-  if (decision === "approved") return "Approved";
-  if (decision === "rejected") return "Rejected";
-  if (decision === "pending") return "Kept on hold";
-  return decision || "Reviewed";
-}
-
-export async function ProfileChangeLog({ profileId }: { profileId: string }) {
+export async function ProfileChangeLog({
+  profileId,
+  pageRaw,
+  member,
+}: {
+  profileId: string;
+  pageRaw?: string;
+  member?: string;
+}) {
   const desk = await requireDesk();
   if (!desk.allowed) return null;
   const db = createServiceClient();
   if (!db) return null;
-  const [profileEvents, mediaEvents] = await Promise.all([
-    db
-      .from("audit_events")
-      .select("id, at, action, actor_role, metadata")
-      .eq("entity_type", "profile")
-      .eq("entity_id", profileId)
-      .in("action", ["profile.change", "profile.create", "profile.submit", "profile.status"])
-      .order("at", { ascending: false })
-      .limit(40),
-    db
-      .from("audit_events")
-      .select("id, at, action, actor_role, metadata")
-      .eq("entity_type", "media")
-      .eq("action", "media.review")
-      .contains("metadata", { profile: profileId })
-      .order("at", { ascending: false })
-      .limit(20),
-  ]);
-  const rows = ([...(profileEvents.data ?? []), ...(mediaEvents.data ?? [])] as LogRow[]).sort(
-    (a, b) => String(b.at).localeCompare(String(a.at)),
-  );
+  const { data } = await db
+    .from("audit_events")
+    .select("id, at, actor_role, metadata")
+    .eq("entity_type", "profile")
+    .eq("entity_id", profileId)
+    .eq("action", "profile.change")
+    .order("at", { ascending: false })
+    .limit(400);
+  const lines = ((data ?? []) as LogRow[]).flatMap((row) => {
+    const changes = Array.isArray(row.metadata?.changes) ? row.metadata.changes : [];
+    const who = row.metadata?.by === "staff" || row.actor_role === "service" || row.actor_role === "admin" ? "Staff" : "Member";
+    return changes
+      .filter((item) => item.field)
+      .map((item, index) => ({
+        id: `${row.id}-${index}`,
+        at: row.at,
+        who,
+        field: item.field || "Field",
+        from: item.from && item.from !== "—" ? item.from : "Empty",
+        to: item.to && item.to !== "—" ? item.to : "Empty",
+      }));
+  });
+  const page = deskPage(pageRaw);
+  const start = (page - 1) * PAGE;
+  const shown = lines.slice(start, start + PAGE);
   return (
     <section className="profile-log" aria-label="Change log">
       <header className="profile-log-head">
-        <p>Staff</p>
-        <h2>Change log</h2>
-        <span>{rows.length ? `${rows.length} recorded` : "Waiting"}</span>
+        <div>
+          <p>Staff</p>
+          <h2>Change log{member ? ` · ${member}` : ""}</h2>
+        </div>
+        <span>{lines.length} changes</span>
       </header>
-      {rows.length ? (
-        <ol className="profile-log-list">
-          {rows.map((row) => {
-            const meta = row.metadata ?? {};
-            const changes = Array.isArray(meta.changes) ? meta.changes : [];
-            const title =
-              row.action === "profile.create"
-                ? "Profile created"
-                : row.action === "profile.submit"
-                  ? "Sent for review"
-                  : row.action === "profile.status"
-                    ? `Status · ${STATUS[String(meta.status)] ?? String(meta.status || "Updated")}`
-                    : row.action === "media.review"
-                      ? `${mediaWord(meta.kind)} · ${decisionWord(meta.decision)}`
-                      : changes.map((item) => item.field).filter(Boolean).join(" · ") || "Updated";
-            const who = meta.by === "staff" || row.actor_role === "service" || row.actor_role === "admin" ? "Staff" : "Member";
-            return (
-              <li key={row.id}>
-                <div className="profile-log-when">
-                  <b>{formatIstDateTime(String(row.at))}</b>
-                  <span>{who}</span>
-                </div>
-                <div className="profile-log-card">
-                  <strong>{title}</strong>
-                  {changes.length ? (
-                    <ul>
-                      {changes.map((item, index) => (
-                        <li key={`${row.id}-${index}`}>
-                          <em>{item.field}</em>
-                          <span>{item.from || "—"}</span>
-                          <span>{item.to || "—"}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+      {shown.length ? (
+        <table className="profile-log-table">
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>By</th>
+              <th>Field</th>
+              <th>Previous</th>
+              <th>Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((line) => (
+              <tr key={line.id}>
+                <td>{formatIstDateTime(String(line.at))}</td>
+                <td>{line.who}</td>
+                <td>{line.field}</td>
+                <td>{line.from}</td>
+                <td>{line.to}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       ) : (
-        <p className="profile-log-empty">No changes recorded yet. The next edit on this profile will appear here.</p>
+        <p className="profile-log-empty">No field changes recorded yet. The next edit shows the previous value and the new value here.</p>
       )}
+      <DeskPager
+        path="/desk/people"
+        page={page}
+        count={lines.length}
+        size={PAGE}
+        param="cpage"
+        extra={{ open: profileId, peek: "changes" }}
+      />
     </section>
   );
 }

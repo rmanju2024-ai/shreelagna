@@ -1,4 +1,3 @@
-import { ProfileChangeLog } from "@/app/desk/people/profile-change-log";
 import { canReviewMemberProfile, isStaffRole } from "@/lib/desk/access";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { safetyCategoryLabel } from "@/lib/desk/safety-cases";
@@ -7,7 +6,7 @@ import { planByCode, WELCOME_PLAN_NAME } from "@/lib/membership/catalog";
 import { loadMembership } from "@/lib/membership/load";
 import { effectiveInterestStatus } from "@/lib/match/interest-status";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
-import { formatIstDate, formatIstDateTime } from "@/lib/time/ist";
+import { completenessFromRecord, completenessScore, smsOtpRequiredFromEnv } from "@/lib/profile/completeness";
 import { btnGhost } from "@/lib/ui/classes";
 import Image from "next/image";
 import Link from "next/link";
@@ -65,7 +64,7 @@ export async function MemberDossier({
   const owner = ownerId
     ? await db
         .from("app_users")
-        .select("id, email, display_name, role, welcome_started_at, welcome_days, last_seen_at")
+        .select("id, email, display_name, role, welcome_started_at, welcome_days, last_seen_at, email_otp_verified_at")
         .eq("id", ownerId)
         .maybeSingle()
     : { data: null as { email?: string | null; last_seen_at?: string | null; role?: string | null; id?: string | null } | null };
@@ -163,11 +162,26 @@ export async function MemberDossier({
     photos.find((row: { status?: string | null }) => row.status === "approved") ??
     photos[0];
   const photoUrl = publicMediaUrl(primary?.storage_path);
+  const full = await db.from("profiles").select("*").eq("id", id).maybeSingle();
+  const clips = await db.from("media").select("kind, status").eq("profile_id", id);
+  const clipRows = (clips.data ?? []) as { kind?: string; status?: string }[];
+  const live = (kind: string) => clipRows.some((row) => row.kind === kind && row.status !== "rejected");
+  const photoReady = (photos as { status?: string | null }[]).some((row) => row.status === "approved" || row.status === "pending");
+  const gaps = full.data
+    ? completenessScore(
+        completenessFromRecord(full.data as Record<string, unknown>, {
+          hasApprovedPhoto: photoReady,
+          hasVideo: live("video"),
+          hasAudio: live("audio"),
+          emailOtpVerified: Boolean((owner.data as { email_otp_verified_at?: string | null } | null)?.email_otp_verified_at),
+          smsOtpRequired: smsOtpRequiredFromEnv(),
+        }),
+      ).pendingMandatory
+    : [];
   const join = (extra: string) => (fileHref.includes("?") ? `${fileHref}&${extra}` : `${fileHref}?${extra}`);
 
   return (
     <div className="desk-file desk-file-dossier">
-      {me && isStaffRole(me.role) ? <ProfileChangeLog profileId={id} /> : null}
       <header className="desk-panel-head desk-file-id">
         <span className="desk-file-photo">
           {photoUrl ? (
@@ -191,6 +205,20 @@ export async function MemberDossier({
         </div>
         <span className="desk-pill">{statusLabel(profile.status)}</span>
       </header>
+      {profile.status === "draft" || profile.status === "pending_review" ? (
+        <section className="desk-gap" aria-label="Missing details">
+          <p>{profile.status === "draft" ? "Still a draft" : "In review"}</p>
+          {gaps.length ? (
+            <ul>
+              {gaps.map((item) => (
+                <li key={item.key}>{item.label}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="desk-gap-clear">Required details are filled. Nothing is missing from the list.</p>
+          )}
+        </section>
+      ) : null}
 
       <dl className="desk-file-facts">
         <div>
@@ -232,6 +260,10 @@ export async function MemberDossier({
         <Link href={join("peek=inbox")} className={`${btnGhost} desk-file-act`} scroll={false}>
           <span className="desk-act-long">Preview inbox</span>
           <span className="desk-act-short">Inbox</span>
+        </Link>
+        <Link href={join("peek=changes")} className={`${btnGhost} desk-file-act`} scroll={false}>
+          <span className="desk-act-long">Change log</span>
+          <span className="desk-act-short">Changes</span>
         </Link>
         <Link href={join("peek=edit")} className={`${btnGhost} desk-file-act`} scroll={false}>
           <span className="desk-act-long">Edit biodata</span>

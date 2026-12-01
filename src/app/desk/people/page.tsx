@@ -60,11 +60,12 @@ export default async function DeskPeoplePage({
     view?: string;
     saved?: string;
     error?: string;
+    cpage?: string;
   }>;
 }) {
   const desk = await requireDesk("/desk/people");
   if (!desk.allowed) return null;
-  const { q: raw, sort: sortRaw, status: statusRaw, page: pageRaw, open, peek, thread, tab, section, view, saved, error } = await searchParams;
+  const { q: raw, sort: sortRaw, status: statusRaw, page: pageRaw, open, peek, thread, tab, section, view, saved, error, cpage } = await searchParams;
   const q = String(raw ?? "").trim();
   const status = ["active", "hidden", "on_hold", "draft", "pending_review", "married", "banned"].includes(String(statusRaw ?? ""))
     ? String(statusRaw)
@@ -238,14 +239,16 @@ export default async function DeskPeoplePage({
           {inspectBlocked ? (
             sealed
           ) : (
-            <>
-            <ProfileChangeLog profileId={inspectId || open} />
             <BrowseProfileView
               params={Promise.resolve({ id: inspectId || open })}
               searchParams={Promise.resolve({ from: "desk", preview: "1" })}
             />
-            </>
           )}
+        </DeskPeek>
+      ) : null}
+      {open && !openBlocked && peek === "changes" ? (
+        <DeskPeek title="Change log" kicker="Staff review · previous value and new value" closeHref={fileHref} wide>
+          <ProfileChangeLog profileId={open} pageRaw={cpage} />
         </DeskPeek>
       ) : null}
       {open && !openBlocked && peek === "inbox" ? (
