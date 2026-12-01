@@ -1,6 +1,6 @@
 export const DESK_SLA_MS = 24 * 60 * 60 * 1000;
 
-export const QUEUE_VIEWS = ["all", "mine", "unassigned", "overdue"] as const;
+export const QUEUE_VIEWS = ["all", "open", "closed"] as const;
 export type QueueView = (typeof QUEUE_VIEWS)[number];
 
 export function parseQueueView(raw?: string | null): QueueView {
@@ -37,12 +37,10 @@ export function isOverdueCase(input: {
 export function fitsQueue(
   row: { assignedTo?: string | null; createdAt?: string | null; dueAt?: string | null; status?: string | null },
   view: QueueView,
-  staffId: string,
 ): boolean {
-  if (view === "all") return true;
-  if (view === "mine") return row.assignedTo === staffId;
-  if (view === "unassigned") return !row.assignedTo && !isClosedDeskStatus(row.status);
-  return isOverdueCase(row);
+  if (view === "closed") return isClosedDeskStatus(row.status);
+  if (view === "open") return !isClosedDeskStatus(row.status);
+  return true;
 }
 
 export function slaChip(input: {
@@ -53,9 +51,7 @@ export function slaChip(input: {
   now?: number;
 }): { label: string; tone: "ok" | "warn" | "late" } {
   if (isClosedDeskStatus(input.status)) return { label: "Closed", tone: "ok" };
-  if (isOverdueCase(input)) return { label: "Past reply time", tone: "late" };
-  if (!input.assignedTo) return { label: "No staff yet", tone: "warn" };
-  return { label: "On time", tone: "ok" };
+  return { label: "Open", tone: "warn" };
 }
 
 export function defaultDueIso(from = new Date()): string {

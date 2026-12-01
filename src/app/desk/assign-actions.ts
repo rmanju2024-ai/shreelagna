@@ -2,7 +2,6 @@
 
 import { requireDesk } from "@/lib/desk/access";
 import { writeAudit } from "@/lib/desk/audit";
-import { defaultDueIso } from "@/lib/desk/sla";
 import { missingPayloadColumn } from "@/lib/profile/db-errors";
 import { refreshDesk } from "@/lib/desk/refresh";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -26,7 +25,6 @@ export async function assignDeskWork(formData: FormData) {
   const assignedTo = claim ? desk.me?.id ?? null : assigned || null;
   const payload: Record<string, unknown> = {
     assigned_to: assignedTo,
-    due_at: assignedTo ? defaultDueIso() : null,
   };
   let { error } = await db.from(target.table).update(payload).eq("id", id);
   while (error) {

@@ -42,7 +42,6 @@ export default async function DeskSafetyPage({
           .limit(40)
       ).data ?? [])
     : (listed.data ?? []);
-  const staffId = desk.me?.id ?? "";
   const cases = rawCases.filter((item) =>
     fitsQueue(
       {
@@ -52,7 +51,6 @@ export default async function DeskSafetyPage({
         status: item.status,
       },
       view,
-      staffId,
     ),
   );
   const roster = await cachedStaffRoster().catch(() => []);

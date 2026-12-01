@@ -45,7 +45,6 @@ export default async function DeskVerificationPage({
         status: item.status,
       },
       view,
-      desk.me?.id ?? "",
     ),
   );
   const roster = await cachedStaffRoster().catch(() => []);

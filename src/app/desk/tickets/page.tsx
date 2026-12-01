@@ -22,7 +22,6 @@ export default async function DeskTicketsPage({
   const view = parseQueueView(rawView);
   const page = deskPage(rawPage);
   const { from, to } = deskRange(page);
-  const staffId = desk.me?.id ?? "";
   const loaded = await cachedDeskTickets(from, to).catch(() => fetchDeskTickets(desk.supabase, from, to));
   const roster = await cachedStaffRoster().catch(() => [] as { id: string; email?: string | null; display_name?: string | null }[]);
   const names = new Map(roster.map((row) => [row.id, staffOptionLabel(row)]));
@@ -31,7 +30,6 @@ export default async function DeskTicketsPage({
       fitsQueue(
         { assignedTo: row.assigned_to, createdAt: row.created_at, dueAt: row.due_at, status: row.status },
         view,
-        staffId,
       ),
     )
     .map((row) => ({ ...row, assigned_name: row.assigned_to ? names.get(row.assigned_to) ?? null : null }));
