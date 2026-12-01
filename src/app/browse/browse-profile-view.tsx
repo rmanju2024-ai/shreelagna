@@ -943,6 +943,7 @@ export async function BrowseProfileView({
     contact,
     finishHref: "/app/profiles/" + (mine?.id || me.active_profile_id || ""),
     readiness,
+    mobileConfirmed: Boolean(profile.phone_otp_verified_at),
     verify: verificationMarks({
       mobile: Boolean(profile.phone_otp_verified_at),
       email: viewerEmailVerified({

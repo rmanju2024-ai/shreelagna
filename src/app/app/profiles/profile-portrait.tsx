@@ -408,6 +408,7 @@ export function ProfilePortrait({
           pendingMandatory={completeness.pendingMandatory}
           pendingRecommended={completeness.pendingRecommended}
           withHouse={completeness.withHouse}
+          mobileConfirmed={Boolean(profile.phone_otp_verified_at)}
         />
       ) : null}
       {!readOnly &&

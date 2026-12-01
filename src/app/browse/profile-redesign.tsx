@@ -149,6 +149,7 @@ export type ProfileData = {
     withHouse?: CompletenessItem[];
   } | null;
   verify?: Array<{ id: string; label: string; on: boolean }>;
+  mobileConfirmed?: boolean;
   closeHref?: string;
   closeLabel?: string;
 };
@@ -811,6 +812,7 @@ export function ProfileRedesign(props: ProfileData) {
                 pendingMandatory={props.readiness.pendingMandatory}
                 pendingRecommended={props.readiness.pendingRecommended}
                 withHouse={props.readiness.withHouse}
+                mobileConfirmed={props.mobileConfirmed}
               />
             </div>
           ) : null}

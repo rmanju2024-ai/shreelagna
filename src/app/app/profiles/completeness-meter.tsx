@@ -16,6 +16,7 @@ export function CompletenessMeter({
   pendingMandatory,
   pendingRecommended,
   withHouse = [],
+  mobileConfirmed = true,
 }: {
   profileId: string;
   mandatoryPct: number;
@@ -27,6 +28,7 @@ export function CompletenessMeter({
   pendingMandatory: CompletenessItem[];
   pendingRecommended: CompletenessItem[];
   withHouse?: CompletenessItem[];
+  mobileConfirmed?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const pending = pendingMandatory.length + pendingRecommended.length;
@@ -47,10 +49,12 @@ export function CompletenessMeter({
           <span className="complete-meter-kicker">Biodata readiness</span>
           <p>
             {pending === 0
-              ? "Every required detail is in place. This story can travel."
+              ? mobileConfirmed
+                ? "Required details are complete."
+                : "Confirm your mobile number."
               : pendingMandatory.length
-                ? `${pendingMandatory.length} required ${pendingMandatory.length === 1 ? "detail still awaits" : "details still await"} your hand.`
-                : `${pendingRecommended.length} polish ${pendingRecommended.length === 1 ? "detail would" : "details would"} make this shine.`}
+                ? `${pendingMandatory.length} required ${pendingMandatory.length === 1 ? "detail" : "details"} left.`
+                : `${pendingRecommended.length} optional ${pendingRecommended.length === 1 ? "detail" : "details"} left.`}
           </p>
           <span className="complete-meter-hint">
             {pending === 0 ? "Peek the checklist" : open ? "Fold the gap list" : "Open the gap list"}
@@ -60,7 +64,9 @@ export function CompletenessMeter({
       {open ? (
         <div className="complete-meter-panel">
           {pending === 0 ? (
-            <p className="complete-meter-empty">This biodata is ready for staff review.</p>
+            <p className="complete-meter-empty">
+              {mobileConfirmed ? "Required details are complete." : "Mobile number is not confirmed."}
+            </p>
           ) : (
             <>
               <PendingGroup
