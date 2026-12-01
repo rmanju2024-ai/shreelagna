@@ -225,8 +225,10 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       : null,
     ...holdPoints,
   ].filter((point): point is { profileId: string; id: string; text: string; mark?: string; actions: { href: string; label: string }[] } => Boolean(point));
+  const expertNotes = notes.filter((point) => point.mark);
+  const actionNotes = notes.filter((point) => !point.mark);
   const importantGroups: { profileId: string; code: string; points: { id: string; text: string; mark?: string; actions: { href: string; label: string }[] }[] }[] = [];
-  for (const note of notes) {
+  for (const note of actionNotes) {
     let group = importantGroups.find((item) => item.profileId === note.profileId);
     if (!group) {
       const row = listed.find((profile) => profile.id === note.profileId);
@@ -242,6 +244,15 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       <BannerGreeting asMember holdName />
       {needPick || pick ? (
         <p className="home-invite-line home-invite-pick">Choose a bride or groom</p>
+      ) : null}
+      {expertNotes.length ? (
+        <section className="home-important home-expert-board" aria-label="Expert's note">
+          {expertNotes.map((point) => (
+            <p key={point.id}>
+              <strong className="home-expert-note">{point.mark}</strong> {point.text}
+            </p>
+          ))}
+        </section>
       ) : null}
       {importantGroups.length ? (
           <section className="home-important" aria-label="Important">
