@@ -4505,13 +4505,10 @@ button.desk-ticket-row,
 }
 .desk-comment-pick { position: relative; }
 .desk-comment-menu {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 0.25rem);
-  left: 0;
+  position: fixed;
+  z-index: 12090;
   display: grid;
-  width: min(28rem, 86vw);
-  max-height: 18rem;
+  max-height: min(70vh, 28rem);
   overflow: auto;
   padding: 0.35rem;
   border-radius: 0.9rem;
@@ -4520,9 +4517,11 @@ button.desk-ticket-row,
   box-shadow: 0 16px 30px -18px rgba(63, 14, 13, 0.45);
 }
 .desk-comment-menu button {
-  height: auto;
-  min-height: 2rem;
+  display: grid !important;
+  height: auto !important;
+  min-height: 0;
   justify-content: flex-start;
+  white-space: normal !important;
   border: 0;
   border-radius: 0.55rem;
   background: transparent;
@@ -4531,6 +4530,7 @@ button.desk-ticket-row,
   font-size: 0.82rem;
   font-weight: 650;
   text-align: left;
+  padding: 0.4rem 0.55rem;
 }
 .desk-comment-menu button.is-on { background: #f6e7cf; }
 .desk-comment-menu button small {
@@ -4578,11 +4578,6 @@ button.desk-ticket-row,
 .desk-profile-actions a {
   white-space: nowrap;
   flex-shrink: 0;
-}
-.desk-comment-menu button {
-  height: auto;
-  min-height: 2rem;
-  white-space: normal;
 }
 .desk-media-card {
   padding: 1rem;

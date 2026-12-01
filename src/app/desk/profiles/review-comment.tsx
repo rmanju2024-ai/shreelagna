@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 const TEMPLATES: { label: string; text: string }[] = [
   { label: "Clear photograph", text: "Please upload a clear photograph of your face." },
@@ -28,11 +29,30 @@ const TEMPLATES: { label: string; text: string }[] = [
 export function ReviewComment({ inputClass }: { inputClass: string }) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
-  const [hover, setHover] = useState<string | null>(null);
+  const [box, setBox] = useState<{ top: number; left: number; width: number } | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open || !buttonRef.current) return;
+    const place = () => {
+      const rect = buttonRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      setBox({ top: rect.bottom + 6, left: rect.left, width: Math.max(rect.width, 360) });
+    };
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [open]);
+
   return (
     <>
       <div className="desk-comment-pick">
         <button
+          ref={buttonRef}
           type="button"
           className={`${inputClass} desk-comment-template`}
           aria-expanded={open}
@@ -41,29 +61,32 @@ export function ReviewComment({ inputClass }: { inputClass: string }) {
         >
           Use a comment
         </button>
-        {open ? (
-          <div className="desk-comment-menu" role="listbox" aria-label="Comment templates">
-            {TEMPLATES.map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                role="option"
-                className={hover === item.label ? "is-on" : ""}
-                onMouseEnter={() => setHover(item.label)}
-                onFocus={() => setHover(item.label)}
-                title={item.text}
-                onClick={() => {
-                  setText(item.text);
-                  setOpen(false);
-                  setHover(null);
-                }}
+        {open && box
+          ? createPortal(
+              <div
+                className="desk-comment-menu"
+                role="listbox"
+                aria-label="Comment templates"
+                style={{ top: box.top, left: box.left, width: box.width }}
               >
-                <span>{item.label}</span>
-                {hover === item.label ? <small>{item.text}</small> : null}
-              </button>
-            ))}
-          </div>
-        ) : null}
+                {TEMPLATES.map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    role="option"
+                    onClick={() => {
+                      setText(item.text);
+                      setOpen(false);
+                    }}
+                  >
+                    <span>{item.label}</span>
+                    <small>{item.text}</small>
+                  </button>
+                ))}
+              </div>,
+              document.body,
+            )
+          : null}
       </div>
       <textarea
         name="review_comment"

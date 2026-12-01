@@ -91,7 +91,7 @@ export default async function DeskSafetyPage({
                     {safetyStatusLabel(item.status)}
                   </span>
                   <span className="desk-pill is-hold">
-                    Handling {("assigned_to" in item && item.assigned_to ? staff.find((person) => person.id === item.assigned_to)?.label : null) || "Unassigned"}
+                    {("assigned_to" in item && item.assigned_to ? staff.find((person) => person.id === item.assigned_to)?.label : null) || "Unassigned"}
                   </span>
                   <time>{item.created_at ? formatIstDateTime(String(item.created_at)) : "Recently"}</time>
                 </header>

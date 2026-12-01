@@ -248,7 +248,7 @@ export function TicketBoard({
                 <span className={`desk-pill ${ticketStatusClass(String(row.status ?? ""))}`}>
                   {ticketStatusLabel(String(row.status ?? ""))}
                 </span>
-                <span className="desk-pill is-hold">Handling {handlerName(row)}</span>
+                <span className="desk-pill is-hold">{handlerName(row)}</span>
                 <span className="desk-ticket-meta">
                   Sent by {String(row.name || "Member")}
                   {" · "}

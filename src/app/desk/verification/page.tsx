@@ -92,7 +92,7 @@ export default async function DeskVerificationPage({
               <b>{item.document_type} check</b>
               <span className="desk-profile-chip">{item.status.replace(/_/g, " ")}</span>
               <span className="desk-pill is-hold">
-                Handling {("assigned_to" in item && item.assigned_to ? staff.find((person) => person.id === String(item.assigned_to))?.label : null) || "Unassigned"}
+                {("assigned_to" in item && item.assigned_to ? staff.find((person) => person.id === String(item.assigned_to))?.label : null) || "Unassigned"}
               </span>
             </div>
             <span className="desk-ticket-meta">
