@@ -77,9 +77,23 @@ function listText(value: unknown) {
   return text || clip(value);
 }
 
+function readableBag(raw: string) {
+  const text = raw.replace(/…+$/, "").trim();
+  if (Object.keys(unpackHopeBag(text)).length) return text;
+  const pairs: string[] = [];
+  const re = /"(pref_[a-z_]+)"\s*:\s*(\[[^\]]*\])/g;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(text))) pairs.push(`"${match[1]}":${match[2]}`);
+  return pairs.length ? `{${pairs.join(",")}}` : "";
+}
+
+export function presentField(field: string) {
+  return LABELS[field.replace(/ /g, "_")] ?? field;
+}
+
 function bagChanges(before: unknown, after: unknown, skip: Set<string>) {
-  const left = unpackHopeBag(typeof before === "string" ? before : "");
-  const right = unpackHopeBag(typeof after === "string" ? after : "");
+  const left = unpackHopeBag(readableBag(typeof before === "string" ? before : ""));
+  const right = unpackHopeBag(readableBag(typeof after === "string" ? after : ""));
   const keys = [...new Set([...Object.keys(left), ...Object.keys(right)])];
   const rows: { field: string; from: string; to: string }[] = [];
   for (const key of keys) {
@@ -121,7 +135,9 @@ export function profileFieldChanges(before: Record<string, unknown>, after: Reco
 }
 
 export function expandStoredChange(field: string, from: string, to: string) {
-  if (field !== BAG_FIELD && field !== "Preferred community mode") return null;
+  const bag = field === BAG_FIELD || field === "Preferred community mode" || from.trim().startsWith("{") || to.trim().startsWith("{");
+  if (!bag) return [{ field: presentField(field), from, to }];
   const rows = bagChanges(from === "—" || from === "Empty" ? "" : from, to === "—" || to === "Empty" ? "" : to, new Set());
-  return rows.length ? rows : null;
+  if (rows.length) return rows;
+  return [{ field: "Partner preferences", from: "Earlier list", to: "Updated list" }];
 }
