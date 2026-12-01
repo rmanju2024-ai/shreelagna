@@ -248,7 +248,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
             <p>Important notice</p>
             {importantGroups.map((group) => (
               <div key={group.profileId} className="home-important-group">
-                <span className="member-code">{group.code}</span>
+                {solo ? null : <span className="member-code">{group.code}</span>}
                 <ul>
                   {group.points.map((point) => (
                     <li key={point.id}>
