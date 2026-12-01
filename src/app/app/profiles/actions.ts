@@ -353,6 +353,7 @@ export async function saveProfile(formData: FormData) {
     member_code?: string | null;
   } | null = null;
   let ownerId = me.id;
+  let prior: Record<string, unknown> = {};
   let ownedBeforeCreate = 0;
 
   if (editingId) {
@@ -362,6 +363,7 @@ export async function saveProfile(formData: FormData) {
       .eq("id", editingId)
       .maybeSingle();
     if (!row) redirect(isStaffRole(me.role) ? "/desk/profiles" : "/");
+    prior = row as Record<string, unknown>;
     if (row.created_by === me.id) {
       target = row;
       if (memberCode && row.member_code && memberCode !== row.member_code) {
@@ -467,7 +469,7 @@ export async function saveProfile(formData: FormData) {
       await recordSaveError(lastError);
       bounceSave(saveErrorMessage(lastError));
     }
-    const changes = profileFieldChanges((row ?? {}) as Record<string, unknown>, current);
+    const changes = profileFieldChanges(prior, current);
     if (changes.length) {
       await writeAudit({
         actorUserId: me.id,
