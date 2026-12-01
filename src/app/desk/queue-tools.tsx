@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { assignDeskWork } from "@/app/desk/assign-actions";
 import { slaChip, type QueueView } from "@/lib/desk/sla";
 import { btnPrimary } from "@/lib/ui/classes";
@@ -33,19 +34,33 @@ export function QueueViewLinks({ path, view }: { path: string; view: QueueView }
 export function AssignBar({
   kind,
   id,
+  assignedTo,
+  meId,
   onTaken,
 }: {
   kind: "ticket" | "safety" | "verification";
   id: string;
   assignedTo?: string | null;
+  meId?: string | null;
   staff: { id: string; label: string }[];
   onTaken?: () => void;
 }) {
+  const router = useRouter();
+  const mine = Boolean(meId && assignedTo && assignedTo === meId);
+  if (mine) return <span className="desk-pill is-done">You have this</span>;
   return (
-    <form action={assignDeskWork} className="desk-assign-bar">
+    <form
+      className="desk-assign-bar"
+      action={async (formData) => {
+        formData.set("claim", "1");
+        await assignDeskWork(formData);
+        onTaken?.();
+        router.refresh();
+      }}
+    >
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={id} />
-      <button type="submit" name="claim" value="1" className={btnPrimary} onClick={() => onTaken?.()}>
+      <button type="submit" className={btnPrimary}>
         Take this
       </button>
     </form>

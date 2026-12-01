@@ -75,6 +75,7 @@ export function TicketBoard({
   notes,
   staff = [],
   meLabel = "Staff",
+  meId = null,
   children,
 }: {
   tickets: DeskTicketRow[];
@@ -82,6 +83,7 @@ export function TicketBoard({
   notes: TicketNote[];
   staff?: { id: string; label: string }[];
   meLabel?: string;
+  meId?: string | null;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -167,7 +169,8 @@ export function TicketBoard({
                 <AssignBar
                   kind="ticket"
                   id={String(ticket.id)}
-                  assignedTo={ticket.assigned_to}
+                  assignedTo={handlers[String(ticket.id)] ? meId : ticket.assigned_to}
+                  meId={meId}
                   staff={staff}
                   onTaken={() => setHandlers((current) => ({ ...current, [String(ticket.id)]: meLabel }))}
                 />
