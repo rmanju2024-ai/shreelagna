@@ -180,12 +180,10 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
   const workingRow = (lockRows.data ?? []).find((row) => String((row as { id: string }).id) === working) as
     | { phone_otp_verified_at?: string | null; is_complete?: boolean }
     | undefined;
+  const needsFinish = Boolean(working && workingRow && (!workingRow.phone_otp_verified_at || workingRow.is_complete !== true));
   const notes = [
-    working && workingRow && !workingRow.phone_otp_verified_at
-      ? { profileId: working, id: "mobile", text: "Please verify your mobile. Until then you cannot send interest or chat." }
-      : null,
-    working && workingRow && workingRow.is_complete !== true
-      ? { profileId: working, id: "details", text: "Please finish the required details. Until then you cannot send interest or chat." }
+    needsFinish
+      ? { profileId: working as string, id: "finish", text: "Finish the required details. Until then you cannot send interest or chat." }
       : null,
     ...holdPoints,
   ].filter((point): point is { profileId: string; id: string; text: string } => Boolean(point));
