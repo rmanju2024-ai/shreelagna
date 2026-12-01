@@ -61,11 +61,12 @@ export default async function DeskPeoplePage({
     saved?: string;
     error?: string;
     cpage?: string;
+    from?: string;
   }>;
 }) {
   const desk = await requireDesk("/desk/people");
   if (!desk.allowed) return null;
-  const { q: raw, sort: sortRaw, status: statusRaw, page: pageRaw, open, peek, thread, tab, section, view, saved, error, cpage } = await searchParams;
+  const { q: raw, sort: sortRaw, status: statusRaw, page: pageRaw, open, peek, thread, tab, section, view, saved, error, cpage, from } = await searchParams;
   const q = String(raw ?? "").trim();
   const status = ["active", "hidden", "on_hold", "draft", "pending_review", "married", "banned"].includes(String(statusRaw ?? ""))
     ? String(statusRaw)
@@ -139,13 +140,14 @@ export default async function DeskPeoplePage({
       : { data: null };
     inspectBlocked = !canReviewMemberProfile(desk.me, viewOwner);
   }
-  const fileHref = open ? peopleHref(open) : "/desk/people";
+  const fromLook = from === "look";
+  const fileHref = open ? peopleHref(open, fromLook ? { from: "look" } : {}) : "/desk/people";
   const inboxHref = open
     ? peopleHref(open, { peek: "inbox", tab, thread, section })
     : fileHref;
   const profileCloseHref = inspectId ? inboxHref : fileHref;
   const closeQs = listQuery().toString();
-  const closeList = closeQs ? `/desk/people?${closeQs}` : "/desk/people";
+  const closeList = fromLook ? "/desk/look" : closeQs ? `/desk/people?${closeQs}` : "/desk/people";
   const sealed = (
     <p className="desk-empty">Admin profile.</p>
   );

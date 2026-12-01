@@ -24,6 +24,8 @@ export function BrowseFilterDesk({
   onAudienceChange,
   login,
   onLoginChange,
+  fields,
+  onFieldsChange,
   onApply,
   onClear,
   fromProfile,
@@ -48,6 +50,8 @@ export function BrowseFilterDesk({
   onAudienceChange?: (next: string) => void;
   login?: string;
   onLoginChange?: (next: string) => void;
+  fields?: string;
+  onFieldsChange?: (next: string) => void;
   onApply?: (next: BrowseFilters) => void;
   onClear?: () => void;
 }) {
@@ -343,6 +347,23 @@ export function BrowseFilterDesk({
               <option value="any">Any login</option>
               <option value="active">Active (logged in recently)</option>
               <option value="inactive">Inactive (long since last login)</option>
+            </Select3d>
+          </label>
+        ) : null}
+        {fields != null ? (
+          <label>
+            <span>Profile fields</span>
+            <Select3d
+              name="fields"
+              value={fields}
+              className={inputClass}
+              onChange={(event) => onFieldsChange?.(event.target.value)}
+            >
+              <option value="any">Any completeness</option>
+              <option value="mandatory">Mandatory complete</option>
+              <option value="all">All fields complete</option>
+              <option value="mandatory_gap">Mandatory missing</option>
+              <option value="optional_gap">Optional missing</option>
             </Select3d>
           </label>
         ) : null}

@@ -40,6 +40,7 @@ export type BrowseCardNote = {
     filled: number;
     total: number;
     ready: boolean;
+    allFields?: boolean;
     nextGap: string | null;
     cover: string;
     income: string | null;

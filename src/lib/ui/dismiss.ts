@@ -44,6 +44,9 @@ export function profileLeaveTarget(from?: string | null) {
 }
 
 export function profileOpenHref(id: string, from: string) {
+  if (from === "look") {
+    return `/desk/people?open=${encodeURIComponent(id)}&from=look`;
+  }
   if (isStaffProfilePreview(from)) {
     return `/desk/people?open=${encodeURIComponent(id)}&peek=profile`;
   }

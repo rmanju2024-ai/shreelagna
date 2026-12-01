@@ -61,6 +61,7 @@ export function lookStaffFromRow(
     filled: score.overallFilled,
     total: score.overallTotal,
     ready,
+    allFields: score.pendingMandatory.length === 0 && score.pendingRecommended.length === 0,
     nextGap: next,
     cover: planName?.trim() || (row.subscribed === true ? "Paid plan" : "No paid plan"),
     income: asText(row.income_band),

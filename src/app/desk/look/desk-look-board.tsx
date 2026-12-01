@@ -13,6 +13,7 @@ import { btnGhost } from "@/lib/ui/classes";
 export type LookSort = "newest" | "oldest" | "active" | "inactive" | "age_asc" | "age_desc" | "place" | "name";
 export type LookAudience = "any" | "subscribed" | "unsubscribed";
 export type LookLogin = "any" | "active" | "inactive";
+export type LookFields = "any" | "mandatory" | "all" | "mandatory_gap" | "optional_gap";
 
 function fits(note: BrowseCardNote, filters: BrowseFilters): boolean {
   return profileFitsBrowse(
@@ -43,10 +44,17 @@ function placeKey(note: BrowseCardNote) {
 export function noteFitsLook(
   note: BrowseCardNote,
   filters: BrowseFilters,
-  extras: { audience: LookAudience; login: LookLogin },
+  extras: { audience: LookAudience; login: LookLogin; fields?: LookFields },
   now = Date.now(),
 ): boolean {
   if (!fits(note, filters)) return false;
+  const fields = extras.fields ?? "any";
+  const mandatory = note.staff?.ready === true;
+  const allFields = note.staff?.allFields === true;
+  if (fields === "mandatory" && !mandatory) return false;
+  if (fields === "all" && !allFields) return false;
+  if (fields === "mandatory_gap" && mandatory) return false;
+  if (fields === "optional_gap" && (!mandatory || allFields)) return false;
   if (extras.audience === "subscribed" && !note.subscribed) return false;
   if (extras.audience === "unsubscribed" && note.subscribed) return false;
   if (extras.login === "any") return true;
@@ -91,16 +99,17 @@ export function DeskLookBoard({
   const [sort, setSort] = useState<LookSort>("newest");
   const [audience, setAudience] = useState<LookAudience>("any");
   const [login, setLogin] = useState<LookLogin>("any");
+  const [fields, setFields] = useState<LookFields>("any");
   const [applied, setApplied] = useState(false);
   const [page, setPage] = useState(1);
 
   const ranked = useMemo(() => {
     if (!applied) return [];
     return sortLookNotes(
-      notes.filter((note) => noteFitsLook(note, filters, { audience, login })),
+      notes.filter((note) => noteFitsLook(note, filters, { audience, login, fields })),
       sort,
     );
-  }, [applied, audience, filters, login, notes, sort]);
+  }, [applied, audience, fields, filters, login, notes, sort]);
   const pages = pageCount(ranked.length, DISCOVER_RESULTS_PAGE_SIZE);
   const currentPage = Math.min(page, pages);
   const shown = pageItems(ranked, currentPage, DISCOVER_RESULTS_PAGE_SIZE);
@@ -134,6 +143,11 @@ export function DeskLookBoard({
           setLogin(next as LookLogin);
           setPage(1);
         }}
+        fields={fields}
+        onFieldsChange={(next) => {
+          setFields(next as LookFields);
+          setPage(1);
+        }}
         filters={filters}
         religions={religions}
         communities={communities}
@@ -147,6 +161,7 @@ export function DeskLookBoard({
           setSort("newest");
           setAudience("any");
           setLogin("any");
+          setFields("any");
           setPage(1);
           setApplied(false);
         }}
