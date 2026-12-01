@@ -837,7 +837,7 @@ export function ProfileRedesign(props: ProfileData) {
             <ContactPanel profileId={props.id} contact={props.contact} />
           ) : props.preview && props.contact ? (
             <section className="pv-contact">
-              <p className="pv-contact-title">On file</p>
+              <p className="pv-contact-title">Contact details</p>
               <ul>
                 <li>
                   <span>Mobile</span>

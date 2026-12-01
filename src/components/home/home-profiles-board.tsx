@@ -176,17 +176,20 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       });
     }
     const who = displayFirstName(row?.subject_full_name ?? "") || "This profile";
-    holdPoints.push({ id: profileId, text: `${who}. ${sentence}` });
+    const code = row?.member_code ? `${row.member_code}. ` : "";
+    holdPoints.push({ id: profileId, text: `${code}${who}. ${sentence}` });
   }
+  const workingProfile = listed.find((row) => row.id === working);
+  const workingCode = workingProfile?.member_code ? `${workingProfile.member_code}. ` : "";
   const workingRow = (lockRows.data ?? []).find((row) => String((row as { id: string }).id) === working) as
     | { phone_otp_verified_at?: string | null; is_complete?: boolean }
     | undefined;
   const importantPoints = [
     workingRow && !workingRow.phone_otp_verified_at
-      ? { id: "mobile", text: "Please verify your mobile. Until then you cannot send interest or chat." }
+      ? { id: "mobile", text: `${workingCode}Please verify your mobile. Until then you cannot send interest or chat.` }
       : null,
     workingRow && workingRow.is_complete !== true
-      ? { id: "details", text: "Please finish the required details. Until then you cannot send interest or chat." }
+      ? { id: "details", text: `${workingCode}Please finish the required details. Until then you cannot send interest or chat.` }
       : null,
     ...holdPoints,
   ].filter((point): point is { id: string; text: string } => Boolean(point));
@@ -234,10 +237,8 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
                   ) : (
                     <span aria-hidden>{name.slice(0, 1)}</span>
                   )}
+                  {photoHeld.has(row.id) ? <p className="home-photo-held">Photo stays hidden</p> : null}
                 </div>
-                {photoHeld.has(row.id) ? (
-                  <p className="home-photo-held">Profile photo is kept hidden.</p>
-                ) : null}
               </div>
               <div className="home-family-meta">
                 <div className="home-family-badges">
@@ -251,9 +252,9 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
                 <Link href={house ? `/app/profiles/${row.id}?edit=1` : `/app/profiles/${row.id}`} className="home-family-name">
                   {name}
                 </Link>
-                <p className="home-family-place">
-                  <span>{row.current_city || "City not set"}</span>
-                  {row.member_code ? <span className="member-code">{row.member_code}</span> : null}
+                <p className="home-family-place">{row.current_city || "City not set"}</p>
+                <p className="home-family-code">
+                  <span className="member-code">{row.member_code || "ID pending"}</span>
                 </p>
                 <p className="home-family-plan">
                   <b>{plan.name}</b>
@@ -265,11 +266,11 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
                     <dd>{s.views}</dd>
                   </div>
                   <div>
-                    <dt title="Interests received">Interest in</dt>
+                    <dt title="Interests received">In</dt>
                     <dd>{s.interestsIn}</dd>
                   </div>
                   <div>
-                    <dt title="Interests sent">Interest out</dt>
+                    <dt title="Interests sent">Out</dt>
                     <dd>{s.interestsOut}</dd>
                   </div>
                   <div>

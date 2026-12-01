@@ -33,7 +33,7 @@ export function OpeningSplash() {
       <p className="opening-splash-name">
         Marriage Connect<span>.in</span>
       </p>
-      <p className="brand-header-tagline opening-splash-line">Love Begins Here</p>
+      <p className="opening-splash-line">Love begins here</p>
     </div>
   );
 }
