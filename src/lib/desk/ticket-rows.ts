@@ -27,18 +27,19 @@ export async function fetchDeskTickets(
   supabase: Db,
   from = 0,
   to = 19,
+  status = "",
 ): Promise<{ rows: DeskTicketRow[]; count: number }> {
-  const listed = await supabase
-    .from("tickets")
-    .select(LIST, { count: "exact" })
-    .order("created_at", { ascending: false })
-    .range(from, to);
+  const list = () => {
+    const query = supabase.from("tickets").select(LIST, { count: "exact" }).order("created_at", { ascending: false });
+    return status ? query.eq("status", status) : query;
+  };
+  const basic = () => {
+    const query = supabase.from("tickets").select(BASIC, { count: "exact" }).order("created_at", { ascending: false });
+    return status ? query.eq("status", status) : query;
+  };
+  const listed = await list().range(from, to);
   if (listed.error) {
-    const retry = await supabase
-      .from("tickets")
-      .select(BASIC, { count: "exact" })
-      .order("created_at", { ascending: false })
-      .range(from, to);
+    const retry = await basic().range(from, to);
     return { rows: (retry.data ?? []) as DeskTicketRow[], count: retry.count ?? 0 };
   }
   return { rows: (listed.data ?? []) as DeskTicketRow[], count: listed.count ?? 0 };

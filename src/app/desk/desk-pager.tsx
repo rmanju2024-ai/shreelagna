@@ -9,7 +9,7 @@ export function DeskPager({
   param = "page",
   extra = {},
   size = DESK_PAGE_SIZE,
-  always = false,
+  always = true,
 }: {
   path: string;
   page: number;

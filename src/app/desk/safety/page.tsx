@@ -1,4 +1,5 @@
 import { DeskLane } from "@/app/desk/desk-lane";
+import { DeskPager } from "@/app/desk/desk-pager";
 import { requireDesk } from "@/lib/desk/access";
 import { cachedStaffRoster } from "@/lib/desk/cached";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -12,6 +13,7 @@ import {
   safetyPartyLabel,
   safetyStatusLabel,
 } from "@/lib/desk/safety-cases";
+import { deskPage, deskRange } from "@/lib/desk/pager";
 import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { formatIstDateTime } from "@/lib/time/ist";
 import { btnPrimary } from "@/lib/ui/classes";
@@ -21,36 +23,33 @@ import { profileOpenHref } from "@/lib/ui/dismiss";
 export default async function DeskSafetyPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; page?: string }>;
 }) {
   const desk = await requireDesk("/desk/safety");
   if (!desk.allowed) return null;
-  const { status: statusRaw } = await searchParams;
+  const { status: statusRaw, page: pageRaw } = await searchParams;
+  const page = deskPage(pageRaw);
+  const { from, to } = deskRange(page);
   const status = ["new", "in_review", "resolved", "dismissed"].includes(String(statusRaw ?? "")) ? String(statusRaw) : "";
   const db = createServiceClient() ?? desk.supabase;
-  const listed = await db
+  const full = db
     .from("safety_reports")
-    .select("id, category, details, status, staff_note, created_at, reporter_profile_id, reported_profile_id, assigned_to, due_at")
-    .order("created_at", { ascending: false })
-    .limit(40);
-  const rawCases = listed.error
-    ? ((
-        await db
-          .from("safety_reports")
-          .select("id, category, details, status, staff_note, created_at, reporter_profile_id, reported_profile_id")
-          .order("created_at", { ascending: false })
-          .limit(40)
-      ).data ?? [])
-    : (listed.data ?? []);
-  const cases = rawCases.filter((item) => (status ? item.status === status : true));
+    .select("id, category, details, status, staff_note, created_at, reporter_profile_id, reported_profile_id, assigned_to, due_at", { count: "exact" })
+    .order("created_at", { ascending: false });
+  const listed = await (status ? full.eq("status", status) : full).range(from, to);
+  const basic = db
+    .from("safety_reports")
+    .select("id, category, details, status, staff_note, created_at, reporter_profile_id, reported_profile_id", { count: "exact" })
+    .order("created_at", { ascending: false });
+  const fallback = listed.error ? await (status ? basic.eq("status", status) : basic).range(from, to) : null;
+  const cases = (fallback ? fallback.data : listed.data) ?? [];
+  const matchedCount = (fallback ? fallback.count : listed.count) ?? cases.length;
   const roster = await cachedStaffRoster().catch(() => []);
   const staff = roster.map((row) => ({ id: row.id, label: staffOptionLabel(row) }));
   const people = await loadSafetyParties(
     db as never,
     cases.flatMap((item) => [item.reporter_profile_id, item.reported_profile_id]),
   );
-  const openCount = cases.filter((item) => item.status !== "resolved" && item.status !== "dismissed").length;
-
   return (
     <section className="desk-panel">
       <DeskLane kind="cases" />
@@ -59,7 +58,7 @@ export default async function DeskSafetyPage({
           <p className="browse-kicker">Safety</p>
           <h2>Reports</h2>
         </div>
-        <p>{openCount} still open</p>
+        <p>{matchedCount} reports</p>
       </header>
       <form className="desk-id-search" action="/desk/safety" method="get">
         <AutoSelect
@@ -171,6 +170,7 @@ export default async function DeskSafetyPage({
       ) : (
         <p className="desk-empty">No safety reports yet.</p>
       )}
+      <DeskPager path="/desk/safety" page={page} count={matchedCount} extra={status ? { status } : {}} />
     </section>
   );
 }

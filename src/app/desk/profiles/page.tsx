@@ -83,11 +83,11 @@ function ProfileDeskRow({ row, previewHref }: { row: DeskProfile; previewHref: s
               </option>
             ))}
           </select>
-          <button className={btnPrimary} type="submit">
+          <button className={`${btnPrimary} btn-3d-sm`} type="submit">
             Move
           </button>
         </form>
-        <Link href={previewHref} className={btnGhost}>
+        <Link href={previewHref} className={`${btnGhost} btn-3d-sm`}>
           Preview
         </Link>
       </div>
@@ -129,11 +129,12 @@ export default async function DeskProfilesPage({
     const digits = compact.replace(/\D/g, "");
     const shaped = compact.match(/^MC([A-Z]{2})([FMX])(\d+)$/);
     const byId = UUID.test(q.trim());
-    const { data } = byId
-      ? await db.from("profiles").select(SELECT).eq("id", q.trim())
-      : await db
+    const search = byId
+      ? db.from("profiles").select(SELECT, { count: "exact" }).eq("status", status).eq("id", q.trim())
+      : db
           .from("profiles")
-          .select(SELECT)
+          .select(SELECT, { count: "exact" })
+          .eq("status", status)
           .or(
             [
               `member_code.ilike.%${code.replace(/[%_,]/g, "")}%`,
@@ -142,13 +143,10 @@ export default async function DeskProfilesPage({
             ]
               .filter(Boolean)
               .join(","),
-          )
-          .order("member_code")
-          .limit(50);
-    let rows = (data ?? []) as DeskProfile[];
-    rows = rows.filter((row) => row.status === status);
-    shown = rows.filter((row) => desk.admin || !adminIds.has(String(row.created_by)));
-    total = shown.length;
+          );
+    const result = await excludeAdmins(search.order("member_code").range(from, to), adminIds);
+    shown = ((result.data ?? []) as DeskProfile[]).filter((row) => desk.admin || !adminIds.has(String(row.created_by)));
+    total = result.count ?? shown.length;
     missing = shown.length === 0;
   } else {
     const result = await excludeAdmins(
@@ -203,7 +201,7 @@ export default async function DeskProfilesPage({
               />
             ))}
           </ul>
-          {q ? null : <DeskPager path="/desk/profiles" page={page} count={total} extra={{ status }} />}
+          <DeskPager path="/desk/profiles" page={page} count={total} extra={{ status, ...(q ? { q } : {}) }} />
         </>
       ) : (
         <p className="desk-empty">{q ? "No profile for that ID." : "None in this status."}</p>

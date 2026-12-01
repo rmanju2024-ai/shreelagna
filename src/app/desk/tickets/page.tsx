@@ -8,7 +8,6 @@ import { cachedDeskTickets, cachedStaffRoster } from "@/lib/desk/cached";
 import { deskPage, deskRange } from "@/lib/desk/pager";
 import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { fetchDeskTicket, fetchDeskTickets, fetchTicketNotes } from "@/lib/desk/ticket-rows";
-import { isOpenTicket } from "@/lib/desk/tickets";
 
 export default async function DeskTicketsPage({
   searchParams,
@@ -21,15 +20,11 @@ export default async function DeskTicketsPage({
   const status = ["new", "in_progress", "on_hold", "done"].includes(String(statusRaw ?? "")) ? String(statusRaw) : "";
   const page = deskPage(rawPage);
   const { from, to } = deskRange(page);
-  const loaded = await cachedDeskTickets(from, to).catch(() => fetchDeskTickets(desk.supabase, from, to));
+  const loaded = await cachedDeskTickets(from, to, status).catch(() => fetchDeskTickets(desk.supabase, from, to, status));
   const roster = await cachedStaffRoster().catch(() => [] as { id: string; email?: string | null; display_name?: string | null }[]);
   const names = new Map(roster.map((row) => [row.id, staffOptionLabel(row)]));
-  const rows = loaded.rows
-    .filter((row) =>
-      status ? row.status === status : true,
-    )
-    .map((row) => ({ ...row, assigned_name: row.assigned_to ? names.get(row.assigned_to) ?? null : null }));
-  const count = rows.length;
+  const rows = loaded.rows.map((row) => ({ ...row, assigned_name: row.assigned_to ? names.get(row.assigned_to) ?? null : null }));
+  const count = loaded.count;
   const extraP =
     openId && !rows.some((row) => String(row.id) === openId)
       ? fetchDeskTicket(desk.supabase, openId)
@@ -39,8 +34,6 @@ export default async function DeskTicketsPage({
     [...rows.map((row) => String(row.id)), openId ?? ""].filter(Boolean),
   );
   const [extra, notes] = await Promise.all([extraP, notesP]);
-  const open = rows.filter((row) => isOpenTicket(String(row.status ?? ""))).length;
-
   return (
     <section className="desk-panel">
       <DeskLane kind="cases" />
@@ -50,7 +43,7 @@ export default async function DeskTicketsPage({
           <h2>Requests</h2>
         </div>
         <p>
-          {open} open on this page · {count} total
+          {count} requests
         </p>
       </header>
       <form className="desk-id-search" action="/desk/tickets" method="get">
@@ -75,13 +68,13 @@ export default async function DeskTicketsPage({
             notes={notes}
             staff={roster.map((row) => ({ id: row.id, label: staffOptionLabel(row) }))}
           >
-            <DeskPager path="/desk/tickets" page={page} count={count} />
+            <DeskPager path="/desk/tickets" page={page} count={count} extra={status ? { status } : {}} always />
           </TicketBoard>
         </Suspense>
       ) : (
         <>
           <p className="desk-empty">No contact tickets yet.</p>
-          <DeskPager path="/desk/tickets" page={page} count={count} />
+          <DeskPager path="/desk/tickets" page={page} count={count} extra={status ? { status } : {}} always />
         </>
       )}
     </section>

@@ -205,7 +205,7 @@ export default async function DeskPeoplePage({
       ) : !q && !status ? (
         <p className="desk-empty">No profiles on file yet.</p>
       ) : null}
-      <DeskPager path="/desk/people" page={page} count={total} extra={listExtra} />
+      <DeskPager path="/desk/people" page={page} count={total} extra={listExtra} always />
 
       {open && openBlocked ? (
         <DeskPeek title="Not available" kicker="Staff review · admin profile" closeHref={closeList} wide>
