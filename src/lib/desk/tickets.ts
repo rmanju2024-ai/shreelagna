@@ -108,4 +108,6 @@ export type MemberSupportRequest = {
   message: string;
   status: string | null;
   resolution: string | null;
+  assigned_to?: string | null;
+  handler?: string | null;
 };

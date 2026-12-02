@@ -80,11 +80,23 @@ function AboutContent({ user }: { user: boolean }) {
 }
 
 /* ── Help content ────────────────────────────────────────── */
-function RequestsContent({ user, requests }: { user: boolean; requests: MemberSupportRequest[] }) {
+function RequestsContent({
+  user,
+  requests,
+  desk,
+  meId,
+  status,
+}: {
+  user: boolean;
+  requests: MemberSupportRequest[];
+  desk: boolean;
+  meId: string | null;
+  status: string;
+}) {
   return (
     <div className="about-tab-panel" role="tabpanel" aria-label="Your requests">
       {user ? (
-        <SupportRequests requests={requests} />
+        <SupportRequests requests={requests} desk={desk} meId={meId} status={status} />
       ) : (
         <section className="help-requests">
           <h2>Your requests</h2>
@@ -98,7 +110,7 @@ function RequestsContent({ user, requests }: { user: boolean; requests: MemberSu
   );
 }
 
-function HelpContent({ user }: { user: boolean }) {
+function HelpContent({ user, desk }: { user: boolean; desk: boolean }) {
   return (
     <div className="about-tab-panel" role="tabpanel" aria-label="Help and contact">
       <div className="help-genz-grid">
@@ -124,11 +136,24 @@ function HelpContent({ user }: { user: boolean }) {
           </p>
         </aside>
         <div className={`${cardClass} help-genz-form-card`}>
-          <div className="help-genz-form-head">
-            <span aria-hidden>✦</span>
-            <div><p>Send a note</p><h2>How can we help?</h2></div>
-          </div>
-          <ContactForm />
+          {desk ? (
+            <div className="help-genz-form-head">
+              <span aria-hidden>✦</span>
+              <div>
+                <p>Staff</p>
+                <h2>Members write the requests</h2>
+                <p>Staff and admin do not raise a request here. Open Requests to take one and follow it.</p>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="help-genz-form-head">
+                <span aria-hidden>✦</span>
+                <div><p>Send a note</p><h2>How can we help?</h2></div>
+              </div>
+              <ContactForm />
+            </>
+          )}
         </div>
       </div>
     </div>
@@ -138,10 +163,16 @@ function HelpContent({ user }: { user: boolean }) {
 /* ── Combined page ───────────────────────────────────────── */
 export function AboutHelpTabs({
   user,
+  desk = false,
+  meId = null,
+  status = "new",
   requests = [],
   requestsLoaded = false,
 }: {
   user: boolean;
+  desk?: boolean;
+  meId?: string | null;
+  status?: string;
   requests?: MemberSupportRequest[];
   requestsLoaded?: boolean;
 }) {
@@ -168,8 +199,10 @@ export function AboutHelpTabs({
     <>
       <TabBar active={tab} onChange={switchTab} requestCount={requests.length} />
       {tab === "about" ? <AboutContent user={user} /> : null}
-      {tab === "help" ? <HelpContent user={user} /> : null}
-      {tab === "requests" ? <RequestsContent user={user} requests={requests} /> : null}
+      {tab === "help" ? <HelpContent user={user} desk={desk} /> : null}
+      {tab === "requests" ? (
+        <RequestsContent user={user} requests={requests} desk={desk} meId={meId} status={status} />
+      ) : null}
     </>
   );
 }

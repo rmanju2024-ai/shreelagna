@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { FieldMark } from "@/app/app/profiles/field-mark";
+import { AssignBar } from "@/app/desk/queue-tools";
 import {
   memberRequestStatus,
   requestOutcomeLines,
@@ -20,9 +21,13 @@ function when(iso: string) {
 function RequestDialog({
   open,
   onClose,
+  desk,
+  meId,
 }: {
   open: MemberSupportRequest | null;
   onClose: () => void;
+  desk: boolean;
+  meId: string | null;
 }) {
   const [mounted, setMounted] = useState(false);
   const tone = open ? memberRequestStatus(open.status) : null;
@@ -62,9 +67,13 @@ function RequestDialog({
             {when(open.created_at) ? <p>{when(open.created_at)}</p> : null}
           </div>
           <span className={`desk-pill ${ticketStatusClass(open.status)}`}>{tone.label}</span>
+          {desk && !open.assigned_to ? (
+            <AssignBar kind="ticket" id={open.id} assignedTo={null} meId={meId} staff={[]} />
+          ) : null}
+          {desk && open.handler ? <span className="desk-pill is-hold">{open.handler}</span> : null}
         </header>
         <div className="help-request-modal-body">
-          <p className="help-request-label">Your note</p>
+          <p className="help-request-label">{desk ? "Member note" : "Your note"}</p>
           <p className="help-request-note">{open.message}</p>
           <p className="help-request-hint">{tone.hint}</p>
           {open.status === "done" ? (
@@ -91,46 +100,95 @@ function RequestDialog({
   );
 }
 
-export function SupportRequestRow({ request }: { request: MemberSupportRequest }) {
+export function SupportRequestRow({
+  request,
+  desk,
+  meId,
+}: {
+  request: MemberSupportRequest;
+  desk: boolean;
+  meId: string | null;
+}) {
   const [open, setOpen] = useState(false);
   const status = memberRequestStatus(request.status);
   return (
     <>
-      <button type="button" className="account-hub-row" onClick={() => setOpen(true)}>
-        <em className="account-hub-ico" aria-hidden>
-          <FieldMark label="Contact" />
-        </em>
-        <span className="account-hub-row-copy">
-          <strong>{ticketEnquiryLabel(request.enquiry_type)}</strong>
-          <small>{status.label}</small>
-        </span>
-        <span className="account-hub-go" aria-hidden>
-          →
-        </span>
-      </button>
-      <RequestDialog open={open ? request : null} onClose={() => setOpen(false)} />
+      <div className={desk ? "help-staff-request" : undefined}>
+        <button type="button" className="account-hub-row" onClick={() => setOpen(true)}>
+          <em className="account-hub-ico" aria-hidden>
+            <FieldMark label="Contact" />
+          </em>
+          <span className="account-hub-row-copy">
+            <strong>{ticketEnquiryLabel(request.enquiry_type)}</strong>
+            <small>{status.label}</small>
+          </span>
+          <span className="account-hub-go" aria-hidden>
+            →
+          </span>
+        </button>
+        {desk ? (
+          <span className="help-staff-claim">
+            {request.assigned_to ? (
+              <span className="desk-pill is-hold">{request.handler || "Staff"}</span>
+            ) : (
+              <AssignBar kind="ticket" id={request.id} assignedTo={null} meId={meId} staff={[]} />
+            )}
+          </span>
+        ) : null}
+      </div>
+      <RequestDialog open={open ? request : null} onClose={() => setOpen(false)} desk={desk} meId={meId} />
     </>
   );
 }
 
+const STATUS_FILTER = [
+  { id: "new", label: "Received" },
+  { id: "in_progress", label: "In review" },
+  { id: "on_hold", label: "Paused" },
+  { id: "done", label: "Resolved" },
+  { id: "all", label: "All" },
+];
+
 export function SupportRequests({
   requests,
+  desk = false,
+  meId = null,
+  status = "new",
 }: {
   requests: MemberSupportRequest[];
+  desk?: boolean;
+  meId?: string | null;
+  status?: string;
 }) {
   return (
-    <section className="help-requests" aria-label="Your requests">
-      <h2>Your requests</h2>
+    <section className="help-requests" aria-label={desk ? "Requests" : "Your requests"}>
+      <h2>{desk ? "Requests" : "Your requests"}</h2>
+      {desk ? (
+        <form className="desk-id-search help-request-filter" action="/about" method="get">
+          <input type="hidden" name="tab" value="requests" />
+          <label>
+            Status
+            <select name="status" defaultValue={status}>
+              {STATUS_FILTER.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit">Show</button>
+        </form>
+      ) : null}
       {requests.length ? (
         <ul className="account-hub-list">
           {requests.map((row) => (
             <li key={row.id}>
-              <SupportRequestRow request={row} />
+              <SupportRequestRow request={row} desk={desk} meId={meId} />
             </li>
           ))}
         </ul>
       ) : (
-        <p>When you write to staff, each request will list here with its status.</p>
+        <p>{desk ? "No requests in this list." : "When you write to staff, each request will list here with its status."}</p>
       )}
     </section>
   );
