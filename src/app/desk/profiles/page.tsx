@@ -80,21 +80,23 @@ function ProfileDeskRow({
   return (
     <li className={`${cardClass} card-3d desk-ticket-row desk-profile-row`}>
       <div className="desk-profile-identity">
-        <div className="desk-ticket-row-head">
-          <span className="desk-ticket-name">{row.subject_full_name || "Unnamed"}</span>
+        <span className="desk-ticket-name" title={row.subject_full_name || "Unnamed"}>
+          {row.subject_full_name || "Unnamed"}
+        </span>
+        <span className="desk-profile-sub">
           <span className={`desk-pill ${status === "active" ? "is-done" : review ? "is-new" : status === "on_hold" ? "is-hold" : "is-new"}`}>
             {statusLabel(review ? "pending_review" : status)}
           </span>
-        </div>
-        <span className="desk-ticket-meta">
-          {row.member_code || "No ID"} · {row.profile_type === "vadhu" ? "Bride" : row.profile_type === "vara" ? "Groom" : "Profile"}
-          {row.created_at ? ` · ${formatIstDate(new Date(String(row.created_at)))}` : ""}
+          <span className="desk-ticket-meta">
+            {row.profile_type === "vadhu" ? "Bride" : row.profile_type === "vara" ? "Groom" : "Profile"}
+            {row.created_at ? ` · ${formatIstDate(new Date(String(row.created_at)))}` : ""}
+          </span>
         </span>
-        <span className="desk-pill is-hold desk-profile-handler">{handler}</span>
         {flags.length ? (
           <span className="desk-ticket-flags">{flags.map((flag) => contentFlagLabel(flag)).join(" · ")}</span>
         ) : null}
       </div>
+      <span className="desk-pill is-hold desk-profile-handler">{handler}</span>
       <div className="desk-profile-toolbar">
         {row.assigned_to ? null : (
           <AssignBar kind="profile" id={row.id} assignedTo={row.assigned_to} meId={meId} staff={[]} />
