@@ -178,11 +178,11 @@ export function AboutHelpTabs({
 }) {
   const router = useRouter();
   const params  = useSearchParams();
-  const [tab, setTab] = useState<Tab>(() => parseTab(params.get("tab")));
+  const [tab, setTab] = useState<Tab>(() => (desk ? "about" : parseTab(params.get("tab"))));
 
   useEffect(() => {
-    setTab(parseTab(params.get("tab")));
-  }, [params]);
+    setTab(desk ? "about" : parseTab(params.get("tab")));
+  }, [params, desk]);
 
   const switchTab = (t: Tab) => {
     if (t === "requests" && user) {
@@ -197,10 +197,10 @@ export function AboutHelpTabs({
 
   return (
     <>
-      <TabBar active={tab} onChange={switchTab} requestCount={requests.length} />
-      {tab === "about" ? <AboutContent user={user} /> : null}
-      {tab === "help" ? <HelpContent user={user} desk={desk} /> : null}
-      {tab === "requests" ? (
+      {desk ? null : <TabBar active={tab} onChange={switchTab} requestCount={requests.length} />}
+      {desk || tab === "about" ? <AboutContent user={user} /> : null}
+      {!desk && tab === "help" ? <HelpContent user={user} desk={desk} /> : null}
+      {!desk && tab === "requests" ? (
         <RequestsContent user={user} requests={requests} desk={desk} meId={meId} status={status} />
       ) : null}
     </>

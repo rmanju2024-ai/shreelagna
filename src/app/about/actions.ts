@@ -31,6 +31,11 @@ export async function addMemberRequestNote(formData: FormData) {
   const next = prev ? `${prev}\n${line}` : line;
   const { error } = await db.from("tickets").update({ resolution: next.slice(0, 2000) }).eq("id", id);
   if (error) return false;
+  await db.from("ticket_notes").insert({
+    ticket_id: id,
+    body: body,
+    created_by: me.id,
+  });
   revalidatePath("/about");
   return true;
 }

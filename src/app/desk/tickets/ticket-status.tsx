@@ -1,5 +1,5 @@
 import { houseRoleLabel } from "@/lib/desk/breakdown";
-import { ticketStatusClass, ticketStatusLabel, type TicketNote } from "@/lib/desk/tickets";
+import { requestCommentEntries, ticketStatusClass, ticketStatusLabel, type TicketNote } from "@/lib/desk/tickets";
 import { formatIstDateTime } from "@/lib/time/ist";
 
 export function TicketNoteTrail({
@@ -11,11 +11,22 @@ export function TicketNoteTrail({
   notes: TicketNote[];
   fallback?: string | null;
 }) {
-  const trail = notes.length
-    ? notes
-    : fallback?.trim()
-      ? [{ id: "legacy", ticket_id: id, body: fallback.trim(), created_at: "", actor_name: "Staff note" }]
-      : [];
+  const fromNotes = notes.map((note) => note.body.trim());
+  const extras = requestCommentEntries(fallback)
+    .filter((entry) => entry.text && !fromNotes.some((body) => body.includes(entry.text)))
+    .map((entry, index) => {
+      const fromMember = entry.when.startsWith("Member");
+      return {
+        id: `resolution-${index}`,
+        ticket_id: id,
+        body: entry.text,
+        created_at: "",
+        actor_name: fromMember ? "Member" : "Staff",
+        actor_role: null,
+        ticket_status: null,
+      } as TicketNote;
+    });
+  const trail = [...notes, ...extras];
 
   if (!trail.length) {
     return <p className="desk-empty">No staff notes yet.</p>;
