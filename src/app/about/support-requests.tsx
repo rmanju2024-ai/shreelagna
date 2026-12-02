@@ -187,7 +187,7 @@ function RequestDialog({
             <>
               <p className="help-request-hint">{tone.hint}</p>
               <CommentList resolution={open.resolution} member />
-              <MemberReply request={open} />
+              {open.status === "done" ? null : <MemberReply request={open} />}
             </>
           )}
         </div>

@@ -70,19 +70,21 @@ function TicketWorkForm({
           ))}
         </select>
       </label>
-      <label className="desk-ticket-note-label">
-        <span className="desk-ticket-new-note-label">
-          New note
-          <span className={`desk-pill ${ticketStatusClass(status)}`}>{ticketStatusLabel(status)}</span>
-        </span>
-        <textarea
-          name="body"
-          className={inputClass}
-          rows={4}
-          maxLength={2000}
-          placeholder={`Note while ticket is ${ticketStatusLabel(status).toLowerCase()}…`}
-        />
-      </label>
+      {status === "done" ? null : (
+        <label className="desk-ticket-note-label">
+          <span className="desk-ticket-new-note-label">
+            New note
+            <span className={`desk-pill ${ticketStatusClass(status)}`}>{ticketStatusLabel(status)}</span>
+          </span>
+          <textarea
+            name="body"
+            className={inputClass}
+            rows={4}
+            maxLength={2000}
+            placeholder={`Note while ticket is ${ticketStatusLabel(status).toLowerCase()}…`}
+          />
+        </label>
+      )}
       <button type="button" className={btnPrimary} disabled={phase === "saving"} aria-busy={phase === "saving"} onClick={() => void saveNote()}>
         {phase === "saving" ? "Saving…" : phase === "saved" ? "Saved" : "Save"}
       </button>
