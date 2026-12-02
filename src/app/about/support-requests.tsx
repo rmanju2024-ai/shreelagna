@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
 import { FieldMark } from "@/app/app/profiles/field-mark";
 import { AssignBar } from "@/app/desk/queue-tools";
+import { saveTicketWork } from "@/app/desk/tickets/actions";
 import {
   memberRequestStatus,
   requestOutcomeLines,
@@ -16,6 +18,44 @@ function when(iso: string) {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return "";
   return at.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function StaffHandle({ request }: { request: MemberSupportRequest }) {
+  const router = useRouter();
+  const [phase, setPhase] = useState<"idle" | "saving" | "saved" | "failed">("idle");
+  return (
+    <form
+      className="help-request-work"
+      action={async (formData) => {
+        setPhase("saving");
+        try {
+          await saveTicketWork(formData);
+          setPhase("saved");
+          router.refresh();
+        } catch {
+          setPhase("failed");
+        }
+      }}
+    >
+      <input type="hidden" name="id" value={request.id} />
+      <label>
+        Status
+        <select name="status" defaultValue={request.status || "new"}>
+          <option value="new">Received</option>
+          <option value="in_progress">In review</option>
+          <option value="on_hold">Paused</option>
+          <option value="done">Resolved</option>
+        </select>
+      </label>
+      <label>
+        Comment
+        <textarea name="body" rows={3} maxLength={500} placeholder="What you did, or what the member should know" />
+      </label>
+      <button type="submit" disabled={phase === "saving"}>
+        {phase === "saving" ? "Saving…" : phase === "saved" ? "Saved" : phase === "failed" ? "Try again" : "Save"}
+      </button>
+    </form>
+  );
 }
 
 function RequestDialog({
@@ -65,17 +105,18 @@ function RequestDialog({
             <p className="browse-kicker">Support request</p>
             <h3 id="help-request-title">{ticketEnquiryLabel(open.enquiry_type)}</h3>
             {when(open.created_at) ? <p>{when(open.created_at)}</p> : null}
+            {desk && open.handler ? <span className="desk-pill is-hold">{open.handler}</span> : null}
           </div>
           <span className={`desk-pill ${ticketStatusClass(open.status)}`}>{tone.label}</span>
-          {desk && !open.assigned_to ? (
-            <AssignBar kind="ticket" id={open.id} assignedTo={null} meId={meId} staff={[]} />
-          ) : null}
-          {desk && open.handler ? <span className="desk-pill is-hold">{open.handler}</span> : null}
         </header>
         <div className="help-request-modal-body">
           <p className="help-request-label">{desk ? "Member note" : "Your note"}</p>
           <p className="help-request-note">{open.message}</p>
           <p className="help-request-hint">{tone.hint}</p>
+          {desk ? <StaffHandle request={open} /> : null}
+          {desk && !open.assigned_to ? (
+            <AssignBar kind="ticket" id={open.id} assignedTo={null} meId={meId} staff={[]} />
+          ) : null}
           {open.status === "done" ? (
             <div className="help-request-outcome">
               <p className="help-request-label">Outcome</p>

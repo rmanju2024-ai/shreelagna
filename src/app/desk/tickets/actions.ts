@@ -14,7 +14,7 @@ function deskDb(supabase: Awaited<ReturnType<typeof requireDesk>>["supabase"]) {
 }
 
 function refreshDeskTickets(id?: string) {
-  refreshDesk(["/desk/tickets", "/desk/analytics"]);
+  refreshDesk(["/desk/tickets", "/desk/analytics", "/about"]);
   if (id) refreshDesk([`/desk/tickets/${id}`]);
 }
 

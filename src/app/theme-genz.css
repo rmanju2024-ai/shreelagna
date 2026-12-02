@@ -2472,6 +2472,52 @@ button.field-help-btn,
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
+.help-request-work {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.35rem;
+}
+.help-request-work label {
+  display: grid;
+  gap: 0.25rem;
+  color: #9a6b28;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.help-request-work select,
+.help-request-work textarea {
+  width: 100%;
+  border: 1px solid #e2c48a;
+  border-radius: 0.8rem;
+  background: #fffdf8;
+  color: #3f0e0d;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 0.55rem 0.7rem;
+}
+.help-request-work button {
+  justify-self: start;
+  min-height: 2.35rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: #1f6b3a;
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+.help-request-modal-head .desk-pill.is-hold {
+  width: auto;
+  margin-top: 0.35rem;
+}
 .help-request-close {
   margin-top: 0.95rem;
   min-height: 2.6rem;
