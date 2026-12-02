@@ -66,6 +66,18 @@ function fitsCustom(note: BrowseCardNote, filters: BrowseFilters): boolean {
   );
 }
 
+function emptyLine(view: BrowseView, houseCount: number, filtered: boolean): string {
+  if (houseCount === 0) return "No profiles are live yet.";
+  if (view === "custom") {
+    return filtered
+      ? "No one matches these filters. Widen the age or the city."
+      : "Choose filters, then tap Apply to see profiles.";
+  }
+  if (view === "nearby") return "No one is within 100 km. Other profiles are still in Smart picks.";
+  if (view === "community") return "No one from your community is here. Other profiles are still in Smart picks.";
+  if (view === "kundali") return "No kundali match of 18 or more. Other profiles are still in Smart picks.";
+  return "No close match in Smart picks. Try Nearby or Advanced filter.";
+}
 function notesFor(catalog: Record<string, BrowseCardNote>, rows: BrowseScoreRow[] | undefined): BrowseCardNote[] {
   const out: BrowseCardNote[] = [];
   for (const row of rows ?? []) {
@@ -175,11 +187,13 @@ function CategoryRow({
   notes,
   count,
   gate,
+  houseCount,
 }: {
   item: ViewItem;
   notes: BrowseCardNote[];
   count: number;
   gate?: string;
+  houseCount: number;
 }) {
   const [start, setStart] = useState(0);
   const preview = notes;
@@ -226,7 +240,7 @@ function CategoryRow({
         </div>
       ) : (
         <div className="sx-empty is-compact">
-          <h3>{gate || item.empty}</h3>
+          <h3>{gate || emptyLine(item.id, houseCount, false)}</h3>
         </div>
       )}
       <div className="sx-view-all-center">
@@ -305,6 +319,7 @@ export function BrowseClient({
     return next;
   }, [catalog, lists, filters, customApplied]);
 
+  const houseCount = useMemo(() => notesFor(catalog, lists.custom).length, [catalog, lists]);
   const listMode = fullResults || filterPage;
   const currentView = ALL_VIEWS.find((item) => item.id === initialView) ?? DEFAULT_VIEWS[0];
   const ranked = currentView.id === "custom" && !customApplied ? [] : rankedByView[currentView.id] ?? [];
@@ -393,7 +408,7 @@ export function BrowseClient({
               </ul>
             ) : (
               <div className="sx-empty">
-                <h3>{viewNotes?.[currentView.id] || (currentView.id === "custom" && !customApplied ? "Choose filters, then tap Apply to see profiles." : currentView.empty)}</h3>
+                <h3>{viewNotes?.[currentView.id] || emptyLine(currentView.id, houseCount, customApplied)}</h3>
               </div>
             )}
             {pages > 1 ? (
@@ -421,6 +436,7 @@ export function BrowseClient({
                 notes={rankedByView[item.id] ?? []}
                 count={rankedByView[item.id]?.length ?? 0}
                 gate={viewNotes?.[item.id]}
+                houseCount={houseCount}
               />
             ))}
           </div>
