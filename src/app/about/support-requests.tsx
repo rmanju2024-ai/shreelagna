@@ -9,7 +9,6 @@ import { saveTicketWork } from "@/app/desk/tickets/actions";
 import {
   memberRequestStatus,
   requestCommentEntries,
-  requestOutcomeLines,
   ticketEnquiryLabel,
   ticketStatusClass,
   type MemberSupportRequest,
@@ -21,12 +20,12 @@ function when(iso: string) {
   return at.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
-function CommentList({ resolution }: { resolution: string | null }) {
+function CommentList({ resolution, member = false }: { resolution: string | null; member?: boolean }) {
   const entries = requestCommentEntries(resolution);
   if (!entries.length) return null;
   return (
-    <section className="help-request-history" aria-label="Comments">
-      <p className="help-request-label">Comments</p>
+    <section className="help-request-history" aria-label={member ? "From staff" : "Comments"}>
+      <p className="help-request-label">{member ? "From staff" : "Comments"}</p>
       <ol>
         {entries.map((entry) => (
           <li key={`${entry.when}-${entry.text}`}>
@@ -153,16 +152,7 @@ function RequestDialog({
           ) : (
             <>
               <p className="help-request-hint">{tone.hint}</p>
-              {open.status === "done" && requestOutcomeLines(open.resolution).length ? (
-                <div className="help-request-outcome">
-                  <p className="help-request-label">Outcome</p>
-                  <ol>
-                    {requestOutcomeLines(open.resolution).map((line) => (
-                      <li key={line}>{line}</li>
-                    ))}
-                  </ol>
-                </div>
-              ) : null}
+              <CommentList resolution={open.resolution} member />
             </>
           )}
         </div>
