@@ -4470,23 +4470,50 @@ button.desk-ticket-row,
   gap: 0.75rem;
 }
 .desk-ticket-list .desk-profile-row {
+  display: grid;
   width: 100%;
-  max-width: 100%;
-  grid-template-columns: minmax(12rem, 16rem) 11.5rem minmax(0, 1fr) auto;
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.75rem;
+}
+.desk-profile-identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "who handler"
+    "meta handler"
+    "flags flags";
   align-items: center;
+  column-gap: 1.25rem;
+  row-gap: 0.2rem;
+}
+.desk-profile-identity .desk-ticket-row-head { grid-area: who; }
+.desk-profile-identity .desk-ticket-meta { grid-area: meta; }
+.desk-profile-identity .desk-ticket-flags { grid-area: flags; }
+.desk-profile-handler {
+  grid-area: handler;
+  justify-self: end;
+  min-width: 9.5rem;
+  justify-content: center;
+}
+.desk-profile-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+}
+.desk-profile-toolbar:has(.desk-assign-bar) {
+  grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+}
+.desk-profile-toolbar .desk-assign-bar,
+.desk-profile-toolbar .desk-assign-bar button {
+  width: 100%;
+  margin: 0;
 }
 .desk-profile-claim {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: stretch;
-  align-content: center;
-  gap: 0.35rem;
-  min-height: 4.6rem;
-  padding: 0.45rem;
-  border-radius: 0.9rem;
-  border: 1px solid rgba(226, 196, 138, 0.95);
-  background: linear-gradient(180deg, #fffdf8, #f3e4c4);
-  box-shadow: inset 0 1px 0 #fff, 0 4px 0 #e4d0aa;
+  display: none;
 }
 .desk-profile-claim .desk-pill,
 .desk-profile-claim .desk-assign-bar,
@@ -4539,10 +4566,11 @@ button.desk-ticket-row,
 }
 .desk-status-move {
   display: grid;
-  grid-template-columns: minmax(12rem, 1fr) 9.5rem auto;
+  grid-template-columns: 11rem minmax(0, 1fr) 9.25rem auto;
   align-items: center;
   gap: 0.55rem;
   width: 100%;
+  min-width: 0;
 }
 .desk-review-note,
 .desk-review-status {
@@ -4851,8 +4879,18 @@ button.desk-ticket-row,
     grid-template-columns: minmax(0, 1fr);
     align-items: stretch;
   }
-  .desk-profile-claim {
-    min-height: 0;
+  .desk-profile-identity {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "who"
+      "meta"
+      "handler"
+      "flags";
+  }
+  .desk-profile-handler { justify-self: start; min-width: 0; }
+  .desk-profile-toolbar,
+  .desk-profile-toolbar:has(.desk-assign-bar) {
+    grid-template-columns: minmax(0, 1fr);
   }
   .desk-profile-row .desk-ticket-ops {
     display: grid;

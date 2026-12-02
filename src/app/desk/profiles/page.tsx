@@ -79,7 +79,7 @@ function ProfileDeskRow({
   const flags = review ? activeContactFlags(typeof row.about === "string" ? row.about : "") : [];
   return (
     <li className={`${cardClass} card-3d desk-ticket-row desk-profile-row`}>
-      <div className="desk-ticket-row-main desk-profile-summary">
+      <div className="desk-profile-identity">
         <div className="desk-ticket-row-head">
           <span className="desk-ticket-name">{row.subject_full_name || "Unnamed"}</span>
           <span className={`desk-pill ${status === "active" ? "is-done" : review ? "is-new" : status === "on_hold" ? "is-hold" : "is-new"}`}>
@@ -90,17 +90,15 @@ function ProfileDeskRow({
           {row.member_code || "No ID"} · {row.profile_type === "vadhu" ? "Bride" : row.profile_type === "vara" ? "Groom" : "Profile"}
           {row.created_at ? ` · ${formatIstDate(new Date(String(row.created_at)))}` : ""}
         </span>
+        <span className="desk-pill is-hold desk-profile-handler">{handler}</span>
         {flags.length ? (
           <span className="desk-ticket-flags">{flags.map((flag) => contentFlagLabel(flag)).join(" · ")}</span>
         ) : null}
       </div>
-      <div className="desk-profile-claim">
-        <span className="desk-pill is-hold">{handler}</span>
+      <div className="desk-profile-toolbar">
         {row.assigned_to ? null : (
           <AssignBar kind="profile" id={row.id} assignedTo={row.assigned_to} meId={meId} staff={[]} />
         )}
-      </div>
-      <div className="desk-ticket-ops desk-profile-actions">
         <form action={setProfileStatus} className="desk-status-move">
           <input type="hidden" name="id" value={row.id} />
           <label className="desk-review-note">
