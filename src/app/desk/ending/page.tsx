@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AutoSelect } from "@/app/desk/auto-select";
 import { DeskPager } from "@/app/desk/desk-pager";
-import { SendRenewAlert } from "@/app/desk/ending/send-alert";
+import { SendAllRenewAlerts, SendRenewAlert } from "@/app/desk/ending/send-alert";
 import { requireDesk } from "@/lib/desk/access";
 import { deskPage, DESK_PAGE_SIZE } from "@/lib/desk/pager";
 import { resolveMembership, type PaidRow } from "@/lib/membership/access";
@@ -160,6 +160,7 @@ export default async function DeskEndingPage({
             { id: "expired", label: "Expired" },
           ]}
         />
+        <SendAllRenewAlerts profileIds={lines.map((row) => row.key)} />
       </form>
       {pageLines.length ? (
         <ul className="desk-renew-list">

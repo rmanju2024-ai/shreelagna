@@ -4709,6 +4709,27 @@ button.desk-ticket-row,
   width: fit-content;
   max-width: 100%;
 }
+.desk-ticket-list .desk-profile-row {
+  width: 100%;
+  max-width: none;
+  grid-template-columns: minmax(13.5rem, 17.5rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.85rem 1.1rem;
+}
+.desk-profile-toolbar {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.desk-review-note {
+  display: contents;
+}
+.desk-status-move {
+  grid-template-columns: 10.25rem minmax(8rem, 1fr) 8.4rem auto;
+}
+.desk-status-move textarea {
+  height: 2.75rem;
+  min-height: 2.75rem;
+  max-height: 2.75rem;
+}
 .desk-queue-views {
   display: grid;
   gap: 0.45rem;
@@ -4878,7 +4899,9 @@ button.desk-ticket-row,
   .desk-ticket-list .desk-profile-row {
     grid-template-columns: minmax(0, 1fr);
     align-items: stretch;
+    width: 100%;
   }
+  .desk-review-note { display: grid; }
   .desk-profile-identity {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:

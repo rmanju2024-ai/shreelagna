@@ -111,7 +111,7 @@ export function ReviewComment({ inputClass }: { inputClass: string }) {
       </div>
       <textarea
         name="review_comment"
-        rows={2}
+        rows={1}
         maxLength={500}
         placeholder="Comment for the member"
         className={inputClass}
