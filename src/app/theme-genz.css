@@ -3521,6 +3521,26 @@ button.field-help-btn,
   letter-spacing: 0.02em;
   box-shadow: inset 0 1px 0 #fff, 0 3px 0 #e4d0aa;
 }
+.home-expert-ok {
+  display: inline;
+  margin: 0 0 0 0.4rem;
+}
+.home-expert-ok button {
+  display: inline-flex;
+  align-items: center;
+  height: 1.45rem;
+  padding: 0 0.55rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #2f9a52, #1d6b34);
+  color: #f4fff6;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 0 #14532d;
+  vertical-align: middle;
+}
 .home-important-acts { display: flex; flex-wrap: wrap; gap: 0.65rem; margin-top: 0.35rem; }
 .home-important-acts button {
   border: 0;

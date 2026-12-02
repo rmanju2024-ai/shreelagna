@@ -15,6 +15,7 @@ import { workingProfileId } from "@/lib/profile/working-profile";
 import { memberHoldGuide } from "@/lib/desk/media-review";
 import { recordCollapsibleNotice, recordStaffReviewNotice } from "@/lib/notify/house-notice";
 import { clearExpertNote } from "@/app/app/profiles/clear-note";
+import { NoteWatch } from "@/components/home/note-watch";
 import { formatIstDate } from "@/lib/time/ist";
 import { createServiceClient } from "@/lib/supabase/server";
 import { btnHero, btnHeroGhost, btnGhost, btnPrimary } from "@/lib/ui/classes";
@@ -241,6 +242,13 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
   const finishHref = working ? `/app/profiles/${working}` : "/app/profiles/new";
   return (
     <div className="home-family">
+      <NoteWatch
+        ids={ids}
+        seen={(reviewNotes.data ?? [])
+          .map((row) => `${(row as { id: string }).id}:${String((row as { trust_review_note?: string | null }).trust_review_note ?? "").trim()}`)
+          .sort()
+          .join("|")}
+      />
       <BannerGreeting asMember holdName />
       {needPick || pick ? (
         <p className="home-invite-line home-invite-pick">Choose a bride or groom</p>
@@ -257,9 +265,9 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
                       {point.mark ? <strong className="home-expert-note">{point.mark}</strong> : null}{" "}
                       {point.text}
                       {point.mark ? (
-                        <form action={clearExpertNote} className="home-important-acts">
+                        <form action={clearExpertNote} className="home-expert-ok">
                           <input type="hidden" name="id" value={group.profileId} />
-                          <button type="submit">Done</button>
+                          <button type="submit">Okay</button>
                         </form>
                       ) : null}
                       {point.actions.length ? (
