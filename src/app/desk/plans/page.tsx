@@ -203,8 +203,8 @@ export default async function DeskPlansPage({
       </div>
       <form action={grantPlan} className="desk-ticket-note-form plans-grant">
         <label className="desk-ticket-note-label">
-          Member Gmail
-          <input name="email" type="email" required className={inputClass} placeholder="name@gmail.com" />
+          Profile ID
+          <input name="member" required className={inputClass} placeholder="MC-IN-F-44093842" autoComplete="off" />
         </label>
         <label className="desk-ticket-note-label">
           Plan

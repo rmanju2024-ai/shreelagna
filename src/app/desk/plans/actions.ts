@@ -126,24 +126,24 @@ export async function declinePlan(formData: FormData) {
 export async function grantPlan(formData: FormData) {
   const desk = await requireDesk("/desk/plans");
   if (!desk.allowed) return;
-  const email = String(formData.get("email") ?? "")
-    .trim()
-    .toLowerCase();
+  const typed = String(formData.get("member") ?? "").trim().toUpperCase();
+  const compact = typed.replace(/[^A-Z0-9]/g, "");
+  const shaped = compact.match(/^MC([A-Z]{2})([FMX])(\d+)$/);
+  const memberCode = shaped ? `MC-${shaped[1]}-${shaped[2]}-${shaped[3]}` : typed;
   const code = String(formData.get("plan") ?? "");
   const db = asDb(createServiceClient() ?? desk.supabase);
   const plan = isPlanCode(code) ? await fetchPlanByCode(db, code) : null;
-  if (!email || !plan) return;
-  const { data: member } = await db.from("app_users").select("id, role, email").eq("email", email).maybeSingle();
+  if (!memberCode || !plan) return;
+  const { data: profile } = await db
+    .from("profiles")
+    .select("id, created_by, member_code")
+    .eq("member_code", memberCode)
+    .maybeSingle();
+  if (!profile?.created_by) return;
+  const { data: member } = await db.from("app_users").select("id, role").eq("id", profile.created_by).maybeSingle();
   if (!member || member.role === "admin") return;
   const memberId = String(member.id ?? "");
-  const { data: firstProfile } = await db
-    .from("profiles")
-    .select("id")
-    .eq("created_by", memberId)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  const grantProfileId = firstProfile?.id ? String(firstProfile.id) : null;
+  const grantProfileId = String(profile.id);
   if (grantProfileId) {
     await db.from("memberships").update({ status: "cancelled" }).eq("profile_id", grantProfileId).eq("status", "pending");
   } else {
@@ -182,7 +182,7 @@ export async function grantPlan(formData: FormData) {
     action: "membership.grant",
     entityType: "membership",
     entityId: String(inserted.id),
-    metadata: { plan: code, email: String(member.email ?? ""), user: memberId },
+    metadata: { plan: code, profile: grantProfileId, member: memberCode, user: memberId },
   });
   await notifyPlanActivated(memberId, plan.name, addMonths(new Date(), plan.months));
   refresh();
