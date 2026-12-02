@@ -12,6 +12,7 @@ export const DESK_ITEMS = [
   { href: "/desk/people", id: "people", icon: "profile", label: "Members", hint: "One member file", group: "analytics" },
   { href: "/desk/look", id: "look", icon: "look", label: "Filters", hint: "Live bride and groom list", group: "analytics" },
   { href: "/desk/plans", id: "plans", icon: "plans", label: "Plans", hint: "Membership", group: "analytics" },
+  { href: "/desk/ending", id: "ending", icon: "plans", label: "Ending", hint: "Active plans this week", group: "analytics" },
   { href: "/desk/staff", id: "staff", icon: "staff", label: "Staff", hint: "Appoint and remove", group: "analytics", adminOnly: true },
 ] as const;
 
