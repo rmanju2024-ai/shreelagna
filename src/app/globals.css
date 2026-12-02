@@ -179,9 +179,18 @@ body {
     }
   }
 
-  .honeymoon-photo,
-  .honeymoon-mist.is-a,
-  .honeymoon-mist.is-b,
+  .honeymoon-photo {
+    animation: kenburns 64s ease-in-out infinite;
+  }
+
+  .honeymoon-mist.is-a {
+    animation: mist-drift 36s ease-in-out infinite;
+  }
+
+  .honeymoon-mist.is-b {
+    animation: mist-drift 44s ease-in-out infinite reverse;
+  }
+
   .honeymoon-river,
   .honeymoon-sun {
     animation: none;
@@ -11431,15 +11440,11 @@ button.set-switch[aria-checked="true"]::after,
   50% { transform: translateZ(18px) translateY(-8px); }
 }
 @keyframes foil-float {
-  50% { transform: translateY(-12px) scale(1.06); opacity: 0.85; }
+  50% { transform: translateY(-10px); }
 }
-.foil-ring,
-.foil-lotus,
-.foil-orb,
-.foil-stage-silk,
-.foil-stage-rain {
-  animation: none;
-}
+.foil-ring { animation: foil-spin 42s linear infinite; }
+.foil-lotus { animation: foil-bob 9s ease-in-out infinite; }
+.foil-orb { animation: foil-float 11s ease-in-out infinite; }
 .foil-stage-silk,
 .foil-stage-hills,
 .foil-stage-rain {
@@ -11483,7 +11488,7 @@ button.set-switch[aria-checked="true"]::after,
     linear-gradient(180deg, rgb(255 200 190 / 22%), transparent);
   transform: rotateX(12deg);
   background-size: 140% 140%;
-  animation: none;
+  animation: foil-float 16s ease-in-out infinite;
 }
 .foil-stage.is-dusk .foil-ring {
   border-top-color: #ffd0d8;
@@ -11525,7 +11530,7 @@ button.set-switch[aria-checked="true"]::after,
     repeating-linear-gradient(168deg, transparent 0 16px, rgb(255 255 255 / 34%) 17px, transparent 19px),
     repeating-linear-gradient(174deg, transparent 0 22px, rgb(210 235 220 / 22%) 23px, transparent 26px);
   background-size: 160% 220%, 140% 200%;
-  animation: none;
+  animation: foil-rain 22s linear infinite;
   opacity: 0.55;
 }
 .foil-stage.is-rain .foil-ring {
