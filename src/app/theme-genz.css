@@ -3022,7 +3022,7 @@ button.field-help-btn,
     #f5d468 52%, #fde8a8 68%, #e8b840 84%, #d8a038 100%
   );
   background-size: 300% 300%;
-  animation: pearl-mat-sweep 4s ease-in-out infinite;
+  animation: none;
 }
 /* ══════════════════════════════════════════════════════════
    Oyster & Swati banner — canvas draws everything;
@@ -3079,7 +3079,7 @@ button.field-help-btn,
   z-index: 5;
   pointer-events: none;
   filter: drop-shadow(0 0 5px rgba(220, 170, 60, 0.75));
-  animation: pearl-corner-glow 4s ease-in-out infinite;
+  animation: none;
 }
 .home-banner-line {
   position: absolute;
