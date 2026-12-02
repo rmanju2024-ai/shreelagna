@@ -13,7 +13,7 @@ export function TicketNoteTrail({
 }) {
   const fromNotes = notes.map((note) => note.body.trim());
   const extras = requestCommentEntries(fallback)
-    .filter((entry) => entry.text && !fromNotes.some((body) => body.includes(entry.text)))
+    .filter((entry) => entry.text && !fromNotes.some((body) => body.trim() === entry.text))
     .map((entry, index) => {
       const fromMember = entry.when.startsWith("Member");
       const when = entry.when.replace(/^Member\s*·\s*/, "").trim();
