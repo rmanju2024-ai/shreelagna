@@ -10,7 +10,6 @@ import { getAuth, ensureAppUser } from "@/lib/auth/session";
 import { KalyanBanner } from "@/components/home/kalyan-banner";
 import { HeaderNav } from "@/components/site-nav";
 import { SceneLayer } from "@/components/scene-layer";
-import { ThemeQuickPicker } from "@/components/theme-quick-picker";
 import { NavigationFeedback } from "@/components/navigation-feedback";
 import { unreadNoticeBadge } from "@/lib/notices/unread-badge";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
@@ -173,7 +172,6 @@ export async function PageShell({
       <Suspense fallback={<HeaderSkeleton overlay={overlay} />}>
         <SiteHeader overlay={overlay} glass={!overlay} />
       </Suspense>
-      <ThemeQuickPicker initial={scene} />
       <main
         className={
           bleed

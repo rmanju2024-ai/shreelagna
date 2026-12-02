@@ -4,7 +4,6 @@ import { InstallAppRoot } from "@/components/install-app";
 import { NavigationFeedback } from "@/components/navigation-feedback";
 import { SceneLayer } from "@/components/scene-layer";
 import { HeaderSkeleton, SiteFooter, SiteHeader, pageFull, pageInner, readScene } from "@/components/site-chrome";
-import { ThemeQuickPicker } from "@/components/theme-quick-picker";
 
 /**
  * Persistent page frame for /app and /browse. It lives in a layout, so the header, clock and menu
@@ -20,7 +19,6 @@ export async function ChromeLayout({ children }: { children: React.ReactNode }) 
         <Suspense fallback={<HeaderSkeleton overlay={false} />}>
           <SiteHeader overlay={false} glass />
         </Suspense>
-        <ThemeQuickPicker initial={scene} />
         <ChromeSync />
         <div className="page-scene-body">{children}</div>
         <SiteFooter glass />
