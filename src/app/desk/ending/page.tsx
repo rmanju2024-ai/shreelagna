@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { AutoSelect } from "@/app/desk/auto-select";
 import { DeskPager } from "@/app/desk/desk-pager";
+import { SendRenewAlert } from "@/app/desk/ending/send-alert";
 import { requireDesk } from "@/lib/desk/access";
 import { deskPage, DESK_PAGE_SIZE } from "@/lib/desk/pager";
 import { resolveMembership, type PaidRow } from "@/lib/membership/access";
 import { WELCOME_DAYS } from "@/lib/membership/catalog";
 import { fetchPlans } from "@/lib/membership/load";
 import { createServiceClient } from "@/lib/supabase/server";
-import { formatIstDateTime } from "@/lib/time/ist";
+import { formatIstDate } from "@/lib/time/ist";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -116,6 +117,8 @@ export default async function DeskEndingPage({
     if (!inWindow(end, nowMs, untilMs, show)) return [];
     if (cover.kind === "none" && !cover.lapsed) return [];
     const past = end <= nowMs;
+    const days = Math.ceil((end - nowMs) / DAY_MS);
+    const when = past ? (days === 0 ? "Ended today" : `Ended ${formatIstDate(cover.until)}`) : days <= 1 ? "Ends tomorrow" : `Ends in ${days} days`;
     const label = cover.label.replace(/ plan$/, "");
     return [
       {
@@ -123,9 +126,8 @@ export default async function DeskEndingPage({
         end,
         past,
         title: profile.subject_full_name || person.display_name || person.email || "Member",
-        detail: `${label} · ${past ? "Expired" : "Ending"} ${formatIstDateTime(cover.until.toISOString())}${person.email ? ` · ${person.email}` : ""}`,
-        member: [profile.member_code, profile.subject_full_name || "Unnamed"].filter(Boolean).join(" · "),
-        mobile: profile.subject_mobile,
+        code: profile.member_code || "",
+        detail: [label, when, formatIstDate(cover.until), profile.subject_mobile, person.email].filter(Boolean).join(" · "),
       },
     ];
   });
@@ -160,20 +162,15 @@ export default async function DeskEndingPage({
         />
       </form>
       {pageLines.length ? (
-        <ul className="desk-file-hits">
+        <ul className="desk-renew-list">
           {pageLines.map((row) => (
-            <li key={row.key}>
-              <article className="desk-file-hit">
-                <span className="desk-file-hit-copy">
-                  <strong>{row.title}</strong>
-                  <small>{row.detail}</small>
-                  <small>
-                    <Link href={`/desk/people?open=${row.key}`}>{row.member}</Link>
-                    {row.mobile ? ` · ${row.mobile}` : ""}
-                  </small>
-                </span>
-                <em className="desk-pill">{row.past ? "Expired" : "Ending"}</em>
-              </article>
+            <li key={row.key} className="desk-renew-row">
+              <Link href={`/desk/people?open=${row.key}`} className="desk-renew-who">
+                <strong>{row.title}</strong>
+                {row.code ? <span>{row.code}</span> : null}
+              </Link>
+              <p>{row.detail}</p>
+              <SendRenewAlert profileId={row.key} />
             </li>
           ))}
         </ul>
