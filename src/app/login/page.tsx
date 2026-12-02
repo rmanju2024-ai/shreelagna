@@ -4,7 +4,7 @@ import { getAuth } from "@/lib/auth/session";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { KalyanBanner } from "@/components/home/kalyan-banner";
 import { BrandMotto } from "@/components/brand-motto";
-import { cardClass } from "@/lib/ui/classes";
+import { ProposalScene } from "@/components/proposal-scene";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -26,29 +26,18 @@ export default async function LoginPage({
           <KalyanBanner intensity="hero" presentation="complete" veil={false} />
         </section>
         <section className="login-genz-action home-split-copy relative flex flex-col justify-center">
-          <div className="home-invite">
+          <div className="home-invite is-guest">
+            <ProposalScene />
             <BrandMotto />
-          </div>
-          <div className={`${cardClass} card-3d login-genz-card p-7 sm:p-8`}>
-            <h2 className="font-[family-name:var(--font-display)] text-2xl sm:text-3xl">Sign in</h2>
-            <p className="mb-6 mt-2 text-sm leading-relaxed text-[var(--muted)]">
-              Use the Gmail you registered with.
-            </p>
-            {error === "network" ? (
-              <p className="mb-6 rounded-md border border-red-200 bg-white px-3 py-2 text-sm text-red-800">
-                Sign-in did not finish. Please try Gmail again in a moment.
-              </p>
-            ) : error === "config" ? (
-              <p className="mb-6 rounded-md border border-red-200 bg-white px-3 py-2 text-sm text-red-800">
-                Sign-in is not ready on this site yet. Please try again shortly.
-              </p>
-            ) : error === "google" ? (
-              <p className="mb-6 rounded-md border border-red-200 bg-white px-3 py-2 text-sm text-red-800">
-                Google could not be opened. Please try Continue with Gmail again.
-              </p>
-            ) : error ? (
-              <p className="mb-6 rounded-md border border-red-200 bg-white px-3 py-2 text-sm text-red-800">
-                Sign-in did not finish. Please try Gmail again.
+            <h2 className="font-[family-name:var(--font-display)] text-2xl">Sign in</h2>
+            <p className="text-sm leading-relaxed text-[var(--muted)]">Use the Gmail you registered with.</p>
+            {error ? (
+              <p className="rounded-md border border-red-200 bg-white px-3 py-2 text-sm text-red-800">
+                {error === "config"
+                  ? "Sign-in is not ready on this site yet. Please try again shortly."
+                  : error === "google"
+                    ? "Google could not be opened. Please try Continue with Gmail again."
+                    : "Sign-in did not finish. Please try Gmail again."}
               </p>
             ) : null}
             <GoogleSignIn label="Continue with Gmail" tone="ivory" next={dest} />

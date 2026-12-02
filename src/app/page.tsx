@@ -7,6 +7,7 @@ import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { pageInner } from "@/components/site-chrome";
 import { getAuth } from "@/lib/auth/session";
 import { BrandMotto } from "@/components/brand-motto";
+import { ProposalScene } from "@/components/proposal-scene";
 import { btnHeroGhost } from "@/lib/ui/classes";
 
 export const dynamic = "force-dynamic";
@@ -26,13 +27,14 @@ export default async function HomePage({
           <KalyanBanner intensity="hero" />
         </div>
         <div className="home-split-copy">
-          <div className="home-invite">
+          <div className={`home-invite${user ? "" : " is-guest"}`}>
             {user ? (
               <Suspense fallback={null}>
                 <HomeProfilesBoard pick={pick === "1"} />
               </Suspense>
             ) : (
               <>
+                <ProposalScene />
                 <BrandMotto as="h1" />
                 <div className="home-invite-actions">
                   <GoogleSignIn label="Continue with Gmail" tone="ivory" />

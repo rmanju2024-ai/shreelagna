@@ -3285,6 +3285,26 @@ button.field-help-btn,
     0 1px 0 rgb(138 90 24 / 22%),
     0 18px 36px -22px rgb(63 14 13 / 48%);
 }
+.proposal-scene {
+  width: min(100%, 16rem);
+  height: auto;
+  margin: 0 auto 0.15rem;
+}
+.home-invite.is-guest {
+  aspect-ratio: auto;
+  min-height: 0;
+  max-height: none;
+  width: min(100%, 26rem);
+  justify-content: flex-start;
+  gap: 0.85rem;
+}
+.home-invite.is-guest h2 {
+  margin: 0;
+  color: #5c1816;
+}
+@media (max-width: 1023px) {
+  .login-genz-visual { display: none; }
+}
 .brand-motto {
   display: flex;
   flex-direction: column;
