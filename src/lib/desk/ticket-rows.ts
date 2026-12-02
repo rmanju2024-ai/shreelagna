@@ -28,13 +28,14 @@ export async function fetchDeskTickets(
   from = 0,
   to = 19,
   status = "",
+  oldest = false,
 ): Promise<{ rows: DeskTicketRow[]; count: number }> {
   const list = () => {
-    const query = supabase.from("tickets").select(LIST, { count: "exact" }).order("created_at", { ascending: false });
+    const query = supabase.from("tickets").select(LIST, { count: "exact" }).order("created_at", { ascending: oldest });
     return status ? query.eq("status", status) : query;
   };
   const basic = () => {
-    const query = supabase.from("tickets").select(BASIC, { count: "exact" }).order("created_at", { ascending: false });
+    const query = supabase.from("tickets").select(BASIC, { count: "exact" }).order("created_at", { ascending: oldest });
     return status ? query.eq("status", status) : query;
   };
   const listed = await list().range(from, to);

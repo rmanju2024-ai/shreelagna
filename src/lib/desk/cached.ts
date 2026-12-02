@@ -15,10 +15,10 @@ function serviceDb() {
   return db;
 }
 
-export const cachedDeskTickets = (from: number, to: number, status = "") =>
+export const cachedDeskTickets = (from: number, to: number, status = "", oldest = false) =>
   unstable_cache(
-    async () => fetchDeskTickets(serviceDb(), from, to, status),
-    ["desk-tickets", String(from), String(to), status],
+    async () => fetchDeskTickets(serviceDb(), from, to, status, oldest),
+    ["desk-tickets", String(from), String(to), status, oldest ? "oldest" : "newest"],
     { revalidate: 20, tags: ["desk"] },
   )();
 

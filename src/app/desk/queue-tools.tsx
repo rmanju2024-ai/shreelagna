@@ -39,7 +39,7 @@ export function AssignBar({
   meId,
   onTaken,
 }: {
-  kind: "ticket" | "safety" | "verification";
+  kind: "ticket" | "safety" | "verification" | "profile";
   id: string;
   assignedTo?: string | null;
   meId?: string | null;

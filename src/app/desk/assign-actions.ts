@@ -10,6 +10,7 @@ const TABLES = {
   ticket: { table: "tickets", path: "/desk/tickets" },
   safety: { table: "safety_reports", path: "/desk/safety" },
   verification: { table: "profile_verification_cases", path: "/desk/verification" },
+  profile: { table: "profiles", path: "/desk/profiles" },
 } as const;
 
 export async function assignDeskWork(formData: FormData): Promise<boolean> {

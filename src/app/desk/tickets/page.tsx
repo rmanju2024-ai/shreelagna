@@ -12,16 +12,18 @@ import { fetchDeskTicket, fetchDeskTickets, fetchTicketNotes } from "@/lib/desk/
 export default async function DeskTicketsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; open?: string; status?: string }>;
+  searchParams: Promise<{ page?: string; open?: string; status?: string; sort?: string }>;
 }) {
   const desk = await requireDesk("/desk/tickets");
   if (!desk.allowed) return null;
-  const { page: rawPage, open: openId, status: statusRaw } = await searchParams;
+  const { page: rawPage, open: openId, status: statusRaw, sort: sortRaw } = await searchParams;
+  const oldest = sortRaw !== "newest";
+  const sort = oldest ? "oldest" : "newest";
   const picked = String(statusRaw ?? "new");
   const status = picked === "all" ? "" : ["new", "in_progress", "on_hold", "done"].includes(picked) ? picked : "new";
   const page = deskPage(rawPage);
   const { from, to } = deskRange(page);
-  const loaded = await cachedDeskTickets(from, to, status).catch(() => fetchDeskTickets(desk.supabase, from, to, status));
+  const loaded = await cachedDeskTickets(from, to, status, oldest).catch(() => fetchDeskTickets(desk.supabase, from, to, status, oldest));
   const roster = await cachedStaffRoster().catch(() => [] as { id: string; email?: string | null; display_name?: string | null }[]);
   const names = new Map(roster.map((row) => [row.id, staffOptionLabel(row)]));
   const rows = loaded.rows.map((row) => ({
@@ -64,6 +66,15 @@ export default async function DeskTicketsPage({
             { id: "done", label: "Closed" },
           ]}
         />
+        <AutoSelect
+          name="sort"
+          label="Sort"
+          value={sort}
+          options={[
+            { id: "oldest", label: "Oldest" },
+            { id: "newest", label: "Newest" },
+          ]}
+        />
       </form>
       {rows.length ? (
         <Suspense fallback={<p className="desk-empty">Opening tickets…</p>}>
@@ -75,7 +86,7 @@ export default async function DeskTicketsPage({
             meLabel={desk.me ? staffOptionLabel(desk.me) : "Staff"}
             meId={desk.me?.id ?? null}
           >
-            <DeskPager path="/desk/tickets" page={page} count={count} extra={{ status: status || "all" }} always />
+            <DeskPager path="/desk/tickets" page={page} count={count} extra={{ status: status || "all", sort }} always />
           </TicketBoard>
         </Suspense>
       ) : (

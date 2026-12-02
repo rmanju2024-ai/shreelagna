@@ -1,5 +1,6 @@
 import { BrowseProfileView } from "@/app/browse/browse-profile-view";
 import { AutoSelect } from "@/app/desk/auto-select";
+import { AssignBar } from "@/app/desk/queue-tools";
 import { DeskLane } from "@/app/desk/desk-lane";
 import { DeskPeek } from "@/app/desk/people/desk-peek";
 import { StaffInboxPreview } from "@/app/desk/people/inbox-preview";
@@ -11,6 +12,8 @@ import { setProfileStatus } from "@/app/desk/profiles/actions";
 import { SaveSubmit } from "@/components/save-submit";
 import { ReviewComment } from "@/app/desk/profiles/review-comment";
 import { fetchAdminUserIds } from "@/lib/desk/admin-ids";
+import { cachedStaffRoster } from "@/lib/desk/cached";
+import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { canReviewMemberProfile, requireDesk } from "@/lib/desk/access";
 import { deskPage, deskRange } from "@/lib/desk/pager";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -19,7 +22,7 @@ import { formatIstDate } from "@/lib/time/ist";
 import { btnGhost, btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
 import Link from "next/link";
 const SELECT =
-  "id, member_code, subject_full_name, status, is_complete, profile_type, created_by, created_at, about, trust_tier";
+  "id, member_code, subject_full_name, status, is_complete, profile_type, created_by, created_at, about, trust_tier, assigned_to";
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PROFILE_STATUSES = [
@@ -51,6 +54,7 @@ type DeskProfile = {
   created_at?: string | null;
   about?: string | null;
   trust_tier?: string | null;
+  assigned_to?: string | null;
 };
 
 function needsReview(row: DeskProfile) {
@@ -58,7 +62,17 @@ function needsReview(row: DeskProfile) {
   return status === "pending_review" || (Boolean(row.is_complete) && status === "draft");
 }
 
-function ProfileDeskRow({ row, previewHref }: { row: DeskProfile; previewHref: string }) {
+function ProfileDeskRow({
+  row,
+  previewHref,
+  handler,
+  meId,
+}: {
+  row: DeskProfile;
+  previewHref: string;
+  handler: string;
+  meId: string | null;
+}) {
   const status = String(row.status ?? "draft");
   const review = needsReview(row);
   const flags = review ? activeContactFlags(typeof row.about === "string" ? row.about : "") : [];
@@ -70,6 +84,8 @@ function ProfileDeskRow({ row, previewHref }: { row: DeskProfile; previewHref: s
           <span className={`desk-pill ${status === "active" ? "is-done" : review ? "is-new" : status === "on_hold" ? "is-hold" : "is-new"}`}>
             {statusLabel(review ? "pending_review" : status)}
           </span>
+          <span className="desk-pill is-hold">{handler}</span>
+          <AssignBar kind="profile" id={row.id} assignedTo={row.assigned_to} meId={meId} staff={[]} />
         </div>
         <span className="desk-ticket-meta">
           {row.member_code || "No ID"} · {row.profile_type === "vadhu" ? "Bride" : row.profile_type === "vara" ? "Groom" : "Profile"}
@@ -122,6 +138,7 @@ export default async function DeskProfilesPage({
     q?: string;
     page?: string;
     status?: string;
+    sort?: string;
     open?: string;
     peek?: string;
     thread?: string;
@@ -135,14 +152,18 @@ export default async function DeskProfilesPage({
 }) {
   const desk = await requireDesk("/desk/profiles");
   if (!desk.allowed) return null;
-  const { q: rawQ, page: rawPage, status: statusRaw, open, peek, thread, tab, section, view, saved, error, cpage } =
+  const { q: rawQ, page: rawPage, status: statusRaw, sort: sortRaw, open, peek, thread, tab, section, view, saved, error, cpage } =
     await searchParams;
   const status = PROFILE_STATUSES.some((item) => item.id === statusRaw) ? String(statusRaw) : "pending_review";
+  const oldest = sortRaw !== "newest";
+  const sort = oldest ? "oldest" : "newest";
   const q = (rawQ ?? "").trim();
   const page = deskPage(rawPage);
   const { from, to } = deskRange(page);
   const db = createServiceClient() ?? desk.supabase;
   const adminIds = desk.admin ? new Set<string>() : await fetchAdminUserIds(db as never);
+  const roster = await cachedStaffRoster().catch(() => [] as { id: string; email?: string | null; display_name?: string | null }[]);
+  const staffNames = new Map(roster.map((row) => [row.id, staffOptionLabel(row)]));
 
   let shown: DeskProfile[] = [];
   let total = 0;
@@ -169,13 +190,13 @@ export default async function DeskProfilesPage({
               .filter(Boolean)
               .join(","),
           );
-    const result = await excludeAdmins(search.order("member_code").range(from, to), adminIds);
+    const result = await excludeAdmins(search.order("created_at", { ascending: oldest }).range(from, to), adminIds);
     shown = ((result.data ?? []) as DeskProfile[]).filter((row) => desk.admin || !adminIds.has(String(row.created_by)));
     total = result.count ?? shown.length;
     missing = shown.length === 0;
   } else {
     const result = await excludeAdmins(
-      db.from("profiles").select(SELECT, { count: "exact" }).eq("status", status).order("created_at", { ascending: false }).range(from, to),
+      db.from("profiles").select(SELECT, { count: "exact" }).eq("status", status).order("created_at", { ascending: oldest }).range(from, to),
       adminIds,
     );
     shown = (result.data ?? []) as DeskProfile[];
@@ -209,11 +230,20 @@ export default async function DeskProfilesPage({
           autoComplete="off"
         />
         <AutoSelect name="status" label="Status" value={status} options={[...PROFILE_STATUSES]} />
+        <AutoSelect
+          name="sort"
+          label="Sort"
+          value={sort}
+          options={[
+            { id: "oldest", label: "Oldest" },
+            { id: "newest", label: "Newest" },
+          ]}
+        />
         <button className={btnPrimary} type="submit">
           Find
         </button>
         {q ? (
-          <Link href={`/desk/profiles?status=${status}`} className={btnGhost}>
+          <Link href={`/desk/profiles?status=${status}&sort=${sort}`} className={btnGhost}>
             Clear
           </Link>
         ) : null}
@@ -225,11 +255,13 @@ export default async function DeskProfilesPage({
               <ProfileDeskRow
                 key={row.id}
                 row={row}
-                previewHref={`/desk/profiles?${new URLSearchParams({ status, ...(q ? { q } : {}), ...(page > 1 ? { page: String(page) } : {}), open: row.id }).toString()}`}
+                handler={row.assigned_to ? staffNames.get(String(row.assigned_to)) || "Staff" : "Unassigned"}
+                meId={desk.me?.id ?? null}
+                previewHref={`/desk/profiles?${new URLSearchParams({ status, sort, ...(q ? { q } : {}), ...(page > 1 ? { page: String(page) } : {}), open: row.id }).toString()}`}
               />
             ))}
           </ul>
-          <DeskPager path="/desk/profiles" page={page} count={total} extra={{ status, ...(q ? { q } : {}) }} />
+          <DeskPager path="/desk/profiles" page={page} count={total} extra={{ status, sort, ...(q ? { q } : {}) }} />
         </>
       ) : (
         <p className="desk-empty">{q ? "No profile for that ID." : "None in this status."}</p>
