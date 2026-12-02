@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { FieldMark } from "@/app/app/profiles/field-mark";
 import { AssignBar } from "@/app/desk/queue-tools";
+import { addMemberRequestNote } from "@/app/about/actions";
 import { saveTicketWork } from "@/app/desk/tickets/actions";
 import {
   memberRequestStatus,
@@ -27,14 +28,47 @@ function CommentList({ resolution, member = false }: { resolution: string | null
     <section className="help-request-history" aria-label={member ? "From staff" : "Comments"}>
       <p className="help-request-label">{member ? "From staff" : "Comments"}</p>
       <ol>
-        {entries.map((entry) => (
-          <li key={`${entry.when}-${entry.text}`}>
-            {entry.when ? <time>{entry.when}</time> : null}
-            <p>{entry.text}</p>
-          </li>
-        ))}
+        {entries.map((entry) => {
+          const fromMember = entry.when.startsWith("Member");
+          const when = fromMember ? entry.when.replace(/^Member\s*·\s*/, "") : entry.when;
+          return (
+            <li key={`${entry.when}-${entry.text}`}>
+              <time>{fromMember ? (member ? "You" : "Member") : "Staff"}{when ? ` · ${when}` : ""}</time>
+              <p>{entry.text}</p>
+            </li>
+          );
+        })}
       </ol>
     </section>
+  );
+}
+
+function MemberReply({ request }: { request: MemberSupportRequest }) {
+  const router = useRouter();
+  const [phase, setPhase] = useState<"idle" | "saving" | "saved" | "failed">("idle");
+  return (
+    <form
+      className="help-request-work"
+      action={async (formData) => {
+        setPhase("saving");
+        const ok = await addMemberRequestNote(formData);
+        if (!ok) {
+          setPhase("failed");
+          return;
+        }
+        setPhase("saved");
+        router.refresh();
+      }}
+    >
+      <input type="hidden" name="id" value={request.id} />
+      <label>
+        Your comment
+        <textarea name="body" rows={3} maxLength={500} placeholder="Add anything else staff should see" />
+      </label>
+      <button type="submit" disabled={phase === "saving"}>
+        {phase === "saving" ? "Sending…" : phase === "saved" ? "Sent" : phase === "failed" ? "Try again" : "Send"}
+      </button>
+    </form>
   );
 }
 
@@ -153,6 +187,7 @@ function RequestDialog({
             <>
               <p className="help-request-hint">{tone.hint}</p>
               <CommentList resolution={open.resolution} member />
+              <MemberReply request={open} />
             </>
           )}
         </div>
