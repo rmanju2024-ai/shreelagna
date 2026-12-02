@@ -295,8 +295,9 @@ export async function BrowsePage({
         } else {
           const rows = listData.data ?? [];
           const myPlace = { city: asText(mine.current_city), state: asText(mine.current_state) };
+          const myCountry = asText(mine.current_country);
           const myCommunity = nestedName(mine.communities);
-          if (!myPlace.city) {
+          if (!myPlace.city && !myPlace.state && !myCountry) {
             viewNotes.nearby = "Add your current city on the profile to see profiles within 100 km.";
           }
           if (!myCommunity) {
@@ -470,7 +471,13 @@ export async function BrowsePage({
               ageGap: theirAge != null && myAge != null ? Math.abs(theirAge - myAge) : 99,
             });
             lists.custom.push({ id: card.id, score: null });
-            if (km != null && km <= 100) lists.nearby.push({ id: card.id, score: nearbyLabel(km) });
+            const samePlace = (a?: string | null, b?: string | null) =>
+              Boolean(a && b && a.trim().toLowerCase() === b.trim().toLowerCase());
+            const near =
+              (km != null && km <= 100) ||
+              (!myPlace.city && samePlace(myPlace.state, card.state)) ||
+              (!myPlace.city && !myPlace.state && samePlace(myCountry, card.current_country));
+            if (near) lists.nearby.push({ id: card.id, score: km != null && km <= 100 ? nearbyLabel(km) : myPlace.state ? "Same state" : "Same country" });
             if (sameCommunity(myCommunity, community)) {
               lists.community.push({ id: card.id, score: community ?? "Same community" });
             }
