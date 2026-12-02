@@ -320,7 +320,9 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
                 <Link href={house ? `/app/profiles/${row.id}?edit=1` : `/app/profiles/${row.id}`} className="home-family-name">
                   {name}
                 </Link>
-                <p className="home-family-place">{row.current_city || "City not set"}</p>
+                <p className="home-family-place">
+                  {[row.current_city, row.current_state, row.current_country].map((part) => part?.trim()).filter(Boolean).join(" - ") || "Place not set"}
+                </p>
                 <p className="home-family-code">
                   <span className="member-code">{row.member_code || "ID pending"}</span>
                 </p>

@@ -8,13 +8,15 @@ export type OwnProfileListRow = {
   member_code: string | null;
   status: string | null;
   current_city: string | null;
+  current_state: string | null;
+  current_country: string | null;
   created_at: string | null;
 };
 
 export async function listOwnProfiles(supabase: SupabaseClient, userId: string): Promise<OwnProfileListRow[]> {
   const { data } = await supabase
     .from("profiles")
-    .select("id, subject_full_name, profile_type, member_code, status, current_city, created_at")
+    .select("id, subject_full_name, profile_type, member_code, status, current_city, current_state, current_country, created_at")
     .eq("created_by", userId)
     .order("created_at", { ascending: true });
   return (data ?? []) as OwnProfileListRow[];
