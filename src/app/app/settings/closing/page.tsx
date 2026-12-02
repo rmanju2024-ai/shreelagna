@@ -28,9 +28,9 @@ export default async function ProfileClosingPage() {
     <PageShell>
       <BackToAccount />
       <div className="settings-page sx-stage">
-        <PageHero kicker="Settings" title="This profile" sub={label || "The profile in use"} motto={false} />
+        <PageHero kicker="Account" title="This profile" sub={label || "The profile in use"} motto={false} />
         <p className="set-note">
-          <Link href="/app/settings">Back to settings</Link>
+          <Link href="/app/account">Back to account</Link>
         </p>
         <MarriageFixedForm profileId={profile.id} already={profile.status === "married"} />
         {me.role === "admin" ? null : (

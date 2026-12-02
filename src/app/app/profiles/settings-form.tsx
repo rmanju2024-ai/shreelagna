@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { saveProfileSettings } from "@/app/app/match/actions";
 import { PushAlertsControl } from "@/components/push-alerts";
 import { Select3d } from "@/components/select3d";
@@ -134,9 +133,6 @@ export function SettingsForm({
 
       <SaveSubmit label="Save settings" className={`${btnHero} set-save`} />
       </form>
-      <p className="set-note">
-        <Link href="/app/settings/closing">Marriage fixed or delete this profile</Link>
-      </p>
     </div>
   );
 }

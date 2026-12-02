@@ -32,6 +32,15 @@ export const ACCOUNT_GROUPS = [
       { href: "/about?tab=requests", title: "Your requests", mark: "Contact", text: "Status and outcome of notes you sent." },
     ],
   },
+  {
+    id: "closing",
+    title: "This profile",
+    kicker: "When you are ready",
+    mark: "Partner",
+    items: [
+      { href: "/app/settings/closing", title: "Marriage fixed or delete", mark: "Family", text: "Mark a marriage, or remove this profile." },
+    ],
+  },
 ] as const;
 
 export function accountInboxCounts(inbox: { chatUnread: number; alertUnread: number; likesPending: number }) {
