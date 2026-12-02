@@ -8,6 +8,7 @@ import { AssignBar } from "@/app/desk/queue-tools";
 import { saveTicketWork } from "@/app/desk/tickets/actions";
 import {
   memberRequestStatus,
+  requestCommentEntries,
   requestOutcomeLines,
   ticketEnquiryLabel,
   ticketStatusClass,
@@ -18,6 +19,24 @@ function when(iso: string) {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return "";
   return at.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function CommentList({ resolution }: { resolution: string | null }) {
+  const entries = requestCommentEntries(resolution);
+  if (!entries.length) return null;
+  return (
+    <section className="help-request-history" aria-label="Comments">
+      <p className="help-request-label">Comments</p>
+      <ol>
+        {entries.map((entry) => (
+          <li key={`${entry.when}-${entry.text}`}>
+            {entry.when ? <time>{entry.when}</time> : null}
+            <p>{entry.text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
 }
 
 function StaffHandle({ request }: { request: MemberSupportRequest }) {
@@ -104,29 +123,41 @@ function RequestDialog({
           <div>
             <p className="browse-kicker">Support request</p>
             <h3 id="help-request-title">{ticketEnquiryLabel(open.enquiry_type)}</h3>
-            {when(open.created_at) ? <p>{when(open.created_at)}</p> : null}
-            {desk && open.handler ? <span className="desk-pill is-hold">{open.handler}</span> : null}
+            <p className="help-request-meta">
+              {when(open.created_at) ? <span>{when(open.created_at)}</span> : null}
+              {desk && open.handler ? <span>{open.handler}</span> : null}
+            </p>
           </div>
           <span className={`desk-pill ${ticketStatusClass(open.status)}`}>{tone.label}</span>
         </header>
         <div className="help-request-modal-body">
-          <p className="help-request-label">{desk ? "Member note" : "Your note"}</p>
-          <p className="help-request-note">{open.message}</p>
-          <p className="help-request-hint">{tone.hint}</p>
-          {desk ? <StaffHandle request={open} /> : null}
-          {desk && !open.assigned_to ? (
-            <AssignBar kind="ticket" id={open.id} assignedTo={null} meId={meId} staff={[]} />
-          ) : null}
-          {requestOutcomeLines(open.resolution).length && (desk || open.status === "done") ? (
-            <div className="help-request-outcome">
-              <p className="help-request-label">{desk ? "Comments" : "Outcome"}</p>
-              <ol>
-                {requestOutcomeLines(open.resolution).map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ol>
-            </div>
-          ) : null}
+          <section className="help-request-note-card">
+            <p className="help-request-label">{desk ? "Member note" : "Your note"}</p>
+            <p className="help-request-note">{open.message}</p>
+          </section>
+          {desk ? (
+            <>
+              {open.assigned_to ? null : (
+                <AssignBar kind="ticket" id={open.id} assignedTo={null} meId={meId} staff={[]} />
+              )}
+              <StaffHandle request={open} />
+              <CommentList resolution={open.resolution} />
+            </>
+          ) : (
+            <>
+              <p className="help-request-hint">{tone.hint}</p>
+              {open.status === "done" && requestOutcomeLines(open.resolution).length ? (
+                <div className="help-request-outcome">
+                  <p className="help-request-label">Outcome</p>
+                  <ol>
+                    {requestOutcomeLines(open.resolution).map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ol>
+                </div>
+              ) : null}
+            </>
+          )}
         </div>
         <button type="button" className="help-request-close" onClick={onClose}>
           Close

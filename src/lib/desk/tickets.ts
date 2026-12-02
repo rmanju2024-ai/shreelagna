@@ -101,6 +101,22 @@ export function requestOutcomeLines(value: string | null | undefined): string[] 
     .filter(Boolean);
 }
 
+/** One saved comment per line: time, then the words. */
+export function requestCommentEntries(value: string | null | undefined): { when: string; text: string }[] {
+  const raw = String(value ?? "").trim();
+  if (!raw) return [];
+  return raw
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const cut = line.split(/\s+[—–]\s+/);
+      if (cut.length < 2) return { when: "", text: line };
+      return { when: cut[0].trim(), text: cut.slice(1).join(" — ").trim() };
+    })
+    .filter((entry) => entry.text);
+}
+
 export type MemberSupportRequest = {
   id: string;
   created_at: string;
