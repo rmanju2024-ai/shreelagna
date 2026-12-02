@@ -2258,6 +2258,16 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
 .pv-shell .pv-chip.is-yes span { color: #166534; }
 .pv-shell .pv-chip.is-no span { color: #991b1b; }
 .pv-shell .pv-chip strong { font-size: 0.78rem; color: #3f0e0d; }
+.pv-shell .pv-hidden-value {
+  display: inline-block;
+  min-width: 4.2rem;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #efe0c4, #f8efdc);
+  color: transparent;
+  user-select: none;
+  vertical-align: middle;
+}
 .pv-shell .pv-panel-head .pv-hope-fit {
   margin-left: auto;
   font-style: normal;

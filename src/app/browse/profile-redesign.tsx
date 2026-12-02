@@ -277,15 +277,19 @@ function ContactPanel({
       ) : contact.locked ? (
         <p className="pv-contact-note">They keep mobile and email private.</p>
       ) : contact.needComplete && contact.needPlan ? (
-        <p className="pv-contact-note">Finish your profile and renew your plan before contact can open.</p>
+        <ul>
+          <li><span>Mobile</span><HiddenValue /></li>
+          <li><span>Email</span><HiddenValue /></li>
+        </ul>
       ) : contact.needComplete ? (
         <p className="pv-contact-note">
           {PROFILE_FINISH_LINE} <Link href="/app/account">Finish now</Link>
         </p>
       ) : contact.needPlan ? (
-        <p className="pv-contact-note">
-          A live plan is needed to view contact. <Link href="/app/plans">See plans</Link>
-        </p>
+        <ul>
+          <li><span>Mobile</span><HiddenValue /></li>
+          <li><span>Email</span><HiddenValue /></li>
+        </ul>
       ) : contact.needInterest ? (
         <p className="pv-contact-note">Send interest first. Mobile and email open after you send.</p>
       ) : contact.needAccept ? (
@@ -326,7 +330,11 @@ function ContactPanel({
   );
 }
 
-function DetailTiles({ groups }: { groups: DetailGroup[] }) {
+function HiddenValue() {
+  return <strong className="pv-hidden-value">Hidden</strong>;
+}
+
+function DetailTiles({ groups, mask = false }: { groups: DetailGroup[]; mask?: boolean }) {
   return (
     <div className="pv-grid">
       {groups.map((group) => (
@@ -337,15 +345,13 @@ function DetailTiles({ groups }: { groups: DetailGroup[] }) {
           </h2>
           {group.lead ? (
             <p className="pv-lead">
-              <strong>{group.lead.text}</strong>
+              {mask ? <HiddenValue /> : <strong>{group.lead.text}</strong>}
               <span>{group.lead.caption}</span>
             </p>
           ) : null}
           {group.lines?.length ? (
             <div className="pv-lines">
-              {group.lines.map((text) => (
-                <RichLine key={text} text={text} />
-              ))}
+              {mask ? <HiddenValue /> : group.lines.map((text) => <RichLine key={text} text={text} />)}
             </div>
           ) : null}
           {group.items?.length ? (
@@ -356,12 +362,12 @@ function DetailTiles({ groups }: { groups: DetailGroup[] }) {
                     {FACT_ICON[item.k] ?? "•"}
                   </b>
                   <span>{item.k}</span>
-                  <strong>{item.v}</strong>
+                  {mask ? <HiddenValue /> : <strong>{item.v}</strong>}
                 </li>
               ))}
             </ul>
           ) : null}
-          {group.note ? <p className="pv-note">{group.note}</p> : null}
+          {group.note ? (mask ? <HiddenValue /> : <p className="pv-note">{group.note}</p>) : null}
         </article>
       ))}
     </div>
@@ -749,26 +755,23 @@ export function ProfileRedesign(props: ProfileData) {
           ) : null}
 
           {closedDetails.length ? (
-            <PlanLock on={locked} href={lockHref} cta={lockCta} message={lockMessage}>
-              <section className="pv-panel">
-                <div className="pv-panel-head">
-                  <span className="pv-ico">▣</span>
-                  <span>Job, family and more</span>
-                </div>
-                <DetailTiles groups={closedDetails} />
-              </section>
-            </PlanLock>
+            <section className="pv-panel">
+              <div className="pv-panel-head">
+                <span className="pv-ico">▣</span>
+                <span>Job, family and more</span>
+              </div>
+              <DetailTiles groups={closedDetails} mask={locked} />
+            </section>
           ) : null}
 
           {props.hope?.length ? (
-            <PlanLock on={locked} href={lockHref} cta={lockCta} message={lockMessage}>
             <section className="pv-panel">
               <div className="pv-panel-head">
                 <span className="pv-ico">
                   <CoupleMark className="pv-couple" />
                 </span>
                 <span>Partner preference</span>
-                {props.fitScore && props.fitScore.total > 0 ? (
+                {props.fitScore && props.fitScore.total > 0 && !locked ? (
                   <em className="pv-hope-fit">
                     You match {props.fitScore.hit} of {props.fitScore.total}
                   </em>
@@ -778,18 +781,14 @@ export function ProfileRedesign(props: ProfileData) {
                 {props.hope.map((item) => (
                   <div
                     key={item.k}
-                    className={`pv-chip${item.fit === true ? " is-yes" : item.fit === false ? " is-no" : ""}`}
+                    className={`pv-chip${locked ? "" : item.fit === true ? " is-yes" : item.fit === false ? " is-no" : ""}`}
                   >
-                    <span>
-                      {item.fit === true ? "✓ " : item.fit === false ? "✕ " : ""}
-                      {item.k}
-                    </span>
-                    <strong>{item.v}</strong>
+                    <span>{item.k}</span>
+                    {locked ? <HiddenValue /> : <strong>{item.v}</strong>}
                   </div>
                 ))}
               </div>
             </section>
-            </PlanLock>
           ) : null}
 
         </div>
