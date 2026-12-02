@@ -6439,6 +6439,19 @@ a.browse-view {
   cursor: pointer;
   border: 1px solid transparent;
 }
+.account-hub-row.help-staff-request {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.account-hub-row.help-staff-request .help-staff-claim {
+  width: auto;
+  max-width: 11rem;
+}
+.account-hub-row.help-staff-request .help-staff-claim .desk-pill,
+.account-hub-row.help-staff-request .help-staff-claim .desk-assign-bar,
+.account-hub-row.help-staff-request .help-staff-claim button {
+  width: auto;
+  max-width: 11rem;
+}
 .account-hub-row:hover,
 .account-hub-row:focus-visible {
   border-color: rgb(184 137 76 / 45%);
