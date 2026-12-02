@@ -6278,6 +6278,13 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
     visibility: visible !important;
     position: static !important;
     width: 100% !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .pv-shell .bird-dock.is-inline form,
+  .pv-shell .bird-dock.is-inline .bird-dock-reply,
+  .pv-shell .bird-dock-chat {
+    grid-column: 1 !important;
+    grid-row: auto !important;
   }
   .pv-shell .bird-dock-chat {
     display: grid !important;
@@ -6285,10 +6292,10 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
     position: static !important;
     width: 3.2rem !important;
     height: 3.2rem !important;
-    justify-self: end !important;
+    justify-self: center !important;
     align-self: center !important;
     opacity: 1 !important;
-    margin: 0 !important;
+    margin: 0.35rem auto 0 !important;
   }
 }
 
