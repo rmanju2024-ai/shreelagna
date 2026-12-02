@@ -1,8 +1,7 @@
 "use client";
 
+import Link from "next/link";
 import { saveProfileSettings } from "@/app/app/match/actions";
-import { ProfileDeleteControl } from "@/app/app/profiles/profile-delete-control";
-import { MarriageFixedForm } from "@/app/app/profiles/marriage-fixed-form";
 import { PushAlertsControl } from "@/components/push-alerts";
 import { Select3d } from "@/components/select3d";
 import type { ProfileSettings } from "@/lib/match/profile-settings";
@@ -43,15 +42,11 @@ export function SettingsForm({
   profileLabel,
   canPause = true,
   values,
-  canDelete = true,
-  marriageFixed = false,
 }: {
   profileId: string;
   profileLabel?: string;
   canPause?: boolean;
   values: ProfileSettings;
-  canDelete?: boolean;
-  marriageFixed?: boolean;
 }) {
   return (
     <div className="set-panel">
@@ -139,16 +134,9 @@ export function SettingsForm({
 
       <SaveSubmit label="Save settings" className={`${btnHero} set-save`} />
       </form>
-
-      <MarriageFixedForm profileId={profileId} already={marriageFixed} />
-
-      {canDelete ? (
-        <section className="settings-danger-zone">
-          <h3>Delete profile</h3>
-          <p>Use this only if you want to permanently remove this matrimonial profile.</p>
-          <ProfileDeleteControl profileId={profileId} />
-        </section>
-      ) : null}
+      <p className="set-note">
+        <Link href="/app/settings/closing">Marriage fixed or delete this profile</Link>
+      </p>
     </div>
   );
 }

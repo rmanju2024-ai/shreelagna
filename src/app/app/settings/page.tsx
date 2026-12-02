@@ -58,8 +58,6 @@ export default async function SettingsPage({
           profileLabel={profileLabel}
           canPause={canPause}
           values={readProfileSettings(profile)}
-          canDelete={me.role !== "admin"}
-          marriageFixed={profile.status === "married"}
         />
       </div>
     </PageShell>

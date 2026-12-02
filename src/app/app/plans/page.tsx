@@ -51,7 +51,6 @@ export default async function PlansPage({
         <div className="plans-header">
           <p className="browse-kicker">Membership</p>
           <h1>Plans</h1>
-          <p className="plans-intro">Each bride or groom has their own plan. One profile is one count. Five new profiles a day. Chat stays open with profiles already introduced.</p>
         </div>
 
         <div className={`plans-status is-${access.kind}`}>
@@ -66,7 +65,7 @@ export default async function PlansPage({
             ) : null}
             {access.live && quota.limit !== null ? (
               <p>
-                Used {quota.used} of {quota.limit} · {quota.left ?? 0} left
+                Used {quota.used} of {quota.limit} · {quota.left ?? 0} left. One profile counts once.
               </p>
             ) : access.live ? (
               <p>This profile used: {quota.used} (profiles viewed or sent interest)</p>
@@ -86,29 +85,16 @@ export default async function PlansPage({
           ) : null}
         </div>
 
-        {access.live && quota.limit !== null ? (
-          <details className="plans-usage">
-            <summary>How this count works · click for more details</summary>
-            <p>
-              Interest sent or contact viewed on the same profile is one count. A later action on that profile is not counted again.
-            </p>
-            <p>
-              This period: {quota.used} used · {quota.left ?? 0} left of {quota.limit}.
-            </p>
-            {quota.touchedIds.length ? (
-              <ul className="plans-usage-list">
-                {(touchRows ?? []).map((row) => (
-                  <li key={row.id}>
-                    <a href={profileOpenHref(row.id, "plans")}>
-                      {row.subject_full_name?.trim() || row.member_code || "Profile"}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>No profiles counted yet this period.</p>
-            )}
-          </details>
+        {access.live && quota.touchedIds.length ? (
+          <ul className="plans-usage-list">
+            {(touchRows ?? []).map((row) => (
+              <li key={row.id}>
+                <a href={profileOpenHref(row.id, "plans")}>
+                  {row.subject_full_name?.trim() || row.member_code || "Profile"}
+                </a>
+              </li>
+            ))}
+          </ul>
         ) : null}
 
         {pending || requested || error ? (
@@ -120,15 +106,6 @@ export default async function PlansPage({
                 : "Request received. Our team will contact you."}
           </p>
         ) : null}
-
-        <div className="plans-welcome-banner">
-          <div>
-            <h3>🎁 {WELCOME_PLAN_NAME}</h3>
-            <p>
-              {WELCOME_INTEREST_LIMIT} profiles in the first 2 months. Interest sent or contact viewed on the same profile is one count.
-            </p>
-          </div>
-        </div>
 
         <ul className="plans-grid">
           <li className="plans-card is-welcome">

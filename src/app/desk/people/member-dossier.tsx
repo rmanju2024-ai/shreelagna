@@ -61,8 +61,11 @@ export async function MemberDossier({
     .eq("id", id)
     .maybeSingle();
   if (!profile) return <p className="desk-empty">Not found.</p>;
-  const marriage = await db.from("profiles").select("marriage_note").eq("id", id).maybeSingle();
-  const marriageNote = typeof marriage.data?.marriage_note === "string" ? marriage.data.marriage_note.trim() : "";
+  const marriage = await db.from("profiles").select("marriage_note, marriage_source").eq("id", id).maybeSingle();
+  const marriageNote = [marriage.data?.marriage_source, marriage.data?.marriage_note]
+    .map((part) => (typeof part === "string" ? part.trim() : ""))
+    .filter(Boolean)
+    .join(" · ");
 
   const ownerId = String(profile.created_by ?? "");
   const owner = ownerId

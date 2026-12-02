@@ -20,13 +20,24 @@ export function MarriageFixedForm({ profileId, already }: { profileId: string; a
     <section className="settings-marriage">
       <h3>Marriage fixed</h3>
       <p>
-        When you are engaged or married, mark this profile. It leaves Discover. If you have both accepted, add the other member ID and that profile leaves Discover too. A short note is welcome. We keep the profiles so we can greet you. Delete stays separate, for when you want a profile removed.
+        Mark this profile when you are engaged or married. It leaves Discover. Add their member ID only if you both accepted here, and that profile leaves Discover too.
       </p>
       <form action={action} className="settings-marriage-form">
         <input type="hidden" name="profile_id" value={profileId} />
         <label>
+          Where did you meet
+          <select name="source" className={inputClass} defaultValue="Marriage Connect">
+            <option>Marriage Connect</option>
+            <option>Another website</option>
+            <option>Local broker</option>
+            <option>Relatives</option>
+            <option>Friends</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <label>
           Other member ID
-          <input name="partner_code" className={inputClass} placeholder="Optional" autoComplete="off" />
+          <input name="partner_code" className={inputClass} placeholder="Only if they are on Marriage Connect" autoComplete="off" />
         </label>
         <label>
           A note for us

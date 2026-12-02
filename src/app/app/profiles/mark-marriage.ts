@@ -13,6 +13,7 @@ export async function markMarriageFixed(_prev: MarriageResult, formData: FormDat
   if (!me) return { ok: false, error: "Sign in again." };
   const id = String(formData.get("profile_id") ?? "");
   const note = String(formData.get("note") ?? "").trim().slice(0, 500);
+  const source = String(formData.get("source") ?? "").trim().slice(0, 80);
   const code = String(formData.get("partner_code") ?? "").trim().toUpperCase();
   const db = createServiceClient() ?? supabase;
   const { data: mine } = await db.from("profiles").select("id, status, created_by").eq("id", id).eq("created_by", me.id).maybeSingle();
@@ -39,6 +40,7 @@ export async function markMarriageFixed(_prev: MarriageResult, formData: FormDat
     .update({
       status: "married",
       marriage_note: note || null,
+      marriage_source: source || null,
       marriage_partner_id: partnerId,
       marriage_fixed_at: now,
     })
