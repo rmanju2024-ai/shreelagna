@@ -3,11 +3,10 @@ import Link from "next/link";
 import { after } from "next/server";
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { alertHeadline, alertWhen, interestAcceptedOwnCopy, interestReceivedCopy, interestSentCopy, profileViewedCopy } from "@/lib/match/alert-copy";
+import { alertHeadline, alertWhen, profileViewedCopy } from "@/lib/match/alert-copy";
 import { noticesForWorkingProfile } from "@/lib/match/collapse-notices";
 import { displayFirstName } from "@/lib/profile/options";
 import { canAlertProfileView } from "@/lib/match/profile-settings";
-import { memberHoldSentence } from "@/lib/desk/media-review";
 import { noticeProfileListed, recordCollapsibleNotice, recordStaffReviewNotice } from "@/lib/notify/house-notice";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
@@ -35,104 +34,8 @@ export async function AlertsFeed() {
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
   const media = createServiceClient() ?? supabase;
-  const own = await listOwnProfiles(media, me.id);
-  const ownIds = own.map((row) => row.id);
-  if (ownIds.length) {
-    const { data: reviewNotes } = await media.from("profiles").select("id, trust_review_note, created_by").in("id", ownIds);
-    for (const row of reviewNotes ?? []) {
-      const comment = String(row.trust_review_note ?? "").trim();
-      if (!comment) continue;
-      await recordStaffReviewNotice(media, {
-        userId: me.id,
-        profileId: String(row.id),
-        body: comment,
-      });
-    }
-    const { data: rejected } = await media
-      .from("media")
-      .select("profile_id, review_reason")
-      .in("profile_id", ownIds)
-      .eq("status", "rejected");
-    const seen = new Set<string>();
-    for (const item of rejected ?? []) {
-      const profileId = String(item.profile_id ?? "");
-      if (!profileId || seen.has(profileId)) continue;
-      seen.add(profileId);
-      const row = own.find((profile) => profile.id === profileId);
-      const sentence = memberHoldSentence(typeof item.review_reason === "string" ? item.review_reason : null, row?.status === "on_hold");
-      await recordCollapsibleNotice(media, {
-        userId: me.id,
-        kind: "media_hold",
-        title: row?.status === "on_hold" ? "Your profile is on hold" : "Photograph not accepted",
-        body: sentence,
-        href: `/app/profiles/${profileId}?edit=1&section=album`,
-        forProfileId: profileId,
-        matchProfileId: profileId,
-      });
-    }
-  }
-  const { data: mineInterests } = await media
-    .from("interests")
-    .select("id, from_profile_id, to_profile_id, status")
-    .or(`from_profile_id.eq.${working.id},to_profile_id.eq.${working.id}`)
-    .in("status", ["pending", "accepted"])
-    .limit(40);
-  const otherIds = [...new Set((mineInterests ?? []).map((row) => (row.from_profile_id === working.id ? row.to_profile_id : row.from_profile_id)).filter(Boolean))];
-  const { data: otherNames } = otherIds.length
-    ? await media.from("profiles").select("id, subject_full_name").in("id", otherIds)
-    : { data: [] as { id: string; subject_full_name?: string | null }[] };
-  const nameOf = new Map((otherNames ?? []).map((row) => [String(row.id), displayFirstName(row.subject_full_name ?? "") || "Someone"]));
-  for (const row of mineInterests ?? []) {
-    const outgoing = row.from_profile_id === working.id;
-    const otherId = String(outgoing ? row.to_profile_id : row.from_profile_id);
-    const copy = outgoing
-      ? interestSentCopy(nameOf.get(otherId) || "Someone")
-      : row.status === "accepted"
-        ? interestAcceptedOwnCopy(nameOf.get(otherId) || "Someone")
-        : interestReceivedCopy(nameOf.get(working.id) || "there", nameOf.get(otherId) || "Someone");
-    if (!copy) continue;
-    await recordCollapsibleNotice(media, {
-      userId: me.id,
-      kind: copy.kind,
-      title: copy.title,
-      body: copy.body,
-      href: "/app/interests",
-      matchProfileId: otherId,
-      forProfileId: working.id,
-    });
-  }
   const since = new Date();
   since.setMonth(since.getMonth() - 6);
-  const { data: ownProfile } = await media.from("profiles").select("notify_profile_views").eq("id", working.id).maybeSingle();
-  if (canAlertProfileView(ownProfile)) {
-    const { data: views } = await media
-      .from("profile_views")
-      .select("viewer_profile_id")
-      .eq("viewed_profile_id", working.id)
-      .order("viewed_at", { ascending: false })
-      .limit(30);
-    const viewerIds = [...new Set((views ?? []).map((row) => String(row.viewer_profile_id)).filter(Boolean))];
-    if (viewerIds.length) {
-      const { data: viewers } = await media.from("profiles").select("id, subject_full_name").in("id", viewerIds);
-      const viewerName = new Map(
-        (viewers ?? []).map((row) => [String(row.id), displayFirstName(row.subject_full_name ?? "") || "Someone"]),
-      );
-      await Promise.all(
-        viewerIds.map((viewerId) => {
-          const copy = profileViewedCopy(viewerName.get(viewerId) || "Someone");
-          return recordCollapsibleNotice(media, {
-            userId: me.id,
-            kind: copy.kind,
-            title: copy.title,
-            body: copy.body,
-            href: `/browse/${viewerId}`,
-            matchProfileId: viewerId,
-            forProfileId: working.id,
-          });
-        }),
-      );
-    }
-  }
   const noticeSelect = "id, kind, title, body, href, created_at, read_at, match_profile_id, for_profile_id";
   const listedNotices = await media
     .from("notices")
@@ -140,7 +43,8 @@ export async function AlertsFeed() {
     .eq("user_id", me.id)
     .neq("kind", "chat")
     .gte("created_at", since.toISOString())
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(80);
   const notices = listedNotices.error
     ? (
         await media
@@ -150,6 +54,7 @@ export async function AlertsFeed() {
           .neq("kind", "chat")
           .gte("created_at", since.toISOString())
           .order("created_at", { ascending: false })
+          .limit(80)
       ).data
     : listedNotices.data;
   const scoped = noticesForWorkingProfile(notices ?? [], working.id, working.listed.length);
@@ -179,6 +84,42 @@ export async function AlertsFeed() {
     let mark = media.from("notices").update({ read_at: readAt }).eq("user_id", me.id).neq("kind", "chat").is("read_at", null);
     if (working.listed.length > 1) mark = mark.eq("for_profile_id", working.id);
     await mark;
+    const own = await listOwnProfiles(media, me.id);
+    const ownIds = own.map((row) => row.id);
+    if (ownIds.length) {
+      const { data: reviewNotes } = await media.from("profiles").select("id, trust_review_note").in("id", ownIds);
+      for (const row of reviewNotes ?? []) {
+        const comment = String(row.trust_review_note ?? "").trim();
+        if (!comment) continue;
+        await recordStaffReviewNotice(media, { userId: me.id, profileId: String(row.id), body: comment });
+      }
+    }
+    const { data: ownProfile } = await media.from("profiles").select("notify_profile_views").eq("id", working.id).maybeSingle();
+    if (!canAlertProfileView(ownProfile)) return;
+    const { data: views } = await media
+      .from("profile_views")
+      .select("viewer_profile_id")
+      .eq("viewed_profile_id", working.id)
+      .order("viewed_at", { ascending: false })
+      .limit(12);
+    const viewerIds = [...new Set((views ?? []).map((row) => String(row.viewer_profile_id)).filter(Boolean))];
+    if (!viewerIds.length) return;
+    const { data: viewers } = await media.from("profiles").select("id, subject_full_name").in("id", viewerIds);
+    const viewerName = new Map((viewers ?? []).map((row) => [String(row.id), displayFirstName(row.subject_full_name ?? "") || "Someone"]));
+    await Promise.all(
+      viewerIds.map((viewerId) => {
+        const copy = profileViewedCopy(viewerName.get(viewerId) || "Someone");
+        return recordCollapsibleNotice(media, {
+          userId: me.id,
+          kind: copy.kind,
+          title: copy.title,
+          body: copy.body,
+          href: `/browse/${viewerId}`,
+          matchProfileId: viewerId,
+          forProfileId: working.id,
+        });
+      }),
+    );
   });
   const shownAlerts = alerts; // unread ones stay highlighted this visit
   return (
