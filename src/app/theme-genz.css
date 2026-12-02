@@ -3286,9 +3286,12 @@ button.field-help-btn,
     0 18px 36px -22px rgb(63 14 13 / 48%);
 }
 .proposal-scene {
-  width: min(100%, 16rem);
+  width: min(100%, 14.5rem);
   height: auto;
-  margin: 0 auto 0.15rem;
+  margin: 0 auto 0.2rem;
+  border-radius: 1rem;
+  object-fit: cover;
+  box-shadow: inset 0 0 0 1px rgb(201 165 106 / 45%);
 }
 .home-invite.is-guest {
   aspect-ratio: auto;
