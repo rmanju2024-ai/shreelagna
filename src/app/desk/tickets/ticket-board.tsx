@@ -83,10 +83,6 @@ function TicketWorkForm({
           placeholder={`Note while ticket is ${ticketStatusLabel(status).toLowerCase()}…`}
         />
       </label>
-      <label className="desk-check-row">
-        <input type="checkbox" name="reply_family" />
-        Also send this note to the family (in-app)
-      </label>
       <button type="button" className={btnPrimary} disabled={phase === "saving"} aria-busy={phase === "saving"} onClick={() => void saveNote()}>
         {phase === "saving" ? "Saving…" : phase === "saved" ? "Saved" : "Save"}
       </button>
