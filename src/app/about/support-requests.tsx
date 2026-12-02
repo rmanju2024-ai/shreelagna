@@ -63,7 +63,7 @@ function MemberReply({ request }: { request: MemberSupportRequest }) {
       <input type="hidden" name="id" value={request.id} />
       <label>
         Your comment
-        <textarea name="body" rows={3} maxLength={500} placeholder="Add anything else staff should see" />
+        <textarea name="body" rows={3} maxLength={500} placeholder="Add a short note" />
       </label>
       <button type="submit" disabled={phase === "saving"}>
         {phase === "saving" ? "Sending…" : phase === "saved" ? "Sent" : phase === "failed" ? "Try again" : "Send"}
