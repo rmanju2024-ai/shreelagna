@@ -6830,10 +6830,14 @@ a.browse-view {
 
 .desk-ticket-modal-head {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: start;
+  justify-content: space-between;
   gap: 0.7rem 1rem;
   margin-bottom: 1rem;
+}
+.desk-ticket-modal-head .help-request-head-actions {
+  margin-left: auto;
 }
 
 .desk-ticket-modal-head h2 {

@@ -2431,6 +2431,22 @@ button.field-help-btn,
   padding-bottom: 0.9rem;
   border-bottom: 1px solid rgba(226, 196, 138, 0.7);
 }
+.help-request-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.help-request-x {
+  width: 2.15rem;
+  height: 2.15rem;
+  border: 1px solid rgba(226, 196, 138, 0.9);
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #6f1d1b;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
 .help-request-modal-head h3 {
   margin: 0.15rem 0 0.2rem;
   color: #6f1d1b;

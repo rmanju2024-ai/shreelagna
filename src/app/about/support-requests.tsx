@@ -130,7 +130,12 @@ function RequestDialog({
               {desk && open.handler ? <span>{open.handler}</span> : null}
             </p>
           </div>
-          <span className={`desk-pill ${ticketStatusClass(open.status)}`}>{tone.label}</span>
+          <div className="help-request-head-actions">
+            <span className={`desk-pill ${ticketStatusClass(open.status)}`}>{tone.label}</span>
+            <button type="button" className="help-request-x" aria-label="Close" onClick={onClose}>
+              ×
+            </button>
+          </div>
         </header>
         <div className="help-request-modal-body">
           <section className="help-request-note-card">
@@ -139,11 +144,11 @@ function RequestDialog({
           </section>
           {desk ? (
             <>
+              <CommentList resolution={open.resolution} />
               {open.assigned_to ? null : (
                 <AssignBar kind="ticket" id={open.id} assignedTo={null} meId={meId} staff={[]} />
               )}
               <StaffHandle request={open} />
-              <CommentList resolution={open.resolution} />
             </>
           ) : (
             <>
@@ -161,9 +166,6 @@ function RequestDialog({
             </>
           )}
         </div>
-        <button type="button" className="help-request-close" onClick={onClose}>
-          Close
-        </button>
       </div>
     </div>,
     document.body,

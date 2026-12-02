@@ -7,7 +7,7 @@ import { TicketNoteTrail } from "@/app/desk/tickets/ticket-status";
 import { TICKET_STATUSES, ticketEnquiryLabel, ticketStatusClass, ticketStatusLabel, type TicketNote } from "@/lib/desk/tickets";
 import type { DeskTicketRow } from "@/lib/desk/ticket-rows";
 import { formatIstDateTime } from "@/lib/time/ist";
-import { btnGhost, btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
+import { btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
 import { AssignBar } from "@/app/desk/queue-tools";
 import { saveTicketWork } from "./actions";
 
@@ -49,6 +49,11 @@ function TicketWorkForm({
       }}
     >
       <input type="hidden" name="id" value={String(ticket.id)} />
+      <TicketNoteTrail
+        id={String(ticket.id)}
+        notes={notes}
+        fallback={"resolution" in ticket ? String(ticket.resolution ?? "") : null}
+      />
       <label className="desk-ticket-note-label">
         Status
         <select
@@ -65,11 +70,6 @@ function TicketWorkForm({
           ))}
         </select>
       </label>
-      <TicketNoteTrail
-        id={String(ticket.id)}
-        notes={notes}
-        fallback={"resolution" in ticket ? String(ticket.resolution ?? "") : null}
-      />
       <label className="desk-ticket-note-label">
         <span className="desk-ticket-new-note-label">
           New note
@@ -191,12 +191,14 @@ export function TicketBoard({
                     {ticket.city ? ` · ${ticket.city}` : ""}
                   </p>
                 </div>
-                <span className={`desk-pill ${ticketStatusClass(String(ticket.status ?? ""))}`}>
-                  {ticketStatusLabel(String(ticket.status ?? ""))}
-                </span>
-                <button type="button" className={`${btnGhost} desk-ticket-modal-close`} onClick={close}>
-                  Close
-                </button>
+                <div className="help-request-head-actions">
+                  <span className={`desk-pill ${ticketStatusClass(String(ticket.status ?? ""))}`}>
+                    {ticketStatusLabel(String(ticket.status ?? ""))}
+                  </span>
+                  <button type="button" className="help-request-x" aria-label="Close" onClick={close}>
+                    ×
+                  </button>
+                </div>
               </header>
 
               <div className="desk-ticket-modal-grid">
