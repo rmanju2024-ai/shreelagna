@@ -185,8 +185,8 @@ export function AboutHelpTabs({
   }, [params]);
 
   const switchTab = (t: Tab) => {
-    if (t === "requests" && user && !requestsLoaded) {
-      router.push("/about?tab=requests");
+    if (t === "requests" && user) {
+      router.push(desk ? `/about?tab=requests&status=${status}` : "/about?tab=requests");
       return;
     }
     setTab(t);

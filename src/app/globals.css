@@ -6362,17 +6362,34 @@ a.browse-view {
 }
 .help-staff-request {
   position: relative;
+  grid-template-columns: minmax(0, 1fr) 8.4rem auto;
+  cursor: default;
+  padding-right: 0.45rem;
 }
-.help-staff-request .account-hub-row {
-  padding-right: 9.5rem;
+.help-staff-open {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.help-staff-go {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
 }
 .help-staff-claim {
-  position: absolute;
-  right: 2.35rem;
-  top: 50%;
-  z-index: 2;
-  transform: translateY(-50%);
-  width: 7.2rem;
+  position: static;
+  transform: none;
+  width: auto;
 }
 .help-staff-claim .desk-assign-bar,
 .help-staff-claim .desk-pill {

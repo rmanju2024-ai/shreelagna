@@ -35,7 +35,8 @@ export default async function AboutPage({
       .select("id, created_at, enquiry_type, message, status, resolution, assigned_to")
       .order("created_at", { ascending: true })
       .limit(100);
-    if (status !== "all") ticketQuery = ticketQuery.eq("status", status);
+    if (status === "new") ticketQuery = ticketQuery.or("status.eq.new,status.is.null");
+    else if (status !== "all") ticketQuery = ticketQuery.eq("status", status);
     const { data } = await ticketQuery;
     const roster = await db.from("app_users").select("id, display_name, email").in("role", ["service", "admin"]);
     const names = new Map(

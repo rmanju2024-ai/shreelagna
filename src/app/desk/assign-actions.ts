@@ -44,6 +44,6 @@ export async function assignDeskWork(formData: FormData): Promise<boolean> {
     entityId: id,
     metadata: { assignedTo, claim },
   });
-  refreshDesk([target.path]);
+  refreshDesk([target.path, "/about"]);
   return true;
 }

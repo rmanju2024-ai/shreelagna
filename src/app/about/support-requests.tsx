@@ -49,7 +49,9 @@ function StaffHandle({ request }: { request: MemberSupportRequest }) {
         setPhase("saving");
         try {
           await saveTicketWork(formData);
+          const next = String(formData.get("status") || "new");
           setPhase("saved");
+          router.push(`/about?tab=requests&status=${next}`);
           router.refresh();
         } catch {
           setPhase("failed");
@@ -181,8 +183,8 @@ export function SupportRequestRow({
   const status = memberRequestStatus(request.status);
   return (
     <>
-      <div className={desk ? "help-staff-request" : undefined}>
-        <button type="button" className="account-hub-row" onClick={() => setOpen(true)}>
+      <div className={desk ? "account-hub-row help-staff-request" : undefined}>
+        <button type="button" className={desk ? "help-staff-open" : "account-hub-row"} onClick={() => setOpen(true)}>
           <em className="account-hub-ico" aria-hidden>
             <FieldMark label="Contact" />
           </em>
@@ -190,9 +192,11 @@ export function SupportRequestRow({
             <strong>{ticketEnquiryLabel(request.enquiry_type)}</strong>
             <small>{status.label}</small>
           </span>
-          <span className="account-hub-go" aria-hidden>
-            →
-          </span>
+          {desk ? null : (
+            <span className="account-hub-go" aria-hidden>
+              →
+            </span>
+          )}
         </button>
         {desk ? (
           <span className="help-staff-claim">
@@ -202,6 +206,11 @@ export function SupportRequestRow({
               <AssignBar kind="ticket" id={request.id} assignedTo={null} meId={meId} staff={[]} />
             )}
           </span>
+        ) : null}
+        {desk ? (
+          <button type="button" className="account-hub-go help-staff-go" onClick={() => setOpen(true)} aria-label="Open request">
+            →
+          </button>
         ) : null}
       </div>
       <RequestDialog open={open ? request : null} onClose={() => setOpen(false)} desk={desk} meId={meId} />
@@ -228,15 +237,28 @@ export function SupportRequests({
   meId?: string | null;
   status?: string;
 }) {
+  const router = useRouter();
+  function showStatus(next: string) {
+    router.push(`/about?tab=requests&status=${next}`);
+  }
   return (
     <section className="help-requests" aria-label={desk ? "Requests" : "Your requests"}>
       <h2>{desk ? "Requests" : "Your requests"}</h2>
       {desk ? (
-        <form className="desk-id-search help-request-filter" action="/about" method="get">
+        <form
+          className="desk-id-search help-request-filter"
+          action="/about"
+          method="get"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const picked = new FormData(event.currentTarget).get("status");
+            showStatus(String(picked || "new"));
+          }}
+        >
           <input type="hidden" name="tab" value="requests" />
           <label>
             Status
-            <select name="status" defaultValue={status}>
+            <select name="status" value={status} onChange={(event) => showStatus(event.target.value)}>
               {STATUS_FILTER.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.label}
@@ -244,7 +266,6 @@ export function SupportRequests({
               ))}
             </select>
           </label>
-          <button type="submit">Show</button>
         </form>
       ) : null}
       {requests.length ? (
