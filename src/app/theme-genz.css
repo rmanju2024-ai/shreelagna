@@ -4735,7 +4735,27 @@ li.desk-case-line .desk-case-claim .desk-pill,
 li.desk-case-line .desk-case-claim .desk-assign-bar,
 li.desk-case-line .desk-case-claim button {
   width: 100%;
+  height: 2.35rem;
+  min-height: 2.35rem;
   margin: 0;
+  white-space: nowrap;
+}
+li.desk-case-line .desk-case-claim {
+  position: relative;
+  z-index: 2;
+}
+.desk-case-handle {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: nowrap;
+}
+.desk-case-handle .desk-assign-bar {
+  margin: 0;
+}
+.desk-case-handle .desk-assign-bar button {
+  height: 2.35rem;
+  min-height: 2.35rem;
   white-space: nowrap;
 }
 li.desk-case-line .desk-ticket-open {

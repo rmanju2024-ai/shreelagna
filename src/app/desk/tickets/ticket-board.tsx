@@ -208,7 +208,19 @@ export function TicketBoard({
                     </div>
                     <div>
                       <dt>Handling</dt>
-                      <dd>{handlerName(ticket)}</dd>
+                      <dd className="desk-case-handle">
+                        <span>{handlerName(ticket)}</span>
+                        {ticket.assigned_to || handlers[String(ticket.id)] ? null : (
+                          <AssignBar
+                            kind="ticket"
+                            id={String(ticket.id)}
+                            assignedTo={null}
+                            meId={meId}
+                            staff={[]}
+                            onTaken={() => setHandlers((current) => ({ ...current, [String(ticket.id)]: meLabel }))}
+                          />
+                        )}
+                      </dd>
                     </div>
                     <div>
                       <dt>City</dt>
