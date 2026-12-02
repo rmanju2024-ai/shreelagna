@@ -39,7 +39,7 @@ export function noticesForActiveProfiles<T extends { match_profile_id?: string |
   return rows.filter((row) => !row.match_profile_id || activeProfileIds.has(row.match_profile_id));
 }
 
-/** Keep alerts that belong to the chosen bride or groom. House notes have no profile. */
+/** Keep alerts for the chosen bride or groom. Alerts saved before a profile was attached stay visible. */
 export function noticesForWorkingProfile<T extends { for_profile_id?: string | null; kind?: string }>(
   rows: T[],
   workingId: string | null,
@@ -48,7 +48,7 @@ export function noticesForWorkingProfile<T extends { for_profile_id?: string | n
   if (!workingId) return ownCount <= 1 ? rows : [];
   if (ownCount <= 1) return rows;
   return rows.filter((row) => {
-    if (!row.for_profile_id) return row.kind === "house_desk";
+    if (!row.for_profile_id) return true;
     return row.for_profile_id === workingId;
   });
 }

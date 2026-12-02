@@ -3,7 +3,7 @@ import Link from "next/link";
 import { after } from "next/server";
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { alertHeadline, alertWhen, interestAcceptedOwnCopy, interestSentCopy, profileViewedCopy } from "@/lib/match/alert-copy";
+import { alertHeadline, alertWhen, interestAcceptedOwnCopy, interestReceivedCopy, interestSentCopy, profileViewedCopy } from "@/lib/match/alert-copy";
 import { noticesForWorkingProfile } from "@/lib/match/collapse-notices";
 import { displayFirstName } from "@/lib/profile/options";
 import { canAlertProfileView } from "@/lib/match/profile-settings";
@@ -89,7 +89,7 @@ export async function AlertsFeed() {
       ? interestSentCopy(nameOf.get(otherId) || "Someone")
       : row.status === "accepted"
         ? interestAcceptedOwnCopy(nameOf.get(otherId) || "Someone")
-        : null;
+        : interestReceivedCopy(nameOf.get(working.id) || "there", nameOf.get(otherId) || "Someone");
     if (!copy) continue;
     await recordCollapsibleNotice(media, {
       userId: me.id,
@@ -103,13 +103,55 @@ export async function AlertsFeed() {
   }
   const since = new Date();
   since.setMonth(since.getMonth() - 6);
-  const { data: notices } = await media
+  const { data: ownProfile } = await media.from("profiles").select("notify_profile_views").eq("id", working.id).maybeSingle();
+  if (canAlertProfileView(ownProfile)) {
+    const { data: views } = await media
+      .from("profile_views")
+      .select("viewer_profile_id")
+      .eq("viewed_profile_id", working.id)
+      .order("viewed_at", { ascending: false })
+      .limit(30);
+    const viewerIds = [...new Set((views ?? []).map((row) => String(row.viewer_profile_id)).filter(Boolean))];
+    if (viewerIds.length) {
+      const { data: viewers } = await media.from("profiles").select("id, subject_full_name").in("id", viewerIds);
+      const viewerName = new Map(
+        (viewers ?? []).map((row) => [String(row.id), displayFirstName(row.subject_full_name ?? "") || "Someone"]),
+      );
+      await Promise.all(
+        viewerIds.map((viewerId) => {
+          const copy = profileViewedCopy(viewerName.get(viewerId) || "Someone");
+          return recordCollapsibleNotice(media, {
+            userId: me.id,
+            kind: copy.kind,
+            title: copy.title,
+            body: copy.body,
+            href: `/browse/${viewerId}`,
+            matchProfileId: viewerId,
+            forProfileId: working.id,
+          });
+        }),
+      );
+    }
+  }
+  const noticeSelect = "id, kind, title, body, href, created_at, read_at, match_profile_id, for_profile_id";
+  const listedNotices = await media
     .from("notices")
-    .select("id, kind, title, body, href, created_at, read_at, match_profile_id, for_profile_id")
+    .select(noticeSelect)
     .eq("user_id", me.id)
     .neq("kind", "chat")
     .gte("created_at", since.toISOString())
     .order("created_at", { ascending: false });
+  const notices = listedNotices.error
+    ? (
+        await media
+          .from("notices")
+          .select("id, kind, title, body, href, created_at, read_at, match_profile_id")
+          .eq("user_id", me.id)
+          .neq("kind", "chat")
+          .gte("created_at", since.toISOString())
+          .order("created_at", { ascending: false })
+      ).data
+    : listedNotices.data;
   const scoped = noticesForWorkingProfile(notices ?? [], working.id, working.listed.length);
   const listed = [...scoped].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   const profileIds = [...new Set(listed.map((row) => row.match_profile_id).filter(Boolean))] as string[];
@@ -137,34 +179,6 @@ export async function AlertsFeed() {
     let mark = media.from("notices").update({ read_at: readAt }).eq("user_id", me.id).neq("kind", "chat").is("read_at", null);
     if (working.listed.length > 1) mark = mark.eq("for_profile_id", working.id);
     await mark;
-    const { data: ownProfile } = await media.from("profiles").select("notify_profile_views").eq("id", working.id).maybeSingle();
-    if (!canAlertProfileView(ownProfile)) return;
-    const { data: views } = await media
-      .from("profile_views")
-      .select("viewer_profile_id")
-      .eq("viewed_profile_id", working.id)
-      .order("viewed_at", { ascending: false })
-      .limit(30);
-    const viewerIds = [...new Set((views ?? []).map((row) => String(row.viewer_profile_id)).filter(Boolean))];
-    if (!viewerIds.length) return;
-    const { data: viewers } = await media.from("profiles").select("id, subject_full_name").in("id", viewerIds);
-    const viewerName = new Map(
-      (viewers ?? []).map((row) => [String(row.id), displayFirstName(row.subject_full_name ?? "") || "Someone"]),
-    );
-    await Promise.all(
-      viewerIds.map((viewerId) => {
-        const copy = profileViewedCopy(viewerName.get(viewerId) || "Someone");
-        return recordCollapsibleNotice(media, {
-          userId: me.id,
-          kind: copy.kind,
-          title: copy.title,
-          body: copy.body,
-          href: `/browse/${viewerId}`,
-          matchProfileId: viewerId,
-          forProfileId: working.id,
-        });
-      }),
-    );
   });
   const shownAlerts = alerts; // unread ones stay highlighted this visit
   return (
