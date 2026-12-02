@@ -84,8 +84,6 @@ function ProfileDeskRow({
           <span className={`desk-pill ${status === "active" ? "is-done" : review ? "is-new" : status === "on_hold" ? "is-hold" : "is-new"}`}>
             {statusLabel(review ? "pending_review" : status)}
           </span>
-          <span className="desk-pill is-hold">{handler}</span>
-          <AssignBar kind="profile" id={row.id} assignedTo={row.assigned_to} meId={meId} staff={[]} />
         </div>
         <span className="desk-ticket-meta">
           {row.member_code || "No ID"} · {row.profile_type === "vadhu" ? "Bride" : row.profile_type === "vara" ? "Groom" : "Profile"}
@@ -94,6 +92,10 @@ function ProfileDeskRow({
         {flags.length ? (
           <span className="desk-ticket-flags">{flags.map((flag) => contentFlagLabel(flag)).join(" · ")}</span>
         ) : null}
+      </div>
+      <div className="desk-profile-claim">
+        <span className="desk-pill is-hold">{handler}</span>
+        <AssignBar kind="profile" id={row.id} assignedTo={row.assigned_to} meId={meId} staff={[]} />
       </div>
       <div className="desk-ticket-ops desk-profile-actions">
         <form action={setProfileStatus} className="desk-status-move">
