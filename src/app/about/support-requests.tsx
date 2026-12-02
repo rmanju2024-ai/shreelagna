@@ -117,18 +117,14 @@ function RequestDialog({
           {desk && !open.assigned_to ? (
             <AssignBar kind="ticket" id={open.id} assignedTo={null} meId={meId} staff={[]} />
           ) : null}
-          {open.status === "done" ? (
+          {requestOutcomeLines(open.resolution).length && (desk || open.status === "done") ? (
             <div className="help-request-outcome">
-              <p className="help-request-label">Outcome</p>
-              {requestOutcomeLines(open.resolution).length ? (
-                <ol>
-                  {requestOutcomeLines(open.resolution).map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ol>
-              ) : (
-                <p>This request is closed.</p>
-              )}
+              <p className="help-request-label">{desk ? "Comments" : "Outcome"}</p>
+              <ol>
+                {requestOutcomeLines(open.resolution).map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ol>
             </div>
           ) : null}
         </div>

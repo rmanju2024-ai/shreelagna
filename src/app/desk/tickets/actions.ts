@@ -124,6 +124,11 @@ export async function saveTicketWork(formData: FormData) {
 
   if (body) {
     await insertNote(db, id, body, desk.me?.id ?? null, status);
+    const { data: row } = await db.from("tickets").select("resolution").eq("id", id).maybeSingle();
+    const prev = typeof row?.resolution === "string" ? row.resolution.trim() : "";
+    const line = `${formatIstDateTime(new Date())} — ${body}`;
+    const next = prev.includes(body) ? prev : prev ? `${prev}\n${line}` : line;
+    await db.from("tickets").update({ resolution: next.slice(0, 2000) }).eq("id", id);
   }
 
   const reply = String(formData.get("reply_family") ?? "") === "on";
