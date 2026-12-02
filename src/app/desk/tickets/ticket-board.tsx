@@ -194,14 +194,6 @@ export function TicketBoard({
                 <span className={`desk-pill ${ticketStatusClass(String(ticket.status ?? ""))}`}>
                   {ticketStatusLabel(String(ticket.status ?? ""))}
                 </span>
-                <AssignBar
-                  kind="ticket"
-                  id={String(ticket.id)}
-                  assignedTo={handlers[String(ticket.id)] ? meId : ticket.assigned_to}
-                  meId={meId}
-                  staff={staff}
-                  onTaken={() => setHandlers((current) => ({ ...current, [String(ticket.id)]: meLabel }))}
-                />
                 <button type="button" className={`${btnGhost} desk-ticket-modal-close`} onClick={close}>
                   Close
                 </button>
@@ -265,27 +257,34 @@ export function TicketBoard({
     <>
       <ul className="desk-ticket-list">
         {tickets.map((row) => (
-          <li key={String(row.id)}>
-            <button
-              type="button"
-              className={`${cardClass} card-3d desk-ticket-row`}
-              onClick={() => open(String(row.id))}
-            >
-              <span className="desk-ticket-row-main">
-                <span className="desk-ticket-name">{String(row.name)}</span>
-                <span className={`desk-pill ${ticketStatusClass(String(row.status ?? ""))}`}>
-                  {ticketStatusLabel(String(row.status ?? ""))}
-                </span>
-                <span className="desk-pill is-hold">{handlerName(row)}</span>
-                <span className="desk-ticket-meta">
-                  Sent by {String(row.name || "Member")}
-                  {" · "}
-                  {ticketEnquiryLabel(String(row.enquiry_type ?? ""))}
-                  {" · "}
-                  {formatIstDateTime(String(row.created_at))}
-                </span>
+          <li key={String(row.id)} className={`${cardClass} card-3d desk-ticket-row desk-case-line`}>
+            <button type="button" className="desk-ticket-hit" onClick={() => open(String(row.id))}>
+              <span className="desk-ticket-name">{String(row.name)}</span>
+              <span className={`desk-pill ${ticketStatusClass(String(row.status ?? ""))}`}>
+                {ticketStatusLabel(String(row.status ?? ""))}
               </span>
-              <span className="desk-ticket-open">View</span>
+              <span className="desk-ticket-meta">
+                {ticketEnquiryLabel(String(row.enquiry_type ?? ""))}
+                {" · "}
+                {formatIstDateTime(String(row.created_at))}
+              </span>
+            </button>
+            <span className="desk-case-claim">
+              {row.assigned_to || handlers[String(row.id)] ? (
+                <span className="desk-pill is-hold">{handlerName(row)}</span>
+              ) : (
+                <AssignBar
+                  kind="ticket"
+                  id={String(row.id)}
+                  assignedTo={null}
+                  meId={meId}
+                  staff={[]}
+                  onTaken={() => setHandlers((current) => ({ ...current, [String(row.id)]: meLabel }))}
+                />
+              )}
+            </span>
+            <button type="button" className="desk-ticket-open" onClick={() => open(String(row.id))}>
+              View
             </button>
           </li>
         ))}

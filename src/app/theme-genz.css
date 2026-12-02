@@ -4693,6 +4693,54 @@ button.desk-ticket-row,
   width: fit-content;
   max-width: 100%;
 }
+li.desk-case-line {
+  width: 100%;
+  cursor: default;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+}
+li.desk-case-line .desk-ticket-hit {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.45rem 0.6rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+li.desk-case-line .desk-ticket-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+li.desk-case-line .desk-ticket-meta {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+li.desk-case-line .desk-case-claim {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 8.5rem;
+}
+li.desk-case-line .desk-case-claim .desk-pill,
+li.desk-case-line .desk-case-claim .desk-assign-bar,
+li.desk-case-line .desk-case-claim button {
+  width: 100%;
+  margin: 0;
+  white-space: nowrap;
+}
+li.desk-case-line .desk-ticket-open {
+  cursor: pointer;
+}
 .desk-ticket-list .desk-profile-row {
   width: 100%;
   max-width: none;
