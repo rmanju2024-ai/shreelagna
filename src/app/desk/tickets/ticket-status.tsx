@@ -2,6 +2,19 @@ import { houseRoleLabel } from "@/lib/desk/breakdown";
 import { requestCommentEntries, ticketStatusClass, ticketStatusLabel, type TicketNote } from "@/lib/desk/tickets";
 import { formatIstDateTime } from "@/lib/time/ist";
 
+function noteInstant(note: TicketNote & { when_label?: string }) {
+  if (note.created_at) {
+    const at = Date.parse(note.created_at);
+    if (!Number.isNaN(at)) return at;
+  }
+  const label = String(note.when_label ?? "")
+    .replace("·", "")
+    .replace(/\bIST\b/, "GMT+0530")
+    .trim();
+  const at = Date.parse(label);
+  return Number.isNaN(at) ? 0 : at;
+}
+
 export function TicketNoteTrail({
   id,
   notes,
@@ -28,7 +41,7 @@ export function TicketNoteTrail({
         when_label: when,
       } as TicketNote & { when_label?: string };
     });
-  const trail = [...notes, ...extras];
+  const trail = [...notes, ...extras].sort((a, b) => noteInstant(a) - noteInstant(b));
 
   if (!trail.length) {
     return <p className="desk-empty">No staff notes yet.</p>;
