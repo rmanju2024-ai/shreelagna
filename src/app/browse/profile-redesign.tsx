@@ -258,7 +258,7 @@ function ContactPanel({
   return (
     <section className="pv-contact">
       <p className="pv-contact-title">{contact.self ? "Your mobile & email" : "Mobile & email"}</p>
-      {contact.self ? null : (
+      {contact.self || contact.needComplete || contact.needPlan ? null : (
         <p className="pv-contact-quota">{quotaLine}. One profile, one count.</p>
       )}
       {shown ? (
@@ -276,18 +276,20 @@ function ContactPanel({
         </>
       ) : contact.locked ? (
         <p className="pv-contact-note">They keep mobile and email private.</p>
-      ) : contact.needInterest ? (
-        <p className="pv-contact-note">Send interest first. Mobile and email open after you send.</p>
-      ) : contact.needAccept ? (
-        <p className="pv-contact-note">Mobile and email open only after this profile accepts your interest.</p>
-      ) : contact.needPlan ? (
-        <p className="pv-contact-note">
-          A live plan is needed to view contact. <Link href="/app/plans">See plans</Link>
-        </p>
+      ) : contact.needComplete && contact.needPlan ? (
+        <p className="pv-contact-note">Finish your profile and renew your plan before contact can open.</p>
       ) : contact.needComplete ? (
         <p className="pv-contact-note">
           {PROFILE_FINISH_LINE} <Link href="/app/account">Finish now</Link>
         </p>
+      ) : contact.needPlan ? (
+        <p className="pv-contact-note">
+          A live plan is needed to view contact. <Link href="/app/plans">See plans</Link>
+        </p>
+      ) : contact.needInterest ? (
+        <p className="pv-contact-note">Send interest first. Mobile and email open after you send.</p>
+      ) : contact.needAccept ? (
+        <p className="pv-contact-note">Mobile and email open only after this profile accepts your interest.</p>
       ) : contact.awaitingReview ? (
         <p className="pv-contact-note">
           Staff review is still open on your profile. Contact, interest and chat wait until it is live.
@@ -440,14 +442,6 @@ function ReadyBanner({
     );
   }
   const left = Math.max(0, pending);
-  if (needComplete) {
-    return (
-      <aside className="pv-ready-banner" role="status">
-        <p>{PROFILE_FINISH_LINE}</p>
-        <Link href={finishHref}>Finish now</Link>
-      </aside>
-    );
-  }
   const both = needComplete && needPlan;
   const kicker = both
     ? "Profile and plan open the full story"
@@ -520,7 +514,9 @@ export function ProfileRedesign(props: ProfileData) {
       : props.planLapsed
         ? "Renew licence"
         : "See plans";
-  const lockMessage = props.needComplete
+  const lockMessage = props.needComplete && props.needPlan
+    ? "Finish your profile and renew your plan. Interest, chat and contact stay closed until both are done."
+    : props.needComplete
     ? PROFILE_FINISH_LINE
     : props.targetAwaitingReview
       ? "Staff are still reviewing this profile. Full details open when it goes live."

@@ -2557,7 +2557,12 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
 .bird-dock.is-inline .bird-dock-stage {
   padding-top: 0;
   justify-items: stretch;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
 }
+.bird-dock.is-inline form,
+.bird-dock.is-inline .bird-dock-reply { grid-column: 1; grid-row: 1; min-width: 0; }
+.bird-dock.is-inline .bird-dock-chat { grid-column: 2; grid-row: 1; }
 .bird-dock.is-inline .bird-dock-cta,
 .bird-dock.is-inline form { width: 100%; }
 .bird-dock.is-inline:not(.is-wide) .bird-wa {

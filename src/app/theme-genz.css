@@ -6282,10 +6282,13 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
   .pv-shell .bird-dock-chat {
     display: grid !important;
     visibility: visible !important;
+    position: static !important;
     width: 3.2rem !important;
     height: 3.2rem !important;
     justify-self: end !important;
+    align-self: center !important;
     opacity: 1 !important;
+    margin: 0 !important;
   }
 }
 
