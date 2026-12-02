@@ -10,7 +10,7 @@ const PEOPLE_STATES = [
   { id: "on_hold", label: "On hold" },
   { id: "draft", label: "Draft" },
   { id: "pending_review", label: "In review" },
-  { id: "married", label: "Married" },
+  { id: "married", label: "Marriage fixed" },
   { id: "banned", label: "Closed" },
 ] as const;
 

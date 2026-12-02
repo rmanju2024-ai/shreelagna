@@ -26,6 +26,7 @@ function statusLabel(status: string | null | undefined) {
   if (status === "active") return "Live";
   if (status === "pending_review") return "Review";
   if (status === "draft") return "Draft";
+  if (status === "married") return "Marriage fixed";
   return status ? status.replace(/_/g, " ") : "—";
 }
 

@@ -17,6 +17,7 @@ function statusLabel(status: string | null | undefined) {
   if (status === "hidden") return "Hidden";
   if (status === "active") return "Live";
   if (status === "pending_review") return "Review";
+  if (status === "married") return "Marriage fixed";
   if (status === "draft") return "Draft";
   return status ? status.replace(/_/g, " ") : "—";
 }
@@ -60,6 +61,8 @@ export async function MemberDossier({
     .eq("id", id)
     .maybeSingle();
   if (!profile) return <p className="desk-empty">Not found.</p>;
+  const marriage = await db.from("profiles").select("marriage_note").eq("id", id).maybeSingle();
+  const marriageNote = typeof marriage.data?.marriage_note === "string" ? marriage.data.marriage_note.trim() : "";
 
   const ownerId = String(profile.created_by ?? "");
   const owner = ownerId
@@ -215,6 +218,7 @@ export async function MemberDossier({
         </div>
         <span className="desk-pill">{statusLabel(profile.status)}</span>
       </header>
+      {marriageNote ? <p className="desk-gap-clear">{marriageNote}</p> : null}
       {profile.status === "draft" || profile.status === "pending_review" || profile.status === "on_hold" ? (
         <section className="desk-gap" aria-label="Missing details">
           <p>

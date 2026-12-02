@@ -36,7 +36,7 @@ function listingTitle(status: string | null | undefined) {
     case "on_hold":
       return "On hold";
     case "married":
-      return "Married";
+      return "Marriage fixed";
     case "banned":
       return "Closed";
     default:

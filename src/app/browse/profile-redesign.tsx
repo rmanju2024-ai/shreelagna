@@ -401,7 +401,7 @@ function ListingStatus({ status, needMobile }: { status?: string | null; needMob
       : { title: "Live", line: "Profile is public." },
     hidden: { title: "Paused", line: "Hidden from Discover until you list it again." },
     on_hold: { title: "On hold", line: PROFILE_FINISH_LINE },
-    married: { title: "Married", line: "This listing is closed." },
+    married: { title: "Marriage fixed", line: "This listing has left Discover. The house is keeping it." },
     banned: { title: "Closed", line: "This profile is not listed." },
   };
   const item = copy[key] ?? { title: "Profile", line: "Status is on file with staff." };

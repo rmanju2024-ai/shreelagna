@@ -31,7 +31,7 @@ const PROFILE_STATUSES = [
   { id: "on_hold", label: "On hold" },
   { id: "active", label: "Live" },
   { id: "hidden", label: "Hidden" },
-  { id: "married", label: "Married" },
+  { id: "married", label: "Marriage fixed" },
   { id: "banned", label: "Closed" },
 ] as const;
 
@@ -39,6 +39,7 @@ function statusLabel(status: string) {
   if (status === "on_hold") return "On hold";
   if (status === "hidden") return "Hidden";
   if (status === "active") return "Live";
+  if (status === "married") return "Marriage fixed";
   if (status === "pending_review") return "Review";
   return status.replace(/_/g, " ");
 }

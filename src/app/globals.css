@@ -5921,6 +5921,18 @@ a.browse-view {
   line-height: 1.35;
 }
 
+.settings-marriage {
+  margin-top: 1.5rem;
+  padding: 1rem 1.05rem 1.1rem;
+  border: 1px solid #c9a56a;
+  border-radius: 1rem;
+  background: linear-gradient(180deg, #fffdf8, #f8ecd8);
+}
+.settings-marriage h3,
+.settings-marriage p { margin: 0; }
+.settings-marriage p { margin-top: 0.35rem; color: #6a574c; font-size: 0.92rem; }
+.settings-marriage-form { display: grid; gap: 0.7rem; margin-top: 0.85rem; }
+.settings-marriage-form label { display: grid; gap: 0.3rem; font-size: 0.82rem; font-weight: 700; }
 .settings-danger-zone {
   margin-top: 1.5rem;
   padding: 1rem;
