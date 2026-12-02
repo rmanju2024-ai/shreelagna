@@ -96,7 +96,9 @@ function ProfileDeskRow({
       </div>
       <div className="desk-profile-claim">
         <span className="desk-pill is-hold">{handler}</span>
-        <AssignBar kind="profile" id={row.id} assignedTo={row.assigned_to} meId={meId} staff={[]} />
+        {row.assigned_to ? null : (
+          <AssignBar kind="profile" id={row.id} assignedTo={row.assigned_to} meId={meId} staff={[]} />
+        )}
       </div>
       <div className="desk-ticket-ops desk-profile-actions">
         <form action={setProfileStatus} className="desk-status-move">
