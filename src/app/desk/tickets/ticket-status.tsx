@@ -16,6 +16,7 @@ export function TicketNoteTrail({
     .filter((entry) => entry.text && !fromNotes.some((body) => body.includes(entry.text)))
     .map((entry, index) => {
       const fromMember = entry.when.startsWith("Member");
+      const when = entry.when.replace(/^Member\s*·\s*/, "").trim();
       return {
         id: `resolution-${index}`,
         ticket_id: id,
@@ -24,7 +25,8 @@ export function TicketNoteTrail({
         actor_name: fromMember ? "Member" : "Staff",
         actor_role: null,
         ticket_status: null,
-      } as TicketNote;
+        when_label: when,
+      } as TicketNote & { when_label?: string };
     });
   const trail = [...notes, ...extras];
 
@@ -47,6 +49,8 @@ export function TicketNoteTrail({
           </p>
           {note.created_at ? (
             <time dateTime={note.created_at}>{formatIstDateTime(note.created_at)}</time>
+          ) : "when_label" in note && note.when_label ? (
+            <time>{String(note.when_label)}</time>
           ) : (
             <time>Earlier note</time>
           )}
