@@ -1182,8 +1182,39 @@ table { max-width: 100%; }
   color: #6f1d1b;
 }
 .pv-listing span { color: #5c4636; font-size: 0.84rem; line-height: 1.35; }
-.pv-listing.is-active { border-color: rgb(31 138 50 / 35%); background: linear-gradient(180deg, #f4fbf4, #fffaf2); }
-.pv-listing.is-active strong { color: #1f6b32; }
+.pv-listing.is-active {
+  position: relative;
+  overflow: hidden;
+  max-width: 16rem;
+  padding: 0.7rem 1rem 0.75rem;
+  border: 1px solid #f6e7a8;
+  border-radius: 1.15rem;
+  background:
+    radial-gradient(80% 80% at 12% 0%, rgb(255 244 190 / 55%), transparent 42%),
+    linear-gradient(165deg, #3ecf6e 0%, #1f8a3a 42%, #0e5c28 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 70%),
+    inset 0 -8px 12px rgb(6 40 16 / 35%),
+    0 4px 0 #0a3d1c,
+    0 12px 18px -10px rgb(14 80 32 / 70%);
+}
+.pv-listing.is-active::before {
+  content: "✦";
+  position: absolute;
+  top: 0.45rem;
+  right: 0.7rem;
+  color: #fff4c2;
+  font-size: 0.85rem;
+  text-shadow: 0 2px 0 rgb(10 60 24 / 35%);
+}
+.pv-listing.is-active strong {
+  color: #fffdf6;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-shadow: 0 2px 0 rgb(8 50 20 / 35%);
+}
+.pv-listing.is-active span { color: #f4ffe8; }
 .pv-listing.is-pending_review strong { color: #8a5a18; }
 .media-progress {
   margin: 0 0 0.6rem;

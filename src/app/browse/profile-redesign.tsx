@@ -408,7 +408,7 @@ function ListingStatus({ status, needMobile }: { status?: string | null; needMob
     pending_review: { title: "In review", line: "Staff are reviewing this." },
     active: needMobile
       ? { title: "Live", line: "Mobile is not verified. View only. Interest and chat stay closed." }
-      : { title: "Live", line: "Profile is public." },
+      : { title: "Live profile", line: "Open on Discover." },
     hidden: { title: "Paused", line: "Hidden from Discover until you list it again." },
     on_hold: { title: "On hold", line: PROFILE_FINISH_LINE },
     married: { title: "Marriage fixed", line: "This listing has left Discover. The house is keeping it." },
