@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { isListedProfileStatus } from "@/lib/profile/visibility";
 import { collapseNotices, noticesForActiveProfiles, noticesForWorkingProfile } from "@/lib/match/collapse-notices";
-import { effectiveInterestStatus, pairCanChat } from "@/lib/match/interest-status";
+import { pairCanChat } from "@/lib/match/interest-status";
 import { workingProfileId } from "@/lib/profile/working-profile";
 import { createServiceClient } from "@/lib/supabase/server";
 
@@ -101,12 +101,15 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
   const likesPending = ((pairResult.data ?? []) as Pair[]).filter((row) => {
     if (!ownSet.has(row.to_profile_id) || ownSet.has(row.from_profile_id)) return false;
     if (blocked.has(row.from_profile_id)) return false;
-    return effectiveInterestStatus(row.status, row.created_at) === "pending";
+    return String(row.status ?? "pending") === "pending";
   }).length;
+  const chatsWaiting = new Set(
+    (unreadMessages.data ?? [])
+      .filter((row) => visibleThreadIds.includes(row.thread_id) && !ownSetForChat.has(row.sender_profile_id))
+      .map((row) => row.thread_id),
+  );
   return {
-    chatUnread: (unreadMessages.data ?? []).filter(
-      (row) => visibleThreadIds.includes(row.thread_id) && !ownSetForChat.has(row.sender_profile_id),
-    ).length,
+    chatUnread: chatsWaiting.size,
     alertUnread: open.filter((row) => row.kind !== "chat").length,
     likesPending,
   };
