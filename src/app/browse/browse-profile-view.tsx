@@ -619,7 +619,6 @@ export async function BrowseProfileView({
   const targetType = asProfileType(profile.profile_type);
   const thread = interestThreadState(interestStatus, sentByMe || Boolean(sent));
   const linkedByInterest = thread === "sent" || thread === "received" || thread === "accepted";
-  const pairLive = pairPlanLive(access.live, targetAccess?.live);
   const myChatId = mine && String(mine.id) !== id ? String(mine.id) : null;
   if (myChatId && linkedByInterest) {
     const [a, b] = orderedProfilePair(myChatId, id);
