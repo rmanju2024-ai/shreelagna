@@ -502,8 +502,8 @@ export function ProfileRedesign(props: ProfileData) {
   const [mounted, setMounted] = useState(false);
   const shortlistGen = useRef(0);
   const toastTimer = useRef(0);
-  const [hero, setHero] = useState(0);
   const [lightbox, setLightbox] = useState<number | null>(null);
+  const [videoOpen, setVideoOpen] = useState<number | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const photos = props.photoUrls?.length ? props.photoUrls : props.photoUrl ? [props.photoUrl] : [];
   const gate = props.preview
@@ -630,7 +630,7 @@ export function ProfileRedesign(props: ProfileData) {
           Staff preview · view only. This does not send a request, start a chat, or change their account.
         </p>
       ) : null}
-      <header className="pv-hero">
+      <header className={`pv-hero${props.own ? " is-own" : ""}`}>
         <KindMark type={props.profileType} className="pv-kind" />
         <div className="pv-intro">
           <p className="pv-kicker">{props.memberCode ? <span className="member-code">{props.memberCode}</span> : "Member"}</p>
@@ -828,23 +828,29 @@ export function ProfileRedesign(props: ProfileData) {
             </div>
           ) : null}
           <p className="pv-media-title">Photos, video & voice</p>
-          {props.photoHeld ? (
-            <div className="pv-media-hero is-held">
-              <span className="sx-photo-held"><i aria-hidden>✦</i>Profile photo is kept hidden</span>
-            </div>
-          ) : visiblePhotos.length ? (
-            <button type="button" className="pv-media-hero" onClick={() => setLightbox(hero)} aria-label="Enlarge photo">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={visiblePhotos[hero] ?? visiblePhotos[0]} alt={props.name} />
-              {props.own && props.photoNote ? (
-                <span className="sx-photo-held is-on-photo"><i aria-hidden>✦</i>Profile photo is kept hidden</span>
-              ) : (
-                <span>View larger</span>
-              )}
-            </button>
-          ) : (
-            <div className="pv-media-hero is-blank">{props.name.slice(0, 1)}</div>
-          )}
+          <div className="pv-media-strip">
+            {props.photoHeld ? (
+              <div className="pv-frame is-held" aria-label="Profile photo is kept hidden">
+                <span>Hidden</span>
+              </div>
+            ) : visiblePhotos.length ? (
+              visiblePhotos.map((src, i) => (
+                <button key={src + i} type="button" className="pv-frame" onClick={() => setLightbox(i)} aria-label={`Enlarge photo ${i + 1}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt="" />
+                  {props.own && props.photoNote && i === 0 ? <em>Hidden</em> : null}
+                </button>
+              ))
+            ) : !props.videoUrls?.length ? (
+              <div className="pv-frame is-blank">{props.name.slice(0, 1)}</div>
+            ) : null}
+            {props.videoUrls?.map((src, i) => (
+              <button key={src} type="button" className="pv-frame is-video" onClick={() => setVideoOpen(i)} aria-label={`Play video ${i + 1}`}>
+                <video src={src} muted playsInline preload="metadata" />
+                <span aria-hidden>▶</span>
+              </button>
+            ))}
+          </div>
           {spark ? <div className="pv-spark-box">{spark}</div> : null}
           {props.contact && !props.preview ? (
             <ContactPanel profileId={props.id} contact={props.contact} />
@@ -863,30 +869,10 @@ export function ProfileRedesign(props: ProfileData) {
               </ul>
             </section>
           ) : null}
-          {visiblePhotos.length > 1 ? (
-            <div className="pv-thumbs">
-              {visiblePhotos.map((src, i) => (
-                <button
-                  key={src + i}
-                  type="button"
-                  className={`pv-thumb${hero === i ? " is-on" : ""}`}
-                  onClick={() => setHero(i)}
-                  onDoubleClick={() => setLightbox(i)}
-                  aria-label={`Photo ${i + 1}`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt="" />
-                </button>
-              ))}
-            </div>
-          ) : null}
-          {props.videoUrls?.length || props.voiceUrls?.length ? (
+          {props.voiceUrls?.length ? (
             <PlanLock on={locked} href={lockHref} cta={lockCta} message={lockMessage}>
               <>
-                {props.videoUrls?.map((src, i) => (
-                  <VideoPlayer key={src} src={src} />
-                ))}
-                {props.voiceUrls?.map((src) => (
+                {props.voiceUrls.map((src) => (
                   <VoicePlayer key={src} src={src} />
                 ))}
               </>
@@ -967,6 +953,20 @@ export function ProfileRedesign(props: ProfileData) {
                   setLightbox(null);
                 }}
               >
+              Close
+            </button>
+          </div>,
+          document.body,
+        )
+      : null}
+
+      {mounted && videoOpen !== null && props.videoUrls?.[videoOpen]
+        ? createPortal(
+            <div className="pv-lightbox" role="dialog" aria-modal="true" aria-label="Video" onClick={() => setVideoOpen(null)}>
+              <div className="pv-lightbox-video" onClick={(event) => event.stopPropagation()}>
+                <VideoPlayer src={props.videoUrls[videoOpen]} autoPlay />
+              </div>
+              <button type="button" className="pv-lightbox-close" onClick={() => setVideoOpen(null)}>
                 Close
               </button>
             </div>,

@@ -1452,6 +1452,54 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   color: rgb(194 65 90 / 35%);
   pointer-events: none;
 }
+.pv-shell .pv-hero.is-own::after { content: none; }
+.pv-shell .pv-hero.is-own {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.75rem;
+  row-gap: 0.15rem;
+}
+.pv-shell .pv-hero.is-own .pv-kind {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+.pv-shell .pv-hero.is-own .pv-intro { display: contents; }
+.pv-shell .pv-hero.is-own .pv-kicker {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  margin: 0 0 0.05rem;
+}
+.pv-shell .pv-hero.is-own .pv-intro h1 {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  align-self: start;
+  margin: 0;
+}
+.pv-shell .pv-hero.is-own .pv-top-actions {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: end;
+  justify-self: end;
+}
+.pv-shell .pv-hero.is-own .pv-listing {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  max-width: none;
+  margin: 0.45rem 0 0;
+}
+.pv-shell .pv-hero.is-own .pv-listing.is-active {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.55rem 2.1rem 0.55rem 1rem;
+}
+.pv-shell .pv-hero.is-own .pv-verify-block {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  margin: 0.35rem 0 0;
+}
 .pv-shell .pv-top-actions {
   display: flex;
   flex-wrap: nowrap;
@@ -1716,12 +1764,97 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   white-space: nowrap;
 }
 .pv-shell .pv-media-title {
-  margin: 0;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin: 0.1rem 0 0;
+  padding: 0.34rem 0.78rem 0.38rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   font-weight: 800;
-  color: #9a3412;
+  color: #5c1220;
+  background: linear-gradient(180deg, #fff8e4, #f0c56a);
+  border: 1px solid #e8c98a;
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #c9ae82;
+}
+.pv-shell .pv-media-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+.pv-shell .pv-frame {
+  position: relative;
+  width: 4.35rem;
+  height: 5.4rem;
+  padding: 0;
+  border: 1px solid #e8c98a;
+  border-radius: 0.7rem;
+  overflow: hidden;
+  cursor: zoom-in;
+  background: #2a1710;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%), 0 3px 0 #c9ae82;
+}
+.pv-shell .pv-frame img,
+.pv-shell .pv-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.pv-shell .pv-frame em,
+.pv-shell .pv-frame > span {
+  position: absolute;
+  left: 0.2rem;
+  right: 0.2rem;
+  bottom: 0.22rem;
+  padding: 0.08rem 0.2rem;
+  border-radius: 999px;
+  background: rgb(18 8 6 / 72%);
+  color: #fff8e7;
+  font-size: 0.55rem;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.pv-shell .pv-frame.is-video > span {
+  left: auto;
+  right: 0.28rem;
+  bottom: 0.28rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.pv-shell .pv-frame.is-held,
+.pv-shell .pv-frame.is-blank {
+  display: grid;
+  place-items: center;
+  color: #ffe9c7;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: default;
+}
+.pv-shell .pv-frame.is-held > span,
+.pv-shell .pv-frame.is-blank > span {
+  position: static;
+  background: none;
+  color: inherit;
+}
+.pv-lightbox-video {
+  width: min(44rem, 100%);
+  max-height: min(78vh, 36rem);
+}
+.pv-lightbox-video .clip-video video {
+  max-height: min(70vh, 32rem);
+  object-fit: contain;
 }
 .pv-shell .pv-media-held {
   width: fit-content;
