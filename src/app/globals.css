@@ -2135,8 +2135,9 @@ a.card-premium:hover,
 }
 
 .bird-wa-tick {
-  margin-left: 0.28rem;
-  letter-spacing: -0.12em;
+  margin-left: 0.35rem;
+  letter-spacing: 0.01em;
+  font-weight: 700;
   color: #b8894c;
 }
 

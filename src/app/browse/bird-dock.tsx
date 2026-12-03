@@ -6,7 +6,7 @@ import { sendInterest } from "@/app/app/profiles/actions";
 import { markPeekRead, respondInterest, sendPeekChat } from "@/app/app/match/actions";
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import type { InterestThread } from "@/lib/match/interest-status";
-import { chatStamp } from "@/lib/match/chat-ui";
+import { formatIstTime } from "@/lib/time/ist";
 import Link from "next/link";
 import { ChatIcon } from "@/components/chat-icon";
 import { emitQuotaSoft } from "@/components/quota-soft-toast";
@@ -91,9 +91,9 @@ function chatRoot() {
 
 function Tick({ mine, pending, read }: { mine: boolean; pending?: boolean; read?: boolean }) {
   if (!mine) return null;
-  if (pending) return <span className="bird-wa-tick">✓</span>;
-  if (read) return <span className="bird-wa-tick is-read">✓✓</span>;
-  return <span className="bird-wa-tick">✓</span>;
+  if (pending) return <span className="bird-wa-tick">Sending</span>;
+  if (read) return <span className="bird-wa-tick is-read">Seen</span>;
+  return <span className="bird-wa-tick">Sent</span>;
 }
 
 function GoldBird({ carry }: { carry?: "heart" | "mail" | null }) {
@@ -538,7 +538,7 @@ export function BirdDock({
                         <div className="bird-wa-bubble">
                           <p>{note.body}</p>
                           <time>
-                            {chatStamp(note.created_at)}
+                            {formatIstTime(new Date(note.created_at))}
                             <Tick mine={mine} pending={note.pending} read={Boolean(note.read_at)} />
                           </time>
                         </div>
