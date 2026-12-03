@@ -272,8 +272,8 @@ function ContactPanel({
       {contact.self || contact.needComplete || contact.needPlan || shown ? null : (
         <p className="pv-contact-quota">
           {contact.counted
-            ? "Hidden until you choose to view. This profile is already on your count."
-            : "Hidden until you choose to view. The first view counts once for this profile."}
+            ? "Hidden until you choose to view."
+            : "Hidden until you view it. The first view uses one profile on your plan."}
         </p>
       )}
       {shown ? (

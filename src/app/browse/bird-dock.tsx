@@ -31,14 +31,8 @@ const CHIRPS: Record<string, string[]> = {
     "A warm request is how families begin talking.",
     "One thoughtful request. That is all it takes.",
   ],
-  sent: [
-    "Your request is with them. Give them a little time.",
-    "They have your interest. A reply may take a day or two.",
-  ],
-  received: [
-    "They sent you a request first. You can reply from Interests.",
-    "This family has already reached out. Open Interests to respond.",
-  ],
+  sent: ["Your request is with them. Give them a little time."],
+  received: ["They sent you a request. You can accept or decline it here."],
   accepted: ["You are connected. Open chat and keep it kind.", "The request was accepted. A short hello goes a long way."],
   closed: ["You can send a fresh request if this still feels right."],
   plan: ["A live plan unlocks sending a request on this profile."],
