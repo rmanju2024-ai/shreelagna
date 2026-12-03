@@ -24,18 +24,20 @@ function AccountHubHead({
 }) {
   return (
     <header className="account-hub-head" aria-label="Account overview">
-      <span className="account-hub-crest" aria-hidden>
-        <HouseCrest />
-      </span>
-      <div className="account-hub-copy">
-        <h1>Account hub</h1>
+      <div className="account-hub-id">
+        <div className="account-hub-title-row">
+          <span className="account-hub-crest" aria-hidden>
+            <HouseCrest />
+          </span>
+          <h1>Account hub</h1>
+        </div>
+        {ownerName ? (
+          <p className="account-hub-owner">
+            <span>Profile</span>
+            <strong>{ownerName}</strong>
+          </p>
+        ) : null}
       </div>
-      {ownerName ? (
-        <p className="account-hub-owner">
-          <span>Profile</span>
-          <strong>{ownerName}</strong>
-        </p>
-      ) : null}
       {planMarks.length ? (
         <Link href="/app/plans" className="account-pulse-plan">
           <p className="browse-kicker">Current plan</p>
@@ -62,7 +64,7 @@ export default async function AccountHubPage() {
   const db = createServiceClient() ?? supabase;
   const [workingMem, mineRows, plans, inbox, requests] = await Promise.all([
     loadWorkingMembership(db, me),
-    db.from("profiles").select("id, subject_full_name").eq("created_by", me.id),
+    db.from("profiles").select("id, subject_full_name, surname").eq("created_by", me.id),
     fetchPlans(db),
     unreadNoticeBadge(me.id).catch(() => ({ chatUnread: 0, alertUnread: 0, likesPending: 0 })),
     loadMemberSupportRequests(db, { id: me.id || user.id, email: me.email ?? user.email }).catch(() => []),

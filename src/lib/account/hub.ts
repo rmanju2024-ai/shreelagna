@@ -52,14 +52,18 @@ export function accountInboxCounts(inbox: { chatUnread: number; alertUnread: num
 }
 
 export function accountOwnerName(
-  rows: { id?: string | null; subject_full_name?: string | null }[],
+  rows: { id?: string | null; subject_full_name?: string | null; surname?: string | null }[],
   activeId?: string | null,
   fallback?: string | null,
 ): string {
   const match = rows.find((row) => row.id && row.id === activeId) ?? rows[0];
   const fromProfile = typeof match?.subject_full_name === "string" ? match.subject_full_name.trim() : "";
+  const surname = typeof match?.surname === "string" ? match.surname.trim() : "";
+  const named = [fromProfile, surname && !fromProfile.toLowerCase().includes(surname.toLowerCase()) ? surname : ""]
+    .filter(Boolean)
+    .join(" ");
   const fromAccount = typeof fallback === "string" ? fallback.trim() : "";
-  return fromProfile || fromAccount;
+  return named || fromAccount;
 }
 
 export function bannerProfileChip(profileName?: string | null): { label: string; pending: boolean } {

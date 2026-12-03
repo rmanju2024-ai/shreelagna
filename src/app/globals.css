@@ -6181,30 +6181,43 @@ a.browse-view {
     0 4px 0 #cbb087,
     0 14px 24px rgba(47, 22, 14, 0.1);
 }
-.account-hub-copy {
+.account-hub-id {
+  display: grid;
+  justify-items: start;
+  gap: 0.42rem;
   min-width: 0;
-  flex: 0 1 auto;
+  margin-right: auto;
+  padding-left: 0.1rem;
 }
-.account-hub-owner {
+.account-hub-title-row {
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  margin: 0 0 0 1.35rem;
-  padding: 0;
-  background: none;
-  border: 0;
-  box-shadow: none;
+}
+.account-hub-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0.15rem 0 0.05rem 0.15rem;
+  padding: 0.32rem 0.85rem 0.38rem 0.35rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffefb, #f3d7a4);
+  border: 1px solid #e8c98a;
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #c9ae82;
 }
 .account-hub-owner span {
-  padding: 0.22rem 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.45rem;
+  padding: 0 0.55rem;
   border-radius: 999px;
-  color: #9a3412;
+  color: #fff8e7;
   font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  background: #fffdf8;
-  border: 1px solid rgb(196 154 98 / 55%);
+  background: linear-gradient(180deg, #c2415a, #7c2d12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 35%), 0 2px 0 #5c1220;
 }
 .account-hub-owner strong {
   color: #5c1220;
