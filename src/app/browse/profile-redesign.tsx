@@ -677,7 +677,7 @@ export function ProfileRedesign(props: ProfileData) {
                 return (
                 optionalOff && props.own ? (
                   <li key={item.id} className="is-optional">
-                    <Link href="/app/verification" className="btn-3d btn-3d-ivory pv-identity-btn">
+                    <Link href="/app/verification" className="pv-identity-btn">
                       Identity · optional
                     </Link>
                   </li>

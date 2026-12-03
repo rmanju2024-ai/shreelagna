@@ -44,6 +44,9 @@ export function CompletenessMeter({
         <div className="complete-meter-rings">
           <Meter label="Must-have" pct={mandatoryPct} count={`${mandatoryFilled}/${mandatoryTotal}`} tone="maroon" />
           <Meter label="Full story" pct={overallPct} count={`${overallFilled}/${overallTotal}`} tone="gold" />
+          <span className="complete-meter-hint">
+            {pending === 0 ? "Peek the checklist" : open ? "Fold the gap list" : "Open the gap list"}
+          </span>
         </div>
         <div className="complete-meter-copy">
           <span className="complete-meter-kicker">Biodata readiness</span>
@@ -56,9 +59,6 @@ export function CompletenessMeter({
                 ? `${pendingMandatory.length} required ${pendingMandatory.length === 1 ? "detail" : "details"} left.`
                 : `${pendingRecommended.length} optional ${pendingRecommended.length === 1 ? "detail" : "details"} left.`}
           </p>
-          <span className="complete-meter-hint">
-            {pending === 0 ? "Peek the checklist" : open ? "Fold the gap list" : "Open the gap list"}
-          </span>
         </div>
       </button>
       {open ? (

@@ -1708,6 +1708,12 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
 }
 .pv-shell .pv-complete-dock .complete-meter-rings {
   gap: 0.45rem;
+  flex-wrap: nowrap;
+}
+.pv-shell .pv-complete-dock .complete-meter-hint {
+  align-self: center;
+  margin-top: 0;
+  white-space: nowrap;
 }
 .pv-shell .pv-media-title {
   margin: 0;
@@ -2041,11 +2047,29 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   box-shadow: none;
 }
 .pv-shell .pv-identity-btn {
-  min-height: 2.1rem;
-  padding: 0.35rem 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.15rem;
+  padding: 0.42rem 0.95rem 0.48rem;
   border-radius: 999px;
-  font-size: 0.78rem;
+  border: 1px solid rgba(236, 206, 150, 0.7);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   text-decoration: none;
+  color: #3a160c;
+  background: linear-gradient(180deg, #fffdf8 0%, #f4e4c8 52%, #e7d3b0 100%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 3px 0 #c9ae82,
+    0 8px 14px -8px rgb(63 14 13 / 45%);
+}
+.pv-shell .pv-identity-btn:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 4px rgb(90 50 20 / 25%),
+    0 1px 0 #c9ae82;
 }
 .pv-shell .pv-verify li.is-optional span {
   color: #8a6a40;
