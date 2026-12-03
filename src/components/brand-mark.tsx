@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { SITE_BRAND, SITE_TAGLINE } from "@/lib/brand";
+import { SITE_BRAND } from "@/lib/brand";
 import { BrandCrest } from "@/components/brand-crest";
 import { SiteName } from "@/components/site-name";
+import { TaglineBanner } from "@/components/tagline-banner";
 
 export function BrandMark({ light = false }: { light?: boolean }) {
   return (
@@ -11,9 +12,7 @@ export function BrandMark({ light = false }: { light?: boolean }) {
         <span className="font-[family-name:var(--font-display)] text-[1.55rem] tracking-tight sm:text-[2rem]">
           <SiteName light={light} />
         </span>
-        <span className={`brand-header-tagline${light ? " is-light" : ""}`}>
-          {SITE_TAGLINE}
-        </span>
+        <TaglineBanner className={light ? "is-light" : ""} />
       </span>
     </Link>
   );

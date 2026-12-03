@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { SiteName } from "@/components/site-name";
-import { SITE_TAGLINE } from "@/lib/brand";
+import { TaglineBanner } from "@/components/tagline-banner";
 
 function installedApp() {
   return (
@@ -35,7 +35,7 @@ export function OpeningSplash() {
       <p className="opening-splash-name">
         <SiteName />
       </p>
-      <p className="brand-header-tagline opening-splash-line">{SITE_TAGLINE}</p>
+      <TaglineBanner className="opening-splash-line" />
     </div>
   );
 }
