@@ -307,12 +307,13 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
             <li key={row.id} className={`home-family-card${on ? " is-on" : ""}${bride ? " is-bride" : " is-groom"}`}>
               <div className="home-family-photo-col">
                 <div className="home-family-pic">
-                  <KindMark type={row.profile_type} className="home-kind-mark" />
-                  {photo ? (
-                    <img src={photo} alt={name} width={120} height={148} />
-                  ) : (
-                    <span aria-hidden>{name.slice(0, 1)}</span>
-                  )}
+                  {photo ? <KindMark type={row.profile_type} className="home-kind-mark" /> : null}
+                  <img
+                    src={photo || (bride ? "/graphics/bride-rose.jpg" : "/graphics/groom-rose.jpg")}
+                    alt={name}
+                    width={120}
+                    height={148}
+                  />
                   {photoHeld.has(row.id) ? <p className="home-photo-held">Photo stays hidden</p> : null}
                 </div>
               </div>

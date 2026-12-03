@@ -644,12 +644,11 @@ export function ProfileRedesign(props: ProfileData) {
             ) : null}
           </h1>
           {props.own ? <ListingStatus status={props.listingStatus} needMobile={props.needMobile} /> : null}
-          <p className="pv-meta">
-            <span>
-              {[props.age ? `${props.age} yrs` : null, props.place || null].filter(Boolean).join(" · ")}
-            </span>
-            {props.lastSeen ? <span className="pv-live">{props.lastSeen}</span> : null}
-          </p>
+          {props.lastSeen ? (
+            <p className="pv-meta">
+              <span className="pv-live">{props.lastSeen}</span>
+            </p>
+          ) : null}
           {(props.kundali?.total != null || (props.fitScore && props.fitScore.total > 0)) && !gate ? (
             <p className="pv-scores">
               {props.kundali?.total != null ? (
@@ -676,15 +675,19 @@ export function ProfileRedesign(props: ProfileData) {
                 const optionalOff = Boolean(item.optional && !item.on);
                 const state = item.on ? "verified" : optionalOff ? "optional" : "unverified";
                 return (
-                <li key={item.id} className={item.on ? "is-on" : optionalOff ? "is-optional" : "is-off"} aria-label={`${item.label} ${state}`}>
-                  <span aria-hidden>{item.on ? "✓" : optionalOff ? "·" : "✕"}</span>
-                  {optionalOff && props.own ? (
-                    <Link href="/app/verification">{item.label}</Link>
-                  ) : (
-                    item.label
-                  )}
-                  <em>{optionalOff ? "optional" : state}</em>
+                optionalOff && props.own ? (
+                  <li key={item.id} className="is-optional">
+                    <Link href="/app/verification" className="btn-3d btn-3d-ivory pv-identity-btn">
+                      Identity · optional
+                    </Link>
+                  </li>
+                ) : (
+                <li key={item.id} className={item.on ? "is-on" : "is-off"} aria-label={`${item.label} ${state}`}>
+                  <span aria-hidden>{item.on ? "✓" : "✕"}</span>
+                  {item.label}
+                  <em>{state}</em>
                 </li>
+                )
                 );
               })}
             </ul>

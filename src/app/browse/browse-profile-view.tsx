@@ -752,6 +752,7 @@ export async function BrowseProfileView({
       lines: linesOf(
         (() => {
           const bits: string[] = [];
+          if (age != null) bits.push(`${age} years old`);
           if (profile.height_cm) bits.push(`${profile.height_cm} cm tall`);
           const head = bits.length ? `${who} is ${bits.join(", ")}` : null;
           const faith = religion && community
@@ -767,7 +768,7 @@ export async function BrowseProfileView({
           return null;
         })(),
         [
-          null,
+          liveNow ? `${who} now lives in ${liveNow}` : null,
           yesNo(profile.willing_to_relocate) === "Yes"
             ? `${who} is open to relocating`
             : yesNo(profile.willing_to_relocate) === "No"

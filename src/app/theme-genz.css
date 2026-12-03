@@ -5668,7 +5668,8 @@ html[data-scene="rain"] .home-greeting-role {
   z-index: 2;
   gap: 0;
 }
-.home-kind-mark.kind-mark svg {
+.home-kind-mark.kind-mark svg,
+.home-kind-mark.kind-mark img {
   width: 1.7rem;
   height: 2rem;
   filter: drop-shadow(0 4px 6px rgb(63 14 13 / 35%));

@@ -2035,9 +2035,17 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   background: linear-gradient(180deg, #fff, #ead6b4);
 }
 .pv-shell .pv-verify li.is-optional {
-  color: #6a574c;
-  background: rgb(255 252 247 / 80%);
-  border: 1px dashed rgb(184 137 76 / 40%);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.pv-shell .pv-identity-btn {
+  min-height: 2.1rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  text-decoration: none;
 }
 .pv-shell .pv-verify li.is-optional span {
   color: #8a6a40;
