@@ -1224,6 +1224,39 @@ table { max-width: 100%; }
   color: #fffaf2;
   font-size: 0.9rem;
 }
+.media-busy {
+  position: fixed;
+  inset: 0;
+  z-index: 14000;
+  display: grid;
+  place-items: center;
+  padding: 1.2rem;
+  background: rgb(28 12 10 / 46%);
+}
+.media-busy-card {
+  width: min(18rem, 100%);
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 1.15rem 1.1rem 1rem;
+  border-radius: 1.1rem;
+  text-align: center;
+  color: #5c1220;
+  background: linear-gradient(180deg, #fffaf2, #f6e4c4);
+  border: 1px solid #e8c98a;
+  box-shadow: inset 0 1px 0 #fff, 0 4px 0 #c9ae82;
+}
+.media-busy-card strong { font-size: 1.02rem; }
+.media-busy-card p { margin: 0; font-size: 0.82rem; color: #7c4a32; }
+.media-busy-spin {
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  border: 3px solid rgb(194 65 90 / 28%);
+  border-top-color: #9f1239;
+  animation: media-busy-spin 0.7s linear infinite;
+}
+@keyframes media-busy-spin { to { transform: rotate(360deg); } }
 .profile-wizard-saving {
   margin: 0 0 0.55rem;
   padding: 0.55rem 0.8rem;

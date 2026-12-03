@@ -8,6 +8,7 @@ import { MAX_INTRO_SECONDS } from "@/lib/profile/caps";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 import { MediaMark } from "@/app/app/profiles/media-mark";
 import { removeStaleMedia } from "@/lib/media/discard-stale";
+import { MediaBusy, yieldToPaint } from "@/components/media-busy";
 
 type Clip = { id: string; storage_path: string; kind?: string };
 
@@ -412,6 +413,7 @@ export function IntroStudio({
     setBusy(true);
     setError(null);
     setNote(kind === "audio" ? "Uploading your voice note…" : "Uploading your video…");
+    await yieldToPaint();
     const previous = kind === "audio" ? clipAudio : clipVideo;
     const localUrl = URL.createObjectURL(file);
     setPreview((prev) => {
@@ -599,6 +601,7 @@ export function IntroStudio({
 
   return (
     <div className="album-intros">
+      <MediaBusy label={busy ? note || "Please wait…" : null} />
       {note ? (
         <p className="media-progress" role="status">
           {note}

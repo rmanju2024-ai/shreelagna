@@ -10,6 +10,7 @@ import { stampPhotoFile } from "@/lib/media/stamp-photo";
 import { removeStaleMedia } from "@/lib/media/discard-stale";
 import { canAddPhoto, MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 import { cardClass } from "@/lib/ui/classes";
+import { MediaBusy, yieldToPaint } from "@/components/media-busy";
 
 type Photo = { id: string; storage_path: string };
 
@@ -85,6 +86,7 @@ export function AlbumViewer({
     setBusy(true);
     setError(null);
     setNote("Preparing your photograph…");
+    await yieldToPaint();
     try {
       const remaining = MAX_PHOTOS_PER_PROFILE - photos.length;
       for (const file of [...files].slice(0, remaining)) {
@@ -137,6 +139,7 @@ export function AlbumViewer({
     setBusy(true);
     setError(null);
     setNote("Preparing your photograph…");
+    await yieldToPaint();
     try {
       const stamped = watermark ? await stampPhotoFile(file, watermark) : file;
       setNote("Uploading your photograph…");
@@ -186,6 +189,7 @@ export function AlbumViewer({
 
   return (
     <div className={framed ? `${cardClass} album-book` : "album-book"}>
+      <MediaBusy label={busy ? note || "Please wait…" : null} />
       <p className="album-kicker">Photographs (required)</p>
       {current ? (
         <>

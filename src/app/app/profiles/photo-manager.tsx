@@ -8,6 +8,7 @@ import { stampPhotoFile } from "@/lib/media/stamp-photo";
 import { removeStaleMedia } from "@/lib/media/discard-stale";
 import { canAddPhoto, MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 import { btnGhost, cardClass } from "@/lib/ui/classes";
+import { MediaBusy, yieldToPaint } from "@/components/media-busy";
 
 type Photo = { id: string; storage_path: string; status?: string | null };
 
@@ -26,6 +27,7 @@ export function PhotoManager({
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dropOver, setDropOver] = useState(false);
   const supabase = createClient();
@@ -39,6 +41,8 @@ export function PhotoManager({
     }
     setBusy(true);
     setError(null);
+    setNote("Preparing your photograph…");
+    await yieldToPaint();
     try {
       const remaining = MAX_PHOTOS_PER_PROFILE - photos.length;
       const picked = [...files].slice(0, remaining);
@@ -48,6 +52,7 @@ export function PhotoManager({
           continue;
         }
         const stamped = watermark ? await stampPhotoFile(file, watermark) : file;
+        setNote("Uploading your photograph…");
         const path = `${userId}/${profileId}/${crypto.randomUUID()}-${stamped.name.replace(/[^\w.-]+/g, "")}`;
         const up = await supabase.storage.from("profile-media").upload(path, stamped, {
           upsert: false,
@@ -78,6 +83,7 @@ export function PhotoManager({
       await refreshProfileCompleteness(profileId);
     } finally {
       setBusy(false);
+      setNote(null);
     }
   }
 
@@ -90,8 +96,11 @@ export function PhotoManager({
     }
     setBusy(true);
     setError(null);
+    setNote("Preparing your photograph…");
+    await yieldToPaint();
     try {
       const stamped = watermark ? await stampPhotoFile(file, watermark) : file;
+      setNote("Uploading your photograph…");
       const path = `${userId}/${profileId}/${crypto.randomUUID()}-${stamped.name.replace(/[^\w.-]+/g, "")}`;
       const up = await supabase.storage.from("profile-media").upload(path, stamped, {
         upsert: false,
@@ -120,6 +129,7 @@ export function PhotoManager({
       await refreshProfileCompleteness(profileId);
     } finally {
       setBusy(false);
+      setNote(null);
     }
   }
 
@@ -134,6 +144,7 @@ export function PhotoManager({
 
   return (
     <div className={compact ? "mt-6" : "mt-10"}>
+      <MediaBusy label={busy ? note || "Please wait…" : null} />
       {compact ? null : (
         <>
           <h2 className="font-[family-name:var(--font-display)] text-2xl">Photographs</h2>
