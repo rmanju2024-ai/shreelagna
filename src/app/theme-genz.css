@@ -2190,6 +2190,24 @@ html[data-scene="rain"] .app-main {
 }
 
 /* Familiar, tactile controls on forms and dense utility pages. */
+.app-main select.input-premium,
+.desk-id-search select,
+.desk-status-move select,
+.desk-auto-select select {
+  height: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 2.4rem 0 0.9rem;
+  line-height: 2.75rem;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'><path d='M3 5.2 L7 9.2 L11 5.2' fill='none' stroke='%236f1d1b' stroke-width='1.6' stroke-linecap='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .app-main :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
   min-height: 2.8rem;
   border-radius: 0.9rem;
@@ -4795,9 +4813,16 @@ button.desk-ticket-row,
   min-width: 8.5rem;
   border-radius: 999px;
   border: 1px solid #e2c48a;
-  background: linear-gradient(180deg, #fffdf8, #f6e7cf);
+  background-color: #f6e7cf;
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'><path d='M3 5.2 L7 9.2 L11 5.2' fill='none' stroke='%236f1d1b' stroke-width='1.6' stroke-linecap='round'/></svg>"),
+    linear-gradient(180deg, #fffdf8, #f6e7cf);
+  background-repeat: no-repeat, no-repeat;
+  background-position: right 0.75rem center, 0 0;
+  background-size: 0.85rem, 100% 100%;
   box-shadow: inset 0 1px 0 #fff, 0 4px 0 #e4d0aa;
-  padding: 0.4rem 0.75rem;
+  padding: 0 2.4rem 0 0.9rem;
+  line-height: 2.75rem;
 }
 .desk-status-move button,
 .desk-profile-actions a {

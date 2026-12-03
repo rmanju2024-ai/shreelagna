@@ -5,8 +5,8 @@ export const runtime = "edge";
 
 const SIZES = new Set([192, 512]);
 
-const PLAYFAIR = "https://cdn.jsdelivr.net/fontsource/fonts/playfair-display@5.2.6/latin-400-normal.ttf";
-const PLAYFAIR_ITALIC = "https://cdn.jsdelivr.net/fontsource/fonts/playfair-display@5.2.6/latin-400-italic.ttf";
+const PLAYFAIR = "https://cdn.jsdelivr.net/fontsource/fonts/playfair-display@5.2.6/latin-600-normal.ttf";
+const PLAYFAIR_ITALIC = "https://cdn.jsdelivr.net/fontsource/fonts/playfair-display@5.2.6/latin-700-italic.ttf";
 
 async function loadFont(url: string) {
   const res = await fetch(url);
@@ -23,8 +23,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ siz
       width: px,
       height: px,
       fonts: [
-        { name: "Playfair", data: regular, weight: 400, style: "normal" },
-        { name: "Playfair", data: italic, weight: 400, style: "italic" },
+        { name: "Playfair", data: regular, weight: 600, style: "normal" },
+        { name: "Playfair", data: italic, weight: 700, style: "italic" },
       ],
     });
   } catch {

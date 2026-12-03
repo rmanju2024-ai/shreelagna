@@ -4,7 +4,10 @@
  */
 export function AppIconMark({ size }: { size: number }) {
   const splash = size >= 512;
-  const heart = Math.round(size * (splash ? 0.28 : 0.62));
+  const heart = Math.round(size * (splash ? 0.46 : 0.62));
+  const name = Math.round(size * 0.086);
+  const tld = Math.round(size * 0.064);
+  const line = Math.round(size * 0.048);
   return (
     <div
       style={{
@@ -22,7 +25,7 @@ export function AppIconMark({ size }: { size: number }) {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          width: splash ? "58%" : "70%",
+          width: splash ? "94%" : "70%",
         }}
       >
         <svg width={heart} height={Math.round(heart * 0.94)} viewBox="0 0 72 68">
@@ -34,22 +37,24 @@ export function AppIconMark({ size }: { size: number }) {
             style={{
               display: "flex",
               alignItems: "baseline",
-              marginTop: 10,
-              color: "#6f1d1b",
-              fontSize: 26,
+              marginTop: Math.round(size * 0.03),
+              fontSize: name,
               fontFamily: "Playfair",
+              fontWeight: 600,
             }}
           >
-            <span>Marriage Connect</span>
+            <span style={{ color: "#6f1d1b" }}>Marriage</span>
+            <span style={{ color: "#c47a22", marginLeft: Math.round(name * 0.22) }}>Connect</span>
             <span
               style={{
                 display: "flex",
-                marginLeft: 8,
-                padding: "2px 10px 4px",
+                marginLeft: Math.round(name * 0.28),
+                padding: `${Math.round(tld * 0.12)}px ${Math.round(tld * 0.42)}px`,
                 borderRadius: 999,
-                background: "#1f8a32",
-                color: "#fff",
-                fontSize: 20,
+                background: "#2f9a44",
+                color: "#f4fff4",
+                fontSize: tld,
+                fontWeight: 700,
               }}
             >
               .in
@@ -60,14 +65,15 @@ export function AppIconMark({ size }: { size: number }) {
           <div
             style={{
               display: "flex",
-              marginTop: 12,
-              padding: "6px 16px",
+              marginTop: Math.round(size * 0.035),
+              padding: `${Math.round(line * 0.35)}px ${Math.round(line * 0.9)}px`,
               borderRadius: 999,
               color: "#6f1d1b",
-              fontSize: 16,
+              fontSize: line,
               fontFamily: "Playfair",
               fontStyle: "italic",
-              background: "#f6e7cf",
+              fontWeight: 700,
+              background: "#f4e4c8",
               border: "1px solid #c9ae82",
             }}
           >
