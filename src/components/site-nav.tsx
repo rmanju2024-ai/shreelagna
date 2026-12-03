@@ -44,9 +44,9 @@ function NavChip({
     >
       <span className="nav-3d-ico">
         <NavGlyph name={item.icon} />
+        {badge ? <b className="nav-badge">{badge}</b> : null}
       </span>
       <span className="nav-3d-label">{item.label}</span>
-      {badge ? <b className="nav-badge">{badge}</b> : null}
     </Link>
   );
 }

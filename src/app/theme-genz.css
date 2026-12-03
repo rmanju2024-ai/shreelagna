@@ -621,9 +621,23 @@ a.inbox-photo { color: inherit; text-decoration: none; display: block; }
   height: 3.6rem; min-height: 3.6rem; padding: 0.35rem 0.3rem; transform: none !important;
 }
 .site-nav-row .nav-3d:hover { transform: none !important; }
+.site-nav-row .nav-3d,
 .site-nav-row .nav-3d > .nav-3d-ico {
+  overflow: visible;
+}
+.site-nav-row .nav-3d > .nav-3d-ico {
+  position: relative;
   width: 2rem; height: 2rem; flex: none; background: none !important; box-shadow: none !important;
   color: inherit; border-radius: 0; display: grid; place-items: center;
+}
+.site-nav-row .nav-3d-ico > .nav-badge {
+  top: -0.42rem;
+  right: -0.55rem;
+  z-index: 5;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  background: #9f1239;
+  color: #fff;
 }
 .site-nav-row .nav-3d > .nav-3d-ico svg { width: 1.9rem; height: 1.9rem; animation: none !important; }
 .site-nav-row .nav-3d > .nav-3d-label {
