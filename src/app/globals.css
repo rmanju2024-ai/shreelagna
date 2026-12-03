@@ -6921,6 +6921,9 @@ a.browse-view {
   pointer-events: none;
 }
 
+.portrait-peek-modal:has(.pv-top-actions) .portrait-peek-head .desk-ticket-modal-close {
+  display: none;
+}
 .portrait-peek-head .desk-ticket-modal-close {
   pointer-events: auto;
   margin: 0.2rem 0.05rem 0 0;
