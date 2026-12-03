@@ -198,12 +198,8 @@ function ContactPanel({
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [fail, setFail] = useState<string | null>(null);
-  const [shown, setShown] = useState<{ mobile: string; email: string } | null>(
-    contact.revealed ? { mobile: contact.mobile, email: contact.email } : null,
-  );
+  const [shown, setShown] = useState<{ mobile: string; email: string } | null>(null);
   const [quota, setQuota] = useState({ used: contact.used, left: contact.left, limit: contact.limit });
-  const quotaLine =
-    quota.limit != null ? `${quota.left ?? 0} of ${quota.limit} left` : "No cap on this plan";
 
   function onConfirm() {
     setAsk(false);
@@ -260,8 +256,8 @@ function ContactPanel({
   return (
     <section className="pv-contact">
       <p className="pv-contact-title">{contact.self ? "Your mobile & email" : "Mobile & email"}</p>
-      {contact.self || contact.needComplete || contact.needPlan ? null : (
-        <p className="pv-contact-quota">{quotaLine}. One profile, one count.</p>
+      {contact.self || contact.needComplete || contact.needPlan || shown ? null : (
+        <p className="pv-contact-quota">Hidden until you choose to view. This does not use a profile count.</p>
       )}
       {shown ? (
         <>
@@ -303,13 +299,7 @@ function ContactPanel({
       ) : contact.canReveal ? (
         ask ? (
           <div className="pv-contact-ask">
-            <p>
-              {contact.counted
-                ? "This profile is already on your count. Showing contact will not use another."
-                : `Showing mobile and email uses 1 for this profile. A send request here will not use another. ${
-                    quota.limit != null ? `You will have ${Math.max(0, (quota.left ?? 1) - 1)} left.` : ""
-                  }`}
-            </p>
+            <p>Mobile and email stay hidden until you view them. This does not use a profile count.</p>
             {fail ? <p className="pv-contact-note">{fail}</p> : null}
             <button type="button" onClick={onConfirm} disabled={busy}>
               View contact

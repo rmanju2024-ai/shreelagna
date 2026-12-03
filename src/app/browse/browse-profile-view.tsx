@@ -564,11 +564,10 @@ export async function BrowseProfileView({
     const openedByAccept = accepted;
     const liveViewer = live || openedByAccept || isStaff;
     const eligible = isStaff || contactMayRelease(mode, { sentByMe, accepted });
-    const revealed = eligible && (Boolean(viewed) || isStaff) && (complete || isStaff) && liveViewer;
     contact = {
-      revealed,
-      mobile: revealed && typeof profile.subject_mobile === "string" ? profile.subject_mobile.trim() : "",
-      email: revealed && typeof owner?.email === "string" ? owner.email.trim() : "",
+      revealed: false,
+      mobile: "",
+      email: "",
       locked: mode === "never",
       accepted,
       needInterest: mode === "sent_interest" && !sentByMe && !accepted && !isStaff,
@@ -580,10 +579,9 @@ export async function BrowseProfileView({
       canReveal:
         complete &&
         liveViewer &&
-        !revealed &&
         eligible &&
         (!needPlan || accepted) &&
-        (quotaLeft === null || quotaLeft > 0 || sentByMe || accepted || Boolean(viewed) || isStaff),
+        (isStaff || sentByMe || accepted || Boolean(viewed)),
       used: quotaUsed,
       left: quotaLeft,
       limit: quotaLimit,

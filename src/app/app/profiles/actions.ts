@@ -890,42 +890,6 @@ export async function revealContact(toId: string): Promise<{
     return { ok: false, error: "need_interest" };
   }
 
-  const alreadyCounted = Boolean(viewRes.data || sentByMe || accepted);
-  let used = 0;
-  let left: number | null = null;
-  let limit: number | null = null;
-  let dailyLeft: number | null = null;
-  if (!alreadyCounted) {
-    const access = await loadMembership(supabase, me, { id: mine.id });
-    if (!access.live) {
-      const targetAccess = await loadMembershipForProfile(db, toId);
-      const { data: links } = await db
-        .from("interests")
-        .select("status, created_at")
-        .or(
-          `and(from_profile_id.eq.${mine.id},to_profile_id.eq.${toId}),and(from_profile_id.eq.${toId},to_profile_id.eq.${mine.id})`,
-        )
-        .limit(8);
-      const interestOpen = (links ?? []).some((row) =>
-        openInterestBlocksSend(effectiveInterestStatus(row.status, row.created_at ?? "")),
-      );
-      const guestPass = complimentaryPaidProfileAccess({
-        viewerKind: access.kind,
-        targetKind: targetAccess?.kind,
-        interestOpen,
-        pairLive: pairPlanLive(access.live, targetAccess?.live),
-      });
-      if (!guestPass) return { ok: false, error: "plan" };
-    } else {
-      const quota = await loadInterestQuota(supabase, me, access, [mine.id]);
-      if (!quota.canSend) return { ok: false, error: quota.dailyLeft === 0 && quota.left !== 0 ? "daily" : "quota" };
-      used = quota.used + 1;
-      left = quota.left == null ? null : Math.max(0, quota.left - 1);
-      limit = quota.limit;
-      dailyLeft = quota.dailyLeft == null ? null : Math.max(0, quota.dailyLeft - 1);
-    }
-  }
-
   const { data: owner } = await db.from("app_users").select("email").eq("id", target.created_by).maybeSingle();
   const mobile = typeof target.subject_mobile === "string" ? target.subject_mobile.trim() : "";
   const email = typeof owner?.email === "string" ? owner.email.trim() : "";
@@ -944,32 +908,25 @@ export async function revealContact(toId: string): Promise<{
       entityId: toId,
       metadata: { from: mine.id, to: toId },
     });
-  }
-
-  if (me.role !== "admin" && me.role !== "service") {
-    const copy = contactViewedCopy(displayFirstName(mine.subject_full_name ?? "A member"));
-    const ownerUserId = target.created_by;
-    after(async () => {
-      revalidatePath("/app/plans");
-      revalidatePath("/app/alerts");
-      await recordAndDeliverNotice(db, {
-        userId: ownerUserId,
-        kind: copy.kind,
-        title: copy.title,
-        body: copy.body,
-        href: `/browse/${mine.id}`,
-        matchProfileId: mine.id,
-        forProfileId: toId,
+    if (me.role !== "admin" && me.role !== "service") {
+      const copy = contactViewedCopy(displayFirstName(mine.subject_full_name ?? "A member"));
+      const ownerUserId = target.created_by;
+      after(async () => {
+        revalidatePath("/app/alerts");
+        await recordAndDeliverNotice(db, {
+          userId: ownerUserId,
+          kind: copy.kind,
+          title: copy.title,
+          body: copy.body,
+          href: `/browse/${mine.id}`,
+          matchProfileId: mine.id,
+          forProfileId: toId,
+        });
       });
-    });
-  } else {
-    after(() => {
-      revalidatePath("/app/plans");
-      revalidatePath("/app/alerts");
-    });
+    }
   }
 
-  return { ok: true, mobile, email, used, left, limit, dailyLeft };
+  return { ok: true, mobile, email };
 }
 
 export async function viewContact(formData: FormData) {
