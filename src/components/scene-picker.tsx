@@ -13,10 +13,21 @@ export function ScenePicker({ initial }: { initial: SceneId }) {
 
   return (
     <section className="mb-5" aria-label="Display theme">
-      <div className="scene-picker-lead">
-        <p>Look of the site</p>
-        <h2>Site theme</h2>
-        <span>Screensaver for every page. Applies at once on this browser.</span>
+      <div
+        className="scene-picker-lead"
+        style={{
+          background: "#fffdf8",
+          border: "1px solid #c9ae82",
+          borderRadius: "0.9rem",
+          padding: "0.7rem 0.9rem 0.75rem",
+          boxShadow: "inset 0 1px 0 #fff, 0 3px 0 #c9ae82",
+        }}
+      >
+        <p style={{ color: "#6f1d1b", WebkitTextFillColor: "#6f1d1b" }}>Look of the site</p>
+        <h2 style={{ color: "#3f0e0d", WebkitTextFillColor: "#3f0e0d" }}>Site theme</h2>
+        <span style={{ color: "#3f0e0d", WebkitTextFillColor: "#3f0e0d" }}>
+          Screensaver for every page. Applies at once on this browser.
+        </span>
       </div>
       <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4" role="group">
         {SCENE_OPTIONS.map((item) => {
