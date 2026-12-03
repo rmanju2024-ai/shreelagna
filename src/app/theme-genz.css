@@ -149,7 +149,34 @@ html[data-opening] .opening-splash {
   font-size: 1.85rem;
   line-height: 1.15;
 }
+.opening-tagline {
+  position: relative;
+  margin-top: 0.85rem;
+  padding: 1.1rem 1.6rem;
+}
+.opening-tagline::before {
+  content: "";
+  position: absolute;
+  inset: 0.15rem 0;
+  border-radius: 999px;
+  background:
+    radial-gradient(closest-side, rgb(232 178 58 / 38%), transparent 72%);
+  pointer-events: none;
+}
+.opening-spark {
+  position: absolute;
+  color: #c47a22;
+  font-size: 0.72rem;
+  line-height: 1;
+  pointer-events: none;
+}
+.opening-spark.is-a { top: 0.15rem; left: 0.2rem; font-size: 0.85rem; }
+.opening-spark.is-b { top: 0.35rem; right: 0.15rem; color: #a02030; font-size: 0.62rem; }
+.opening-spark.is-c { bottom: 0.2rem; right: 1.1rem; font-size: 0.55rem; }
+.opening-spark.is-d { bottom: 0.35rem; left: 0.85rem; color: #a02030; font-size: 0.5rem; }
 .opening-splash .opening-splash-line {
+  position: relative;
+  margin-top: 0;
   margin-top: 0.85rem;
   padding: 0.42rem 1.15rem 0.48rem;
   font-family: var(--font-british), Georgia, serif;
