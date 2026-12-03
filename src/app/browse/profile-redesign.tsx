@@ -224,7 +224,7 @@ function ContactPanel({
                 : res.error === "review"
                   ? "Staff review is still open on your profile. Contact waits until it is live."
                 : res.error === "contact_private"
-                  ? "They keep mobile and email private."
+                  ? "Mobile and email are kept private on this profile."
                 : res.error === "need_interest"
                   ? "Send interest first. Then contact can be shown."
                 : res.error === "need_accept"
@@ -269,7 +269,7 @@ function ContactPanel({
         </span>
         {contact.self ? "Your mobile & email" : "Mobile & email"}
       </p>
-      {contact.self || contact.needComplete || contact.needPlan || shown ? null : (
+      {contact.self || contact.locked || contact.needComplete || contact.needPlan || shown ? null : (
         <p className="pv-contact-quota">
           {contact.counted
             ? "Hidden until you choose to view."
@@ -290,7 +290,7 @@ function ContactPanel({
           </ul>
         </>
       ) : contact.locked ? (
-        <p className="pv-contact-note">They keep mobile and email private.</p>
+        <p className="pv-contact-note">Mobile and email are kept private on this profile.</p>
       ) : contact.needComplete && contact.needPlan ? (
         <ul>
           <li><span>Mobile</span><HiddenValue /></li>
