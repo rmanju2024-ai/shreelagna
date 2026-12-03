@@ -8,7 +8,6 @@ import { resolveMembership, type Membership, type PaidRow } from "@/lib/membersh
 import { canAddProfile, MAX_PROFILES_PER_ACCOUNT } from "@/lib/profile/caps";
 import { isAdminRole, isStaffRole } from "@/lib/desk/access";
 import { parkHouseProfiles } from "@/lib/profile/house-account";
-import { KindMark } from "@/components/kind-mark";
 import { displayFirstName, profileKindLabel } from "@/lib/profile/options";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { workingProfileId } from "@/lib/profile/working-profile";
@@ -307,13 +306,11 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
             <li key={row.id} className={`home-family-card${on ? " is-on" : ""}${bride ? " is-bride" : " is-groom"}`}>
               <div className="home-family-photo-col">
                 <div className="home-family-pic">
-                  {photo ? <KindMark type={row.profile_type} className="home-kind-mark" /> : null}
-                  <img
-                    src={photo || (bride ? "/graphics/bride-rose.jpg" : "/graphics/groom-rose.jpg")}
-                    alt={name}
-                    width={120}
-                    height={148}
-                  />
+                  {photo ? (
+                    <img src={photo} alt={name} width={120} height={148} />
+                  ) : (
+                    <span aria-hidden>{name.slice(0, 1)}</span>
+                  )}
                   {photoHeld.has(row.id) ? <p className="home-photo-held">Photo stays hidden</p> : null}
                 </div>
               </div>
