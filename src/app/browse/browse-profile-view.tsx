@@ -1057,6 +1057,7 @@ export async function BrowseProfileView({
     finishHref: "/app/profiles/" + (mine?.id || me.active_profile_id || ""),
     readiness,
     mobileConfirmed: Boolean(profile.phone_otp_verified_at),
+    mobileNumber: typeof profile.subject_mobile === "string" ? profile.subject_mobile : "",
     verify: verificationMarks({
       mobile: Boolean(profile.phone_otp_verified_at),
       email: viewerEmailVerified({

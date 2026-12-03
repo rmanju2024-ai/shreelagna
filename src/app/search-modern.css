@@ -2065,6 +2065,33 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
     0 3px 0 #c9ae82,
     0 8px 14px -8px rgb(63 14 13 / 45%);
 }
+.pv-mobile-pop {
+  position: fixed;
+  inset: 0;
+  z-index: 13000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(18 8 6 / 55%);
+}
+.pv-mobile-sheet {
+  width: min(22rem, 100%);
+  display: grid;
+  gap: 0.65rem;
+  padding: 1rem;
+  border-radius: 1.15rem;
+  background: linear-gradient(180deg, #fffdf8, #f4e4c8);
+  color: #3a160c;
+  box-shadow: 0 16px 30px -16px rgb(63 14 13 / 70%), 0 4px 0 #c9ae82;
+}
+.pv-mobile-title {
+  margin: 0;
+  font-weight: 800;
+}
+.pv-mobile-line {
+  margin: 0;
+  font-size: 0.86rem;
+}
 .pv-shell .pv-identity-btn:active {
   transform: translateY(2px);
   box-shadow:

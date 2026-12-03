@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { revealContact, saveShortlist } from "@/app/app/profiles/actions";
 import { SafetyProfileControl } from "@/app/app/safety/safety-profile-control";
 import { BirdDock, type PeekChatNote } from "@/app/browse/bird-dock";
 import { CompletenessMeter } from "@/app/app/profiles/completeness-meter";
+import { MobileOtpField } from "@/app/app/profiles/mobile-otp-field";
 import { KindMark } from "@/components/kind-mark";
 import { ownerGateLine, PROFILE_FINISH_LINE } from "@/components/owner-gate";
 import { visibleVerificationMarks } from "@/lib/verification/marks";
@@ -149,6 +151,7 @@ export type ProfileData = {
   } | null;
   verify?: Array<{ id: string; label: string; on: boolean }>;
   mobileConfirmed?: boolean;
+  mobileNumber?: string;
   closeHref?: string;
   closeLabel?: string;
 };
@@ -493,6 +496,7 @@ function ReadyBanner({
 }
 
 export function ProfileRedesign(props: ProfileData) {
+  const router = useRouter();
   const [shortlistMsg, setShortlistMsg] = useState<string | null>(null);
   const [listed, setListed] = useState(props.shortlisted);
   const [mounted, setMounted] = useState(false);
@@ -500,6 +504,7 @@ export function ProfileRedesign(props: ProfileData) {
   const toastTimer = useRef(0);
   const [hero, setHero] = useState(0);
   const [lightbox, setLightbox] = useState<number | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const photos = props.photoUrls?.length ? props.photoUrls : props.photoUrl ? [props.photoUrl] : [];
   const gate = props.preview
     ? false
@@ -675,7 +680,13 @@ export function ProfileRedesign(props: ProfileData) {
                 const optionalOff = Boolean(item.optional && !item.on);
                 const state = item.on ? "verified" : optionalOff ? "optional" : "unverified";
                 return (
-                optionalOff && props.own ? (
+                item.id === "mobile" && !item.on && props.own ? (
+                  <li key={item.id} className="is-optional">
+                    <button type="button" className="pv-identity-btn" onClick={() => setMobileOpen(true)}>
+                      Mobile · verify
+                    </button>
+                  </li>
+                ) : optionalOff && props.own ? (
                   <li key={item.id} className="is-optional">
                     <Link href="/app/verification" className="pv-identity-btn">
                       Identity · optional
@@ -886,6 +897,30 @@ export function ProfileRedesign(props: ProfileData) {
           ) : null}
         </aside>
       </div>
+
+      {mounted && mobileOpen
+        ? createPortal(
+            <div className="pv-mobile-pop" role="dialog" aria-modal="true" aria-label="Verify mobile" onClick={() => setMobileOpen(false)}>
+              <div className="pv-mobile-sheet" onClick={(event) => event.stopPropagation()}>
+                <p className="pv-mobile-title">Verify mobile</p>
+                <p className="pv-mobile-line">Enter the WhatsApp number, then the code we send.</p>
+                <MobileOtpField
+                  profileId={props.id}
+                  defaultMobile={props.mobileNumber ?? ""}
+                  verified={false}
+                  onVerified={() => {
+                    setMobileOpen(false);
+                    router.refresh();
+                  }}
+                />
+                <button type="button" className="pv-identity-btn" onClick={() => setMobileOpen(false)}>
+                  Close
+                </button>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
 
       {mounted && lightbox !== null && visiblePhotos[lightbox]
         ? createPortal(

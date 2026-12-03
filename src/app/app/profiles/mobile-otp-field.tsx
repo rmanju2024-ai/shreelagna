@@ -30,12 +30,14 @@ export function MobileOtpField({
   verified,
   staffView = false,
   embed = false,
+  onVerified,
 }: {
   profileId?: string;
   defaultMobile: string;
   verified: boolean;
   staffView?: boolean;
   embed?: boolean;
+  onVerified?: () => void;
 }) {
   const [mobile, setMobile] = useState(indiaMobileInput(defaultMobile));
   const [code, setCode] = useState("");
@@ -80,6 +82,7 @@ export function MobileOtpField({
     setCode("");
     setPreview(null);
     setNote("Mobile confirmed on WhatsApp.");
+    onVerified?.();
   }
 
   return (
