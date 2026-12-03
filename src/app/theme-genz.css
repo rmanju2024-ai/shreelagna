@@ -6615,3 +6615,45 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
 .app-main .scene-picker-lead h2,
 .app-main .scene-picker-lead span { color: #3f0e0d !important; }
 
+
+/* Intro lines that sit on the screensaver. Cards keep their own colours. */
+.page-scene .set-panel h3,
+.page-scene .page-head-panel .browse-kicker,
+.page-scene .page-head-panel h1,
+.page-scene .page-head-panel .set-lead,
+.page-scene .sx-stage > .set-lead,
+.page-scene main.sx-stage > .set-lead {
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+.page-scene .set-panel h3 {
+  display: inline-flex;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  background: #fffdf8 !important;
+  color: #6f1d1b !important;
+  -webkit-text-fill-color: #6f1d1b !important;
+  border: 1px solid #e8c98a;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 0 #c9ae82;
+}
+.page-scene .page-head-panel .browse-kicker { color: #6f1d1b !important; }
+.page-scene .page-head-panel h1,
+.page-scene .page-head-panel .set-lead,
+.page-scene .sx-stage > .set-lead,
+.page-scene main.sx-stage > .set-lead {
+  color: #3f0e0d !important;
+  -webkit-text-fill-color: #3f0e0d !important;
+}
+.page-scene .sx-stage > .set-lead,
+.page-scene main.sx-stage > .set-lead {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 0.45rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.85rem;
+  background: #fffdf8 !important;
+  border: 1px solid #e8c98a;
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #c9ae82;
+}
