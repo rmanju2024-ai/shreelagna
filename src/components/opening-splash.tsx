@@ -35,13 +35,7 @@ export function OpeningSplash() {
       <p className="opening-splash-name">
         <SiteName />
       </p>
-      <div className="opening-tagline">
-        <span className="opening-spark is-a" aria-hidden>✦</span>
-        <span className="opening-spark is-b" aria-hidden>♥</span>
-        <span className="opening-spark is-c" aria-hidden>✦</span>
-        <span className="opening-spark is-d" aria-hidden>♥</span>
-        <TaglineBanner className="opening-splash-line" />
-      </div>
+      <TaglineBanner className="opening-splash-line" />
     </div>
   );
 }
