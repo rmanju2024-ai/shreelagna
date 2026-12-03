@@ -261,7 +261,14 @@ function ContactPanel({
 
   return (
     <section className="pv-contact">
-      <p className="pv-contact-title">{contact.self ? "Your mobile & email" : "Mobile & email"}</p>
+      <p className="pv-contact-title">
+        <span className="pv-ico" aria-hidden>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M6 4h4l2 4-2 1a12 12 0 0 0 5 5l1-2 4 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2z" />
+          </svg>
+        </span>
+        {contact.self ? "Your mobile & email" : "Mobile & email"}
+      </p>
       {contact.self || contact.needComplete || contact.needPlan || shown ? null : (
         <p className="pv-contact-quota">
           {contact.counted
@@ -832,7 +839,15 @@ export function ProfileRedesign(props: ProfileData) {
               />
             </div>
           ) : null}
-          <p className="pv-media-title">Photos, video & voice</p>
+          <p className="pv-media-title">
+            <span className="pv-ico" aria-hidden>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </span>
+            Photos, video & voice
+          </p>
           <div className="pv-media-strip">
             {props.photoHeld ? (
               <div className="pv-frame is-held" aria-label="Profile photo is kept hidden">
@@ -861,7 +876,14 @@ export function ProfileRedesign(props: ProfileData) {
             <ContactPanel profileId={props.id} contact={props.contact} />
           ) : props.preview && props.contact ? (
             <section className="pv-contact">
-              <p className="pv-contact-title">Contact details</p>
+              <p className="pv-contact-title">
+                <span className="pv-ico" aria-hidden>
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M6 4h4l2 4-2 1a12 12 0 0 0 5 5l1-2 4 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2z" />
+                  </svg>
+                </span>
+                Contact details
+              </p>
               <ul>
                 <li>
                   <span>Mobile</span>
