@@ -903,40 +903,32 @@ export function ProfileRedesign(props: ProfileData) {
       {mounted && lightbox !== null && visiblePhotos[lightbox]
         ? createPortal(
             <div
-              className="pv-lightbox"
+              className="pv-lightbox is-photo"
               role="dialog"
               aria-modal="true"
               aria-label="Enlarged photo"
               onClick={() => setLightbox(null)}
             >
-              <button
-                type="button"
-                className="pv-lightbox-nav"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setLightbox((i) => (i == null ? 0 : (i - 1 + visiblePhotos.length) % visiblePhotos.length));
-                }}
-                aria-label="Previous photo"
-              >
-                ‹
-              </button>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={visiblePhotos[lightbox]}
-                alt={`${props.name} photo ${lightbox + 1}`}
-                onClick={(event) => event.stopPropagation()}
-              />
-              <button
-                type="button"
-                className="pv-lightbox-nav"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setLightbox((i) => (i == null ? 0 : (i + 1) % visiblePhotos.length));
-                }}
-                aria-label="Next photo"
-              >
-                ›
-              </button>
+              <div className="pv-lightbox-stage" onClick={(event) => event.stopPropagation()}>
+                <button
+                  type="button"
+                  className="pv-lightbox-nav"
+                  onClick={() => setLightbox((i) => (i == null ? 0 : (i - 1 + visiblePhotos.length) % visiblePhotos.length))}
+                  aria-label="Previous photo"
+                >
+                  ‹
+                </button>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={visiblePhotos[lightbox]} alt={`${props.name} photo ${lightbox + 1}`} />
+                <button
+                  type="button"
+                  className="pv-lightbox-nav is-next"
+                  onClick={() => setLightbox((i) => (i == null ? 0 : (i + 1) % visiblePhotos.length))}
+                  aria-label="Next photo"
+                >
+                  ›
+                </button>
+              </div>
               <button
                 type="button"
                 className="pv-lightbox-close"
