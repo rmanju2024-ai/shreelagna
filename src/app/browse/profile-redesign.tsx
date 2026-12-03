@@ -850,9 +850,12 @@ export function ProfileRedesign(props: ProfileData) {
           </p>
           <div className="pv-media-strip">
             {props.photoHeld ? (
-              <div className="pv-frame is-held" aria-label="Photographs and video are kept hidden">
+              <button type="button" className="pv-frame is-held" aria-describedby="pv-held-tip">
                 <span>Hidden</span>
-              </div>
+                <p id="pv-held-tip" className="pv-held-tip" role="tooltip">
+                  Photographs and the introduction video will be shown once you accept this interest.
+                </p>
+              </button>
             ) : visiblePhotos.length ? (
               visiblePhotos.map((src, i) => (
                 <button key={src + i} type="button" className="pv-frame" onClick={() => setLightbox(i)} aria-label={`Enlarge photo ${i + 1}`}>

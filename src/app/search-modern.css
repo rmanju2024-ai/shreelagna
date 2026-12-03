@@ -1860,6 +1860,34 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   font-weight: 800;
   cursor: default;
 }
+.pv-shell .pv-frame.is-held {
+  overflow: visible;
+}
+.pv-shell .pv-held-tip {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 0.4rem);
+  z-index: 6;
+  width: 13.5rem;
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.7rem;
+  background: #fffdf8;
+  color: #3a1218;
+  font-size: 0.74rem;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  box-shadow: inset 0 1px 0 #fff, 0 8px 18px -10px rgb(63 14 13 / 55%), 0 3px 0 #c9ae82;
+}
+.pv-shell .pv-frame.is-held:hover .pv-held-tip,
+.pv-shell .pv-frame.is-held:focus .pv-held-tip,
+.pv-shell .pv-frame.is-held:focus-visible .pv-held-tip {
+  display: block;
+}
 .pv-shell .pv-frame.is-held > span,
 .pv-shell .pv-frame.is-blank > span {
   position: static;
