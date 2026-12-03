@@ -48,18 +48,15 @@ export function CompletenessMeter({
             {pending === 0 ? "Peek the checklist" : open ? "Fold the gap list" : "Open the gap list"}
           </span>
         </div>
-        <div className="complete-meter-copy">
-          <span className="complete-meter-kicker">Biodata readiness</span>
-          <p>
-            {pending === 0
-              ? mobileConfirmed
-                ? "Required details are complete."
-                : "Confirm your mobile number."
-              : pendingMandatory.length
+        {pending > 0 ? (
+          <div className="complete-meter-copy">
+            <p>
+              {pendingMandatory.length
                 ? `${pendingMandatory.length} required ${pendingMandatory.length === 1 ? "detail" : "details"} left.`
                 : `${pendingRecommended.length} optional ${pendingRecommended.length === 1 ? "detail" : "details"} left.`}
-          </p>
-        </div>
+            </p>
+          </div>
+        ) : null}
       </button>
       {open ? (
         <div className="complete-meter-panel">
