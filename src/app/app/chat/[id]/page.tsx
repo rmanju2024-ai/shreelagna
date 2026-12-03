@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { LiveRefresh } from "@/components/live-refresh";
-import { after } from "next/server";
 import { ThreadView } from "@/app/app/chat/[id]/thread-view";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
@@ -42,6 +41,20 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
   if (!mine || (!canSearchFamilies(mine.status) && !held)) notFound();
 
   const otherId = mine.id === thread.profile_a ? thread.profile_b : thread.profile_a;
+  const seenAt = new Date().toISOString();
+  await db
+    .from("messages")
+    .update({ read_at: seenAt })
+    .eq("thread_id", id)
+    .neq("sender_profile_id", mine.id)
+    .is("read_at", null);
+  await db
+    .from("notices")
+    .update({ read_at: seenAt })
+    .eq("user_id", me.id)
+    .eq("kind", "chat")
+    .eq("href", `/app/chat/${id}`)
+    .is("read_at", null);
   const [{ data: interestRows }, myAccess, { data: other }, { data: messages }, { data: photos }] =
     await Promise.all([
       supabase
@@ -94,24 +107,6 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
   const photo = publicMediaUrl(cover?.storage_path);
   const online = !other?.hide_last_seen ? isOnlineNow(other?.last_seen_at) : false;
   const presence = !other?.hide_last_seen ? chatPresenceLine(online, other?.last_seen_at ?? null) : "";
-  after(async () => {
-    const now = new Date().toISOString();
-    if (mine) {
-      await supabase
-        .from("messages")
-        .update({ read_at: now })
-        .eq("thread_id", id)
-        .neq("sender_profile_id", mine.id)
-        .is("read_at", null);
-    }
-    await supabase
-      .from("notices")
-      .update({ read_at: now })
-      .eq("user_id", me.id)
-      .eq("kind", "chat")
-      .eq("href", `/app/chat/${id}`)
-      .is("read_at", null);
-  });
   return (
     <>
       <LiveRefresh table="messages" filter={`thread_id=eq.${id}`} />

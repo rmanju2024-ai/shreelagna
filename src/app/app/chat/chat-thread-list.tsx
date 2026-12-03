@@ -72,10 +72,10 @@ export function ChatThreadList({
                   </span>
                 </span>
                 <span className="wc-row-bottom">
-                  <span className={`wa-preview${thread.unread ? " is-new" : ""}`}>
+                  <span className={`wa-preview${thread.unread && !on ? " is-new" : ""}`}>
                     {thread.readOnly ? "Read only" : thread.preview}
                   </span>
-                  {thread.unread && !thread.readOnly ? <span className="wa-unread">{thread.unread}</span> : null}
+                  {thread.unread && !thread.readOnly && !on ? <span className="wa-unread">{thread.unread}</span> : null}
                 </span>
               </span>
             </Link>
