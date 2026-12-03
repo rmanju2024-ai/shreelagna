@@ -41,7 +41,7 @@ const loadChatData = cache(async () => {
   const media = createServiceClient() ?? supabase;
   await markOpenChatSeen(ids[0] ?? "", me.id);
 
-  const [{ data: names }, { data: msgs }, { data: unreadMsgs }, photoRows, blocked] = await Promise.all([
+  const [{ data: names }, { data: msgs }, { data: unreadMsgs }, { data: chatNotes }, photoRows, blocked] = await Promise.all([
     otherIds.length
       ? supabase.from("profiles").select("id, subject_full_name, status").in("id", otherIds)
       : Promise.resolve({ data: [] as { id: string; subject_full_name: string | null; status: string }[] }),
@@ -60,6 +60,13 @@ const loadChatData = cache(async () => {
           .in("thread_id", acceptedThreads.map((thread) => thread.id))
           .is("read_at", null)
       : Promise.resolve({ data: [] as { thread_id: string; sender_profile_id: string }[] }),
+    media
+      .from("notices")
+      .select("href")
+      .eq("user_id", me.id)
+      .eq("kind", "chat")
+      .is("read_at", null)
+      .limit(80),
     otherIds.length
       ? media
           .from("media")
@@ -104,6 +111,10 @@ const loadChatData = cache(async () => {
   }
   const lastMap = latestByThread(msgs ?? []);
   const unreadMap = incomingUnread(unreadMsgs ?? [], ids, visibleThreadIds);
+  for (const note of chatNotes ?? []) {
+    const threadId = String(note.href ?? "").match(/^\/app\/chat\/([^/]+)/)?.[1];
+    if (threadId && visibleThreadIds.has(threadId) && !unreadMap.has(threadId)) unreadMap.set(threadId, 1);
+  }
   const photoMap = pickPrimaryPhotoMap(photoRows as never);
   return { ids, openThreads, nameMap, lastMap, unreadMap, photoMap, blocked };
 });

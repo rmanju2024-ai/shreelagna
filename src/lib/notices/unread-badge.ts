@@ -48,7 +48,9 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
   const scoped = noticesForWorkingProfile(noticeResult.data ?? [], workingId, allOwnIds.length);
   const collapsed = collapseNotices(scoped);
   const profileIds = [...new Set(collapsed.map((row) => row.match_profile_id).filter(Boolean))] as string[];
+  const interestIds = allOwnIds.length ? allOwnIds : ownIds;
   const ownList = ownIds.join(",");
+  const interestList = interestIds.join(",");
 
   const [activeResult, threadResult, pairResult, blocked] = await Promise.all([
     profileIds.length
@@ -57,11 +59,11 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
     ownIds.length
       ? db.from("threads").select("id, profile_a, profile_b").or(`profile_a.in.(${ownList}),profile_b.in.(${ownList})`)
       : Promise.resolve({ data: [] as Thread[], error: null }),
-    ownIds.length
+    interestIds.length
       ? db
           .from("interests")
           .select("from_profile_id, to_profile_id, status, created_at")
-          .or(`from_profile_id.in.(${ownList}),to_profile_id.in.(${ownList})`)
+          .or(`from_profile_id.in.(${interestList}),to_profile_id.in.(${interestList})`)
       : Promise.resolve({ data: [] as Pair[], error: null }),
     loadBlockedProfileIds(db, ownIds),
   ]);
@@ -102,11 +104,18 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
         .in("thread_id", visibleThreadIds)
         .is("read_at", null)
     : { data: [] as { thread_id: string; sender_profile_id: string }[], error: null };
-  if (unreadMessages.error) throw unreadMessages.error;
-  const chatsWaiting = incomingUnread(unreadMessages.data ?? [], ownIds, new Set(visibleThreadIds));
-  const likesPending = waitingInterestCount((pairResult.data ?? []) as Pair[], ownIds, blocked);
+  const chatsWaiting = unreadMessages.error
+    ? new Map<string, number>()
+    : incomingUnread(unreadMessages.data ?? [], ownIds, new Set(visibleThreadIds));
+  const chatsFromNotices = new Set(
+    collapsed.filter((row) => row.kind === "chat" && row.href).map((row) => row.href),
+  );
+  const likesPending = Math.max(
+    waitingInterestCount((pairResult.data ?? []) as Pair[], interestIds, blocked),
+    collapsed.filter((row) => row.kind === "interest_received" || row.kind === "interest").length,
+  );
   return {
-    chatUnread: chatsWaiting.size,
+    chatUnread: Math.max(chatsWaiting.size, chatsFromNotices.size),
     alertUnread: open.filter((row) => row.kind !== "chat").length,
     likesPending,
   };
