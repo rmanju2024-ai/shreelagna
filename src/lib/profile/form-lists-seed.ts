@@ -1,4 +1,5 @@
 import { CITIES_BY_STATE, EDUCATION_OPTIONS, EMPLOYED_IN, FAMILY_TYPES, HEIGHT_CM_OPTIONS, HOPE_INCOME_BANDS, INCOME_BANDS, OCCUPATION_OPTIONS, specificEducations } from "@/lib/profile/catalog";
+import { DISTRICTS_BY_STATE } from "@/lib/profile/districts-by-state";
 import { GOTRA_CHOICES } from "@/lib/profile/gotras";
 import {
   BLOOD_GROUPS,
@@ -26,6 +27,29 @@ import {
 } from "@/lib/profile/options";
 import { compareLabel, emptyFormLists, pinIndiaFirst, sortLabels, type FormLists } from "@/lib/profile/form-lists";
 
+function cityKey(state: string, name: string) {
+  return `${state}\0${name.trim().toLowerCase()}`;
+}
+
+/** Towns already on file, plus every district, with no duplicate names in a state. */
+export function citiesWithDistricts(rows: { state: string; name: string }[]) {
+  const seen = new Set<string>();
+  const out: { state: string; name: string }[] = [];
+  const add = (state: string, name: string) => {
+    const clean = name.trim();
+    if (!state || !clean) return;
+    const key = cityKey(state, clean);
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ state, name: clean });
+  };
+  for (const row of rows) add(row.state, row.name);
+  for (const [state, names] of Object.entries(DISTRICTS_BY_STATE)) {
+    for (const name of names) add(state, name);
+  }
+  return out;
+}
+
 function take(loaded: string[] | undefined, seed: readonly string[], sort: "alpha" | "keep" = "keep"): string[] {
   const src = loaded?.length ? loaded : [...seed];
   return sort === "alpha" ? sortLabels(src) : [...src];
@@ -34,8 +58,8 @@ function take(loaded: string[] | undefined, seed: readonly string[], sort: "alph
 export function listsFromSeed(): FormLists {
   return {
     states: [...INDIAN_STATES],
-    cities: Object.entries(CITIES_BY_STATE).flatMap(([state, names]) =>
-      names.map((name) => ({ state, name })),
+    cities: citiesWithDistricts(
+      Object.entries(CITIES_BY_STATE).flatMap(([state, names]) => names.map((name) => ({ state, name }))),
     ),
     educations: [...EDUCATION_OPTIONS],
     occupations: [...OCCUPATION_OPTIONS],
@@ -70,7 +94,7 @@ export function listsFromSeed(): FormLists {
 export function enrichFormLists(loaded: FormLists): FormLists {
   const seed = listsFromSeed();
   const educations = specificEducations(loaded.educations.length ? loaded.educations : seed.educations);
-  const citySource = loaded.cities.length ? loaded.cities : seed.cities;
+  const citySource = citiesWithDistricts([...(loaded.cities.length ? loaded.cities : []), ...seed.cities]);
   const cities = [...citySource].sort((a, b) => {
     const state = compareLabel(a.state, b.state);
     return state || compareLabel(a.name, b.name);

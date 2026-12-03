@@ -67,6 +67,20 @@ describe("form lists", () => {
     expect(lists.gotras.slice(2)).toEqual(alpha(lists.gotras.slice(2)));
   });
 
+  it("keeps every district in the city list even when the saved list is short", () => {
+    const loaded = listsFromSeed();
+    loaded.cities = loaded.cities.filter((row) => row.name !== "Chamarajanagar" && row.name !== "Kodagu");
+    const lists = enrichFormLists(loaded);
+    const karnataka = lists.cities.filter((row) => row.state === "Karnataka").map((row) => row.name);
+    expect(karnataka).toContain("Chamarajanagar");
+    expect(karnataka).toContain("Kodagu");
+    expect(karnataka).toContain("Dakshina Kannada");
+    expect(karnataka).toContain("Bengaluru");
+    expect(lists.cities.filter((row) => row.state === "Goa").map((row) => row.name)).toEqual(
+      expect.arrayContaining(["North Goa", "South Goa"]),
+    );
+  });
+
   it("keeps seed catalogs for every registration list", () => {
     const seed = listsFromSeed();
     expect(seed.countries).toContain("India");
