@@ -132,6 +132,17 @@ html[data-opening] .opening-splash {
   background: #fffaf2;
   text-align: center;
 }
+.opening-splash svg {
+  transform-origin: center;
+  animation: heart-beat 1.15s ease-in-out infinite;
+}
+@keyframes heart-beat {
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.14); }
+  28% { transform: scale(1); }
+  42% { transform: scale(1.08); }
+  60% { transform: scale(1); }
+}
 .opening-splash-name {
   margin: 0.55rem 0 0;
   font-family: var(--font-british), Georgia, serif;
@@ -1372,7 +1383,8 @@ table { max-width: 100%; }
   .wc-loading-orbit::before,
   .wc-loading-orbit::after,
   .wc-loading-orbit span,
-  .wc-loading-bubbles i { animation: none; }
+  .wc-loading-bubbles i,
+  .opening-splash svg { animation: none; }
 }
 
 /* Chat scroll: do not use flex-end on the scroller — that clips older messages. */

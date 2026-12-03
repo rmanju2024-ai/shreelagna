@@ -4,7 +4,7 @@
  */
 export function AppIconMark({ size }: { size: number }) {
   const splash = size >= 512;
-  const heart = Math.round(size * (splash ? 0.2 : 0.62));
+  const heart = Math.round(size * (splash ? 0.28 : 0.62));
   return (
     <div
       style={{
@@ -41,18 +41,34 @@ export function AppIconMark({ size }: { size: number }) {
             }}
           >
             <span>Marriage Connect</span>
-            <span style={{ marginLeft: 4, color: "#1f8a32", fontSize: 22 }}>.in</span>
+            <span
+              style={{
+                display: "flex",
+                marginLeft: 8,
+                padding: "2px 10px 4px",
+                borderRadius: 999,
+                background: "#1f8a32",
+                color: "#fff",
+                fontSize: 20,
+              }}
+            >
+              .in
+            </span>
           </div>
         ) : null}
         {splash ? (
           <div
             style={{
               display: "flex",
-              marginTop: 4,
-              color: "#8a5a18",
-              fontSize: 15,
+              marginTop: 12,
+              padding: "6px 16px",
+              borderRadius: 999,
+              color: "#6f1d1b",
+              fontSize: 16,
               fontFamily: "Playfair",
               fontStyle: "italic",
+              background: "#f6e7cf",
+              border: "1px solid #c9ae82",
             }}
           >
             Love begins here
