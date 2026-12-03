@@ -6182,12 +6182,14 @@ a.browse-view {
     0 14px 24px rgba(47, 22, 14, 0.1);
 }
 .account-hub-id {
-  display: grid;
-  justify-items: start;
-  gap: 0.42rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.55rem;
   min-width: 0;
   margin-right: auto;
-  padding-left: 0.1rem;
+  padding-left: 0;
 }
 .account-hub-title-row {
   display: flex;
@@ -6198,7 +6200,7 @@ a.browse-view {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  margin: 0.15rem 0 0.05rem 0.15rem;
+  margin: 0;
   padding: 0.32rem 0.85rem 0.38rem 0.35rem;
   border-radius: 999px;
   background: linear-gradient(180deg, #fffefb, #f3d7a4);
