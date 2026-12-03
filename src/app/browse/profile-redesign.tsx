@@ -206,7 +206,7 @@ function ContactPanel({
     setAsk(false);
     setBusy(true);
     setFail(null);
-    setShown({ mobile: "…", email: "…" });
+    setShown(null);
     void revealContact(profileId).then((res) => {
       setBusy(false);
       if (!res.ok) {
@@ -251,6 +251,11 @@ function ContactPanel({
           res.error === "daily" || res.error === "quota" ? res.error : "send",
         ),
       );
+    }).catch(() => {
+      setBusy(false);
+      setShown(null);
+      setAsk(true);
+      setFail("Could not show contact just now. Try again.");
     });
   }
 
@@ -305,6 +310,8 @@ function ContactPanel({
         <p className="pv-contact-note">
           Staff review is still open on your profile. Contact, interest and chat wait until it is live.
         </p>
+      ) : busy ? (
+        <p className="pv-contact-note">Opening contact…</p>
       ) : contact.canReveal ? (
         ask ? (
           <div className="pv-contact-ask">
