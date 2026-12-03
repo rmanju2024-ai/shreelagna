@@ -2682,14 +2682,14 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
     order: -1;
   }
   .pv-shell .pv-spark-box {
-    position: fixed;
-    left: 0.7rem;
-    right: 0.7rem;
-    bottom: calc(5.15rem + env(safe-area-inset-bottom));
-    z-index: 10040;
-    width: auto;
+    position: static;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    z-index: 1;
+    width: 100%;
+    margin: 0.65rem 0 0;
   }
-  .pv-shell { padding-bottom: 6.5rem; }
   .pv-shell .pv-ready-banner { width: 100%; }
   .pv-shell .pv-ready-actions { width: 100%; }
   .pv-shell .pv-ready-banner a {

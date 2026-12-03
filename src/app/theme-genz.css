@@ -6454,14 +6454,15 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
     display: none !important;
   }
   .pv-shell .pv-spark-box {
-    position: fixed !important;
-    left: 0.55rem !important;
-    right: 0.55rem !important;
-    bottom: calc(5.35rem + env(safe-area-inset-bottom)) !important;
-    z-index: 10040 !important;
+    position: static !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    z-index: 1 !important;
     display: block !important;
     visibility: visible !important;
-    width: auto !important;
+    width: 100% !important;
+    margin: 0.65rem 0 0 !important;
   }
   .pv-shell .bird-dock.is-inline,
   .pv-shell .bird-dock-stage {
