@@ -6532,8 +6532,8 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
     "title plan"
     "name plan" !important;
   align-items: stretch !important;
-  min-height: 7.6rem !important;
-  row-gap: 1.15rem !important;
+  min-height: 0 !important;
+  row-gap: 0.45rem !important;
   padding: 0.9rem 0.95rem 0.95rem 0.75rem !important;
 }
 .app-main .account-hub-id { display: contents !important; }
@@ -6545,7 +6545,7 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
 .app-main .account-hub-owner {
   grid-area: name !important;
   display: inline-flex !important;
-  align-self: end !important;
+  align-self: start !important;
   justify-self: start !important;
 }
 .app-main .account-hub-head .account-pulse-plan {
