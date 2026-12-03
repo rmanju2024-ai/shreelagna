@@ -6524,3 +6524,34 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
   }
 }
 
+/* Account hub identity: title at the top left, profile name at the bottom left. */
+.app-main .account-hub-head {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-areas:
+    "title plan"
+    "name plan" !important;
+  align-items: stretch !important;
+  min-height: 7.6rem !important;
+  row-gap: 1.15rem !important;
+  padding: 0.9rem 0.95rem 0.95rem 0.75rem !important;
+}
+.app-main .account-hub-id { display: contents !important; }
+.app-main .account-hub-title-row {
+  grid-area: title !important;
+  align-self: start !important;
+  justify-self: start !important;
+}
+.app-main .account-hub-owner {
+  grid-area: name !important;
+  display: inline-flex !important;
+  align-self: end !important;
+  justify-self: start !important;
+}
+.app-main .account-hub-head .account-pulse-plan {
+  grid-area: plan !important;
+  align-self: center !important;
+  justify-self: end !important;
+  margin-left: 0 !important;
+}
+
