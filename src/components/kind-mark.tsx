@@ -67,7 +67,11 @@ export function KindMark({
   const label = groom ? "Groom" : "Bride";
   return (
     <span className={`kind-mark${groom ? " is-groom" : " is-bride"}${className ? ` ${className}` : ""}`} role="img" aria-label={label} title={label}>
-      {groom ? <GroomMark /> : <BrideMark />}
+      {groom ? (
+        <img src="/graphics/groom-rose.jpg" alt="" />
+      ) : (
+        <img src="/graphics/bride-rose.jpg" alt="" />
+      )}
       <b>{label}</b>
     </span>
   );

@@ -9,7 +9,6 @@ import { BirdDock, type PeekChatNote } from "@/app/browse/bird-dock";
 import { CompletenessMeter } from "@/app/app/profiles/completeness-meter";
 import { KindMark } from "@/components/kind-mark";
 import { ownerGateLine, PROFILE_FINISH_LINE } from "@/components/owner-gate";
-import { EVIDENCE_RETENTION_NOTICE } from "@/lib/verification/copy";
 import { visibleVerificationMarks } from "@/lib/verification/marks";
 import { otherProfileLocked } from "@/lib/profile/view-gate";
 import { BackLink } from "@/components/back-link";
@@ -689,10 +688,6 @@ export function ProfileRedesign(props: ProfileData) {
                 );
               })}
             </ul>
-            {props.own && shown.some((item) => item.optional && !item.on) ? (
-              <p className="pv-verify-note">Identity is optional. Skip it, or add it when you are ready.</p>
-            ) : null}
-            {props.own ? <p className="pv-verify-note">{EVIDENCE_RETENTION_NOTICE}</p> : null}
             </div>
             );
           })()}

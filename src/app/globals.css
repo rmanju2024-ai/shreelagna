@@ -1663,10 +1663,14 @@ a.card-premium:hover,
   color: #9a3412;
 }
 
-.kind-mark svg {
+.kind-mark svg,
+.kind-mark img {
   width: 5.4rem;
   height: 6.4rem;
-  overflow: visible;
+  overflow: hidden;
+  object-fit: cover;
+  object-position: center top;
+  border-radius: 1rem;
   filter: drop-shadow(0 10px 12px rgb(63 14 13 / 22%));
 }
 
@@ -1678,12 +1682,14 @@ a.card-premium:hover,
   color: inherit;
 }
 
-.pv-kind.kind-mark svg {
+.pv-kind.kind-mark svg,
+.pv-kind.kind-mark img {
   width: 4.8rem;
   height: 5.7rem;
 }
 
-.portrait-kind-mark.kind-mark svg {
+.portrait-kind-mark.kind-mark svg,
+.portrait-kind-mark.kind-mark img {
   width: 6.2rem;
   height: 7.4rem;
 }
@@ -3118,8 +3124,11 @@ a.card-premium:hover,
   }
 
   .kind-mark svg,
+  .kind-mark img,
   .pv-kind.kind-mark svg,
-  .portrait-kind-mark.kind-mark svg {
+  .pv-kind.kind-mark img,
+  .portrait-kind-mark.kind-mark svg,
+  .portrait-kind-mark.kind-mark img {
     width: 4.6rem;
     height: 5.5rem;
   }
