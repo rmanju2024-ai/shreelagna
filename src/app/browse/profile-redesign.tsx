@@ -888,8 +888,10 @@ export function ProfileRedesign(props: ProfileData) {
         ? createPortal(
             <div className="pv-mobile-pop" role="dialog" aria-modal="true" aria-label="Verify mobile" onClick={() => setMobileOpen(false)}>
               <div className="pv-mobile-sheet" onClick={(event) => event.stopPropagation()}>
+                <p className="pv-mobile-crest" aria-hidden>✦</p>
+                <p className="pv-mobile-kicker">WhatsApp</p>
                 <p className="pv-mobile-title">Verify mobile</p>
-                <p className="pv-mobile-line">Enter the WhatsApp number, then the code we send.</p>
+                <p className="pv-mobile-line">Enter the number, then the code we send.</p>
                 <MobileOtpField
                   profileId={props.id}
                   defaultMobile={props.mobileNumber ?? ""}
