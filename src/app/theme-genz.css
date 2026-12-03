@@ -150,11 +150,25 @@ html[data-opening] .opening-splash {
   line-height: 1.15;
 }
 .opening-splash .opening-splash-line {
-  margin-top: 0.45rem;
+  margin-top: 0.85rem;
+  padding: 0.42rem 1.15rem 0.48rem;
   font-family: var(--font-british), Georgia, serif;
-  font-size: 1.05rem;
+  font-size: 1.2rem;
   font-weight: 700;
   font-style: italic;
+  letter-spacing: 0.01em;
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, #fffdf8 0%, #f6e2bf 48%, #e8c98a 100%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 10px 18px -8px rgb(143 90 20 / 55%),
+    0 18px 28px -16px rgb(111 29 27 / 35%);
+  animation: tagline-float 2.4s ease-in-out infinite;
+}
+@keyframes tagline-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
 }
 :root {
   --pop: #ff5d8f;
@@ -1384,7 +1398,9 @@ table { max-width: 100%; }
   .wc-loading-orbit::after,
   .wc-loading-orbit span,
   .wc-loading-bubbles i,
-  .opening-splash svg { animation: none; }
+  .opening-splash svg,
+  .opening-splash .opening-splash-line,
+  .brand-header-tagline { animation: none; }
 }
 
 /* Chat scroll: do not use flex-end on the scroller — that clips older messages. */
@@ -1498,22 +1514,43 @@ table { max-width: 100%; }
   align-items: center;
   width: fit-content;
   max-width: min(100%, 22rem);
-  margin-top: 0.12rem;
-  padding: 0.22rem 0.55rem 0.24rem;
+  margin-top: 0.2rem;
+  padding: 0.28rem 0.85rem 0.32rem;
   border-radius: 999px;
-  font-size: clamp(0.56rem, 2.2vw, 0.7rem);
+  font-family: var(--font-british), Georgia, serif;
+  font-size: clamp(0.82rem, 2.4vw, 1rem);
   font-style: italic;
   font-weight: 700;
+  letter-spacing: 0.01em;
   color: #6f1d1b;
-  line-height: 1.25;
-  white-space: normal;
-  border: 1px solid rgba(184, 137, 76, 0.55);
-  background: linear-gradient(180deg, #fffdf8 0%, #f4e4c8 52%, #e7d3b0 100%);
+  line-height: 1.2;
+  white-space: nowrap;
+  border: 1px solid rgba(201, 148, 58, 0.75);
+  background: linear-gradient(180deg, #fffdf8 0%, #f6e2bf 48%, #e8c98a 100%);
   box-shadow:
     inset 0 1px 0 #fff,
-    inset 0 -2px 4px rgba(120, 80, 40, 0.16),
-    0 3px 0 #c9ae82,
-    0 7px 12px rgba(47, 22, 14, 0.14);
+    0 0 0 1px rgb(255 236 190 / 70%),
+    0 0 16px rgb(232 178 58 / 55%),
+    0 8px 16px -8px rgb(143 90 20 / 50%);
+  animation: tagline-glow 3.2s ease-in-out infinite;
+}
+@keyframes tagline-glow {
+  0%, 100% {
+    transform: translateY(0);
+    box-shadow:
+      inset 0 1px 0 #fff,
+      0 0 0 1px rgb(255 236 190 / 70%),
+      0 0 12px rgb(232 178 58 / 40%),
+      0 8px 16px -8px rgb(143 90 20 / 45%);
+  }
+  50% {
+    transform: translateY(-4px);
+    box-shadow:
+      inset 0 1px 0 #fff,
+      0 0 0 1px rgb(255 244 214 / 90%),
+      0 0 22px rgb(232 178 58 / 75%),
+      0 14px 20px -10px rgb(143 90 20 / 55%);
+  }
 }
 .brand-header-tagline.is-light {
   color: #3f0e0d;
