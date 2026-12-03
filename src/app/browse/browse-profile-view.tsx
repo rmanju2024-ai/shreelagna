@@ -241,10 +241,77 @@ function settledLine(row: Record<string, unknown>, totalKey: string, marriedKey:
   return married === 1 ? `1 ${word} is married` : `${married} of ${total} ${word}s are married`;
 }
 
-function namedWork(value: unknown): string | null {
-  const text = textOf(value);
-  if (!text || /^(na|n\/a|nil|none|not applicable|—|-)$/i.test(text)) return null;
-  return text;
+const GRADUATE_OR_ABOVE = new Set([
+  "Graduate",
+  "Postgraduate",
+  "Pursuing master's",
+  "B.A.",
+  "B.Com",
+  "B.Sc",
+  "B.E. / B.Tech",
+  "BCA",
+  "BBA",
+  "B.Pharm",
+  "B.Arch",
+  "LL.B.",
+  "MBBS",
+  "BDS",
+  "B.Ed",
+  "BAMS",
+  "BHMS",
+  "M.A.",
+  "M.Com",
+  "M.Sc",
+  "M.E. / M.Tech",
+  "MBA",
+  "MCA",
+  "M.Pharm",
+  "LL.M.",
+  "MD / MS",
+  "M.Phil",
+  "Ph.D.",
+  "CA",
+  "CS",
+  "CMA",
+]);
+
+const KNOWN_CITIES = new Set(
+  [
+    "Ahmedabad",
+    "Bengaluru",
+    "Bangalore",
+    "Chandigarh",
+    "Chennai",
+    "Coimbatore",
+    "Delhi",
+    "Gurugram",
+    "Gurgaon",
+    "Hyderabad",
+    "Indore",
+    "Jaipur",
+    "Kochi",
+    "Kolkata",
+    "Lucknow",
+    "Mumbai",
+    "Nagpur",
+    "Noida",
+    "Pune",
+    "Surat",
+    "Thiruvananthapuram",
+    "Visakhapatnam",
+  ].map((city) => city.toLowerCase()),
+);
+
+function hobbyLine(row: Record<string, unknown>): string | null {
+  const hobbies = asStringList(row.hobby_list).map((item) => item.trim()).filter(Boolean).slice(0, 2);
+  if (!hobbies.length) return null;
+  return hobbies.length === 1 ? `Hobby · ${hobbies[0]}` : `Hobbies · ${hobbies.join(", ")}`;
+}
+
+function knownCity(city: unknown): string | null {
+  const name = textOf(city);
+  if (!name || !KNOWN_CITIES.has(name.toLowerCase())) return null;
+  return name;
 }
 
 function sharedInterest(mine: Record<string, unknown>, theirs: Record<string, unknown>): string | null {
@@ -302,6 +369,12 @@ function matchBanner(mine: Record<string, unknown>, theirs: Record<string, unkno
     else if (youFit) put(axis.key, `Fits the ${axis.label} they want`);
   }
   if (earnsWell(theirs.income_band)) put("earn", "Earning well");
+  if (GRADUATE_OR_ABOVE.has(textOf(theirs.qualification))) put("studied", "Well educated");
+  if (textOf(theirs.physical_status) === "No disability" && !textOf(theirs.health_notes)) put("health", "Good health");
+  const hobbies = hobbyLine(theirs);
+  if (hobbies) put("hobbies", hobbies);
+  const city = knownCity(theirs.current_city);
+  if (city) put("settled", `Well settled in ${city}`);
   const sharedHobby = sharedInterest(mine, theirs);
   if (sharedHobby) put("hobby", `Same interest · ${sharedHobby}`);
   if (sameLabel(textOf(mine.family_type), textOf(theirs.family_type)) && textOf(mine.family_type)) {
@@ -313,10 +386,6 @@ function matchBanner(mine: Record<string, unknown>, theirs: Record<string, unkno
   if (brothers) put("brothers", brothers);
   const sisters = settledLine(theirs, "sisters_count", "sisters_married_count", "sister");
   if (sisters) put("sisters", sisters);
-  const fatherWork = namedWork(theirs.father_occupation);
-  if (fatherWork) put("father", `Father works as ${fatherWork}`);
-  const motherWork = namedWork(theirs.mother_occupation);
-  if (motherWork) put("mother", `Mother works as ${motherWork}`);
   if (score?.total != null) put("kundali", `Kundali ${score.total}/${score.max ?? 36}${score.label ? ` · ${score.label}` : ""}`);
   if (byKey.has("age") && byKey.has("height")) {
     byKey.delete("age");
