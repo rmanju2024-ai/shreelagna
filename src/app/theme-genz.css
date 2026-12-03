@@ -6554,6 +6554,22 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
   justify-self: end !important;
   margin-left: 0 !important;
 }
+.app-main .scene-picker-lead {
+  width: 100%;
+  background: #fffdf8 !important;
+}
+.app-main .scene-picker-lead p,
+.app-main .scene-picker-lead h2,
+.app-main .scene-picker-lead span {
+  background: none !important;
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+.app-main .scene-picker-lead p { color: #6f1d1b !important; }
+.app-main .scene-picker-lead h2,
+.app-main .scene-picker-lead span { color: #3f0e0d !important; }
 @media (max-width: 720px) {
   .app-main .account-hub-head {
     grid-template-columns: minmax(0, 1fr) !important;
@@ -6581,4 +6597,21 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
     box-sizing: border-box !important;
   }
 }
+
+.app-main .scene-picker-lead {
+  width: 100%;
+  background: #fffdf8 !important;
+}
+.app-main .scene-picker-lead p,
+.app-main .scene-picker-lead h2,
+.app-main .scene-picker-lead span {
+  background: none !important;
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+.app-main .scene-picker-lead p { color: #6f1d1b !important; }
+.app-main .scene-picker-lead h2,
+.app-main .scene-picker-lead span { color: #3f0e0d !important; }
 

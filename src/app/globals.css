@@ -12480,3 +12480,40 @@ button.set-switch[aria-checked="true"]::after,
   line-height: 1.4;
   box-shadow: 0 16px 40px rgb(0 0 0 / 35%);
 }
+.scene-picker-lead {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 0 0.15rem;
+  padding: 0.55rem 0.85rem 0.65rem;
+  border-radius: 0.9rem;
+  background: #fffdf8;
+  border: 1px solid rgb(184 137 76 / 55%);
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #c9ae82;
+}
+.scene-picker-lead p,
+.scene-picker-lead h2,
+.scene-picker-lead span {
+  color: #3f0e0d;
+}
+.scene-picker-lead p {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #7c2d12;
+}
+.scene-picker-lead h2 {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.7rem;
+  line-height: 1.15;
+  font-weight: 700;
+}
+.scene-picker-lead span {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  color: #4a2c24;
+}
