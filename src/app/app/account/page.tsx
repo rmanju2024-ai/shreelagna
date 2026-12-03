@@ -29,13 +29,13 @@ function AccountHubHead({
       </span>
       <div className="account-hub-copy">
         <h1>Account hub</h1>
-        {ownerName ? (
-          <p className="account-hub-owner">
-            <span>Profile</span>
-            <strong>{ownerName}</strong>
-          </p>
-        ) : null}
       </div>
+      {ownerName ? (
+        <p className="account-hub-owner">
+          <span>Profile</span>
+          <strong>{ownerName}</strong>
+        </p>
+      ) : null}
       {planMarks.length ? (
         <Link href="/app/plans" className="account-pulse-plan">
           <p className="browse-kicker">Current plan</p>
