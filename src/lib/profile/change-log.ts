@@ -22,7 +22,7 @@ const LABELS: Record<string, string> = {
   occupation: "Work",
   qualification: "Education",
   intro_shown: "Introduction",
-  hide_photo_until_accept: "Photo privacy",
+  hide_photo_until_accept: "Photo and video privacy",
   family_type: "Family type",
   family_status: "Family living standard",
   family_location: "Where the family lives",

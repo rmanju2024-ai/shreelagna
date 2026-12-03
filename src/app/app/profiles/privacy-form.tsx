@@ -28,7 +28,7 @@ export function PrivacyForm({
           defaultChecked={hidePhotoUntilAccept !== false}
           className="mt-1"
         />
-        <span>Show photographs only after you accept interest.</span>
+        <span>Show photographs and the introduction video only after you accept interest.</span>
       </label>
       <SaveSubmit label="Save privacy" className={`${btnHero} mt-6`} />
     </form>

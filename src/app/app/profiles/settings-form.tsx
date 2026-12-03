@@ -83,8 +83,8 @@ export function SettingsForm({
         />
         <Toggle
           name="hide_photo_until_accept"
-          title="Lock photographs"
-          hint="Show your photos only after you accept their interest."
+          title="Lock photographs and video"
+          hint="Show your photos and introduction video only after you accept their interest."
           checked={values.hidePhotoUntilAccept}
         />
         <Toggle

@@ -699,7 +699,7 @@ export async function BrowseProfileView({
   const reviewingOther =
     !own && !isStaff && typeof profile.status === "string" && profile.status === "pending_review";
   const photos = showAlbum && !reviewingOther ? sortedPhotos.filter((row) => row.status !== "rejected") : [];
-  const videos = reviewingOther ? [] : mediaRows.filter((m) => m.kind === "video");
+  const videos = showAlbum && !reviewingOther ? mediaRows.filter((m) => m.kind === "video") : [];
   const voices = reviewingOther ? [] : mediaRows.filter((m) => m.kind === "audio");
 
   const dobText = typeof profile.date_of_birth === "string" ? profile.date_of_birth : "";
@@ -1014,7 +1014,7 @@ export async function BrowseProfileView({
     photoUrl: photoUrls[0] ?? null,
     photoUrls,
     photoHeld: !own && !showAlbum && profile.hide_photo_until_accept !== false,
-    photoNote: own && profile.hide_photo_until_accept !== false ? "Profile photo is kept hidden." : null,
+    photoNote: own && profile.hide_photo_until_accept !== false ? "Photographs and video stay hidden until you accept." : null,
     videoUrls,
     voiceUrls,
     memberCode,

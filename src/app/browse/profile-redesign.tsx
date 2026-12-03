@@ -850,7 +850,7 @@ export function ProfileRedesign(props: ProfileData) {
           </p>
           <div className="pv-media-strip">
             {props.photoHeld ? (
-              <div className="pv-frame is-held" aria-label="Profile photo is kept hidden">
+              <div className="pv-frame is-held" aria-label="Photographs and video are kept hidden">
                 <span>Hidden</span>
               </div>
             ) : visiblePhotos.length ? (
