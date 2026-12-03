@@ -5,6 +5,7 @@ import { isListedProfileStatus } from "@/lib/profile/visibility";
 import { collapseNotices, noticesForActiveProfiles, noticesForWorkingProfile } from "@/lib/match/collapse-notices";
 import { incomingUnread, waitingInterestCount } from "@/lib/match/chat-ui";
 import { pairCanChat } from "@/lib/match/interest-status";
+import { getAuth } from "@/lib/auth/session";
 import { workingProfileId } from "@/lib/profile/working-profile";
 import { createServiceClient } from "@/lib/supabase/server";
 
@@ -24,7 +25,8 @@ export const markOpenChatSeen = cache(async function markOpenChatSeen(profileId:
 
 /** Header badge counts. Deduped per request so Inbox and the dock share one fetch. */
 export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: string) {
-  const db = createServiceClient();
+  const { supabase } = await getAuth();
+  const db = createServiceClient() ?? supabase;
   if (!db) return { chatUnread: 0, alertUnread: 0, likesPending: 0 };
 
   const [noticeResult, ownResult, meResult] = await Promise.all([
