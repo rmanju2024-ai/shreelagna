@@ -16,8 +16,7 @@ import {
   openInterestBlocksSend,
   orderedProfilePair,
 } from "@/lib/match/interest-status";
-import { complimentaryPaidProfileAccess, pairPlanLive } from "@/lib/membership/access";
-import { loadInterestQuota, loadMembershipForProfile, loadWorkingMembership } from "@/lib/membership/load";
+import { loadInterestQuota, loadWorkingMembership } from "@/lib/membership/load";
 import { canViewProfile, isListedProfileStatus, isPublicProfileStatus, type ProfileType } from "@/lib/profile/visibility";
 import { recordAndDeliverNotice } from "@/lib/notify/house-notice";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -478,8 +477,6 @@ export async function BrowseProfileView({
   let chatThreadId: string | null = null;
   let chatNotes: { id: string; sender_profile_id: string; body: string; created_at: string; read_at?: string | null }[] = [];
 
-  const targetAccessP = loadMembershipForProfile(db, id);
-
   if (mine && String(mine.id) !== id) {
     const [interestRes, quota, blockRes, viewedRes, shortRes, mineMediaRes] = await Promise.all([
       db
@@ -619,7 +616,6 @@ export async function BrowseProfileView({
     };
   }
 
-  const targetAccess = await targetAccessP;
   const targetType = asProfileType(profile.profile_type);
   const thread = interestThreadState(interestStatus, sentByMe || Boolean(sent));
   const linkedByInterest = thread === "sent" || thread === "received" || thread === "accepted";
@@ -640,12 +636,6 @@ export async function BrowseProfileView({
     }
   }
 
-  const guestPass = complimentaryPaidProfileAccess({
-    viewerKind: access.kind,
-    targetKind: targetAccess?.kind,
-    interestOpen: openInterestBlocksSend(interestStatus),
-    pairLive,
-  });
   const allowed =
     own ||
     (isStaff && (me.role === "admin" || owner?.role !== "admin")) ||
@@ -702,7 +692,7 @@ export async function BrowseProfileView({
     staff: isStaff,
     hideUntilAccept: profile.hide_photo_until_accept as boolean | null | undefined,
     accepted,
-    interestReceived: Boolean((interestStatus === "pending" && !sentByMe) || guestPass),
+    interestReceived: false,
   });
   const sortedPhotos = mediaRows
     .filter((m) => m.kind === "photo")

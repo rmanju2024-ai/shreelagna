@@ -6,7 +6,7 @@ export function photosVisible(input: {
   interestReceived?: boolean;
 }): boolean {
   if (input.own || input.staff) return true;
-  if (input.accepted || input.interestReceived) return true;
+  if (input.accepted) return true;
   return input.hideUntilAccept === false;
 }
 

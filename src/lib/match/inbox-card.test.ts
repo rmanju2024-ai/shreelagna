@@ -29,7 +29,7 @@ describe("inbox cards", () => {
     expect(inboxPhotoPath({ path: "a.jpg" })).toBeNull();
     expect(inboxPhotoPath({ path: "a.jpg", accepted: true })).toBe("a.jpg");
     expect(inboxPhotoPath({ path: "a.jpg", hideUntilAccept: false })).toBe("a.jpg");
-    expect(inboxPhotoPath({ path: "a.jpg", interestReceived: true })).toBe("a.jpg");
+    expect(inboxPhotoPath({ path: "a.jpg", interestReceived: true })).toBeNull();
   });
 
   it("picks the primary photo per profile", () => {

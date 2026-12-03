@@ -211,8 +211,7 @@ export async function InterestsView({ only }: { only?: SectionId } = {}) {
     const photoHeld =
       publicProfile &&
       other?.hide_photo_until_accept !== false &&
-      !extra.accepted &&
-      !extra.interestReceived;
+      !extra.accepted;
     const photo = publicProfile && !photoHeld ? publicMediaUrl(photoMap.get(profileId) ?? null) : null;
     const age = other?.date_of_birth ? yearsFromDob(other.date_of_birth) : null;
     const height = typeof other?.height_cm === "number" ? formatHeightImperial(other.height_cm) : null;

@@ -9,7 +9,7 @@ describe("photo privacy", () => {
     expect(photosVisible({ own: true })).toBe(true);
     expect(photosVisible({ staff: true })).toBe(true);
     expect(photosVisible({ hideUntilAccept: false })).toBe(true);
-    expect(photosVisible({ hideUntilAccept: true, interestReceived: true })).toBe(true);
+    expect(photosVisible({ hideUntilAccept: true, interestReceived: true })).toBe(false);
   });
 
   it("keeps locked details hidden until accept, even if interest is only pending", () => {
