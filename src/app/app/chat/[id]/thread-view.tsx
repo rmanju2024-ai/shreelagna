@@ -444,6 +444,7 @@ export function ThreadView({
             ref={boxRef}
             value={draft}
             onFocus={() => {
+              if (typeof window.matchMedia !== "function") return;
               if (!window.matchMedia("(max-width: 820px)").matches) return;
               document.body.classList.add("is-chat-keyboard");
               window.visualViewport?.dispatchEvent(new Event("resize"));

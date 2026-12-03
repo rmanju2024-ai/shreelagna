@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { isListedProfileStatus } from "@/lib/profile/visibility";
 import { collapseNotices, noticesForActiveProfiles, noticesForWorkingProfile } from "@/lib/match/collapse-notices";
+import { incomingUnread, waitingInterestCount } from "@/lib/match/chat-ui";
 import { pairCanChat } from "@/lib/match/interest-status";
 import { workingProfileId } from "@/lib/profile/working-profile";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -81,7 +82,11 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
     : { data: [] as { id: string; status: string }[], error: null };
   if (othersResult.error) throw othersResult.error;
   const otherStatus = new Map((othersResult.data ?? []).map((profile) => [profile.id, profile.status]));
-  await markOpenChatSeen(ownIds[0] ?? "", userId);
+  try {
+    await markOpenChatSeen(ownIds[0] ?? "", userId);
+  } catch {
+    /* A missed seen-mark must not hide the Inbox number. */
+  }
   const visibleThreadIds = threads
     .filter((thread) => {
       const other = ownIds.includes(thread.profile_a) ? thread.profile_b : thread.profile_a;
@@ -96,18 +101,8 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
         .is("read_at", null)
     : { data: [] as { thread_id: string; sender_profile_id: string }[], error: null };
   if (unreadMessages.error) throw unreadMessages.error;
-  const ownSetForChat = new Set(ownIds);
-  const ownSet = new Set(ownIds);
-  const likesPending = ((pairResult.data ?? []) as Pair[]).filter((row) => {
-    if (!ownSet.has(row.to_profile_id) || ownSet.has(row.from_profile_id)) return false;
-    if (blocked.has(row.from_profile_id)) return false;
-    return String(row.status ?? "pending") === "pending";
-  }).length;
-  const chatsWaiting = new Set(
-    (unreadMessages.data ?? [])
-      .filter((row) => visibleThreadIds.includes(row.thread_id) && !ownSetForChat.has(row.sender_profile_id))
-      .map((row) => row.thread_id),
-  );
+  const chatsWaiting = incomingUnread(unreadMessages.data ?? [], ownIds, new Set(visibleThreadIds));
+  const likesPending = waitingInterestCount((pairResult.data ?? []) as Pair[], ownIds, blocked);
   return {
     chatUnread: chatsWaiting.size,
     alertUnread: open.filter((row) => row.kind !== "chat").length,

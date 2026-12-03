@@ -75,6 +75,28 @@ describe("salon thread layout", () => {
     expect(notes[1]?.showSeen).toBe(true);
   });
 
+  it("does not mark Seen on an unread send, a pending send, or an incoming note", () => {
+    const rows = buildSalonRows(
+      [
+        { id: "1", sender_profile_id: "me", body: "A", created_at: "2026-11-09T10:00:00.000Z" },
+        { id: "2", sender_profile_id: "me", body: "B", created_at: "2026-11-09T10:01:00.000Z", pending: true },
+        { id: "3", sender_profile_id: "them", body: "C", created_at: "2026-11-09T10:02:00.000Z", read_at: "seen" },
+      ],
+      "me",
+      "Priya",
+    );
+    const notes = rows.filter((row) => row.kind === "msg");
+    expect(notes.map((row) => row.kind === "msg" && row.showSeen)).toEqual([false, false, false]);
+  });
+
+  it("drops the new-messages break once every incoming note is read", () => {
+    const messages = [
+      { id: "1", sender_profile_id: "them", body: "Hi", created_at: "2026-11-09T11:00:00.000Z", read_at: "seen" },
+    ];
+    expect(firstUnreadIndex(messages, "me")).toBe(-1);
+    expect(buildSalonRows(messages, "me", "Priya").some((row) => row.kind === "unread")).toBe(false);
+  });
+
   it("inserts a new-messages break before the first unread incoming note", () => {
     const messages = [
       { id: "1", sender_profile_id: "me", ...base, read_at: "x" },

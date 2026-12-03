@@ -5,7 +5,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { ChatThreadList } from "@/app/app/chat/chat-thread-list";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { chatStamp, countByKey, latestByThread, pickFirstChat, previewText, unreadLabel } from "@/lib/match/chat-ui";
+import { chatStamp, incomingUnread, latestByThread, pickFirstChat, previewText, unreadLabel } from "@/lib/match/chat-ui";
 import { pickPrimaryPhotoMap, publicMediaUrl } from "@/lib/match/inbox-card";
 import { pairCanChat } from "@/lib/match/interest-status";
 import { displayFirstName } from "@/lib/profile/options";
@@ -103,11 +103,7 @@ const loadChatData = cache(async () => {
     });
   }
   const lastMap = latestByThread(msgs ?? []);
-  const unreadMap = countByKey(
-    (unreadMsgs ?? [])
-      .filter((row) => !ids.includes(row.sender_profile_id) && visibleThreadIds.has(row.thread_id))
-      .map((row) => `/app/chat/${row.thread_id}`),
-  );
+  const unreadMap = incomingUnread(unreadMsgs ?? [], ids, visibleThreadIds);
   const photoMap = pickPrimaryPhotoMap(photoRows as never);
   return { ids, openThreads, nameMap, lastMap, unreadMap, photoMap, blocked };
 });
@@ -128,7 +124,7 @@ export async function ChatSidebar({ activeId }: { activeId?: string; autoOpen?: 
       photo: publicMediaUrl(photoMap.get(other)),
       stamp: chatStamp(last?.created_at || thread.created_at),
       preview: previewText(last?.body),
-      unread: readOnly ? "" : unreadLabel(unreadMap.get(`/app/chat/${thread.id}`) ?? 0),
+      unread: readOnly ? "" : unreadLabel(unreadMap.get(thread.id) ?? 0),
       readOnly,
     };
   });

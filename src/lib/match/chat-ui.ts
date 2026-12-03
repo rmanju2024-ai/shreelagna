@@ -41,6 +41,42 @@ export function unreadLabel(count: number): string {
   return String(count);
 }
 
+export type UnreadMessage = { thread_id: string; sender_profile_id: string };
+
+/** Incoming lines only. One chat can hold many lines. Own sends never count. */
+export function incomingUnread(
+  rows: readonly UnreadMessage[],
+  myIds: readonly string[],
+  visibleThreadIds?: ReadonlySet<string>,
+): Map<string, number> {
+  const mine = new Set(myIds);
+  const perThread = new Map<string, number>();
+  for (const row of rows) {
+    if (!row.thread_id || mine.has(row.sender_profile_id)) continue;
+    if (visibleThreadIds && !visibleThreadIds.has(row.thread_id)) continue;
+    perThread.set(row.thread_id, (perThread.get(row.thread_id) ?? 0) + 1);
+  }
+  return perThread;
+}
+
+/** Inbox icon: one unread chat is 1, one waiting interest is 1. */
+export function inboxBadgeCount(unreadChats: number, waitingInterests: number): number {
+  return Math.max(0, unreadChats) + Math.max(0, waitingInterests);
+}
+
+export function waitingInterestCount(
+  rows: readonly { from_profile_id: string; to_profile_id: string; status?: string | null }[],
+  myIds: readonly string[],
+  blocked: ReadonlySet<string>,
+): number {
+  const mine = new Set(myIds);
+  return rows.filter((row) => {
+    if (!mine.has(row.to_profile_id) || mine.has(row.from_profile_id)) return false;
+    if (blocked.has(row.from_profile_id)) return false;
+    return String(row.status ?? "pending") === "pending";
+  }).length;
+}
+
 /** Newest open thread whose other profile is active; null when none. */
 export function pickFirstChat<T extends { id: string; profile_a: string; profile_b: string }>(
   threads: T[],

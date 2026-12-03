@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { chatBodyLine, countByKey, DELETED_CHAT_LINE, latestByThread, pickFirstChat, previewText, unreadLabel } from "./chat-ui";
+import {
+  chatBodyLine,
+  countByKey,
+  DELETED_CHAT_LINE,
+  inboxBadgeCount,
+  incomingUnread,
+  latestByThread,
+  pickFirstChat,
+  previewText,
+  unreadLabel,
+  waitingInterestCount,
+} from "./chat-ui";
 
 describe("chat list helpers", () => {
   it("keeps the newest message per thread", () => {
@@ -27,6 +38,36 @@ describe("chat list helpers", () => {
     expect(unreadLabel(7)).toBe("7");
     expect(unreadLabel(100)).toBe("100");
     expect(unreadLabel(150)).toBe("150");
+    expect(unreadLabel(1000)).toBe("999+");
+  });
+
+  it("counts one unread chat once, even when several lines are waiting", () => {
+    const lines = [
+      { thread_id: "a", sender_profile_id: "them" },
+      { thread_id: "a", sender_profile_id: "them" },
+      { thread_id: "a", sender_profile_id: "me" },
+      { thread_id: "b", sender_profile_id: "them" },
+      { thread_id: "hidden", sender_profile_id: "them" },
+    ];
+    const visible = new Set(["a", "b"]);
+    const perChat = incomingUnread(lines, ["me"], visible);
+    expect(perChat.get("a")).toBe(2);
+    expect(perChat.get("b")).toBe(1);
+    expect(perChat.has("hidden")).toBe(false);
+    expect(perChat.size).toBe(2);
+    expect(inboxBadgeCount(perChat.size, 1)).toBe(3);
+    expect(inboxBadgeCount(0, 0)).toBe(0);
+  });
+
+  it("keeps a received interest until it is accepted or declined", () => {
+    const rows = [
+      { from_profile_id: "them", to_profile_id: "me", status: "pending" },
+      { from_profile_id: "other", to_profile_id: "me", status: "accepted" },
+      { from_profile_id: "no", to_profile_id: "me", status: "declined" },
+      { from_profile_id: "me", to_profile_id: "them", status: "pending" },
+      { from_profile_id: "blocked", to_profile_id: "me", status: "pending" },
+    ];
+    expect(waitingInterestCount(rows, ["me"], new Set(["blocked"]))).toBe(1);
   });
 
   it("opens the top active conversation", () => {
