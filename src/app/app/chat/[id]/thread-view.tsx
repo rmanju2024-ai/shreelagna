@@ -449,12 +449,15 @@ export function ThreadView({
               window.visualViewport?.dispatchEvent(new Event("resize"));
             }}
             onBlur={() => {
-              document.body.classList.remove("is-chat-keyboard");
-              const root = document.querySelector(".inbox-unified");
-              if (root instanceof HTMLElement) {
-                root.style.height = "";
-                root.style.maxHeight = "";
-              }
+              window.setTimeout(() => {
+                if (document.activeElement === boxRef.current) return;
+                document.body.classList.remove("is-chat-keyboard");
+                const root = document.querySelector(".inbox-unified");
+                if (root instanceof HTMLElement) {
+                  root.style.height = "";
+                  root.style.maxHeight = "";
+                }
+              }, 250);
             }}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
@@ -484,7 +487,13 @@ export function ThreadView({
             }
             aria-label={editingId ? "Edit your note" : "Write a message…"}
           />
-          <button type="submit" className="salon-send" aria-label={editingId ? "Save edit" : "Send"} disabled={!canSend || !draft.trim()}>
+          <button
+            type="submit"
+            className="salon-send"
+            aria-label={editingId ? "Save edit" : "Send"}
+            disabled={!canSend || !draft.trim()}
+            onPointerDown={(event) => event.preventDefault()}
+          >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
               <path d="M4 12h14M12 5l8 7-8 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
