@@ -118,6 +118,7 @@ export type ProfileData = {
     accepted: boolean;
     needPlan: boolean;
     needInterest?: boolean;
+    received?: boolean;
     needAccept?: boolean;
     counted: boolean;
     self?: boolean;
@@ -257,7 +258,11 @@ function ContactPanel({
     <section className="pv-contact">
       <p className="pv-contact-title">{contact.self ? "Your mobile & email" : "Mobile & email"}</p>
       {contact.self || contact.needComplete || contact.needPlan || shown ? null : (
-        <p className="pv-contact-quota">Hidden until you choose to view. This does not use a profile count.</p>
+        <p className="pv-contact-quota">
+          {contact.counted
+            ? "Hidden until you choose to view. This profile is already on your count."
+            : "Hidden until you choose to view. The first view counts once for this profile."}
+        </p>
       )}
       {shown ? (
         <>
@@ -289,7 +294,11 @@ function ContactPanel({
           <li><span>Email</span><HiddenValue /></li>
         </ul>
       ) : contact.needInterest ? (
-        <p className="pv-contact-note">Send interest first. Mobile and email open after you send.</p>
+        <p className="pv-contact-note">
+          {contact.received
+            ? "They already sent interest. Their mobile and email stay hidden until you accept."
+            : "Send interest first. Mobile and email open after you send."}
+        </p>
       ) : contact.needAccept ? (
         <p className="pv-contact-note">Mobile and email open only after this profile accepts your interest.</p>
       ) : contact.awaitingReview ? (
@@ -299,7 +308,11 @@ function ContactPanel({
       ) : contact.canReveal ? (
         ask ? (
           <div className="pv-contact-ask">
-            <p>Mobile and email stay hidden until you view them. This does not use a profile count.</p>
+            <p>
+              {contact.counted
+                ? "This profile is already on your count. Viewing contact will not use another. They get one alert."
+                : "Viewing mobile and email counts once for this profile. They get one alert."}
+            </p>
             {fail ? <p className="pv-contact-note">{fail}</p> : null}
             <button type="button" onClick={onConfirm} disabled={busy}>
               View contact

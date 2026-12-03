@@ -20,12 +20,12 @@ export function parseContactReleaseMode(value: unknown): ContactReleaseMode {
 /** Whether this viewer may see the other family's mobile and email. */
 export function contactMayRelease(
   mode: unknown,
-  input: { sentByMe?: boolean; accepted?: boolean },
+  input: { sentByMe?: boolean; accepted?: boolean; received?: boolean },
 ): boolean {
   const parsed = parseContactReleaseMode(mode);
   if (parsed === "never") return false;
   if (parsed === "accepted_interest") return Boolean(input.accepted);
-  return Boolean(input.sentByMe || input.accepted);
+  return Boolean(input.sentByMe || input.accepted || input.received);
 }
 
 export function flagOn(value: unknown, fallback = true): boolean {

@@ -563,14 +563,20 @@ export async function BrowseProfileView({
     const viewed = viewedRes.data;
     const openedByAccept = accepted;
     const liveViewer = live || openedByAccept || isStaff;
-    const eligible = isStaff || contactMayRelease(mode, { sentByMe, accepted });
+    const received = Boolean(
+      link &&
+        myIds.includes(link.to_profile_id) &&
+        (interestStatus === "pending" || interestStatus === "accepted"),
+    );
+    const eligible = isStaff || contactMayRelease(mode, { sentByMe, accepted, received });
     contact = {
       revealed: false,
       mobile: "",
       email: "",
       locked: mode === "never",
       accepted,
-      needInterest: mode === "sent_interest" && !sentByMe && !accepted && !isStaff,
+      needInterest: mode === "sent_interest" && !sentByMe && !accepted && !received && !isStaff,
+      received,
       needAccept: mode === "accepted_interest" && !accepted && !isStaff,
       needPlan: needPlan && !accepted,
       needComplete: !complete && !isStaff,
@@ -581,7 +587,7 @@ export async function BrowseProfileView({
         liveViewer &&
         eligible &&
         (!needPlan || accepted) &&
-        (isStaff || sentByMe || accepted || Boolean(viewed)),
+        (isStaff || sentByMe || accepted || received || Boolean(viewed)),
       used: quotaUsed,
       left: quotaLeft,
       limit: quotaLimit,

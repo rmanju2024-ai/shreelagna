@@ -52,6 +52,7 @@ describe("profile settings", () => {
     expect(parseContactReleaseMode(undefined)).toBe("sent_interest");
     expect(contactMayRelease("sent_interest", { sentByMe: true })).toBe(true);
     expect(contactMayRelease("sent_interest", { sentByMe: false, accepted: false })).toBe(false);
+    expect(contactMayRelease("sent_interest", { received: true })).toBe(true);
     expect(contactMayRelease("accepted_interest", { sentByMe: true, accepted: false })).toBe(false);
     expect(contactMayRelease("accepted_interest", { accepted: true })).toBe(true);
     expect(contactMayRelease("never", { sentByMe: true, accepted: true })).toBe(false);

@@ -883,11 +883,26 @@ export async function revealContact(toId: string): Promise<{
       openInterestBlocksSend(effectiveInterestStatus(row.status, row.created_at ?? "")),
   );
   const accepted = links.some((row) => effectiveInterestStatus(row.status, row.created_at ?? "") === "accepted");
+  const received = links.some(
+    (row) =>
+      row.to_profile_id === mineId &&
+      openInterestBlocksSend(effectiveInterestStatus(row.status, row.created_at ?? "")),
+  );
   const mode = parseContactReleaseMode(target.contact_release_mode);
-  if (!contactMayRelease(mode, { sentByMe, accepted })) {
+  if (!contactMayRelease(mode, { sentByMe, accepted, received })) {
     if (mode === "never") return { ok: false, error: "contact_private" };
     if (mode === "accepted_interest") return { ok: false, error: "need_accept" };
     return { ok: false, error: "need_interest" };
+  }
+
+  if (!viewRes.data) {
+    const access = await loadMembership(supabase, me, { id: mine.id });
+    if (access.live) {
+      const quota = await loadInterestQuota(supabase, me, access, [mine.id]);
+      if (!quota.canSend && !quota.touchedIds.includes(toId)) {
+        return { ok: false, error: quota.dailyLeft === 0 && quota.left !== 0 ? "daily" : "quota" };
+      }
+    }
   }
 
   const { data: owner } = await db.from("app_users").select("email").eq("id", target.created_by).maybeSingle();
