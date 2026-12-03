@@ -954,7 +954,7 @@ export function ProfileRedesign(props: ProfileData) {
 
       {mounted && videoOpen !== null && props.videoUrls?.[videoOpen]
         ? createPortal(
-            <div className="pv-lightbox" role="dialog" aria-modal="true" aria-label="Video" onClick={() => setVideoOpen(null)}>
+            <div className="pv-lightbox is-video" role="dialog" aria-modal="true" aria-label="Video" onClick={() => setVideoOpen(null)}>
               <div className="pv-lightbox-video" onClick={(event) => event.stopPropagation()}>
                 <VideoPlayer src={props.videoUrls[videoOpen]} autoPlay />
               </div>

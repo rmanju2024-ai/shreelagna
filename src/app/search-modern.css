@@ -1848,13 +1848,43 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   background: none;
   color: inherit;
 }
-.pv-lightbox-video {
-  width: min(44rem, 100%);
-  max-height: min(78vh, 36rem);
+.pv-lightbox.is-video {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  justify-items: stretch;
+  padding:
+    max(4.5rem, calc(env(safe-area-inset-top) + 3.6rem))
+    0.7rem
+    max(1.1rem, env(safe-area-inset-bottom));
 }
-.pv-lightbox-video .clip-video video {
-  max-height: min(70vh, 32rem);
+.pv-lightbox.is-video .pv-lightbox-close {
+  z-index: 3;
+}
+.pv-lightbox-video {
+  width: 100%;
+  max-width: 52rem;
+  justify-self: center;
+}
+.pv-lightbox.is-video .clip-video {
+  width: 100%;
+}
+.pv-lightbox.is-video .clip-video video {
+  width: 100% !important;
+  height: auto;
+  max-height: min(78vh, 42rem) !important;
   object-fit: contain;
+  background: #1c0d0a;
+}
+@media (max-width: 720px) {
+  .pv-lightbox.is-video {
+    padding-left: 0.4rem;
+    padding-right: 0.4rem;
+  }
+  .pv-lightbox-video { max-width: none; }
+  .pv-lightbox.is-video .clip-video video {
+    max-height: 76vh !important;
+  }
 }
 .pv-shell .pv-media-held {
   width: fit-content;
