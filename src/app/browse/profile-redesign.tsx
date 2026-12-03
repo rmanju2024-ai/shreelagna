@@ -308,11 +308,6 @@ function ContactPanel({
       ) : contact.canReveal ? (
         ask ? (
           <div className="pv-contact-ask">
-            <p>
-              {contact.counted
-                ? "This profile is already on your count. Viewing contact will not use another. They get one alert."
-                : "Viewing mobile and email counts once for this profile. They get one alert."}
-            </p>
             {fail ? <p className="pv-contact-note">{fail}</p> : null}
             <button type="button" onClick={onConfirm} disabled={busy}>
               View contact
