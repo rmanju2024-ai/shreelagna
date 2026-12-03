@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 
 export type ChatThreadRow = {
@@ -27,14 +26,6 @@ export function ChatThreadList({
   activeId?: string | null;
 }) {
   const path = usePathname();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (hrefFor || hrefBase) return;
-    for (const thread of threads.slice(0, 8)) {
-      router.prefetch(`/app/chat/${thread.id}`);
-    }
-  }, [router, threads, hrefFor, hrefBase]);
 
   function threadHref(id: string) {
     if (hrefFor) return hrefFor(id);
@@ -58,7 +49,7 @@ export function ChatThreadList({
           <li key={thread.id}>
             <Link
               href={href}
-              prefetch
+              prefetch={false}
               scroll={false}
               className={`wa-row${on ? " is-active" : ""}`}
               aria-current={on ? "page" : undefined}

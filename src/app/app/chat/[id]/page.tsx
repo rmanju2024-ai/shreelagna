@@ -42,7 +42,7 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
   if (!mine || (!canSearchFamilies(mine.status) && !held)) notFound();
 
   const otherId = mine.id === thread.profile_a ? thread.profile_b : thread.profile_a;
-  await markOpenChatSeen(mine.id, me.id);
+  await markOpenChatSeen(mine.id, me.id, id);
   const [{ data: interestRows }, myAccess, { data: other }, { data: messages }, { data: photos }] =
     await Promise.all([
       supabase

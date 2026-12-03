@@ -12,10 +12,13 @@ import { createServiceClient } from "@/lib/supabase/server";
 type Thread = { id: string; profile_a: string; profile_b: string };
 type Pair = { from_profile_id: string; to_profile_id: string; status: string; created_at: string };
 
-/** Marks the open chat seen once per request, before any unread count. */
-export const markOpenChatSeen = cache(async function markOpenChatSeen(profileId: string, userId: string) {
-  const path = (await headers()).get("x-mc-path") ?? "";
-  const openId = path.match(/^\/app\/chat\/([^/]+)/)?.[1];
+/** Marks one open chat seen. A background prefetch must not clear the unread number. */
+export const markOpenChatSeen = cache(async function markOpenChatSeen(profileId: string, userId: string, threadId?: string) {
+  const requestHeaders = await headers();
+  const prefetch = requestHeaders.get("next-router-prefetch") === "1" || requestHeaders.get("purpose") === "prefetch";
+  if (prefetch) return;
+  const path = requestHeaders.get("x-mc-path") ?? "";
+  const openId = threadId || path.match(/^\/app\/chat\/([^/]+)/)?.[1];
   const db = createServiceClient();
   if (!openId || !profileId || !db) return;
   const seenAt = new Date().toISOString();
@@ -86,11 +89,6 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
     : { data: [] as { id: string; status: string }[], error: null };
   if (othersResult.error) throw othersResult.error;
   const otherStatus = new Map((othersResult.data ?? []).map((profile) => [profile.id, profile.status]));
-  try {
-    await markOpenChatSeen(ownIds[0] ?? "", userId);
-  } catch {
-    /* A missed seen-mark must not hide the Inbox number. */
-  }
   const visibleThreadIds = threads
     .filter((thread) => {
       const other = ownIds.includes(thread.profile_a) ? thread.profile_b : thread.profile_a;

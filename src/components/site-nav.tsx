@@ -45,7 +45,31 @@ function NavChip({
       <span className="nav-3d-ico">
         <NavGlyph name={item.icon} />
       </span>
-      {badge ? <b className="nav-badge">{badge}</b> : null}
+      {badge ? (
+        <b
+          className="nav-badge"
+          style={{
+            position: "absolute",
+            top: 2,
+            right: 6,
+            zIndex: 30,
+            display: "grid",
+            placeItems: "center",
+            minWidth: 18,
+            height: 18,
+            padding: "0 4px",
+            borderRadius: 999,
+            background: "#9f1239",
+            color: "#fff",
+            fontSize: badge.length > 2 ? 9 : 11,
+            fontWeight: 800,
+            lineHeight: "18px",
+            boxShadow: "0 0 0 2px #fff",
+          }}
+        >
+          {badge}
+        </b>
+      ) : null}
       <span className="nav-3d-label">{item.label}</span>
     </Link>
   );
