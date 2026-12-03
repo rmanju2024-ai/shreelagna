@@ -21,9 +21,14 @@ export function LiveRefresh({
   useEffect(() => {
     let cleanup = () => {};
     let timer: number | undefined;
+    let refreshing = false;
     const refresh = () => {
-      if (document.visibilityState === "hidden") return;
+      if (document.visibilityState === "hidden" || refreshing) return;
+      refreshing = true;
       router.refresh();
+      window.setTimeout(() => {
+        refreshing = false;
+      }, Math.max(1000, interval));
     };
     const poll = window.setInterval(refresh, interval);
     const onVisible = () => {

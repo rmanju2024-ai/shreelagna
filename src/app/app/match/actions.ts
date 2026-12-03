@@ -343,20 +343,23 @@ async function postChatMessage(formData: FormData) {
   if (!mine || !canSearchFamilies(mine.status) || !other || other.status !== "active") {
     return { ok: false as const, bounce, threadId };
   }
-  const blocked = await loadBlockedProfileIds(createServiceClient() ?? supabase, [mine.id, other.id]);
+  const [blocked, interestResult, myAccess] = await Promise.all([
+    loadBlockedProfileIds(createServiceClient() ?? supabase, [mine.id, other.id]),
+    supabase
+      .from("interests")
+      .select("from_profile_id, to_profile_id, status, created_at")
+      .or(
+        `and(from_profile_id.eq.${mine.id},to_profile_id.eq.${other.id}),and(from_profile_id.eq.${other.id},to_profile_id.eq.${mine.id})`,
+      )
+      .limit(8),
+    loadMembership(supabase, me, { id: mine.id }),
+  ]);
+  const interestRows = interestResult.data ?? [];
   if (blocked.has(mine.id) || blocked.has(other.id)) {
     return { ok: false as const, bounce, threadId };
   }
-  const { data: interestRows } = await supabase
-    .from("interests")
-    .select("from_profile_id, to_profile_id, status, created_at")
-    .or(
-      `and(from_profile_id.eq.${mine.id},to_profile_id.eq.${other.id}),and(from_profile_id.eq.${other.id},to_profile_id.eq.${mine.id})`,
-    )
-    .limit(8);
-  if (!pairCanChat(interestRows ?? [], mine.id, other.id)) return { ok: false as const, bounce, threadId };
-  const myAccess = await loadMembership(supabase, me, { id: mine.id });
-  const acceptedPair = hasAcceptedInterest(interestRows ?? [], mine.id, other.id);
+  if (!pairCanChat(interestRows, mine.id, other.id)) return { ok: false as const, bounce, threadId };
+  const acceptedPair = hasAcceptedInterest(interestRows, mine.id, other.id);
   if (!myAccess.live && !acceptedPair) return { ok: false as const, bounce, threadId };
   const text = body.slice(0, 4000);
   const inserted = await supabase.from("messages").insert({
@@ -381,11 +384,11 @@ async function postChatMessage(formData: FormData) {
   };
   after(async () => {
     await notify.from("notices").insert(notice);
+    revalidatePath(`/app/chat/${threadId}`);
     revalidatePath("/app/chat");
     revalidatePath("/app/alerts");
     revalidatePath(`/browse/${other.id}`);
   });
-  revalidatePath(`/app/chat/${threadId}`);
   return { ok: true as const, bounce, threadId };
 }
 

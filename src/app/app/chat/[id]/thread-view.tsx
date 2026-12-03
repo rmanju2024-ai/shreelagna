@@ -171,6 +171,7 @@ export function ThreadView({
           setFailed(true);
           return;
         }
+        setPending((prev) => prev.map((row) => (row.id === temp.id ? { ...row, pending: false } : row)));
         router.refresh();
       });
   }
