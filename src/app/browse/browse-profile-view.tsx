@@ -215,6 +215,44 @@ function hopeIsSet(row: Record<string, unknown>, fields: string[], anyLabel: str
   return Boolean(prefs.length && !prefs.some((item) => sameLabel(item, anyLabel)));
 }
 
+function textOf(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function earnsWell(band: unknown): boolean {
+  const text = textOf(band);
+  if (!text || /prefer not|student|up to/i.test(text)) return false;
+  if (/crore/i.test(text)) return true;
+  const first = text.match(/(\d+)/);
+  return first ? Number(first[1]) >= 10 : false;
+}
+
+function countOf(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value) && value >= 0) return value;
+  if (typeof value === "string" && value.trim() && Number.isFinite(Number(value))) return Number(value);
+  return null;
+}
+
+function settledLine(row: Record<string, unknown>, totalKey: string, marriedKey: string, word: string): string | null {
+  const total = countOf(row[totalKey]);
+  const married = countOf(row[marriedKey]);
+  if (total == null || married == null || total < 1 || married < 1 || married > total) return null;
+  if (married === total) return total === 1 ? `The ${word} is married` : `All ${total} ${word}s are married`;
+  return married === 1 ? `1 ${word} is married` : `${married} of ${total} ${word}s are married`;
+}
+
+function namedWork(value: unknown): string | null {
+  const text = textOf(value);
+  if (!text || /^(na|n\/a|nil|none|not applicable|—|-)$/i.test(text)) return null;
+  return text;
+}
+
+function sharedInterest(mine: Record<string, unknown>, theirs: Record<string, unknown>): string | null {
+  const mineHobbies = asStringList(mine.hobby_list);
+  const theirHobbies = asStringList(theirs.hobby_list);
+  return theirHobbies.find((item) => mineHobbies.some((mineItem) => sameLabel(mineItem, item))) ?? null;
+}
+
 function matchBanner(mine: Record<string, unknown>, theirs: Record<string, unknown>, score: { total?: number; max?: number; label?: string } | null): string[] {
   const mySelf = matchSelfFromProfile(mine, {
     religion: nestedName(mine.religions),
@@ -236,7 +274,6 @@ function matchBanner(mine: Record<string, unknown>, theirs: Record<string, unkno
   if (sameLabel(mySelf.motherTongue, theirSelf.motherTongue) && mySelf.motherTongue) put("tongue", `Same mother tongue · ${mySelf.motherTongue}`);
   if (sameLabel(mySelf.diet, theirSelf.diet) && mySelf.diet) put("diet", `Same diet · ${mySelf.diet}`);
   if (sameLabel(mySelf.currentCity, theirSelf.currentCity) && mySelf.currentCity) put("city", `Same city · ${mySelf.currentCity}`);
-  else if (sameLabel(mySelf.currentState, theirSelf.currentState) && mySelf.currentState) put("state", `Same state · ${mySelf.currentState}`);
   if (sameLabel(mySelf.qualification, theirSelf.qualification) && mySelf.qualification) put("education", `Same education · ${mySelf.qualification}`);
 
   const axes: Array<{
@@ -251,8 +288,6 @@ function matchBanner(mine: Record<string, unknown>, theirs: Record<string, unkno
     { key: "tongue", label: "mother tongue", set: (row) => hopeIsSet(row, ["pref_tongues"], HOPE_ANY.language) },
     { key: "religion", label: "religion", set: (row) => hopeIsSet(row, ["pref_religions"], HOPE_ANY.religion) },
     { key: "community", label: "community", set: (row) => hopeIsSet(row, ["pref_communities"], HOPE_ANY.community) },
-    { key: "country", label: "country", set: (row) => hopeIsSet(row, ["pref_countries", "pref_country"], HOPE_ANY.country) },
-    { key: "state", label: "state", set: (row) => hopeIsSet(row, ["pref_states", "pref_state"], HOPE_ANY.state) },
     { key: "city", label: "city", set: (row) => hopeIsSet(row, ["pref_cities"], HOPE_ANY.city) },
     { key: "education", label: "education", set: (row) => hopeIsSet(row, ["pref_educations", "pref_education"], HOPE_ANY.education) },
     { key: "occupation", label: "work", set: (row) => hopeIsSet(row, ["pref_occupations", "pref_occupation"], HOPE_ANY.occupation) },
@@ -262,10 +297,26 @@ function matchBanner(mine: Record<string, unknown>, theirs: Record<string, unkno
   for (const axis of axes) {
     const youFit = axis.set(theirs) && theyAsk[axis.key]?.match === true;
     const theyFit = axis.set(mine) && iAsk[axis.key]?.match === true;
-    if (youFit && theyFit) put(axis.key, `${axis.label[0].toUpperCase()}${axis.label.slice(1)} is a match for both of you`);
-    else if (theyFit) put(axis.key, `They match your hope for ${axis.label}`);
-    else if (youFit) put(axis.key, `You match their hope for ${axis.label}`);
+    if (youFit && theyFit) put(axis.key, `${axis.label[0].toUpperCase()}${axis.label.slice(1)} fits both of you`);
+    else if (theyFit) put(axis.key, `Fits the ${axis.label} you want`);
+    else if (youFit) put(axis.key, `Fits the ${axis.label} they want`);
   }
+  if (earnsWell(theirs.income_band)) put("earn", "Earning well");
+  const sharedHobby = sharedInterest(mine, theirs);
+  if (sharedHobby) put("hobby", `Same interest · ${sharedHobby}`);
+  if (sameLabel(textOf(mine.family_type), textOf(theirs.family_type)) && textOf(mine.family_type)) {
+    put("family", `Same family type · ${textOf(mine.family_type)}`);
+  }
+  if (theirs.willing_to_relocate === true || theirs.willing_to_relocate === "true") put("move", "Open to relocating");
+  if (textOf(theirs.living_arrangement) === "Own house") put("house", "Lives in their own house");
+  const brothers = settledLine(theirs, "brothers_count", "brothers_married_count", "brother");
+  if (brothers) put("brothers", brothers);
+  const sisters = settledLine(theirs, "sisters_count", "sisters_married_count", "sister");
+  if (sisters) put("sisters", sisters);
+  const fatherWork = namedWork(theirs.father_occupation);
+  if (fatherWork) put("father", `Father works as ${fatherWork}`);
+  const motherWork = namedWork(theirs.mother_occupation);
+  if (motherWork) put("mother", `Mother works as ${motherWork}`);
   if (score?.total != null) put("kundali", `Kundali ${score.total}/${score.max ?? 36}${score.label ? ` · ${score.label}` : ""}`);
   if (byKey.has("age") && byKey.has("height")) {
     byKey.delete("age");
