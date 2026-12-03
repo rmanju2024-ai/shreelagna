@@ -1016,7 +1016,7 @@ export async function BrowseProfileView({
     surname: headline.surname,
     age,
     place,
-    lastSeen: Boolean(profile.hide_last_seen) && !own && !isStaff ? null : lastSeen,
+    lastSeen: own || (Boolean(profile.hide_last_seen) && !isStaff) ? null : lastSeen,
     photos,
     photoUrl: photoUrls[0] ?? null,
     photoUrls,
