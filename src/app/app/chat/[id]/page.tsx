@@ -95,9 +95,18 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
   const online = !other?.hide_last_seen ? isOnlineNow(other?.last_seen_at) : false;
   const presence = !other?.hide_last_seen ? chatPresenceLine(online, other?.last_seen_at ?? null) : "";
   after(async () => {
+    const now = new Date().toISOString();
+    if (mine) {
+      await supabase
+        .from("messages")
+        .update({ read_at: now })
+        .eq("thread_id", id)
+        .neq("sender_profile_id", mine.id)
+        .is("read_at", null);
+    }
     await supabase
       .from("notices")
-      .update({ read_at: new Date().toISOString() })
+      .update({ read_at: now })
       .eq("user_id", me.id)
       .eq("kind", "chat")
       .eq("href", `/app/chat/${id}`)

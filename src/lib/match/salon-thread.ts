@@ -57,11 +57,7 @@ export function buildSalonRows(
 ): SalonRow[] {
   const rows: SalonRow[] = [];
   const unreadAt = firstUnreadIndex(messages, myProfileId);
-  let lastMineId: string | null = null;
   let lastDayKey = "";
-  for (const msg of messages) {
-    if (msg.sender_profile_id === myProfileId && !msg.pending) lastMineId = msg.id;
-  }
 
   messages.forEach((msg, index) => {
     const prev = messages[index - 1];
@@ -86,7 +82,7 @@ export function buildSalonRows(
       showName: !close,
       tight: close,
       showTime: true,
-      showSeen: Boolean(mine && msg.id === lastMineId && msg.read_at),
+      showSeen: Boolean(mine && !msg.pending && msg.read_at),
       label: mine ? "You" : peerName,
     });
   });

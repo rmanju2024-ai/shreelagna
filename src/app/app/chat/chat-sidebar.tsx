@@ -20,7 +20,7 @@ const loadChatData = cache(async () => {
 
   const working = await requireWorkingProfile(supabase, me);
   const ids = [working.id];
-  const [{ data: threads }, { data: chatRows }, { data: unreadNotes }] = await Promise.all([
+  const [{ data: threads }, { data: chatRows }] = await Promise.all([
     ids.length
       ? supabase
           .from("threads")
@@ -34,13 +34,12 @@ const loadChatData = cache(async () => {
           .select("from_profile_id, to_profile_id, status, created_at")
           .or(`from_profile_id.in.(${ids.join(",")}),to_profile_id.in.(${ids.join(",")})`)
       : Promise.resolve({ data: [] as { from_profile_id: string; to_profile_id: string; status: string; created_at: string }[] }),
-    supabase.from("notices").select("href").eq("user_id", me.id).eq("kind", "chat").is("read_at", null),
   ]);
   const acceptedThreads = (threads ?? []).filter((thread) => pairCanChat(chatRows ?? [], thread.profile_a, thread.profile_b));
   const otherIds = [...new Set(acceptedThreads.map((t) => (ids.includes(t.profile_a) ? t.profile_b : t.profile_a)))];
   const media = createServiceClient() ?? supabase;
 
-  const [{ data: names }, { data: msgs }, photoRows, blocked] = await Promise.all([
+  const [{ data: names }, { data: msgs }, { data: unreadMsgs }, photoRows, blocked] = await Promise.all([
     otherIds.length
       ? supabase.from("profiles").select("id, subject_full_name, status").in("id", otherIds)
       : Promise.resolve({ data: [] as { id: string; subject_full_name: string | null; status: string }[] }),
@@ -52,6 +51,13 @@ const loadChatData = cache(async () => {
           .order("created_at", { ascending: false })
           .limit(300)
       : Promise.resolve({ data: [] as { thread_id: string; body: string; created_at: string }[] }),
+    acceptedThreads.length
+      ? supabase
+          .from("messages")
+          .select("thread_id, sender_profile_id")
+          .in("thread_id", acceptedThreads.map((thread) => thread.id))
+          .is("read_at", null)
+      : Promise.resolve({ data: [] as { thread_id: string; sender_profile_id: string }[] }),
     otherIds.length
       ? media
           .from("media")
@@ -96,7 +102,11 @@ const loadChatData = cache(async () => {
   }
   const lastMap = latestByThread(msgs ?? []);
   const visibleChatHrefs = new Set(openThreads.map((thread) => `/app/chat/${thread.id}`));
-  const unreadMap = countByKey((unreadNotes ?? []).map((row) => (visibleChatHrefs.has(row.href ?? "") ? row.href : null)));
+  const unreadMap = countByKey(
+    (unreadMsgs ?? [])
+      .filter((row) => !ids.includes(row.sender_profile_id) && visibleThreadIds.has(row.thread_id))
+      .map((row) => `/app/chat/${row.thread_id}`),
+  );
   const photoMap = pickPrimaryPhotoMap(photoRows as never);
   return { ids, openThreads, nameMap, lastMap, unreadMap, photoMap, blocked };
 });

@@ -393,7 +393,11 @@ export function ThreadView({
                   <time>
                     {msg.pending ? "Sending" : at ? formatIstTime(at) : ""}
                     {msg.edited_at && !gone ? " · edited" : ""}
-                    {row.showSeen ? " · Seen" : ""}
+                    {row.mine && !msg.pending && !gone
+                      ? row.showSeen && parseInstant(msg.read_at ?? "")
+                        ? ` · Seen ${formatIstTime(parseInstant(msg.read_at ?? "")!)}`
+                        : " · Sent"
+                      : ""}
                   </time>
                 </div>
               </li>

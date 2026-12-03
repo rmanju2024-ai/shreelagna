@@ -69,14 +69,21 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
     : { data: [] as { id: string; status: string }[], error: null };
   if (othersResult.error) throw othersResult.error;
   const otherStatus = new Map((othersResult.data ?? []).map((profile) => [profile.id, profile.status]));
-  const visibleChatHrefs = new Set(
-    threads
-      .filter((thread) => {
-        const other = ownIds.includes(thread.profile_a) ? thread.profile_b : thread.profile_a;
-        return otherStatus.get(other) === "active" && !blocked.has(other) && pairCanChat((pairResult.data ?? []) as Pair[], thread.profile_a, thread.profile_b);
-      })
-      .map((thread) => `/app/chat/${thread.id}`),
-  );
+  const visibleThreadIds = threads
+    .filter((thread) => {
+      const other = ownIds.includes(thread.profile_a) ? thread.profile_b : thread.profile_a;
+      return otherStatus.get(other) === "active" && !blocked.has(other) && pairCanChat((pairResult.data ?? []) as Pair[], thread.profile_a, thread.profile_b);
+    })
+    .map((thread) => thread.id);
+  const unreadMessages = visibleThreadIds.length
+    ? await db
+        .from("messages")
+        .select("thread_id, sender_profile_id")
+        .in("thread_id", visibleThreadIds)
+        .is("read_at", null)
+    : { data: [] as { thread_id: string; sender_profile_id: string }[], error: null };
+  if (unreadMessages.error) throw unreadMessages.error;
+  const ownSetForChat = new Set(ownIds);
   const ownSet = new Set(ownIds);
   const likesPending = ((pairResult.data ?? []) as Pair[]).filter((row) => {
     if (!ownSet.has(row.to_profile_id) || ownSet.has(row.from_profile_id)) return false;
@@ -84,7 +91,9 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
     return effectiveInterestStatus(row.status, row.created_at) === "pending";
   }).length;
   return {
-    chatUnread: open.filter((row) => row.kind === "chat" && visibleChatHrefs.has(row.href ?? "")).length,
+    chatUnread: (unreadMessages.data ?? []).filter(
+      (row) => visibleThreadIds.includes(row.thread_id) && !ownSetForChat.has(row.sender_profile_id),
+    ).length,
     alertUnread: open.filter((row) => row.kind !== "chat").length,
     likesPending,
   };

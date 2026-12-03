@@ -89,10 +89,13 @@ function chatRoot() {
   return node;
 }
 
-function Tick({ mine, pending, read }: { mine: boolean; pending?: boolean; read?: boolean }) {
+function Tick({ mine, pending, readAt }: { mine: boolean; pending?: boolean; readAt?: string | null }) {
   if (!mine) return null;
   if (pending) return <span className="bird-wa-tick">Sending</span>;
-  if (read) return <span className="bird-wa-tick is-read">Seen</span>;
+  const seen = readAt ? new Date(readAt) : null;
+  if (seen && !Number.isNaN(seen.getTime())) {
+    return <span className="bird-wa-tick is-read">Seen {formatIstTime(seen)}</span>;
+  }
   return <span className="bird-wa-tick">Sent</span>;
 }
 
@@ -539,7 +542,7 @@ export function BirdDock({
                           <p>{note.body}</p>
                           <time>
                             {formatIstTime(new Date(note.created_at))}
-                            <Tick mine={mine} pending={note.pending} read={Boolean(note.read_at)} />
+                            <Tick mine={mine} pending={note.pending} readAt={note.read_at} />
                           </time>
                         </div>
                       </div>

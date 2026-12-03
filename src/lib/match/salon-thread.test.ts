@@ -61,7 +61,7 @@ describe("salon thread layout", () => {
     ]);
   });
 
-  it("marks Seen only on the last sent note that was read", () => {
+  it("marks Seen on every sent note that was read", () => {
     const rows = buildSalonRows(
       [
         { id: "1", sender_profile_id: "me", body: "A", created_at: "2026-11-09T10:00:00.000Z", read_at: "x" },
@@ -71,7 +71,7 @@ describe("salon thread layout", () => {
       "Priya",
     );
     const notes = rows.filter((row) => row.kind === "msg");
-    expect(notes[0]?.showSeen).toBe(false);
+    expect(notes[0]?.showSeen).toBe(true);
     expect(notes[1]?.showSeen).toBe(true);
   });
 

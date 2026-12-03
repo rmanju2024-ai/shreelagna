@@ -258,7 +258,7 @@ export function HeaderNav({
               href: needsProfile ? "/app/profiles/new?from=inbox" : "/app/chat",
               label: "Inbox",
               icon: "inbox",
-              badge: chatUnread + alertUnread + likesPending,
+              badge: chatUnread + likesPending,
             }}
             overlay={overlay}
             current={
