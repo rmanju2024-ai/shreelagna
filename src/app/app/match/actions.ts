@@ -18,6 +18,7 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { readSessionFromCookies } from "@/lib/supabase/user-rest";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 
 async function requireMember() {
   const supabase = await createClient();
@@ -368,20 +369,23 @@ async function postChatMessage(formData: FormData) {
   const viewerFirst = displayFirstName(other.subject_full_name ?? "there");
   const copy = chatReceivedCopy(viewerFirst, senderName, previewText(text, 80));
   const notify = createServiceClient() ?? supabase;
-  await notify.from("notices").insert({
-    user_id: other.created_by,
+  const recipientId = other.created_by;
+  const notice = {
+    user_id: recipientId,
     kind: copy.kind,
     title: copy.title,
     body: copy.body,
     href: `/app/chat/${threadId}`,
     match_profile_id: mine.id,
     for_profile_id: other.id,
+  };
+  after(async () => {
+    await notify.from("notices").insert(notice);
+    revalidatePath("/app/chat");
+    revalidatePath("/app/alerts");
+    revalidatePath(`/browse/${other.id}`);
   });
   revalidatePath(`/app/chat/${threadId}`);
-  revalidatePath("/app/chat");
-  revalidatePath("/app/alerts");
-  revalidatePath(`/browse/${other.id}`);
-  revalidatePath("/", "layout");
   return { ok: true as const, bounce, threadId };
 }
 

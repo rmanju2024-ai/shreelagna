@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { deleteChatMessage, deleteChatThread, editChatMessage, sendPeekChat } from "@/app/app/match/actions";
@@ -44,6 +45,7 @@ export function ThreadView({
   readOnlyNote?: ReactNode | null;
   backHref?: string;
 }) {
+  const router = useRouter();
   const [pending, setPending] = useState<Msg[]>([]);
   const [draft, setDraft] = useState("");
   const [failed, setFailed] = useState(false);
@@ -159,15 +161,18 @@ export function ThreadView({
     setDraft("");
     setFailed(false);
     boxRef.current?.focus();
-    startTransition(async () => {
-      const result = await sendPeekChat(data).catch(() => null);
-      sendLockRef.current = false;
-      if (!result || !result.ok) {
-        setPending((prev) => prev.filter((row) => row.id !== temp.id));
-        setDraft(body);
-        setFailed(true);
-      }
-    });
+    void sendPeekChat(data)
+      .catch(() => null)
+      .then((result) => {
+        sendLockRef.current = false;
+        if (!result || !result.ok) {
+          setPending((prev) => prev.filter((row) => row.id !== temp.id));
+          setDraft(body);
+          setFailed(true);
+          return;
+        }
+        router.refresh();
+      });
   }
 
   function beginEdit(msg: Msg) {

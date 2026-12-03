@@ -43,11 +43,9 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
     db.from("profiles").select("id").eq("created_by", userId),
     db.from("app_users").select("active_profile_id").eq("id", userId).maybeSingle(),
   ]);
-  if (noticeResult.error) throw noticeResult.error;
-  if (ownResult.error) throw ownResult.error;
   const allOwnIds = (ownResult.data ?? []).map((profile) => profile.id);
   const workingId = workingProfileId(meResult.data?.active_profile_id, allOwnIds);
-  const ownIds = workingId ? [workingId] : allOwnIds.length === 1 ? allOwnIds : [];
+  const ownIds = workingId ? [workingId] : allOwnIds;
   const scoped = noticesForWorkingProfile(noticeResult.data ?? [], workingId, allOwnIds.length);
   const collapsed = collapseNotices(scoped);
   const profileIds = [...new Set(collapsed.map((row) => row.match_profile_id).filter(Boolean))] as string[];
@@ -70,9 +68,9 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
       : Promise.resolve({ data: [] as Pair[], error: null }),
     loadBlockedProfileIds(db, ownIds),
   ]);
-  if (activeResult.error) throw activeResult.error;
-  if (threadResult.error) throw threadResult.error;
-  if (pairResult.error) throw pairResult.error;
+  if (activeResult.error || threadResult.error || pairResult.error) {
+    /* A failed side query must not wipe the Inbox number. */
+  }
   const open = noticesForActiveProfiles(
     collapsed,
     new Set(
@@ -87,7 +85,9 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
   const othersResult = otherIds.length
     ? await db.from("profiles").select("id, status").in("id", otherIds)
     : { data: [] as { id: string; status: string }[], error: null };
-  if (othersResult.error) throw othersResult.error;
+  if (othersResult.error) {
+    /* Profile status is only used to hide closed chats. */
+  }
   const otherStatus = new Map((othersResult.data ?? []).map((profile) => [profile.id, profile.status]));
   const visibleThreadIds = threads
     .filter((thread) => {
@@ -95,25 +95,28 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
       return otherStatus.get(other) === "active" && !blocked.has(other) && pairCanChat((pairResult.data ?? []) as Pair[], thread.profile_a, thread.profile_b);
     })
     .map((thread) => thread.id);
-  const unreadMessages = visibleThreadIds.length
+  const countedThreadIds = threads.map((thread) => thread.id);
+  const unreadMessages = countedThreadIds.length
     ? await db
         .from("messages")
         .select("thread_id, sender_profile_id")
-        .in("thread_id", visibleThreadIds)
+        .in("thread_id", countedThreadIds)
         .is("read_at", null)
     : { data: [] as { thread_id: string; sender_profile_id: string }[], error: null };
-  const chatsWaiting = unreadMessages.error
-    ? new Map<string, number>()
-    : incomingUnread(unreadMessages.data ?? [], ownIds, new Set(visibleThreadIds));
-  const chatsFromNotices = new Set(
-    collapsed.filter((row) => row.kind === "chat" && row.href).map((row) => row.href),
+  const incomingLines = (unreadMessages.data ?? []).filter(
+    (row) => !allOwnIds.includes(row.sender_profile_id),
   );
+  const chatsWaiting = incomingUnread(incomingLines, allOwnIds, new Set(visibleThreadIds));
+  const chatsFromNotices = new Set(
+    (noticeResult.data ?? []).filter((row) => row.kind === "chat" && row.href).map((row) => row.href),
+  );
+  const messageCount = incomingLines.length;
   const likesPending = Math.max(
     waitingInterestCount((pairResult.data ?? []) as Pair[], interestIds, blocked),
-    collapsed.filter((row) => row.kind === "interest_received" || row.kind === "interest").length,
+    (noticeResult.data ?? []).filter((row) => row.kind === "interest_received" || row.kind === "interest").length,
   );
   return {
-    chatUnread: Math.max(chatsWaiting.size, chatsFromNotices.size),
+    chatUnread: Math.max(messageCount, chatsWaiting.size, chatsFromNotices.size),
     alertUnread: open.filter((row) => row.kind !== "chat").length,
     likesPending,
   };

@@ -4,7 +4,17 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 /** Refreshes the page when a row changes in `table` for this filter (Supabase Realtime, RLS applies). */
-export function LiveRefresh({ table, tables, filter }: { table?: string; tables?: string[]; filter?: string }) {
+export function LiveRefresh({
+  table,
+  tables,
+  filter,
+  interval = 2000,
+}: {
+  table?: string;
+  tables?: string[];
+  filter?: string;
+  interval?: number;
+}) {
   const router = useRouter();
   const names = tables ?? (table ? [table] : []);
   const watch = names.join(",");
@@ -15,7 +25,7 @@ export function LiveRefresh({ table, tables, filter }: { table?: string; tables?
       if (document.visibilityState === "hidden") return;
       router.refresh();
     };
-    const poll = window.setInterval(refresh, 2000);
+    const poll = window.setInterval(refresh, interval);
     const onVisible = () => {
       if (document.visibilityState === "visible") refresh();
     };
@@ -38,6 +48,6 @@ export function LiveRefresh({ table, tables, filter }: { table?: string; tables?
       document.removeEventListener("visibilitychange", onVisible);
       cleanup();
     };
-  }, [watch, filter, router]);
+  }, [watch, filter, interval, router]);
   return null;
 }
