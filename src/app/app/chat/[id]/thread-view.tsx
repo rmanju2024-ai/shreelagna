@@ -391,13 +391,15 @@ export function ThreadView({
                   ) : null}
                   <p>{chatBodyLine(msg.body, gone)}</p>
                   <time>
-                    {msg.pending ? "Sending" : at ? formatIstTime(at) : ""}
-                    {msg.edited_at && !gone ? " · edited" : ""}
-                    {row.mine && !msg.pending && !gone
-                      ? row.showSeen && parseInstant(msg.read_at ?? "")
-                        ? ` · Seen ${formatIstTime(parseInstant(msg.read_at ?? "")!)}`
-                        : " · Sent"
-                      : ""}
+                    <span>{msg.pending ? "Sending" : at ? formatIstTime(at) : ""}</span>
+                    {msg.edited_at && !gone ? <span>edited</span> : null}
+                    {row.mine && !msg.pending && !gone ? (
+                      <span>
+                        {row.showSeen && parseInstant(msg.read_at ?? "")
+                          ? `Seen ${formatIstTime(parseInstant(msg.read_at ?? "")!)}`
+                          : "Sent"}
+                      </span>
+                    ) : null}
                   </time>
                 </div>
               </li>

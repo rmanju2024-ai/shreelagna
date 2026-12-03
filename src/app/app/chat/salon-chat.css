@@ -426,7 +426,10 @@
 }
 
 .salon-slip time {
-  display: block;
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 0.35rem;
   width: 100%;
   margin-top: 0.4rem;
   font-size: 11px;

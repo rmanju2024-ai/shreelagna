@@ -37,7 +37,8 @@ export function countByKey(items: Array<string | null | undefined>): Map<string,
 
 export function unreadLabel(count: number): string {
   if (count <= 0) return "";
-  return count > 99 ? "99+" : String(count);
+  if (count > 999) return "999+";
+  return String(count);
 }
 
 /** Newest open thread whose other profile is active; null when none. */

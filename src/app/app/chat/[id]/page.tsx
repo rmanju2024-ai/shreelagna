@@ -12,6 +12,7 @@ import { profileOpenHref } from "@/lib/ui/dismiss";
 import { canSearchFamilies } from "@/lib/profile/visibility";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
+import { markOpenChatSeen } from "@/lib/notices/unread-badge";
 import { createServiceClient } from "@/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
 
@@ -41,20 +42,7 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
   if (!mine || (!canSearchFamilies(mine.status) && !held)) notFound();
 
   const otherId = mine.id === thread.profile_a ? thread.profile_b : thread.profile_a;
-  const seenAt = new Date().toISOString();
-  await db
-    .from("messages")
-    .update({ read_at: seenAt })
-    .eq("thread_id", id)
-    .neq("sender_profile_id", mine.id)
-    .is("read_at", null);
-  await db
-    .from("notices")
-    .update({ read_at: seenAt })
-    .eq("user_id", me.id)
-    .eq("kind", "chat")
-    .eq("href", `/app/chat/${id}`)
-    .is("read_at", null);
+  await markOpenChatSeen(mine.id, me.id);
   const [{ data: interestRows }, myAccess, { data: other }, { data: messages }, { data: photos }] =
     await Promise.all([
       supabase

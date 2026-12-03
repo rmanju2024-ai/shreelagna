@@ -6315,11 +6315,20 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
 }
 .wc-shell .salon-slip time,
 .bird-wa-bubble time {
-  display: block !important;
+  display: flex !important;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 0.35rem;
   width: 100%;
   margin-top: 0.28rem;
   text-align: right !important;
   white-space: nowrap;
+}
+.wa-unread,
+.inbox-switcher-badge,
+.nav-badge {
+  min-width: 1.35rem;
+  padding-inline: 0.32rem;
 }
 .wc-shell .salon-row.is-theirs .salon-slip p,
 .wc-shell .salon-row.is-theirs .salon-slip time,

@@ -25,7 +25,8 @@ describe("chat list helpers", () => {
     expect(counts.get("/app/chat/2")).toBe(1);
     expect(unreadLabel(0)).toBe("");
     expect(unreadLabel(7)).toBe("7");
-    expect(unreadLabel(150)).toBe("99+");
+    expect(unreadLabel(100)).toBe("100");
+    expect(unreadLabel(150)).toBe("150");
   });
 
   it("opens the top active conversation", () => {

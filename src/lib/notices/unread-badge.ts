@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { headers } from "next/headers";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { isListedProfileStatus } from "@/lib/profile/visibility";
 import { collapseNotices, noticesForActiveProfiles, noticesForWorkingProfile } from "@/lib/match/collapse-notices";
@@ -8,6 +9,17 @@ import { createServiceClient } from "@/lib/supabase/server";
 
 type Thread = { id: string; profile_a: string; profile_b: string };
 type Pair = { from_profile_id: string; to_profile_id: string; status: string; created_at: string };
+
+/** Marks the open chat seen once per request, before any unread count. */
+export const markOpenChatSeen = cache(async function markOpenChatSeen(profileId: string, userId: string) {
+  const path = (await headers()).get("x-mc-path") ?? "";
+  const openId = path.match(/^\/app\/chat\/([^/]+)/)?.[1];
+  const db = createServiceClient();
+  if (!openId || !profileId || !db) return;
+  const seenAt = new Date().toISOString();
+  await db.from("messages").update({ read_at: seenAt }).eq("thread_id", openId).neq("sender_profile_id", profileId).is("read_at", null);
+  await db.from("notices").update({ read_at: seenAt }).eq("user_id", userId).eq("kind", "chat").eq("href", `/app/chat/${openId}`).is("read_at", null);
+});
 
 /** Header badge counts. Deduped per request so Inbox and the dock share one fetch. */
 export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: string) {
@@ -69,6 +81,7 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
     : { data: [] as { id: string; status: string }[], error: null };
   if (othersResult.error) throw othersResult.error;
   const otherStatus = new Map((othersResult.data ?? []).map((profile) => [profile.id, profile.status]));
+  await markOpenChatSeen(ownIds[0] ?? "", userId);
   const visibleThreadIds = threads
     .filter((thread) => {
       const other = ownIds.includes(thread.profile_a) ? thread.profile_b : thread.profile_a;

@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+
+export const dynamic = "force-dynamic";
 import { redirectHouseFromMemberSurface } from "@/lib/profile/member-surface";
 import { ProfileFinishBanner } from "@/components/profile-finish-banner";
 import { ChatSidebar, ChatSidebarSkeleton } from "@/app/app/chat/chat-sidebar";
