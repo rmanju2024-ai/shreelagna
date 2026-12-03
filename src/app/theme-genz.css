@@ -1878,7 +1878,7 @@ body > .nav-menu {
     white-space: normal !important;
   }
   .header-profile-chip-copy span { color: #9a3412 !important; }
-  .account-hub-owner { display: none !important; }
+  .account-hub-owner { display: inline-flex !important; }
 
   /* One readable card per row, with no accidental desktop minimum widths. */
   .sx-grid, .inbox-list.sx-grid, .alert-list, .plans-grid {
