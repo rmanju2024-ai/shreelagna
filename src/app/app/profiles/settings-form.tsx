@@ -51,13 +51,27 @@ export function SettingsForm({
     <div className="set-panel">
       <form action={saveProfileSettings} key={profileId}>
       <input type="hidden" name="profile_id" value={profileId} />
-      <p className="set-kicker">Premium settings</p>
-      <h2>Privacy, discovery and alerts</h2>
-      <p className="set-lead">
-        {profileLabel
-          ? `These choices apply only to ${profileLabel}. Switch the profile in use on Home to set another.`
-          : "Control who sees you, and what reaches you. Changes apply at once."}
-      </p>
+      <div
+        className="set-lead-plate"
+        style={{
+          background: "#fffdf8",
+          border: "1px solid #c9ae82",
+          borderRadius: "0.9rem",
+          padding: "0.7rem 0.9rem 0.75rem",
+          marginBottom: "0.85rem",
+          boxShadow: "inset 0 1px 0 #fff, 0 3px 0 #c9ae82",
+        }}
+      >
+        <p className="set-kicker" style={{ color: "#6f1d1b", WebkitTextFillColor: "#6f1d1b" }}>
+          Premium settings
+        </p>
+        <h2 style={{ color: "#3f0e0d", WebkitTextFillColor: "#3f0e0d" }}>Privacy, discovery and alerts</h2>
+        <p className="set-lead" style={{ color: "#3f0e0d", WebkitTextFillColor: "#3f0e0d" }}>
+          {profileLabel
+            ? `These choices apply only to ${profileLabel}. Switch the profile in use on Home to set another.`
+            : "Control who sees you, and what reaches you. Changes apply at once."}
+        </p>
+      </div>
 
       <section>
         <h3>Privacy</h3>
