@@ -564,7 +564,7 @@ export async function BrowseProfileView({
     const openedByAccept = accepted;
     const liveViewer = live || openedByAccept || isStaff;
     const eligible = isStaff || contactMayRelease(mode, { sentByMe, accepted });
-    const revealed = eligible && (Boolean(viewed) || sentByMe || accepted || isStaff) && (complete || isStaff) && liveViewer;
+    const revealed = eligible && (Boolean(viewed) || isStaff) && (complete || isStaff) && liveViewer;
     contact = {
       revealed,
       mobile: revealed && typeof profile.subject_mobile === "string" ? profile.subject_mobile.trim() : "",
@@ -591,20 +591,7 @@ export async function BrowseProfileView({
     shortlisted = Boolean(shortRes.data);
   } else if (own) {
     viewerType = asProfileType(profile.profile_type);
-    contact = {
-      revealed: true,
-      self: true,
-      mobile: typeof profile.subject_mobile === "string" ? profile.subject_mobile.trim() : "",
-      email: typeof me.email === "string" ? me.email.trim() : "",
-      locked: false,
-      accepted: true,
-      needPlan: false,
-      counted: true,
-      canReveal: false,
-      used: 0,
-      left: null,
-      limit: null,
-    };
+    contact = undefined;
   } else if (!own && !isStaff) {
     needComplete = true;
   }
@@ -954,7 +941,13 @@ export async function BrowseProfileView({
   const hope = [
     { k: "Age", v: profile.pref_age_min && profile.pref_age_max ? `${profile.pref_age_min}–${profile.pref_age_max}` : "—" },
     { k: "Height", v: profile.pref_height_min && profile.pref_height_max ? `${profile.pref_height_min}–${profile.pref_height_max} cm` : "—" },
-    { k: "Marital status", v: hopeDisplay(hopeValues(profile, "pref_maritals"), "Any") },
+    {
+      k: "Marital status",
+      v: hopeDisplay(
+        hopeValues(profile, "pref_maritals").map((value) => maritalLabel(value) || value),
+        "Any",
+      ),
+    },
     { k: "Languages", v: hopeDisplay(hopeValues(profile, "pref_tongues"), "Any") },
     { k: "Religion", v: hopeDisplay(hopeValues(profile, "pref_religions"), "Any") },
     { k: "Community", v: hopeDisplay(hopeValues(profile, "pref_communities"), "Any") },

@@ -1415,7 +1415,7 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
+  align-items: start;
   gap: 0.45rem 0.7rem;
   width: auto;
   aspect-ratio: auto !important;
@@ -1457,6 +1457,7 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   flex-wrap: nowrap;
   justify-content: flex-end;
   align-items: center;
+  align-self: start;
   gap: 0.28rem;
   position: relative;
   z-index: 2;
@@ -1801,7 +1802,7 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
 .pv-lightbox {
   position: fixed;
   inset: 0;
-  z-index: 8000;
+  z-index: 13000;
   display: grid;
   grid-template-columns: auto minmax(0, 44rem) auto;
   align-items: center;
@@ -2251,12 +2252,12 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   border-color: rgb(22 101 52 / 28%);
 }
 .pv-shell .pv-chip.is-no {
-  background: linear-gradient(180deg, #fff, #fee2e2);
-  border-color: rgb(153 27 27 / 28%);
+  background: linear-gradient(180deg, #fff, #f8efe2);
+  border-color: rgb(184 137 76 / 35%);
 }
 .pv-shell .pv-chip span { display: block; font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.05em; color: #9a3412; font-weight: 800; }
 .pv-shell .pv-chip.is-yes span { color: #166534; }
-.pv-shell .pv-chip.is-no span { color: #991b1b; }
+.pv-shell .pv-chip.is-no span { color: #8a5a18; }
 .pv-shell .pv-chip strong { font-size: 0.78rem; color: #3f0e0d; }
 .pv-shell .pv-hidden-value {
   display: inline-block;
@@ -2498,13 +2499,9 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   font-weight: 600;
   line-height: 1.4;
 }
-.pv-lightbox {
-  grid-template-rows: auto minmax(0, 1fr) auto;
-}
-.pv-lightbox-spark {
-  grid-column: 1 / -1;
-  justify-self: center;
-  width: min(22rem, 100%);
+.pv-lightbox img {
+  max-width: min(44rem, 100%);
+  max-height: min(86vh, 100%);
 }
 .bird-dock.is-inline {
   position: static;
@@ -2589,7 +2586,7 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   .pv-shell .pv-grid { grid-template-columns: 1fr; }
   .pv-shell .pv-tile.is-wide ul { grid-template-columns: 1fr; }
   .pv-shell .pv-hero { aspect-ratio: auto; grid-template-columns: auto minmax(0, 1fr) auto; }
-  .pv-shell .pv-top-actions { justify-content: flex-start; }
+  .pv-shell .pv-top-actions { justify-content: flex-end; align-self: start; }
   .pv-shell .pv-verify { margin-right: 0; }
   .pv-shell .pv-layout { grid-template-columns: 1fr; }
   .pv-shell,

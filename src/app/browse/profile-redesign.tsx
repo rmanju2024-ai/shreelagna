@@ -310,7 +310,7 @@ function ContactPanel({
             </p>
             {fail ? <p className="pv-contact-note">{fail}</p> : null}
             <button type="button" onClick={onConfirm} disabled={busy}>
-              Yes, show contact
+              View contact
             </button>
             <button type="button" onClick={() => setAsk(false)}>
               Not now
@@ -318,7 +318,7 @@ function ContactPanel({
           </div>
         ) : (
           <button type="button" className="pv-contact-open" onClick={() => setAsk(true)}>
-            Show contact
+            View contact
           </button>
         )
       ) : (
@@ -403,7 +403,7 @@ function ListingStatus({ status, needMobile }: { status?: string | null; needMob
   const key = status || "draft";
   const copy: Record<string, { title: string; line: string }> = {
     draft: { title: "Draft", line: "Still with you. Finish the must-haves and it goes to staff." },
-    pending_review: { title: "In review", line: "Staff have this profile. Approval usually takes two to three days." },
+    pending_review: { title: "In review", line: "Staff are reviewing this." },
     active: needMobile
       ? { title: "Live", line: "Mobile is not verified. View only. Interest and chat stay closed." }
       : { title: "Live", line: "Profile is public." },
@@ -679,12 +679,19 @@ export function ProfileRedesign(props: ProfileData) {
                 return (
                 <li key={item.id} className={item.on ? "is-on" : optionalOff ? "is-optional" : "is-off"} aria-label={`${item.label} ${state}`}>
                   <span aria-hidden>{item.on ? "✓" : optionalOff ? "·" : "✕"}</span>
-                  {item.label}
-                  <em>{state}</em>
+                  {optionalOff && props.own ? (
+                    <Link href="/app/verification">{item.label}</Link>
+                  ) : (
+                    item.label
+                  )}
+                  <em>{optionalOff ? "optional" : state}</em>
                 </li>
                 );
               })}
             </ul>
+            {props.own && shown.some((item) => item.optional && !item.on) ? (
+              <p className="pv-verify-note">Identity is optional. Skip it, or add it when you are ready.</p>
+            ) : null}
             {props.own ? <p className="pv-verify-note">{EVIDENCE_RETENTION_NOTICE}</p> : null}
             </div>
             );
@@ -773,7 +780,7 @@ export function ProfileRedesign(props: ProfileData) {
                 <span>Partner preference</span>
                 {props.fitScore && props.fitScore.total > 0 && !locked ? (
                   <em className="pv-hope-fit">
-                    You match {props.fitScore.hit} of {props.fitScore.total}
+                    You match {props.fitScore.hit} of {props.fitScore.total}. A difference does not stop interest.
                   </em>
                 ) : null}
               </div>
@@ -829,7 +836,7 @@ export function ProfileRedesign(props: ProfileData) {
           ) : (
             <div className="pv-media-hero is-blank">{props.name.slice(0, 1)}</div>
           )}
-          {lightbox === null && spark ? <div className="pv-spark-box">{spark}</div> : null}
+          {spark ? <div className="pv-spark-box">{spark}</div> : null}
           {props.contact && !props.preview ? (
             <ContactPanel profileId={props.id} contact={props.contact} />
           ) : props.preview && props.contact ? (
@@ -929,11 +936,6 @@ export function ProfileRedesign(props: ProfileData) {
               >
                 Close
               </button>
-              {spark ? (
-                <div className="pv-lightbox-spark" onClick={(event) => event.stopPropagation()}>
-                  {spark}
-                </div>
-              ) : null}
             </div>,
             document.body,
           )
