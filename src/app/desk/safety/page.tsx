@@ -13,6 +13,7 @@ import {
   safetyStatusLabel,
 } from "@/lib/desk/safety-cases";
 import { deskPage, deskRange } from "@/lib/desk/pager";
+import { pairIsBlocked } from "@/lib/desk/safety-actions";
 import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { formatIstDateTime } from "@/lib/time/ist";
 import { profileOpenHref } from "@/lib/ui/dismiss";
@@ -61,6 +62,21 @@ export default async function DeskSafetyPage({
   const authors = authorIds.length
     ? await db.from("app_users").select("id, display_name").in("id", authorIds)
     : { data: [] as { id: string; display_name: string | null }[] };
+  const reportedIds = [...new Set(cases.map((item) => String(item.reported_profile_id ?? "")).filter(Boolean))];
+  const partyIds = [...new Set(cases.flatMap((item) => [String(item.reporter_profile_id ?? ""), String(item.reported_profile_id ?? "")]).filter(Boolean))];
+  const statusQuery = reportedIds.length
+    ? await db.from("profiles").select("id, status").in("id", reportedIds)
+    : { data: [] as { id: string; status: string | null }[] };
+  const blockQuery = partyIds.length
+    ? await db.from("member_blocks").select("blocker_profile_id, blocked_profile_id").in("blocker_profile_id", partyIds)
+    : { data: [] as { blocker_profile_id: string; blocked_profile_id: string }[] };
+  const hiddenIds = new Set(
+    (statusQuery.data ?? []).filter((row) => row.status === "hidden").map((row) => String(row.id)),
+  );
+  const blockRows = (blockQuery.data ?? []).map((row) => ({
+    blocker: String(row.blocker_profile_id),
+    blocked: String(row.blocked_profile_id),
+  }));
   const staffName = new Map(roster.map((row) => [row.id, staffOptionLabel(row)]));
   for (const row of authors.data ?? []) {
     if (!staffName.has(String(row.id))) staffName.set(String(row.id), row.display_name?.trim() || "Staff");
@@ -113,6 +129,8 @@ export default async function DeskSafetyPage({
         })(),
         createdAt: item.created_at ? String(item.created_at) : null,
         dueAt: "due_at" in item && item.due_at ? String(item.due_at) : null,
+        hidden: hiddenIds.has(String(item.reported_profile_id)),
+        blocked: pairIsBlocked(blockRows, String(item.reporter_profile_id), String(item.reported_profile_id)),
         chat,
       };
     }),

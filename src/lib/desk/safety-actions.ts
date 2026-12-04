@@ -1,3 +1,13 @@
+export function pairIsBlocked(
+  blocks: { blocker: string; blocked: string }[],
+  left: string,
+  right: string,
+): boolean {
+  if (!left || !right) return false;
+  const has = (from: string, to: string) => blocks.some((row) => row.blocker === from && row.blocked === to);
+  return has(left, right) && has(right, left);
+}
+
 export function orderedProfilePair(a: string, b: string): [string, string] {
   return a < b ? [a, b] : [b, a];
 }

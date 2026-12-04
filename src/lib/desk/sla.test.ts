@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { defaultDueIso, fitsQueue, impliedDueAt, isOverdueCase, parseQueueView, slaChip } from "./sla";
 import { MEDIA_REJECT_REASONS, parseMediaRejectReason } from "./media-review";
-import { orderedProfilePair, parseSafetyEnforce } from "./safety-actions";
+import { orderedProfilePair, pairIsBlocked, parseSafetyEnforce } from "./safety-actions";
 
 describe("desk SLA queue", () => {
   it("treats missing due as 24h from created", () => {
@@ -45,5 +45,16 @@ describe("safety enforce flags", () => {
       freeze: true,
     });
     expect(parseSafetyEnforce({}).hide).toBe(false);
+    expect(
+      pairIsBlocked(
+        [
+          { blocker: "a", blocked: "b" },
+          { blocker: "b", blocked: "a" },
+        ],
+        "a",
+        "b",
+      ),
+    ).toBe(true);
+    expect(pairIsBlocked([{ blocker: "a", blocked: "b" }], "a", "b")).toBe(false);
   });
 });

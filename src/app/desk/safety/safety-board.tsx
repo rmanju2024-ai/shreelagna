@@ -24,6 +24,8 @@ export type SafetyLine = {
   notes: { id: string; body: string; when: string; by: string }[];
   createdAt: string | null;
   dueAt: string | null;
+  hidden: boolean;
+  blocked: boolean;
   chat: { frozen: boolean; lines: { at: string; who: string; body: string }[] } | null;
 };
 
@@ -179,24 +181,24 @@ export function SafetyBoard({
                     <input name="staff_note" placeholder="Add what you found this visit" />
                   </label>
                   <label className="desk-check-row">
-                    <input type="checkbox" name="hide_profile" />
+                    <input type="checkbox" name="hide_profile" defaultChecked={item.hidden} />
                     <span>
                       Hide reported profile
-                      <small>Their profile leaves Discover. People already in their Inbox can still open it.</small>
+                      <small>Their profile leaves Discover. People already in their Inbox can still open it. Clear this and save to put the profile back on Discover.</small>
                     </span>
                   </label>
                   <label className="desk-check-row">
-                    <input type="checkbox" name="block_both" />
+                    <input type="checkbox" name="block_both" defaultChecked={item.blocked} />
                     <span>
                       Block both sides
-                      <small>Neither family can open the other profile or send a new interest.</small>
+                      <small>Neither family can open the other profile or send a new interest. Clear this and save to lift the block.</small>
                     </span>
                   </label>
                   <label className="desk-check-row">
-                    <input type="checkbox" name="freeze_chat" />
+                    <input type="checkbox" name="freeze_chat" defaultChecked={Boolean(item.chat?.frozen)} />
                     <span>
                       Freeze their chat
-                      <small>These two can no longer send messages. Earlier messages stay here for staff.</small>
+                      <small>These two can no longer send messages. Earlier messages stay here for staff. Clear this and save to let them write again.</small>
                     </span>
                   </label>
                   <SaveSubmit className={btnPrimary} />
@@ -216,7 +218,12 @@ export function SafetyBoard({
             <button type="button" className="desk-ticket-hit" onClick={() => { setChatOpen(false); setOpenId(row.id); }}>
               <span className="desk-ticket-name">{row.title}</span>
               <span className={`desk-pill ${row.statusClass}`}>{row.statusLabel}</span>
-              <span className="desk-ticket-meta">{row.when}</span>
+              <span className="desk-ticket-meta">
+                {row.when}
+                {row.hidden ? " · Hidden" : ""}
+                {row.blocked ? " · Blocked" : ""}
+                {row.chat?.frozen ? " · Chat frozen" : ""}
+              </span>
             </button>
             <span className="desk-case-claim">
               {row.assignedTo ? (

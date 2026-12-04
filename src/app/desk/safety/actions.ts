@@ -21,15 +21,17 @@ export async function updateSafetyCase(formData: FormData) {
     .maybeSingle();
   const patch: {
     status: string;
-    staff_note: string | null;
+    staff_note?: string;
     reviewed_by: string | null;
     reviewed_at?: string;
   } = {
     status,
-    staff_note: staffNote || null,
     reviewed_by: desk.me?.id ?? null,
   };
-  if (staffNote || status === "resolved" || status === "dismissed") {
+  if (staffNote) {
+    patch.staff_note = staffNote;
+    patch.reviewed_at = new Date().toISOString();
+  } else if (status === "resolved" || status === "dismissed") {
     patch.reviewed_at = new Date().toISOString();
   }
   const { error } = await db.from("safety_reports").update(patch).eq("id", id);
@@ -45,24 +47,40 @@ export async function updateSafetyCase(formData: FormData) {
       created_by: desk.me?.id ?? null,
     });
   }
-  if (!error && report && (status === "resolved" || status === "in_review")) {
+  if (!error && report) {
     const reported = String(report.reported_profile_id);
     const reporter = String(report.reporter_profile_id);
-    if (enforce.hide && reported) {
-      await db.from("profiles").update({ status: "hidden" }).eq("id", reported).neq("status", "banned");
+    if (reported) {
+      if (enforce.hide) {
+        await db.from("profiles").update({ status: "hidden" }).eq("id", reported).neq("status", "banned");
+      } else {
+        await db.from("profiles").update({ status: "active" }).eq("id", reported).eq("status", "hidden");
+      }
     }
-    if (enforce.block && reported && reporter) {
-      await db.from("member_blocks").upsert(
-        [
-          { blocker_profile_id: reporter, blocked_profile_id: reported },
-          { blocker_profile_id: reported, blocked_profile_id: reporter },
-        ],
-        { onConflict: "blocker_profile_id,blocked_profile_id", ignoreDuplicates: true },
-      );
+    if (reported && reporter) {
+      if (enforce.block) {
+        await db.from("member_blocks").upsert(
+          [
+            { blocker_profile_id: reporter, blocked_profile_id: reported },
+            { blocker_profile_id: reported, blocked_profile_id: reporter },
+          ],
+          { onConflict: "blocker_profile_id,blocked_profile_id", ignoreDuplicates: true },
+        );
+      } else {
+        await db.from("member_blocks").delete().eq("blocker_profile_id", reporter).eq("blocked_profile_id", reported);
+        await db.from("member_blocks").delete().eq("blocker_profile_id", reported).eq("blocked_profile_id", reporter);
+      }
     }
-    if (enforce.freeze && reported && reporter) {
+    if (reported && reporter) {
       const [a, b] = orderedProfilePair(reporter, reported);
-      await db.from("threads").update({ frozen: true }).eq("profile_a", a).eq("profile_b", b);
+      if (enforce.freeze) {
+        await db.from("threads").upsert(
+          { profile_a: a, profile_b: b, frozen: true },
+          { onConflict: "profile_a,profile_b" },
+        );
+      } else {
+        await db.from("threads").update({ frozen: false }).eq("profile_a", a).eq("profile_b", b);
+      }
     }
   }
   if (!error) {
