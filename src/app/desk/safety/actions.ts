@@ -19,12 +19,20 @@ export async function updateSafetyCase(formData: FormData) {
     .select("id, reporter_profile_id, reported_profile_id")
     .eq("id", id)
     .maybeSingle();
-  const { error } = await db.from("safety_reports").update({
+  const patch: {
+    status: string;
+    staff_note: string | null;
+    reviewed_by: string | null;
+    reviewed_at?: string;
+  } = {
     status,
     staff_note: staffNote || null,
     reviewed_by: desk.me?.id ?? null,
-    reviewed_at: ["resolved", "dismissed"].includes(status) ? new Date().toISOString() : null,
-  }).eq("id", id);
+  };
+  if (staffNote || status === "resolved" || status === "dismissed") {
+    patch.reviewed_at = new Date().toISOString();
+  }
+  const { error } = await db.from("safety_reports").update(patch).eq("id", id);
   const enforce = parseSafetyEnforce({
     hide: formData.get("hide_profile"),
     block: formData.get("block_both"),

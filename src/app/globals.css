@@ -6988,10 +6988,16 @@ a.browse-view {
   font-weight: 650;
   color: #3f0e0d;
 }
+.desk-safety-sheet .desk-safety-notes strong {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.45rem;
+  align-items: baseline;
+}
 .desk-safety-sheet .desk-safety-notes time,
 .desk-safety-sheet .desk-safety-notes-empty {
   color: #8a5a18;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 700;
 }
 .desk-safety-sheet .desk-safety-tools .desk-check-row {

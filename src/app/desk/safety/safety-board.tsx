@@ -162,8 +162,10 @@ export function SafetyBoard({
                       <ol>
                         {item.notes.map((note) => (
                           <li key={note.id}>
-                            <strong>{note.by}</strong>
-                            <time>{note.when}</time>
+                            <strong>
+                              {note.by}
+                              {note.when ? <time>{note.when}</time> : null}
+                            </strong>
                             <span>{note.body}</span>
                           </li>
                         ))}

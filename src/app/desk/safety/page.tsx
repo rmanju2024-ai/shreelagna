@@ -32,12 +32,12 @@ export default async function DeskSafetyPage({
   const db = createServiceClient() ?? desk.supabase;
   const full = db
     .from("safety_reports")
-    .select("id, category, details, status, staff_note, created_at, reporter_profile_id, reported_profile_id, assigned_to, due_at", { count: "exact" })
+    .select("id, category, details, status, staff_note, created_at, reviewed_at, reviewed_by, reporter_profile_id, reported_profile_id, assigned_to, due_at", { count: "exact" })
     .order("created_at", { ascending: false });
   const listed = await (status ? full.eq("status", status) : full).range(from, to);
   const basic = db
     .from("safety_reports")
-    .select("id, category, details, status, staff_note, created_at, reporter_profile_id, reported_profile_id", { count: "exact" })
+    .select("id, category, details, status, staff_note, created_at, reviewed_at, reviewed_by, reporter_profile_id, reported_profile_id", { count: "exact" })
     .order("created_at", { ascending: false });
   const fallback = listed.error ? await (status ? basic.eq("status", status) : basic).range(from, to) : null;
   const cases = (fallback ? fallback.data : listed.data) ?? [];
@@ -61,7 +61,10 @@ export default async function DeskSafetyPage({
   const authors = authorIds.length
     ? await db.from("app_users").select("id, display_name").in("id", authorIds)
     : { data: [] as { id: string; display_name: string | null }[] };
-  const authorName = new Map((authors.data ?? []).map((row) => [String(row.id), row.display_name?.trim() || "Staff"]));
+  const staffName = new Map(roster.map((row) => [row.id, staffOptionLabel(row)]));
+  for (const row of authors.data ?? []) {
+    if (!staffName.has(String(row.id))) staffName.set(String(row.id), row.display_name?.trim() || "Staff");
+  }
   const lines: SafetyLine[] = await Promise.all(
     cases.map(async (item) => {
       const reporter = people.get(item.reporter_profile_id);
@@ -101,10 +104,12 @@ export default async function DeskSafetyPage({
               id: String(row.id),
               body: String(row.body ?? ""),
               when: row.created_at ? formatIstDateTime(String(row.created_at)) : "",
-              by: authorName.get(String(row.created_by ?? "")) || "Staff",
+              by: staffName.get(String(row.created_by ?? "")) || "Staff",
             }));
           if (saved.length || !item.staff_note?.trim()) return saved;
-          return [{ id: `${item.id}-note`, body: item.staff_note.trim(), when: "Earlier note", by: "Staff" }];
+          const reviewed = "reviewed_at" in item && item.reviewed_at ? formatIstDateTime(String(item.reviewed_at)) : "";
+          const writer = "reviewed_by" in item && item.reviewed_by ? staffName.get(String(item.reviewed_by)) : "";
+          return [{ id: `${item.id}-note`, body: item.staff_note.trim(), when: reviewed, by: writer || "Staff" }];
         })(),
         createdAt: item.created_at ? String(item.created_at) : null,
         dueAt: "due_at" in item && item.due_at ? String(item.due_at) : null,
