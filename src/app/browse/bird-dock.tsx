@@ -38,7 +38,7 @@ const CHIRPS: Record<string, string[]> = {
   declined: ["They declined this request. You can send a new one if this still feels right."],
   expired: ["This request expired with no reply. You can send a fresh one if this still feels right."],
   plan: ["A live plan unlocks sending a request on this profile."],
-  lapsed: ["Your licence has ended. This is a short profile. Renew to send interest or a message."],
+  lapsed: ["Your licence has ended. The details are locked. Renew to read them, send interest, or write a message."],
   quota: ["These profiles are used on this plan. Five more adds five extra profiles."],
   daily: ["Five new profiles a day. Tomorrow IST midnight opens five more."],
   finish: ["Complete your own profile first, then you can send a request."],
