@@ -70,8 +70,18 @@ export async function uploadVerificationEvidence(formData: FormData, options?: {
     if (already >= EVIDENCE_MAX_FILES) return back("limit");
     const path = `${folder}/${Date.now()}.${extension}`;
     const body = Buffer.from(await file.arrayBuffer());
+    const contentType =
+      extension === "pdf"
+        ? "application/pdf"
+        : extension === "png"
+          ? "image/png"
+          : extension === "heic"
+            ? "image/heic"
+            : extension === "heif"
+              ? "image/heif"
+              : "image/jpeg";
     const { error } = await store.storage.from(EVIDENCE_BUCKET).upload(path, body, {
-      contentType: file.type || `image/${extension === "jpg" ? "jpeg" : extension}`,
+      contentType,
       upsert: false,
     });
     if (error) return back("storage");
