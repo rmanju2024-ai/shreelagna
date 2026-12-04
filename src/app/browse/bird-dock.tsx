@@ -625,7 +625,7 @@ export function BirdDock({
             </Link>
           ) : null}
 
-          {localThread === "none" && needDaily ? (
+          {localThread === "none" && needDaily && !needPlan ? (
             <Link href="/app/plans" className="bird-dock-cta">
               {perchLabel}
             </Link>
@@ -637,7 +637,7 @@ export function BirdDock({
             </span>
           ) : null}
 
-          {localThread === "none" && needQuota && !needDaily && !holdTip ? (
+          {localThread === "none" && needQuota && !needPlan && !needDaily && !holdTip ? (
             <Link href="/app/plans" className="bird-dock-cta">
               {perchLabel}
             </Link>

@@ -363,22 +363,21 @@ function HiddenValue() {
   return <strong className="pv-hidden-value">Hidden</strong>;
 }
 
-function LockedChip() {
+function LockedChip({ licence = false }: { licence?: boolean }) {
+  const line = licence
+    ? "Renew the licence to see this."
+    : "These details will be shown once you accept this interest.";
   return (
-    <button
-      type="button"
-      className="pv-lock-chip"
-      aria-label="Locked. These details will be shown once you accept this interest."
-    >
+    <button type="button" className="pv-lock-chip" aria-label={`Locked. ${line}`}>
       Locked
       <p className="pv-held-tip" role="tooltip">
-        These details will be shown once you accept this interest.
+        {line}
       </p>
     </button>
   );
 }
 
-function DetailTiles({ groups, mask = false }: { groups: DetailGroup[]; mask?: boolean }) {
+function DetailTiles({ groups, mask = false, licence = false }: { groups: DetailGroup[]; mask?: boolean; licence?: boolean }) {
   return (
     <div className="pv-grid">
       {groups.map((group) => (
@@ -406,7 +405,7 @@ function DetailTiles({ groups, mask = false }: { groups: DetailGroup[]; mask?: b
                     {FACT_ICON[item.k] ?? "•"}
                   </b>
                   <span>{item.k}</span>
-                  {mask || item.lock ? (item.lock && !mask ? <LockedChip /> : <HiddenValue />) : <strong>{item.v}</strong>}
+                  {mask || item.lock ? (item.lock && !mask ? <LockedChip licence={licence} /> : <HiddenValue />) : <strong>{item.v}</strong>}
                 </li>
               ))}
             </ul>
@@ -817,7 +816,7 @@ export function ProfileRedesign(props: ProfileData) {
                 <span className="pv-ico">▣</span>
                 <span>Profile details</span>
               </div>
-              <DetailTiles groups={personalDetails} />
+              <DetailTiles groups={personalDetails} licence={props.planLapsed} />
             </section>
           ) : null}
 
@@ -827,7 +826,7 @@ export function ProfileRedesign(props: ProfileData) {
                 <span className="pv-ico">▣</span>
                 <span>Job, family and more</span>
               </div>
-              <DetailTiles groups={closedDetails} mask={locked} />
+              <DetailTiles groups={closedDetails} mask={locked && !props.planLapsed} licence={props.planLapsed} />
             </section>
           ) : null}
 
@@ -851,7 +850,7 @@ export function ProfileRedesign(props: ProfileData) {
                     className={`pv-chip${locked ? "" : item.fit === true ? " is-yes" : item.fit === false ? " is-no" : ""}`}
                   >
                     <span>{item.k}</span>
-                    {item.lock ? <LockedChip /> : locked ? <HiddenValue /> : <strong>{item.v}</strong>}
+                    {item.lock ? <LockedChip licence={props.planLapsed} /> : locked ? <HiddenValue /> : <strong>{item.v}</strong>}
                   </div>
                 ))}
               </div>

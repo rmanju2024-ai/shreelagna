@@ -915,12 +915,14 @@ export async function BrowseProfileView({
     },
   ].filter((group) => group.lines.length || group.items.length || group.note);
 
-  const showFullDetails = detailsVisible({
-    own,
-    staff: isStaff,
-    hideUntilAccept: profile.hide_details_until_accept as boolean | null | undefined,
-    accepted,
-  });
+  const licenceLocked = !own && !isStaff && !staffPreview && access.lapsed && !accepted;
+  const showFullDetails =
+    detailsVisible({
+      own,
+      staff: isStaff,
+      hideUntilAccept: profile.hide_details_until_accept as boolean | null | undefined,
+      accepted,
+    }) && !licenceLocked;
   const personal = details.find((group) => group.title === "Personal");
   const education = details.find((group) => group.title === "Education & work");
   const family = details.find((group) => group.title === "Family");
@@ -1046,8 +1048,9 @@ export async function BrowseProfileView({
     },
   ].map((item) => ({
     ...item,
+    lock: !showFullDetails && !own && !isStaff && !staffPreview,
     fit:
-      staffPreview || !theyAsk
+      staffPreview || !theyAsk || !showFullDetails
         ? null
         : theyAsk[hopeKey[item.k as keyof typeof hopeKey]]?.match ?? null,
   }));
