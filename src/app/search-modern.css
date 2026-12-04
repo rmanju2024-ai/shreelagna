@@ -1888,6 +1888,33 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
 .pv-shell .pv-frame.is-held:focus-visible .pv-held-tip {
   display: block;
 }
+.pv-shell .pv-frame.is-held.is-video > .pv-held-mark {
+  position: static;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  width: auto;
+  height: auto;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 0;
+  background: none;
+}
+.pv-shell .pv-frame.is-held .pv-held-mark {
+  display: grid;
+  justify-items: center;
+  gap: 0.12rem;
+  color: inherit;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.pv-shell .pv-frame.is-held .pv-held-mark b {
+  font-size: 0.9rem;
+  line-height: 1;
+}
 .pv-shell .pv-frame.is-held > span,
 .pv-shell .pv-frame.is-blank > span {
   position: static;

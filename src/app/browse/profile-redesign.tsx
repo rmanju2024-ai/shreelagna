@@ -73,6 +73,7 @@ export type ProfileData = {
   photoUrls?: string[];
   photoHeld?: boolean;
   photoNote?: string | null;
+  videoHeld?: boolean;
   videoUrls?: string[];
   voiceUrls?: string[];
   memberCode?: string;
@@ -853,7 +854,7 @@ export function ProfileRedesign(props: ProfileData) {
               <button type="button" className="pv-frame is-held" aria-describedby="pv-held-tip">
                 <span>Hidden</span>
                 <p id="pv-held-tip" className="pv-held-tip" role="tooltip">
-                  Photographs and the introduction video will be shown once you accept this interest.
+                  Photographs will be shown once you accept this interest.
                 </p>
               </button>
             ) : visiblePhotos.length ? (
@@ -866,6 +867,17 @@ export function ProfileRedesign(props: ProfileData) {
               ))
             ) : !props.videoUrls?.length ? (
               <div className="pv-frame is-blank">{props.name.slice(0, 1)}</div>
+            ) : null}
+            {props.videoHeld ? (
+              <button type="button" className="pv-frame is-held is-video" aria-describedby="pv-video-held-tip">
+                <span className="pv-held-mark">
+                  <b aria-hidden>▶</b>
+                  Hidden
+                </span>
+                <p id="pv-video-held-tip" className="pv-held-tip" role="tooltip">
+                  The introduction video will be shown once you accept this interest.
+                </p>
+              </button>
             ) : null}
             {props.videoUrls?.map((src, i) => (
               <button key={src} type="button" className="pv-frame is-video" onClick={() => setVideoOpen(i)} aria-label={`Play video ${i + 1}`}>
