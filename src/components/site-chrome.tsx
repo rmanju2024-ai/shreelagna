@@ -146,7 +146,7 @@ export function SiteFooter({ glass = false }: { glass?: boolean }) {
           </div>
           <div>
             <p>Help</p>
-            <Link href="/about?tab=help#faq">FAQs</Link>
+            <Link href="/about?tab=faq">FAQs</Link>
             <Link href="/about?tab=help">Write to us</Link>
             <Link href="/about">About</Link>
           </div>

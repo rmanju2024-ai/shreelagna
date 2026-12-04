@@ -9,16 +9,17 @@ import { ContactForm } from "@/app/contact/contact-form";
 import type { MemberSupportRequest } from "@/lib/desk/tickets";
 import { cardClass } from "@/lib/ui/classes";
 
-type Tab = "about" | "help" | "requests";
+type Tab = "about" | "help" | "requests" | "faq";
 
 const TABS: { id: Tab; full: string; short: string }[] = [
   { id: "about", full: "About us", short: "About" },
   { id: "help", full: "Help & contact", short: "Help" },
+  { id: "faq", full: "FAQs", short: "FAQs" },
   { id: "requests", full: "Your requests", short: "Requests" },
 ];
 
 function parseTab(raw: string | null): Tab {
-  if (raw === "help" || raw === "requests") return raw;
+  if (raw === "help" || raw === "requests" || raw === "faq") return raw;
   return "about";
 }
 
@@ -165,7 +166,7 @@ function HelpContent({ user, desk }: { user: boolean; desk: boolean }) {
           <div className="help-genz-note">
             <span aria-hidden>💌</span>
             <h2>We&apos;ve got you</h2>
-            <p>Write in your own words. Short answers are in the FAQs below.</p>
+            <p>Write in your own words. Short answers are on the FAQs tab.</p>
             <Link href="/about?tab=requests" className="help-genz-link">
               {user ? "See your requests →" : "Sign in to see requests →"}
             </Link>
@@ -225,10 +226,14 @@ export function AboutHelpTabs({
 }) {
   const router = useRouter();
   const params  = useSearchParams();
-  const [tab, setTab] = useState<Tab>(() => (desk ? "about" : parseTab(params.get("tab"))));
+  const [tab, setTab] = useState<Tab>(() => {
+    const next = parseTab(params.get("tab"));
+    return desk && next !== "faq" ? "about" : next;
+  });
 
   useEffect(() => {
-    setTab(desk ? "about" : parseTab(params.get("tab")));
+    const next = parseTab(params.get("tab"));
+    setTab(desk && next !== "faq" ? "about" : next);
   }, [params, desk]);
 
   const switchTab = (t: Tab) => {
@@ -246,12 +251,12 @@ export function AboutHelpTabs({
   return (
     <>
       {desk ? null : <TabBar active={tab} onChange={switchTab} requestCount={requests.length} />}
-      {desk || tab === "about" ? <AboutContent user={user} /> : null}
+      {tab === "faq" ? null : desk || tab === "about" ? <AboutContent user={user} /> : null}
       {!desk && tab === "help" ? <HelpContent user={user} desk={desk} /> : null}
       {!desk && tab === "requests" ? (
         <RequestsContent user={user} requests={requests} desk={desk} meId={meId} status={status} />
       ) : null}
-      <FaqList />
+      {tab === "faq" ? <FaqList /> : null}
     </>
   );
 }

@@ -5,7 +5,7 @@ import { EMPTY_DESK_PULSE } from "@/lib/desk/stats";
 import { WELCOME_DAYS, WELCOME_PLAN_NAME } from "@/lib/membership/catalog";
 import { fetchPlans } from "@/lib/membership/load";
 import { createServiceClient } from "@/lib/supabase/server";
-import { formatIstDate, formatIstMonth, istDayKey, istMonthKey, istWeekStartKey } from "@/lib/time/ist";
+import { formatIstMonth, istDayKey, istMonthKey, istWeekStartKey } from "@/lib/time/ist";
 
 function serviceDb() {
   const db = createServiceClient();
@@ -224,14 +224,9 @@ export const cachedDeskPulse = () =>
         today: createdToday,
         lastWeek: createdWeek,
         lastMonth: createdMonth,
-        daily: [{ label: formatIstDate(now, false), count: createdToday }],
         monthly: months.map((item, index) => ({ label: item.label, count: createdMonths[index] ?? 0 })),
       };
       const purchased = {
-        today: 0,
-        lastWeek: 0,
-        lastMonth: 0,
-        daily: [],
         monthly: months.map((item, index) => ({ label: item.label, count: purchasedMonths[index] ?? 0 })),
       };
       const usage = {
