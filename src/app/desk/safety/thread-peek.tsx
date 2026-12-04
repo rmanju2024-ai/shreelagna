@@ -24,20 +24,20 @@ export async function loadSafetyChat(db: Db, reporterId: string, reportedId: str
   const { data: profiles } = senderIds.length
     ? await db.from("profiles").select("id, subject_full_name, member_code, profile_type").in("id", senderIds)
     : { data: [] as { id?: string; subject_full_name?: string; member_code?: string; profile_type?: string }[] };
-  const who = new Map(
-    (profiles ?? []).map((row: { id?: string; subject_full_name?: string; member_code?: string; profile_type?: string }) => {
-      const id = String(row.id ?? "");
-      const name = String(row.subject_full_name ?? "").trim() || "Unnamed member";
-      const kind = row.profile_type === "vara" ? "Groom" : row.profile_type === "vadhu" ? "Bride" : "";
-      const role = id === reporterId ? "Raised the report" : id === reportedId ? "Was flagged" : "";
-      return [id, [name, row.member_code, kind, role].filter(Boolean).join(" · ")];
-    }),
-  );
+  const who = new Map<string, string>();
+  for (const row of (profiles ?? []) as { id?: string; subject_full_name?: string; member_code?: string; profile_type?: string }[]) {
+    const id = String(row.id ?? "");
+    const name = String(row.subject_full_name ?? "").trim() || "Unnamed member";
+    const kind = row.profile_type === "vara" ? "Groom" : row.profile_type === "vadhu" ? "Bride" : "";
+    const role = id === reporterId ? "Raised the report" : id === reportedId ? "Was flagged" : "";
+    const label = [name, row.member_code ? String(row.member_code) : "", kind, role].filter(Boolean).join(" · ");
+    who.set(id, label);
+  }
   return {
     frozen: Boolean(thread.frozen),
     lines: rows.map((row) => ({
       at: row.created_at ? formatIstDateTime(String(row.created_at)) : "",
-      who: who.get(String(row.sender_profile_id ?? "")) || "Unknown member",
+      who: who.get(String(row.sender_profile_id ?? "")) ?? "Unknown member",
       body: row.deleted_at ? "(removed by sender)" : String(row.body ?? ""),
     })),
   };
