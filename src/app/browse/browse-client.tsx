@@ -244,7 +244,7 @@ function CategoryRow({
         </div>
       )}
       <div className="sx-view-all-center">
-        {count > DISCOVER_PREVIEW_LIMIT ? (
+        {count > DISCOVER_ROW_WINDOW ? (
           <a className="sx-view-all" href={discoverResultsHref(item.id)}>
             View all {count} profiles <span aria-hidden>→</span>
           </a>

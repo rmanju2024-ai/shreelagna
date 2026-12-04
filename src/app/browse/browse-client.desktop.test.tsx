@@ -77,7 +77,9 @@ describe("laptop Discover browsing", () => {
     expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(DISCOVER_ROW_WINDOW);
     fireEvent.click(screen.getByRole("button", { name: "Show more Smart picks profiles" }));
     expect(screen.getByRole("link", { name: /name 4/i })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /view all/i })).toBeNull();
+    expect(screen.getByRole("link", { name: /view all 6 profiles/i }).getAttribute("href")).toBe(
+      discoverResultsHref("smart"),
+    );
   });
 
   it("keeps the home row to ten profiles and sends the rest to View all", () => {
