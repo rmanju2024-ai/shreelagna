@@ -126,13 +126,19 @@ export async function syncProfileViewNotices(supabase: NoticeClient, userId: str
     .eq("viewed_profile_id", profileId)
     .order("viewed_at", { ascending: false })
     .limit(12);
-  const viewerIds = [...new Set((views ?? []).map((row: { viewer_profile_id?: string }) => String(row.viewer_profile_id ?? "")).filter(Boolean))];
+  const viewerIds = [
+    ...new Set(
+      ((views ?? []) as { viewer_profile_id?: string }[])
+        .map((row) => String(row.viewer_profile_id ?? ""))
+        .filter((id) => id.length > 0),
+    ),
+  ];
   if (!viewerIds.length) return;
   const { data: viewers } = await client.from("profiles").select("id, subject_full_name").in("id", viewerIds);
-  const viewerName = new Map(
-    (viewers ?? []).map((row: { id: string; subject_full_name?: string | null }) => [
+  const viewerName = new Map<string, string>(
+    ((viewers ?? []) as { id: string; subject_full_name?: string | null }[]).map((row) => [
       String(row.id),
-      displayFirstName(row.subject_full_name ?? "") || "Someone",
+      displayFirstName(String(row.subject_full_name ?? "")) || "Someone",
     ]),
   );
   await Promise.all(

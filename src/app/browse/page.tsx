@@ -343,10 +343,13 @@ export async function BrowsePage({
             const other = String(row.from_profile_id) === mineId ? row.to_profile_id : row.from_profile_id;
             if (other) closedIds.add(String(other));
           }
-          const hideQuery = await db
+          const hideQuery = await (db
             .from("profiles")
             .select("id, hide_from_communities, hide_from_cities")
-            .in("id", rows.map((row) => String(row.id)));
+            .in("id", rows.map((row) => String(row.id))) as unknown as Promise<{
+            data: { id?: string; hide_from_communities?: unknown; hide_from_cities?: unknown }[] | null;
+            error: { message?: string } | null;
+          }>);
           const hiddenIds = new Set<string>();
           if (!hideQuery.error) {
             for (const row of hideQuery.data ?? []) {
