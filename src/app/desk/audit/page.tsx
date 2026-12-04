@@ -60,7 +60,7 @@ export default async function DeskAuditPage({
           {total} {total === 1 ? "event" : "events"}. Newest first.
         </p>
         <a href="/desk/audit/export" className={btnGhost}>
-          Export CSV
+          Export latest 5,000
         </a>
       </div>
       {rows.length ? (

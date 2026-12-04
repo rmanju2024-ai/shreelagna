@@ -273,6 +273,9 @@ export function BrowseClient({
   communities,
   fullResults = false,
   filterPage = false,
+  resultPage,
+  resultPages,
+  resultTotal,
   fromProfile,
 }: {
   lookingFor: string | null;
@@ -291,6 +294,9 @@ export function BrowseClient({
   communities: string[];
   fullResults?: boolean;
   filterPage?: boolean;
+  resultPage?: number;
+  resultPages?: number;
+  resultTotal?: number;
   fromProfile?: {
     country?: string[];
     state?: string[];
@@ -323,9 +329,9 @@ export function BrowseClient({
   const listMode = fullResults || filterPage;
   const currentView = ALL_VIEWS.find((item) => item.id === initialView) ?? DEFAULT_VIEWS[0];
   const ranked = currentView.id === "custom" && !customApplied ? [] : rankedByView[currentView.id] ?? [];
-  const pages = pageCount(ranked.length, DISCOVER_RESULTS_PAGE_SIZE);
-  const currentPage = Math.min(page, pages);
-  const shown = pageItems(ranked, currentPage, DISCOVER_RESULTS_PAGE_SIZE);
+  const pages = resultPages ?? pageCount(ranked.length, DISCOVER_RESULTS_PAGE_SIZE);
+  const currentPage = resultPage ?? Math.min(page, pages);
+  const shown = resultPages ? ranked : pageItems(ranked, currentPage, DISCOVER_RESULTS_PAGE_SIZE);
   const resultHref = discoverResultsHref(currentView.id, filters);
   const totalShown = PREVIEW_VIEWS.reduce((sum, item) => sum + (rankedByView[item.id]?.length ?? 0), 0);
   const discoverHref = filterPage ? "/browse" : resultHref.replace("/browse/results", "/browse");
@@ -397,7 +403,7 @@ export function BrowseClient({
               />
             ) : null}
             <header className="sx-results-head">
-              <p>{ranked.length} {ranked.length === 1 ? "profile" : "profiles"} · {currentView.hint}</p>
+              <p>{resultTotal ?? ranked.length} {(resultTotal ?? ranked.length) === 1 ? "profile" : "profiles"} · {currentView.hint}</p>
             </header>
             {viewNotes?.[currentView.id] && shown.length ? <p className="sx-note">{viewNotes[currentView.id]}</p> : null}
             {shown.length ? (
@@ -414,13 +420,21 @@ export function BrowseClient({
             {pages > 1 ? (
               <nav className="sx-pager" aria-label="Search pages">
                 {currentPage > 1 ? (
-                  <button type="button" className={btnGhost} onClick={() => setPage(currentPage - 1)}>Previous</button>
+                  resultPages ? (
+                    <Link href={`${resultHref}&page=${currentPage - 1}`} className={btnGhost}>Previous</Link>
+                  ) : (
+                    <button type="button" className={btnGhost} onClick={() => setPage(currentPage - 1)}>Previous</button>
+                  )
                 ) : (
                   <span />
                 )}
                 <p>Page {currentPage} of {pages}</p>
                 {currentPage < pages ? (
-                  <button type="button" className={btnGhost} onClick={() => setPage(currentPage + 1)}>Next</button>
+                  resultPages ? (
+                    <Link href={`${resultHref}&page=${currentPage + 1}`} className={btnGhost}>Next</Link>
+                  ) : (
+                    <button type="button" className={btnGhost} onClick={() => setPage(currentPage + 1)}>Next</button>
+                  )
                 ) : (
                   <span />
                 )}

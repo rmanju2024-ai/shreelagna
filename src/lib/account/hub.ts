@@ -39,6 +39,7 @@ export const ACCOUNT_GROUPS = [
     mark: "Partner",
     items: [
       { href: "/app/settings/closing", title: "Marriage fixed or delete", mark: "Family", text: "Mark a marriage, or remove this profile." },
+      { href: "/about?tab=help#faq", title: "FAQs", mark: "About", text: "Short answers on Home, Discover, Inbox, Account and plans." },
     ],
   },
 ] as const;

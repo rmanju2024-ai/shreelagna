@@ -40,6 +40,19 @@ export default async function ProfileClosingPage() {
             <ProfileDeleteControl profileId={profile.id} />
           </section>
         )}
+        <section className="faq-block" aria-labelledby="closing-faq-title">
+          <h2 id="closing-faq-title">FAQs</h2>
+          <div className="faq-list">
+            <details className="faq-item">
+              <summary>What does Marriage fixed do?</summary>
+              <p>The profile leaves Discover. We keep it so we can greet you. If you add the other member ID, and you both accepted here, that profile leaves Discover too.</p>
+            </details>
+            <details className="faq-item">
+              <summary>What does Delete do?</summary>
+              <p>Delete removes this profile. Use it only when you do not want it kept. Marriage fixed is the choice when the wedding is settled and you still want a greeting.</p>
+            </details>
+          </div>
+        </section>
       </div>
     </PageShell>
   );

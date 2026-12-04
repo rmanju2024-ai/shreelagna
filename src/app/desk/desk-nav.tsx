@@ -44,19 +44,25 @@ export function DeskNav({ admin }: { admin: boolean }) {
             <div className="desk-menu-group-row">
               {groupItems.map((item) => {
                 const on = isOn(path, item.href, "match" in item ? item.match : undefined);
-                return (
-                  <Link
-                    key={item.id}
-                    prefetch
-                    href={item.href}
-                    aria-current={on ? "page" : undefined}
-                    className={`desk-menu-chip${on ? " is-on" : ""}`}
-                    data-desk={item.id}
-                  >
+                const same = path === item.href;
+                const body = (
+                  <>
                     <span className="desk-menu-ico" aria-hidden>
                       <NavGlyph name={item.icon} />
                     </span>
                     <b>{item.label}</b>
+                  </>
+                );
+                if (same) {
+                  return (
+                    <span key={item.id} aria-current="page" className={`desk-menu-chip${on ? " is-on" : ""}`} data-desk={item.id}>
+                      {body}
+                    </span>
+                  );
+                }
+                return (
+                  <Link key={item.id} prefetch href={item.href} aria-current={on ? "page" : undefined} className={`desk-menu-chip${on ? " is-on" : ""}`} data-desk={item.id}>
+                    {body}
                   </Link>
                 );
               })}

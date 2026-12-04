@@ -90,10 +90,9 @@ export async function InterestsView({ only }: { only?: SectionId } = {}) {
       .from("interest_archive")
       .select("id, from_profile_id, to_profile_id, from_user_id, to_user_id, from_name, to_name, status, created_at, closed_at")
       .or(`from_user_id.eq.${me.id},to_user_id.eq.${me.id}`)
-      .order("closed_at", { ascending: false })
-      .limit(40),
-    supabase.from("profile_views").select("viewer_profile_id, viewed_profile_id, viewed_at").in("viewed_profile_id", ids).order("viewed_at", { ascending: false }).limit(30),
-    supabase.from("profile_views").select("viewer_profile_id, viewed_profile_id, viewed_at").in("viewer_profile_id", ids).order("viewed_at", { ascending: false }).limit(30),
+      .order("closed_at", { ascending: false }),
+    supabase.from("profile_views").select("viewer_profile_id, viewed_profile_id, viewed_at").in("viewed_profile_id", ids).order("viewed_at", { ascending: false }),
+    supabase.from("profile_views").select("viewer_profile_id, viewed_profile_id, viewed_at").in("viewer_profile_id", ids).order("viewed_at", { ascending: false }),
     loadBlockedProfileIds(createServiceClient() ?? supabase, ids),
   ]);
   let received: InterestRow[] = rec.error ? [] : (rec.data ?? []);

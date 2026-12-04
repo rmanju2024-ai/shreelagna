@@ -25,23 +25,25 @@ function pathMatches(pathname: string, href: string, tab: string | null) {
 
 type NavItem = { href: string; label: string; icon: string; badge?: number };
 
+function samePlace(pathname: string, href: string) {
+  return pathname === href.split("?")[0];
+}
+
 function NavChip({
   item,
   overlay,
   current,
+  same,
 }: {
   item: NavItem;
   overlay: boolean;
   current: boolean;
+  same: boolean;
 }) {
   const badge = unreadLabel(item.badge ?? 0);
-  return (
-    <Link
-      href={item.href}
-      prefetch
-      aria-current={current ? "page" : undefined}
-      className={`nav-3d${overlay ? " is-overlay" : ""}${current ? " is-on" : ""}`}
-    >
+  const className = `nav-3d${overlay ? " is-overlay" : ""}${current ? " is-on" : ""}`;
+  const body = (
+    <>
       <span className="nav-3d-ico" style={{ position: "relative", overflow: "visible" }}>
         <NavGlyph name={item.icon} />
         {badge ? (
@@ -71,12 +73,35 @@ function NavChip({
         ) : null}
       </span>
       <span className="nav-3d-label">{item.label}</span>
+    </>
+  );
+  if (same) {
+    return (
+      <span className={className} aria-current="page">
+        {body}
+      </span>
+    );
+  }
+  return (
+    <Link href={item.href} prefetch aria-current={current ? "page" : undefined} className={className}>
+      {body}
     </Link>
   );
 }
 
-function MenuLink({ item, current }: { item: NavItem; current: boolean }) {
+function MenuLink({ item, current, same }: { item: NavItem; current: boolean; same: boolean }) {
   const badge = unreadLabel(item.badge ?? 0);
+  if (same) {
+    return (
+      <span role="menuitem" aria-current="page" className={`nav-menu-item${current ? " is-on" : ""}`}>
+        <span className="nav-3d-ico">
+          <NavGlyph name={item.icon} />
+        </span>
+        <span>{item.label}</span>
+        {badge ? <b className="nav-menu-badge">{badge}</b> : null}
+      </span>
+    );
+  }
   return (
     <Link href={item.href} role="menuitem" className={`nav-menu-item${current ? " is-on" : ""}`}>
       <span className="nav-3d-ico">
@@ -272,9 +297,9 @@ export function HeaderNav({
       }
     >
       <div className="site-nav-row">
-        <NavChip item={{ href: "/", label: "Home", icon: "home" }} overlay={overlay} current={pathMatches(pathname, "/", tab)} />
+        <NavChip item={{ href: "/", label: "Home", icon: "home" }} overlay={overlay} current={pathMatches(pathname, "/", tab)} same={samePlace(pathname, "/")} />
         {staff ? null : (
-        <NavChip item={{ href: needsProfile ? "/app/profiles/new?from=discover" : "/browse", label: "Discover", icon: "browse" }} overlay={overlay} current={!needsProfile && pathMatches(pathname, "/browse", tab)} />
+        <NavChip item={{ href: needsProfile ? "/app/profiles/new?from=discover" : "/browse", label: "Discover", icon: "browse" }} overlay={overlay} current={!needsProfile && pathMatches(pathname, "/browse", tab)} same={samePlace(pathname, needsProfile ? "/app/profiles/new" : "/browse")} />
         )}
         {user && !staff ? (
           <NavChip
@@ -282,7 +307,7 @@ export function HeaderNav({
               href: needsProfile ? "/app/profiles/new?from=inbox" : "/app/chat",
               label: "Inbox",
               icon: "inbox",
-              badge: chatUnread + likesPending,
+              badge: chatUnread + likesPending + alertUnread,
             }}
             overlay={overlay}
             current={
@@ -290,6 +315,7 @@ export function HeaderNav({
               pathMatches(pathname, "/app/chat", tab) ||
               pathMatches(pathname, "/app/alerts", tab)
             }
+            same={samePlace(pathname, needsProfile ? "/app/profiles/new" : "/app/chat")}
           />
         ) : null}
         {user ? (
@@ -297,9 +323,17 @@ export function HeaderNav({
             item={{ href: needsProfile ? "/app/profiles/new?from=account" : "/app/account", label: "Account", icon: "account" }}
             overlay={overlay}
             current={pathMatches(pathname, "/app/account", tab)}
+            same={samePlace(pathname, needsProfile ? "/app/profiles/new" : "/app/account")}
           />
+        ) : pathname === "/login" ? (
+          <span aria-current="page" className={`nav-3d${overlay ? " is-overlay" : ""} is-on`}>
+            <span className="nav-3d-ico">
+              <NavGlyph name="profile" />
+            </span>
+            <span className="nav-3d-label">Sign in</span>
+          </span>
         ) : (
-          <Link href="/login" aria-current={registerHere ? "page" : undefined} className={`nav-3d${overlay ? " is-overlay" : ""}${registerHere ? " is-on" : ""}`}>
+          <Link href="/login" className={`nav-3d${overlay ? " is-overlay" : ""}`}>
             <span className="nav-3d-ico">
               <NavGlyph name="profile" />
             </span>
@@ -311,6 +345,7 @@ export function HeaderNav({
             item={{ href: "/desk", label: "Desk", icon: "staff" }}
             overlay={overlay}
             current={pathMatches(pathname, "/desk", tab)}
+            same={samePlace(pathname, "/desk")}
           />
         ) : null}
         <NavGroup
@@ -319,7 +354,7 @@ export function HeaderNav({
           overlay={overlay}
           current={moreOn}
         >
-          {more.map((item) => <MenuLink key={item.href} item={item} current={pathMatches(pathname, item.href, tab)} />)}
+          {more.map((item) => <MenuLink key={item.href} item={item} current={pathMatches(pathname, item.href, tab)} same={samePlace(pathname, item.href)} />)}
           <InstallAppMenuItem />
           {user ? <SignOutButton className="nav-menu-item" icon /> : null}
         </NavGroup>

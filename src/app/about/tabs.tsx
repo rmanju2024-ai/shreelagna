@@ -110,6 +110,53 @@ function RequestsContent({
   );
 }
 
+const FAQS: { q: string; a: string }[] = [
+  {
+    q: "What is Home for?",
+    a: "Home is your own desk. You see your profiles, important notices, and a way back into Discover.",
+  },
+  {
+    q: "How does Discover work?",
+    a: "Discover shows families of the opposite type. Ten profiles appear on a page. View all keeps going through the rest.",
+  },
+  {
+    q: "What sits in Inbox?",
+    a: "Chats, interests, and alerts. You can keep every conversation. Alerts stay for six months, then they are removed.",
+  },
+  {
+    q: "When can we write in a chat?",
+    a: "A live plan lets you write. If a chat says it is paused, earlier messages stay, and new ones wait until it opens again.",
+  },
+  {
+    q: "What is in Account?",
+    a: "Your profile, shortlist, blocked list, and settings. Your own profile opens even when it is not live yet.",
+  },
+  {
+    q: "How does the welcome gift work?",
+    a: "A new profile includes a 61-day welcome gift. A paid live plan replaces that clock and keeps the full story open.",
+  },
+  {
+    q: "What does a live plan open?",
+    a: "Education, family, kundali, extra photos, video, voice, and contact, once your must-haves are complete.",
+  },
+];
+
+function FaqList() {
+  return (
+    <section className="faq-block" id="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">FAQs</h2>
+      <div className="faq-list">
+        {FAQS.map((item) => (
+          <details key={item.q} className="faq-item">
+            <summary>{item.q}</summary>
+            <p>{item.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function HelpContent({ user, desk }: { user: boolean; desk: boolean }) {
   return (
     <div className="about-tab-panel" role="tabpanel" aria-label="Help and contact">
@@ -118,7 +165,7 @@ function HelpContent({ user, desk }: { user: boolean; desk: boolean }) {
           <div className="help-genz-note">
             <span aria-hidden>💌</span>
             <h2>We&apos;ve got you</h2>
-            <p>Write in your own words. Follow progress on Your requests.</p>
+            <p>Write in your own words. Short answers are in the FAQs below.</p>
             <Link href="/about?tab=requests" className="help-genz-link">
               {user ? "See your requests →" : "Sign in to see requests →"}
             </Link>
@@ -185,6 +232,7 @@ export function AboutHelpTabs({
   }, [params, desk]);
 
   const switchTab = (t: Tab) => {
+    if (t === tab) return;
     if (t === "requests" && user) {
       router.push(desk ? `/about?tab=requests&status=${status}` : "/about?tab=requests");
       return;
@@ -203,6 +251,7 @@ export function AboutHelpTabs({
       {!desk && tab === "requests" ? (
         <RequestsContent user={user} requests={requests} desk={desk} meId={meId} status={status} />
       ) : null}
+      <FaqList />
     </>
   );
 }

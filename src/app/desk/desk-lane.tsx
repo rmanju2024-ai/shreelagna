@@ -21,18 +21,32 @@ export function DeskLane({ kind }: { kind: "queue" | "cases" }) {
     <div className="desk-lane" role="tablist" aria-label={kind === "queue" ? "Review queue" : "Cases"}>
       {lanes.map((lane) => {
         const on = path === lane.href || path.startsWith(`${lane.href}/`);
+        const same = path === lane.href;
         return (
+          same ? (
+          <span
+            key={lane.href}
+            role="tab"
+            aria-selected
+            aria-current="page"
+            className={`desk-lane-tab is-${lane.tone} is-on`}
+          >
+            <b>{lane.label}</b>
+            <span>{lane.hint}</span>
+          </span>
+          ) : (
           <Link
             key={lane.href}
             href={lane.href}
             role="tab"
-            aria-selected={on}
-            className={`desk-lane-tab is-${lane.tone}${on ? " is-on" : ""}`}
+            aria-selected={false}
+            className={`desk-lane-tab is-${lane.tone}`}
             prefetch
           >
             <b>{lane.label}</b>
             <span>{lane.hint}</span>
           </Link>
+          )
         );
       })}
     </div>

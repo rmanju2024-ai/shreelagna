@@ -128,20 +128,38 @@ export function SiteFooter({ glass = false }: { glass?: boolean }) {
       }`}
     >
       <div className={`${pageInner} site-footer-inner`}>
-        <Link href="/" className="site-footer-brand" aria-label={`${SITE_BRAND} home`}>
-          <BrandCrest />
-          <SiteName light />
-        </Link>
-        <nav className="site-footer-links" aria-label="Footer">
-          <Link href="/about">About</Link>
-          <Link href="/about?tab=help">Help</Link>
-          <Link href="/terms">Terms</Link>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/community-rules">Community Rules</Link>
-          <Link href="/verification">Verification</Link>
-          <Link href="/refunds">Refunds</Link>
+        <div className="site-footer-brand-block">
+          <Link href="/" className="site-footer-brand" aria-label={`${SITE_BRAND} home`}>
+            <BrandCrest />
+            <SiteName light />
+          </Link>
+          <p className="site-footer-tag">Love begins here</p>
+        </div>
+        <nav className="site-footer-cols" aria-label="Footer">
+          <div>
+            <p>House</p>
+            <Link href="/">Home</Link>
+            <Link href="/browse">Discover</Link>
+            <Link href="/app/chat">Inbox</Link>
+            <Link href="/app/account">Account</Link>
+            <Link href="/app/plans">Plans</Link>
+          </div>
+          <div>
+            <p>Help</p>
+            <Link href="/about?tab=help#faq">FAQs</Link>
+            <Link href="/about?tab=help">Write to us</Link>
+            <Link href="/about">About</Link>
+          </div>
+          <div>
+            <p>Policies</p>
+            <Link href="/terms">Terms</Link>
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/community-rules">Community Rules</Link>
+            <Link href="/verification">Verification</Link>
+            <Link href="/refunds">Refunds</Link>
+          </div>
         </nav>
-        <p>Adults only · Indian families</p>
+        <p className="site-footer-note">Adults only · Indian families</p>
       </div>
     </footer>
   );

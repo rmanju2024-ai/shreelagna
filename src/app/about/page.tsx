@@ -4,6 +4,7 @@ import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { PageHero } from "@/components/page-hero";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { isStaffRole } from "@/lib/desk/access";
+import { deskPage, deskRange } from "@/lib/desk/pager";
 import { loadMemberSupportRequests } from "@/lib/desk/member-requests";
 import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 export default async function AboutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; status?: string }>;
+  searchParams: Promise<{ tab?: string; status?: string; page?: string }>;
 }) {
   const [{ supabase, user }, query] = await Promise.all([getAuth(), searchParams]);
   const { tab } = query;
@@ -27,17 +28,21 @@ export default async function AboutPage({
   const status = ["new", "in_progress", "on_hold", "done", "all"].includes(String(query.status))
     ? String(query.status)
     : "new";
+  const ticketPage = deskPage(query.page);
+  const { from, to } = deskRange(ticketPage);
+  let ticketCount = 0;
   let requests =
     tab === "requests" && user && db && !desk ? await loadMemberSupportRequests(db, user).catch(() => []) : [];
   if (tab === "requests" && desk && db) {
     let ticketQuery = db
       .from("tickets")
-      .select("id, created_at, enquiry_type, message, status, resolution, assigned_to")
+      .select("id, created_at, enquiry_type, message, status, resolution, assigned_to", { count: "exact" })
       .order("created_at", { ascending: true })
-      .limit(100);
+      .range(from, to);
     if (status === "new") ticketQuery = ticketQuery.or("status.eq.new,status.is.null");
     else if (status !== "all") ticketQuery = ticketQuery.eq("status", status);
-    const { data } = await ticketQuery;
+    const { data, count } = await ticketQuery;
+    ticketCount = count ?? (data ?? []).length;
     const roster = await db.from("app_users").select("id, display_name, email").in("role", ["service", "admin"]);
     const names = new Map(
       ((roster.data ?? []) as { id: string; display_name?: string | null; email?: string | null }[]).map((row) => [

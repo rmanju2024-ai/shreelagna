@@ -17,6 +17,7 @@ import { clearExpertNote } from "@/app/app/profiles/clear-note";
 import { NoteWatch } from "@/components/home/note-watch";
 import { formatIstDate } from "@/lib/time/ist";
 import { createServiceClient } from "@/lib/supabase/server";
+import { after } from "next/server";
 import { btnHero, btnHeroGhost, btnGhost, btnPrimary } from "@/lib/ui/classes";
 
 type Stats = { views: number; interestsIn: number; interestsOut: number; chats: number };
@@ -95,49 +96,34 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
   const stats = new Map<string, Stats>();
   for (const id of ids) stats.set(id, emptyStats());
   const db = createServiceClient() ?? supabase;
-  const [views, rec, sen, threads, photos, rejectedMedia, paidRows, lockRows, reviewNotes] = await Promise.all([
-    supabase.from("profile_views").select("viewed_profile_id").in("viewed_profile_id", ids),
-    supabase.from("interests").select("to_profile_id").in("to_profile_id", ids),
-    supabase.from("interests").select("from_profile_id").in("from_profile_id", ids),
-    supabase.from("threads").select("profile_a, profile_b").or(`profile_a.in.(${ids.join(",")}),profile_b.in.(${ids.join(",")})`),
+  const countOf = (table: "profile_views" | "interests" | "threads", column: string, id: string) =>
+    supabase.from(table).select("id", { count: "exact", head: true }).eq(column, id);
+  const [photos, rejectedMedia, paidRows, lockRows, reviewNotes, ...tallies] = await Promise.all([
     db.from("media").select("profile_id, storage_path, is_primary, status").in("profile_id", ids).eq("kind", "photo").neq("status", "rejected").order("created_at"),
     db.from("media").select("profile_id, kind, review_reason").in("profile_id", ids).eq("status", "rejected"),
     db.from("memberships").select("profile_id, plan_code, status, starts_at, ends_at").eq("user_id", me.id).eq("status", "active"),
     supabase.from("profiles").select("id, hide_photo_until_accept, is_complete, phone_otp_verified_at").in("id", ids),
     db.from("profiles").select("id, trust_review_note").in("id", ids),
+    ...ids.flatMap((id) => [
+      countOf("profile_views", "viewed_profile_id", id),
+      countOf("interests", "to_profile_id", id),
+      countOf("interests", "from_profile_id", id),
+      supabase.from("threads").select("id", { count: "exact", head: true }).or(`profile_a.eq.${id},profile_b.eq.${id}`),
+    ]),
   ]);
+  ids.forEach((id, index) => {
+    const base = index * 4;
+    const cur = stats.get(id) ?? emptyStats();
+    cur.views = tallies[base]?.count ?? 0;
+    cur.interestsIn = tallies[base + 1]?.count ?? 0;
+    cur.interestsOut = tallies[base + 2]?.count ?? 0;
+    cur.chats = tallies[base + 3]?.count ?? 0;
+    stats.set(id, cur);
+  });
   const paidByProfile = new Map<string, PaidRow>();
   for (const row of paidRows.data ?? []) {
     const pid = String((row as { profile_id?: string | null }).profile_id ?? "");
     if (pid) paidByProfile.set(pid, row as PaidRow);
-  }
-  for (const row of views.data ?? []) {
-    const key = String((row as { viewed_profile_id: string }).viewed_profile_id);
-    const cur = stats.get(key) ?? emptyStats();
-    cur.views += 1;
-    stats.set(key, cur);
-  }
-  for (const row of rec.data ?? []) {
-    const key = String((row as { to_profile_id: string }).to_profile_id);
-    const cur = stats.get(key) ?? emptyStats();
-    cur.interestsIn += 1;
-    stats.set(key, cur);
-  }
-  for (const row of sen.data ?? []) {
-    const key = String((row as { from_profile_id: string }).from_profile_id);
-    const cur = stats.get(key) ?? emptyStats();
-    cur.interestsOut += 1;
-    stats.set(key, cur);
-  }
-  for (const row of threads.data ?? []) {
-    const a = String((row as { profile_a: string }).profile_a);
-    const b = String((row as { profile_b: string }).profile_b);
-    for (const key of [a, b]) {
-      if (!stats.has(key)) continue;
-      const cur = stats.get(key) ?? emptyStats();
-      cur.chats += 1;
-      stats.set(key, cur);
-    }
   }
   const photoHeld = new Set(
     (lockRows.data ?? [])
@@ -153,6 +139,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
   }
   const holdPoints: { profileId: string; id: string; text: string; mark?: string; actions: { href: string; label: string }[] }[] = [];
   const seenHold = new Set<string>();
+  const laterNotices: (() => Promise<unknown>)[] = [];
   for (const item of rejectedMedia.data ?? []) {
     const profileId = String((item as { profile_id?: string }).profile_id ?? "");
     const reason =
@@ -169,15 +156,17 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
     const editHref = `/app/profiles/${profileId}?edit=1&section=${guide.section}`;
     if (row && !seenHold.has(`notice:${profileId}`)) {
       seenHold.add(`notice:${profileId}`);
-      await recordCollapsibleNotice(db, {
-        userId: me.id,
-        kind: "media_hold",
-        title: onHold ? "Your profile is on hold" : "Photograph not accepted",
-        body: guide.text,
-        href: editHref,
-        forProfileId: profileId,
-        matchProfileId: profileId,
-      });
+      laterNotices.push(() =>
+        recordCollapsibleNotice(db, {
+          userId: me.id,
+          kind: "media_hold",
+          title: onHold ? "Your profile is on hold" : "Photograph not accepted",
+          body: guide.text,
+          href: editHref,
+          forProfileId: profileId,
+          matchProfileId: profileId,
+        }),
+      );
     }
     holdPoints.push({
       profileId,
@@ -196,7 +185,8 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
     const comment = note?.trust_review_note?.trim();
     if (comment && !seenHold.has(`note:${row.id}`)) {
       seenHold.add(`note:${row.id}`);
-      await recordStaffReviewNotice(db, { userId: me.id, profileId: row.id, body: comment });
+      const profileId = row.id;
+      laterNotices.push(() => recordStaffReviewNotice(db, { userId: me.id, profileId, body: comment }));
       holdPoints.push({
         profileId: row.id,
         id: `note-${row.id}`,
@@ -237,6 +227,11 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
       importantGroups.push(group);
     }
     group.points.push({ id: note.id, text: note.text, mark: note.mark, actions: note.actions });
+  }
+  if (laterNotices.length) {
+    after(async () => {
+      for (const write of laterNotices) await write();
+    });
   }
   const finishHref = working ? `/app/profiles/${working}` : "/app/profiles/new";
   return (

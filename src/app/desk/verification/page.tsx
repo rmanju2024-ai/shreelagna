@@ -33,17 +33,16 @@ export default async function DeskVerificationPage({
     .in("status", openStatuses)
     .order("created_at", { ascending: true })
     .range(from, to);
-  const rawCases = listed.error
-    ? ((
-        await db
-          .from("profile_verification_cases")
-          .select("id, profile_id, document_type, status, created_at, evidence_delete_after, review_note", { count: "exact" })
-          .in("status", openStatuses)
-          .order("created_at", { ascending: true })
-          .range(from, to)
-      ).data ?? [])
-    : (listed.data ?? []);
-  const matchedCount = listed.count ?? rawCases.length;
+  const fallback = listed.error
+    ? await db
+        .from("profile_verification_cases")
+        .select("id, profile_id, document_type, status, created_at, evidence_delete_after, review_note", { count: "exact" })
+        .in("status", openStatuses)
+        .order("created_at", { ascending: true })
+        .range(from, to)
+    : null;
+  const rawCases = (fallback ? fallback.data : listed.data) ?? [];
+  const matchedCount = (fallback ? fallback.count : listed.count) ?? rawCases.length;
   const cases = rawCases;
   const roster = await cachedStaffRoster().catch(() => []);
   const staff = roster.map((row) => ({ id: row.id, label: staffOptionLabel(row) }));
@@ -112,7 +111,7 @@ export default async function DeskVerificationPage({
           </form>
         </li>
       ))}</ul> : <p className="desk-empty">No verification cases are waiting.</p>}
-      <DeskPager path="/desk/verification" page={page} count={matchedCount} extra={{ status: status || "all" }} />
+      <DeskPager path="/desk/verification" page={page} count={matchedCount} extra={{ status: status || "all" }} always />
     </section>
   );
 }

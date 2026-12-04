@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { InboxTab } from "@/components/inbox-tab";
 import { ChatIcon } from "@/components/chat-icon";
 import { getAuth, ensureAppUser } from "@/lib/auth/session";
 import { unreadLabel } from "@/lib/match/chat-ui";
@@ -45,19 +45,13 @@ export function InboxSwitcherNav({
       <nav className="inbox-switcher" aria-label="Inbox sections">
         {TABS.map((tab) => {
           const mark = unreadLabel(counts[tab.countKey]);
+          const href = hrefFor ? hrefFor(tab.id) : tab.href;
           return (
-            <Link
-              key={tab.id}
-              href={hrefFor ? hrefFor(tab.id) : tab.href}
-              prefetch
-              className={`is-${tab.id}${tab.id === active ? " is-on" : ""}`}
-              aria-current={tab.id === active ? "page" : undefined}
-              scroll={false}
-            >
+            <InboxTab key={tab.id} href={href} className={`is-${tab.id}${tab.id === active ? " is-on" : ""}`}>
               <TabIcon id={tab.id} />
               <span>{tab.label}</span>
               {mark ? <b className="inbox-switcher-badge">{mark}</b> : null}
-            </Link>
+            </InboxTab>
           );
         })}
       </nav>

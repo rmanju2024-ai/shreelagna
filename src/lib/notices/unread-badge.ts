@@ -9,6 +9,7 @@ import { getAuth } from "@/lib/auth/session";
 import { workingProfileId } from "@/lib/profile/working-profile";
 import { syncProfileViewNotices } from "@/lib/notify/house-notice";
 import { createServiceClient } from "@/lib/supabase/server";
+import { after } from "next/server";
 
 type Thread = { id: string; profile_a: string; profile_b: string };
 type Pair = { from_profile_id: string; to_profile_id: string; status: string; created_at: string };
@@ -39,7 +40,11 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
   ]);
   const allOwnIds = (ownResult.data ?? []).map((profile) => profile.id);
   const workingId = workingProfileId(meResult.data?.active_profile_id, allOwnIds);
-  if (workingId) await syncProfileViewNotices(db, userId, workingId);
+  if (workingId) {
+    after(async () => {
+      await syncProfileViewNotices(db, userId, workingId);
+    });
+  }
   const noticeResult = await db
     .from("notices")
     .select("id, kind, href, match_profile_id, for_profile_id, created_at")
@@ -84,9 +89,19 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
   const threads = (threadResult.data ?? []) as Thread[];
 
   const otherIds = [...new Set(threads.map((thread) => (ownIds.includes(thread.profile_a) ? thread.profile_b : thread.profile_a)))];
-  const othersResult = otherIds.length
-    ? await db.from("profiles").select("id, status").in("id", otherIds)
-    : { data: [] as { id: string; status: string }[], error: null };
+  const countedThreadIds = threads.map((thread) => thread.id);
+  const [othersResult, unreadMessages] = await Promise.all([
+    otherIds.length
+      ? db.from("profiles").select("id, status").in("id", otherIds)
+      : Promise.resolve({ data: [] as { id: string; status: string }[], error: null }),
+    countedThreadIds.length
+      ? db
+          .from("messages")
+          .select("thread_id, sender_profile_id")
+          .in("thread_id", countedThreadIds)
+          .is("read_at", null)
+      : Promise.resolve({ data: [] as { thread_id: string; sender_profile_id: string }[], error: null }),
+  ]);
   if (othersResult.error) {
     /* Profile status is only used to hide closed chats. */
   }
@@ -97,14 +112,6 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
       return otherStatus.get(other) === "active" && !blocked.has(other) && pairCanChat((pairResult.data ?? []) as Pair[], thread.profile_a, thread.profile_b);
     })
     .map((thread) => thread.id);
-  const countedThreadIds = threads.map((thread) => thread.id);
-  const unreadMessages = countedThreadIds.length
-    ? await db
-        .from("messages")
-        .select("thread_id, sender_profile_id")
-        .in("thread_id", countedThreadIds)
-        .is("read_at", null)
-    : { data: [] as { thread_id: string; sender_profile_id: string }[], error: null };
   const incomingLines = (unreadMessages.data ?? []).filter(
     (row) => !allOwnIds.includes(row.sender_profile_id),
   );

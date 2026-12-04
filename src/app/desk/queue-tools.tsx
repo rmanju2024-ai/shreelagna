@@ -17,14 +17,17 @@ export function QueueViewLinks({ path, view }: { path: string; view: QueueView }
     <div className="desk-queue-views">
       <p>
         {items.map((item) => (
+          view === item.id ? (
+            <span key={item.id} className="is-on" aria-current="page">{item.label}</span>
+          ) : (
           <Link
             key={item.id}
             href={`${path}?view=${item.id}`}
-            className={view === item.id ? "is-on" : undefined}
             prefetch
           >
             {item.label}
           </Link>
+          )
         ))}
       </p>
       <small>{current.hint}</small>

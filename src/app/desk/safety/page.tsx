@@ -34,13 +34,15 @@ export default async function DeskSafetyPage({
   const full = db
     .from("safety_reports")
     .select("id, category, details, status, staff_note, created_at, reviewed_at, reviewed_by, reporter_profile_id, reported_profile_id, assigned_to, due_at", { count: "exact" })
-    .order("created_at", { ascending: false });
-  const listed = await (status ? full.eq("status", status) : full).range(from, to);
+    .order("created_at", { ascending: true });
+  const listed = await (status === "new" ? full.or("status.eq.new,status.is.null") : status ? full.eq("status", status) : full).range(from, to);
   const basic = db
     .from("safety_reports")
     .select("id, category, details, status, staff_note, created_at, reviewed_at, reviewed_by, reporter_profile_id, reported_profile_id", { count: "exact" })
-    .order("created_at", { ascending: false });
-  const fallback = listed.error ? await (status ? basic.eq("status", status) : basic).range(from, to) : null;
+    .order("created_at", { ascending: true });
+  const fallback = listed.error
+    ? await (status === "new" ? basic.or("status.eq.new,status.is.null") : status ? basic.eq("status", status) : basic).range(from, to)
+    : null;
   const cases = (fallback ? fallback.data : listed.data) ?? [];
   const matchedCount = (fallback ? fallback.count : listed.count) ?? cases.length;
   const roster = await cachedStaffRoster().catch(() => []);
@@ -177,7 +179,7 @@ export default async function DeskSafetyPage({
       ) : (
         <p className="desk-empty">No safety reports yet.</p>
       )}
-      <DeskPager path="/desk/safety" page={page} count={matchedCount} extra={{ status: status || "all" }} />
+      <DeskPager path="/desk/safety" page={page} count={matchedCount} extra={{ status: status || "all" }} always />
     </section>
   );
 }
