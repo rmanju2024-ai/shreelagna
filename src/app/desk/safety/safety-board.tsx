@@ -36,6 +36,7 @@ export function SafetyBoard({
   staff: { id: string; label: string }[];
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const item = cases.find((row) => row.id === openId) ?? null;
 
@@ -45,7 +46,10 @@ export function SafetyBoard({
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpenId(null);
+      if (event.key === "Escape") {
+        setChatOpen(false);
+        setOpenId(null);
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => {
@@ -57,7 +61,7 @@ export function SafetyBoard({
   const dialog =
     item && mounted
       ? createPortal(
-          <div className="desk-ticket-layer" role="presentation" onClick={() => setOpenId(null)}>
+          <div className="desk-ticket-layer" role="presentation" onClick={() => { setChatOpen(false); setOpenId(null); }}>
             <div
               className="desk-ticket-modal card-3d desk-safety-sheet"
               role="dialog"
@@ -73,7 +77,7 @@ export function SafetyBoard({
                 </div>
                 <div className="help-request-head-actions">
                   <span className={`desk-pill ${item.statusClass}`}>{item.statusLabel}</span>
-                  <button type="button" className="help-request-x" aria-label="Close" onClick={() => setOpenId(null)}>
+                  <button type="button" className="help-request-x" aria-label="Close" onClick={() => { setChatOpen(false); setOpenId(null); }}>
                     ×
                   </button>
                 </div>
@@ -108,21 +112,38 @@ export function SafetyBoard({
                   {item.details}
                 </p>
                 <section className="desk-safety-chat">
-                  <h3>Chat {item.chat?.frozen ? "(frozen)" : ""}</h3>
-                  {item.chat?.lines.length ? (
-                    <ol>
-                      {item.chat.lines.map((line, index) => (
-                        <li key={`${line.at}-${index}`}>
-                          <time>{line.at}</time>
-                          <p>{line.body}</p>
-                        </li>
-                      ))}
-                    </ol>
+                  {item.chat ? (
+                    chatOpen ? (
+                      <>
+                        <div className="desk-safety-chat-bar">
+                          <h3>Chat {item.chat.frozen ? "(frozen)" : ""}</h3>
+                          <button type="button" onClick={() => setChatOpen(false)}>
+                            Minimize
+                          </button>
+                        </div>
+                        {item.chat.lines.length ? (
+                          <ol>
+                            {item.chat.lines.map((line, index) => (
+                              <li key={`${line.at}-${index}`}>
+                                <time>{line.at}</time>
+                                <p>{line.body}</p>
+                              </li>
+                            ))}
+                          </ol>
+                        ) : (
+                          <p>No messages in this chat yet.</p>
+                        )}
+                      </>
+                    ) : (
+                      <button type="button" className="desk-safety-chat-link" onClick={() => setChatOpen(true)}>
+                        Open chat
+                      </button>
+                    )
                   ) : (
-                    <p>No salon thread between these two profiles.</p>
+                    <p>No chat between these two profiles.</p>
                   )}
                 </section>
-                <form action={updateSafetyCase} className={`${cardClass} card-3d desk-safety-tools`}>
+                <form action={updateSafetyCase} className="desk-safety-tools">
                   <input type="hidden" name="id" value={item.id} />
                   <label>
                     Status
@@ -163,7 +184,7 @@ export function SafetyBoard({
       <ul className="desk-ticket-list">
         {cases.map((row) => (
           <li key={row.id} className={`${cardClass} card-3d desk-ticket-row desk-case-line desk-safety-line`}>
-            <button type="button" className="desk-ticket-hit" onClick={() => setOpenId(row.id)}>
+            <button type="button" className="desk-ticket-hit" onClick={() => { setChatOpen(false); setOpenId(row.id); }}>
               <span className="desk-ticket-name">{row.title}</span>
               <span className={`desk-pill ${row.statusClass}`}>{row.statusLabel}</span>
               <span className="desk-ticket-meta">{row.when}</span>
@@ -175,7 +196,7 @@ export function SafetyBoard({
                 <AssignBar kind="safety" id={row.id} assignedTo={null} meId={meId} staff={staff} />
               )}
             </span>
-            <button type="button" className="desk-ticket-open" onClick={() => setOpenId(row.id)}>
+            <button type="button" className="desk-ticket-open" onClick={() => { setChatOpen(false); setOpenId(row.id); }}>
               View
             </button>
           </li>
