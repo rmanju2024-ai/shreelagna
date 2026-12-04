@@ -765,9 +765,12 @@ export function ProfileRedesign(props: ProfileData) {
             <SafetyProfileControl icons profileId={props.id} returnTo={`/browse/${props.id}`} name={props.name} />
           </div>
         ) : !props.preview && props.editHref ? (
-          <div className="pv-top-actions">
+          <div className="pv-top-actions is-own-tools">
             <Link href={props.editHref} className="pv-edit">
               Edit profile
+            </Link>
+            <Link href="/app/settings" className="pv-privacy">
+              Privacy
             </Link>
           </div>
         ) : null}
