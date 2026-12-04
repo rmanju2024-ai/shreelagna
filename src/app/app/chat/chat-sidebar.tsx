@@ -1,4 +1,4 @@
-import { loadBlockedProfileIds } from "@/lib/safety/blocked";
+import { loadBlockedProfileIds, loadStaffBlockedProfileIds } from "@/lib/safety/blocked";
 import { after } from "next/server";
 import { cache } from "react";
 import { redirect } from "next/navigation";
@@ -39,7 +39,7 @@ const loadChatData = cache(async () => {
   const otherIds = [...new Set(acceptedThreads.map((t) => (ids.includes(t.profile_a) ? t.profile_b : t.profile_a)))];
   const media = createServiceClient() ?? supabase;
 
-  const [{ data: names }, { data: msgs }, { data: unreadMsgs }, { data: chatNotes }, photoRows, blocked] = await Promise.all([
+  const [{ data: names }, { data: msgs }, { data: unreadMsgs }, { data: chatNotes }, photoRows, blocked, staffBlocked] = await Promise.all([
     otherIds.length
       ? supabase.from("profiles").select("id, subject_full_name, status").in("id", otherIds)
       : Promise.resolve({ data: [] as { id: string; subject_full_name: string | null; status: string }[] }),
@@ -80,6 +80,7 @@ const loadChatData = cache(async () => {
           )
       : Promise.resolve([]),
     loadBlockedProfileIds(media, ids),
+    loadStaffBlockedProfileIds(media, ids),
   ]);
   const nameMap = new Map((names ?? []).map((n) => [n.id, n]));
   // A hidden/deleted match cannot be opened, so it must not remain as a
@@ -114,19 +115,19 @@ const loadChatData = cache(async () => {
     if (threadId && visibleThreadIds.has(threadId) && !unreadMap.has(threadId)) unreadMap.set(threadId, 1);
   }
   const photoMap = pickPrimaryPhotoMap(photoRows as never);
-  return { ids, openThreads, nameMap, lastMap, unreadMap, photoMap, blocked };
+  return { ids, openThreads, nameMap, lastMap, unreadMap, photoMap, blocked, staffBlocked };
 });
 
 /** Left column of the chat screen: every accepted conversation, newest first. */
 export async function ChatSidebar({ activeId }: { activeId?: string; autoOpen?: boolean }) {
-  const { ids, openThreads, nameMap, lastMap, unreadMap, photoMap, blocked } = await loadChatData();
+  const { ids, openThreads, nameMap, lastMap, unreadMap, photoMap, blocked, staffBlocked } = await loadChatData();
   void activeId;
   const threads = openThreads.map((thread) => {
     const other = ids.includes(thread.profile_a) ? thread.profile_b : thread.profile_a;
     const row = nameMap.get(other);
     const name = displayFirstName(row?.subject_full_name ?? "Match");
     const last = lastMap.get(thread.id);
-    const readOnly = blocked.has(other);
+    const readOnly = blocked.has(other) && !staffBlocked.has(other);
     return {
       id: thread.id,
       name,

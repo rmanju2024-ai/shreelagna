@@ -10,7 +10,7 @@ import { loadMembership } from "@/lib/membership/load";
 import { displayFirstName } from "@/lib/profile/options";
 import { profileOpenHref } from "@/lib/ui/dismiss";
 import { canSearchFamilies } from "@/lib/profile/visibility";
-import { loadBlockedProfileIds } from "@/lib/safety/blocked";
+import { loadBlockedProfileIds, loadStaffBlockedProfileIds } from "@/lib/safety/blocked";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { markOpenChatSeen } from "@/lib/notices/unread-badge";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -83,8 +83,12 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
         .order("created_at"),
     ]);
   if (!pairCanChat(interestRows ?? [], mine.id, otherId)) notFound();
-  const blocked = await loadBlockedProfileIds(db, [mine.id]);
-  const readOnlyBlock = blocked.has(otherId) || Boolean(held);
+  const [blocked, staffBlocked] = await Promise.all([
+    loadBlockedProfileIds(db, [mine.id]),
+    loadStaffBlockedProfileIds(db, [mine.id]),
+  ]);
+  const staffHold = staffBlocked.has(otherId);
+  const readOnlyBlock = (blocked.has(otherId) && !staffHold) || Boolean(held);
   const acceptedPair = hasAcceptedInterest(interestRows ?? [], mine.id, otherId);
   const chatLive = myAccess.live || acceptedPair;
   const otherOpen = Boolean(other && (other.status === "active" || readOnlyBlock));
@@ -93,8 +97,9 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
     (other?.subject_full_name ?? "").replace(/\s+/g, " ").trim() || displayFirstName(other?.subject_full_name ?? "Match");
   const cover = (photos ?? []).find((row) => row.is_primary) ?? photos?.[0];
   const photo = publicMediaUrl(cover?.storage_path);
-  const online = !other?.hide_last_seen ? isOnlineNow(other?.last_seen_at) : false;
-  const presence = !other?.hide_last_seen ? chatPresenceLine(online, other?.last_seen_at ?? null) : "";
+  const quiet = staffHold || Boolean(thread.frozen);
+  const online = quiet || other?.hide_last_seen ? false : isOnlineNow(other?.last_seen_at);
+  const presence = quiet || other?.hide_last_seen ? "" : chatPresenceLine(online, other?.last_seen_at ?? null);
   return (
     <>
       <LiveRefresh table="messages" filter={`thread_id=eq.${id}`} interval={1500} />
@@ -103,11 +108,10 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
         myProfileId={mine.id}
         peerName={name}
         peerPhoto={photo}
-        peerHref={profileOpenHref(otherId, "chat")}
+        peerHref={staffHold ? null : profileOpenHref(otherId, "chat")}
         presence={presence}
         online={online}
-        needPlan={!thread.frozen && !chatLive}
-        frozen={Boolean(thread.frozen)}
+        needPlan={!thread.frozen && !staffHold && !chatLive}
         planLapsed={myAccess.lapsed && !acceptedPair}
         messages={[...(messages ?? [])].reverse().map((msg) => {
           const row = msg as typeof msg & { edited_at?: string | null; deleted_at?: string | null };
@@ -121,14 +125,15 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
             deleted_at: typeof row.deleted_at === "string" ? row.deleted_at : null,
           };
         })}
-        canSend={!thread.frozen && chatLive && !readOnlyBlock}
+        canSend={!thread.frozen && !staffHold && chatLive && !readOnlyBlock}
         readOnly={readOnlyBlock}
-        readOnlyNote={held ? null : blocked.has(otherId) ? "This chat is read only." : undefined}
+        readOnlyNote={held ? null : blocked.has(otherId) && !staffHold ? "This chat is read only." : undefined}
+        frozen={Boolean(thread.frozen) || staffHold}
         closedNote={
-          held ? null : readOnlyBlock ? (
-            <p className="salon-closed">This chat is read only. One of you has blocked the other. You can still read it, or delete the whole chat.</p>
-          ) : thread.frozen ? (
+          held ? null : staffHold || thread.frozen ? (
             <p className="salon-closed">This chat is paused. You can still read earlier messages. New messages wait until this chat opens again.</p>
+          ) : readOnlyBlock ? (
+            <p className="salon-closed">This chat is read only. One of you has blocked the other. You can still read it, or delete the whole chat.</p>
           ) : !chatLive ? (
             <p className="salon-closed">
               A live plan is needed to keep chatting. <Link href="/app/plans">Open plans</Link>
