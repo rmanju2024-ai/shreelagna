@@ -5,6 +5,7 @@ import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
 import { yearsFromDob } from "@/lib/profile/completeness";
 import { displayFirstName, maritalLabel } from "@/lib/profile/options";
+import { isMissingColumnError } from "@/lib/profile/db-errors";
 import { createServiceClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -19,11 +20,21 @@ export default async function BlockedProfilesPage({ searchParams }: { searchPara
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
   const db = createServiceClient() ?? supabase;
-  const { data: blocks } = await db
+  const listed = await db
     .from("member_blocks")
     .select("blocked_profile_id, created_at")
     .eq("blocker_profile_id", working.id)
+    .eq("by_staff", false)
     .order("created_at", { ascending: false });
+  const blocks = listed.error && isMissingColumnError(listed.error, "by_staff")
+    ? (
+        await db
+          .from("member_blocks")
+          .select("blocked_profile_id, created_at")
+          .eq("blocker_profile_id", working.id)
+          .order("created_at", { ascending: false })
+      ).data
+    : listed.data;
   const ids = (blocks ?? []).map((row) => row.blocked_profile_id as string);
   const [{ data: profiles }, { data: photos }] = ids.length
     ? await Promise.all([

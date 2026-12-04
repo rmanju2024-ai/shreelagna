@@ -1,6 +1,7 @@
 "use server";
 
 import { requireDesk } from "@/lib/desk/access";
+import { isMissingColumnError } from "@/lib/profile/db-errors";
 import { writeAudit } from "@/lib/desk/audit";
 import { orderedProfilePair, parseSafetyEnforce } from "@/lib/desk/safety-actions";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -59,16 +60,29 @@ export async function updateSafetyCase(formData: FormData) {
     }
     if (reported && reporter) {
       if (enforce.block) {
-        await db.from("member_blocks").upsert(
+        const marked = await db.from("member_blocks").upsert(
           [
-            { blocker_profile_id: reporter, blocked_profile_id: reported },
-            { blocker_profile_id: reported, blocked_profile_id: reporter },
+            { blocker_profile_id: reporter, blocked_profile_id: reported, by_staff: true },
+            { blocker_profile_id: reported, blocked_profile_id: reporter, by_staff: true },
           ],
-          { onConflict: "blocker_profile_id,blocked_profile_id", ignoreDuplicates: true },
+          { onConflict: "blocker_profile_id,blocked_profile_id" },
         );
+        if (marked.error && isMissingColumnError(marked.error, "by_staff")) {
+          await db.from("member_blocks").upsert(
+            [
+              { blocker_profile_id: reporter, blocked_profile_id: reported },
+              { blocker_profile_id: reported, blocked_profile_id: reporter },
+            ],
+            { onConflict: "blocker_profile_id,blocked_profile_id", ignoreDuplicates: true },
+          );
+        }
       } else {
-        await db.from("member_blocks").delete().eq("blocker_profile_id", reporter).eq("blocked_profile_id", reported);
-        await db.from("member_blocks").delete().eq("blocker_profile_id", reported).eq("blocked_profile_id", reporter);
+        const lifted = await db.from("member_blocks").delete().eq("blocker_profile_id", reporter).eq("blocked_profile_id", reported).eq("by_staff", true);
+        await db.from("member_blocks").delete().eq("blocker_profile_id", reported).eq("blocked_profile_id", reporter).eq("by_staff", true);
+        if (lifted.error && isMissingColumnError(lifted.error, "by_staff")) {
+          await db.from("member_blocks").delete().eq("blocker_profile_id", reporter).eq("blocked_profile_id", reported);
+          await db.from("member_blocks").delete().eq("blocker_profile_id", reported).eq("blocked_profile_id", reporter);
+        }
       }
     }
     if (reported && reporter) {

@@ -68,15 +68,21 @@ export default async function DeskSafetyPage({
     ? await db.from("profiles").select("id, status").in("id", reportedIds)
     : { data: [] as { id: string; status: string | null }[] };
   const blockQuery = partyIds.length
+    ? await db.from("member_blocks").select("blocker_profile_id, blocked_profile_id, by_staff").in("blocker_profile_id", partyIds)
+    : { data: [] as { blocker_profile_id: string; blocked_profile_id: string; by_staff?: boolean }[], error: null };
+  const blockFallback = blockQuery.error
     ? await db.from("member_blocks").select("blocker_profile_id, blocked_profile_id").in("blocker_profile_id", partyIds)
-    : { data: [] as { blocker_profile_id: string; blocked_profile_id: string }[] };
+    : null;
   const hiddenIds = new Set(
     (statusQuery.data ?? []).filter((row) => row.status === "hidden").map((row) => String(row.id)),
   );
-  const blockRows = (blockQuery.data ?? []).map((row) => ({
-    blocker: String(row.blocker_profile_id),
-    blocked: String(row.blocked_profile_id),
-  }));
+  const blockSource = (blockFallback ? blockFallback.data : blockQuery.data) ?? [];
+  const blockRows = blockSource
+    .filter((row) => blockFallback || row.by_staff === true)
+    .map((row) => ({
+      blocker: String(row.blocker_profile_id),
+      blocked: String(row.blocked_profile_id),
+    }));
   const staffName = new Map(roster.map((row) => [row.id, staffOptionLabel(row)]));
   for (const row of authors.data ?? []) {
     if (!staffName.has(String(row.id))) staffName.set(String(row.id), row.display_name?.trim() || "Staff");

@@ -184,7 +184,7 @@ export function SafetyBoard({
                     <input type="checkbox" name="hide_profile" defaultChecked={item.hidden} />
                     <span>
                       Hide reported profile
-                      <small>Their profile leaves Discover. People already in their Inbox can still open it. Clear this and save to put the profile back on Discover.</small>
+                      <small>Their profile leaves Discover. People already in their Inbox can still open it. Clear this and save to list them again. A profile the member paused also shows here, and clearing it lists them too.</small>
                     </span>
                   </label>
                   <label className="desk-check-row">

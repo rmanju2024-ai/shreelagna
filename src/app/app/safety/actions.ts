@@ -1,6 +1,7 @@
 "use server";
 
 import { ensureAppUser } from "@/lib/auth/session";
+import { isMissingColumnError } from "@/lib/profile/db-errors";
 import { writeAudit } from "@/lib/desk/audit";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
@@ -76,11 +77,21 @@ export async function unblockProfile(formData: FormData) {
   const targetId = String(formData.get("profile_id") ?? "");
   const returnTo = String(formData.get("return_to") ?? "/app/blocked");
   if (!targetId) redirect("/app/blocked");
-  const { error } = await db
+  const removed = await db
     .from("member_blocks")
     .delete()
     .eq("blocker_profile_id", me.active_profile_id)
-    .eq("blocked_profile_id", targetId);
+    .eq("blocked_profile_id", targetId)
+    .eq("by_staff", false);
+  const error = removed.error && isMissingColumnError(removed.error, "by_staff")
+    ? (
+        await db
+          .from("member_blocks")
+          .delete()
+          .eq("blocker_profile_id", me.active_profile_id)
+          .eq("blocked_profile_id", targetId)
+      ).error
+    : removed.error;
   if (!error) {
     await writeAudit({
       actorUserId: me.id,
