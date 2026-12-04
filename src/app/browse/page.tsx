@@ -245,6 +245,14 @@ export async function BrowsePage({
         }
         const mediaClient = createServiceClient() ?? supabase;
         const mineId = String(mine.id);
+        const blocksReady = Promise.all([
+          mediaClient.from("member_blocks").select("blocker_profile_id, blocked_profile_id").eq("blocker_profile_id", mineId).order("created_at", { ascending: false }).limit(100),
+          mediaClient.from("member_blocks").select("blocker_profile_id, blocked_profile_id").eq("blocked_profile_id", mineId).order("created_at", { ascending: false }).limit(100),
+        ]);
+        const interestsReady = Promise.all([
+          db.from("interests").select("from_profile_id, to_profile_id, status, created_at").eq("from_profile_id", mineId).order("created_at", { ascending: false }).limit(200),
+          db.from("interests").select("from_profile_id, to_profile_id, status, created_at").eq("to_profile_id", mineId).order("created_at", { ascending: false }).limit(200),
+        ]);
         // One database call (supabase/migrations/058_browse_bundle.sql); falls back to the older multi-call path.
         const rpc = await timed(
           "browse_bundle",
@@ -320,10 +328,7 @@ export async function BrowsePage({
           if (!myCommunity) {
             viewNotes.community = "Add your community on the profile to use this list.";
           }
-          const [blockedByMe, blockedMe] = await Promise.all([
-            mediaClient.from("member_blocks").select("blocker_profile_id, blocked_profile_id").eq("blocker_profile_id", mineId).order("created_at", { ascending: false }).limit(100),
-            mediaClient.from("member_blocks").select("blocker_profile_id, blocked_profile_id").eq("blocked_profile_id", mineId).order("created_at", { ascending: false }).limit(100),
-          ]);
+          const [blockedByMe, blockedMe] = await blocksReady;
           const blockRows = [...(blockedByMe.data ?? []), ...(blockedMe.data ?? [])] as unknown as {
             blocker_profile_id: string;
             blocked_profile_id: string;
@@ -333,20 +338,7 @@ export async function BrowsePage({
               block.blocker_profile_id === mineId ? String(block.blocked_profile_id) : String(block.blocker_profile_id),
             ),
           );
-          const [sentClosed, receivedClosed] = await Promise.all([
-            db
-              .from("interests")
-              .select("from_profile_id, to_profile_id, status, created_at")
-              .eq("from_profile_id", mineId)
-              .order("created_at", { ascending: false })
-              .limit(200),
-            db
-              .from("interests")
-              .select("from_profile_id, to_profile_id, status, created_at")
-              .eq("to_profile_id", mineId)
-              .order("created_at", { ascending: false })
-              .limit(200),
-          ]);
+          const [sentClosed, receivedClosed] = await interestsReady;
           const closedIds = new Set<string>();
           for (const row of [...(sentClosed.data ?? []), ...(receivedClosed.data ?? [])] as {
             from_profile_id?: string;

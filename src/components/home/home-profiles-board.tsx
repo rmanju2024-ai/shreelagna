@@ -58,6 +58,19 @@ function planLine(access: Membership) {
 }
 
 export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
+  try {
+    return await HomeProfilesBoardInner({ pick });
+  } catch {
+    return (
+      <div className="home-family">
+        <p className="home-invite-line">Home could not open just now.</p>
+        <Link href="/app/account" className={btnPrimary}>Open account</Link>
+      </div>
+    );
+  }
+}
+
+async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
   const { supabase, user } = await getAuth();
   if (!supabase || !user) return null;
   const me = await ensureAppUser(supabase, user);

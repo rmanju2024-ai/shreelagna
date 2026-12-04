@@ -29,7 +29,7 @@ export default async function HomePage({
         <div className="home-split-copy">
           <div className={`home-invite${user ? "" : " is-guest"}`}>
             {user ? (
-              <Suspense fallback={null}>
+              <Suspense fallback={<p className="home-invite-line">Opening your profiles…</p>}>
                 <HomeProfilesBoard pick={pick === "1"} />
               </Suspense>
             ) : (

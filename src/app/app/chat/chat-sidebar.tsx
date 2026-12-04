@@ -49,6 +49,7 @@ const loadChatData = cache(async () => {
           .select("thread_id, body, created_at")
           .in("thread_id", acceptedThreads.map((thread) => thread.id))
           .order("created_at", { ascending: false })
+          .limit(120)
       : Promise.resolve({ data: [] as { thread_id: string; body: string; created_at: string }[] }),
     acceptedThreads.length
       ? media
@@ -56,6 +57,7 @@ const loadChatData = cache(async () => {
           .select("thread_id, sender_profile_id")
           .in("thread_id", acceptedThreads.map((thread) => thread.id))
           .is("read_at", null)
+          .limit(200)
       : Promise.resolve({ data: [] as { thread_id: string; sender_profile_id: string }[] }),
     media
       .from("notices")
