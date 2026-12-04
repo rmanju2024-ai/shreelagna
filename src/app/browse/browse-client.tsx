@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BrowseCard, type BrowseCardNote } from "@/app/browse/browse-card";
 import { BrowseFilterDesk } from "@/app/browse/browse-filter-desk";
 import { EMPTY_BROWSE_FILTERS, profileFitsBrowse, type BrowseFilters } from "@/lib/match/browse-filters";
@@ -38,7 +38,7 @@ const EXTRA_VIEWS: ViewItem[] = [
 
 const ALL_VIEWS = [...DEFAULT_VIEWS, ...EXTRA_VIEWS];
 const PREVIEW_VIEWS = ALL_VIEWS.filter((item) => item.id !== "custom");
-export const DISCOVER_PREVIEW_LIMIT = 5;
+export const DISCOVER_PREVIEW_LIMIT = 10;
 export const DISCOVER_ROW_WINDOW = 4;
 export const DISCOVER_RESULTS_PAGE_SIZE = 10;
 export const ADVANCED_FILTER_HREF = "/browse/filter";
@@ -196,7 +196,7 @@ function CategoryRow({
   houseCount: number;
 }) {
   const [start, setStart] = useState(0);
-  const preview = notes;
+  const preview = notes.slice(0, DISCOVER_PREVIEW_LIMIT);
   const windowSize = Math.min(DISCOVER_ROW_WINDOW, Math.max(preview.length, 1));
   const shown = preview.slice(start, start + windowSize);
   const canPrev = start > 0;
@@ -273,9 +273,6 @@ export function BrowseClient({
   communities,
   fullResults = false,
   filterPage = false,
-  resultPage,
-  resultPages,
-  resultTotal,
   fromProfile,
 }: {
   lookingFor: string | null;
@@ -294,9 +291,6 @@ export function BrowseClient({
   communities: string[];
   fullResults?: boolean;
   filterPage?: boolean;
-  resultPage?: number;
-  resultPages?: number;
-  resultTotal?: number;
   fromProfile?: {
     country?: string[];
     state?: string[];
@@ -312,6 +306,9 @@ export function BrowseClient({
     initialView === "custom" ? initialFilters : EMPTY_BROWSE_FILTERS,
   );
   const [page, setPage] = useState(1);
+  useEffect(() => {
+    setPage(1);
+  }, [initialView]);
   const [customApplied, setCustomApplied] = useState(
     initialView === "custom" && JSON.stringify(initialFilters) !== JSON.stringify(EMPTY_BROWSE_FILTERS),
   );
@@ -329,9 +326,9 @@ export function BrowseClient({
   const listMode = fullResults || filterPage;
   const currentView = ALL_VIEWS.find((item) => item.id === initialView) ?? DEFAULT_VIEWS[0];
   const ranked = currentView.id === "custom" && !customApplied ? [] : rankedByView[currentView.id] ?? [];
-  const pages = resultPages ?? pageCount(ranked.length, DISCOVER_RESULTS_PAGE_SIZE);
-  const currentPage = resultPage ?? Math.min(page, pages);
-  const shown = resultPages ? ranked : pageItems(ranked, currentPage, DISCOVER_RESULTS_PAGE_SIZE);
+  const pages = pageCount(ranked.length, DISCOVER_RESULTS_PAGE_SIZE);
+  const currentPage = Math.min(page, pages);
+  const shown = pageItems(ranked, currentPage, DISCOVER_RESULTS_PAGE_SIZE);
   const resultHref = discoverResultsHref(currentView.id, filters);
   const totalShown = PREVIEW_VIEWS.reduce((sum, item) => sum + (rankedByView[item.id]?.length ?? 0), 0);
   const discoverHref = filterPage ? "/browse" : resultHref.replace("/browse/results", "/browse");
@@ -403,7 +400,7 @@ export function BrowseClient({
               />
             ) : null}
             <header className="sx-results-head">
-              <p>{resultTotal ?? ranked.length} {(resultTotal ?? ranked.length) === 1 ? "profile" : "profiles"} · {currentView.hint}</p>
+              <p>{ranked.length} {ranked.length === 1 ? "profile" : "profiles"} · {currentView.hint}</p>
             </header>
             {viewNotes?.[currentView.id] && shown.length ? <p className="sx-note">{viewNotes[currentView.id]}</p> : null}
             {shown.length ? (
@@ -420,21 +417,13 @@ export function BrowseClient({
             {pages > 1 ? (
               <nav className="sx-pager" aria-label="Search pages">
                 {currentPage > 1 ? (
-                  resultPages ? (
-                    <Link href={`${resultHref}&page=${currentPage - 1}`} className={btnGhost}>Previous</Link>
-                  ) : (
-                    <button type="button" className={btnGhost} onClick={() => setPage(currentPage - 1)}>Previous</button>
-                  )
+                  <button type="button" className={btnGhost} onClick={() => setPage(currentPage - 1)}>Previous</button>
                 ) : (
                   <span />
                 )}
                 <p>Page {currentPage} of {pages}</p>
                 {currentPage < pages ? (
-                  resultPages ? (
-                    <Link href={`${resultHref}&page=${currentPage + 1}`} className={btnGhost}>Next</Link>
-                  ) : (
-                    <button type="button" className={btnGhost} onClick={() => setPage(currentPage + 1)}>Next</button>
-                  )
+                  <button type="button" className={btnGhost} onClick={() => setPage(currentPage + 1)}>Next</button>
                 ) : (
                   <span />
                 )}

@@ -43,6 +43,24 @@ export function profileLeaveTarget(from?: string | null) {
   return { href: "/browse", label: "Close" };
 }
 
+/** A Discover page link such as "results&view=smart&page=2" is not a profile id. */
+export function browseSectionHref(id: string) {
+  const [head, ...rest] = id.split("&");
+  const name = head.split("?")[0];
+  const base = name === "filter" ? "/browse/filter" : name === "results" ? "/browse/results" : null;
+  if (!base) return null;
+  const q = new URLSearchParams(head.includes("?") ? head.slice(head.indexOf("?") + 1) : "");
+  for (const part of rest) {
+    const eq = part.indexOf("=");
+    const key = eq === -1 ? part : part.slice(0, eq);
+    const value = eq === -1 ? "" : part.slice(eq + 1);
+    if (key && key !== "page") q.set(key, value);
+  }
+  q.delete("page");
+  const search = q.toString();
+  return search ? `${base}?${search}` : base;
+}
+
 export function profileOpenHref(id: string, from: string) {
   if (from === "look") {
     return `/desk/people?open=${encodeURIComponent(id)}&from=look`;

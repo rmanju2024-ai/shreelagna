@@ -148,8 +148,6 @@ export async function BrowsePage({
   const lists = emptyBrowseBuckets<BrowseScoreRow>();
   const viewNotes: Partial<Record<BrowseView, string>> = {};
   const showAll = params.all === "1";
-  const resultPage = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
-  let resultTotal = 0;
 
   if (!supabase || !user) {
     notice = "Sign in and create a profile to search.";
@@ -265,33 +263,20 @@ export async function BrowsePage({
             }
           ).rpc("browse_bundle", { p_mine: mineId, p_want: want, p_limit: BROWSE_LIST_LIMIT }),
         );
-        const bundle = showAll
-          ? null
-          : !rpc.error && rpc.data && typeof rpc.data === "object"
+        const bundle =
+          !rpc.error && rpc.data && typeof rpc.data === "object"
             ? (rpc.data as { rows: Record<string, unknown>[] })
             : null;
-        const city = String(mine.current_city ?? "").trim();
-        const state = String(mine.current_state ?? "").trim();
-        const communityId = String(mine.community_id ?? "").trim();
         const legacy = async () => {
         const listQuery = async (cols: string) => {
-          const from = (resultPage - 1) * 10;
           let filtered = mediaClient
             .from("profiles")
-            .select(cols, showAll ? { count: "exact" } : undefined)
+            .select(cols)
             .in("status", ["active", "pending_review"])
             .neq("id", mineId)
             .order("updated_at", { ascending: false });
           if (want) filtered = filtered.eq("profile_type", want);
-          if (showAll && view === "nearby") {
-            if (city) filtered = filtered.ilike("current_city", city);
-            else if (state) filtered = filtered.ilike("current_state", state);
-          }
-          if (showAll && view === "community" && communityId) filtered = filtered.eq("community_id", communityId);
-          const result = showAll
-            ? await filtered.range(from, from + 9)
-            : await filtered.limit(BROWSE_LIST_LIMIT);
-          if (showAll) resultTotal = result.count ?? resultTotal;
+          const result = await filtered.limit(BROWSE_LIST_LIMIT);
           return result as { data: Record<string, unknown>[] | null; error: { message?: string } | null };
         };
         const adminPromise =
@@ -586,9 +571,6 @@ export async function BrowsePage({
         religions={[...new Set(faith.religions.map((row) => row.name).filter(Boolean))]}
         communities={[...new Set(faith.communities.map((row) => row.name).filter(Boolean))]}
         fullResults={showAll}
-        resultPage={showAll ? resultPage : undefined}
-        resultPages={showAll ? Math.max(1, Math.ceil(resultTotal / 10)) : undefined}
-        resultTotal={showAll ? resultTotal : undefined}
         filterPage={params.filterPage === "1"}
         fromProfile={
           mine

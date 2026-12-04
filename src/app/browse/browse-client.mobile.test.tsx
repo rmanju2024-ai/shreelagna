@@ -112,10 +112,11 @@ describe("Discover feed", () => {
   });
 
   it("keeps a fixed window of cards and links View all to that category", () => {
-    const { catalog, rows } = makeProfiles(DISCOVER_PREVIEW_LIMIT + 2);
+    const total = DISCOVER_PREVIEW_LIMIT + 2;
+    const { catalog, rows } = makeProfiles(total);
     show({ catalog, lists: { ...emptyLists(), smart: rows } });
     expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(DISCOVER_ROW_WINDOW);
-    const viewAll = screen.getByRole("link", { name: /view all 7 profiles/i });
+    const viewAll = screen.getByRole("link", { name: new RegExp(`view all ${total} profiles`, "i") });
     expect(viewAll.getAttribute("href")).toBe("/browse/results?view=smart");
   });
 

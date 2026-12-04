@@ -77,9 +77,22 @@ describe("laptop Discover browsing", () => {
     expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(DISCOVER_ROW_WINDOW);
     fireEvent.click(screen.getByRole("button", { name: "Show more Smart picks profiles" }));
     expect(screen.getByRole("link", { name: /name 4/i })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /view all 6 profiles/i }).getAttribute("href")).toBe(
+    expect(screen.queryByRole("link", { name: /view all/i })).toBeNull();
+  });
+
+  it("keeps the home row to ten profiles and sends the rest to View all", () => {
+    const { catalog, rows } = makeProfiles(12);
+    show({ catalog, lists: { ...emptyLists(), smart: rows } });
+    expect(screen.getByRole("link", { name: /view all 12 profiles/i }).getAttribute("href")).toBe(
       discoverResultsHref("smart"),
     );
+    for (let step = 0; step < 8; step += 1) {
+      const next = screen.queryByRole("button", { name: "Show more Smart picks profiles" });
+      if (!next || next.hasAttribute("disabled")) break;
+      fireEvent.click(next);
+    }
+    expect(screen.queryByRole("link", { name: /name 10/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /name 11/i })).toBeNull();
   });
 
   it("repeats a profile in every category it qualifies for", () => {
