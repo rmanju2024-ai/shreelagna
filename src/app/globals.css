@@ -9582,7 +9582,15 @@ button.set-switch[aria-checked="true"]::after,
 }
 
 .set-save {
+  display: inline-flex;
+  align-self: flex-end;
+  width: auto;
   margin-top: 1.2rem;
+  margin-left: auto;
+}
+.set-panel form {
+  display: flex;
+  flex-direction: column;
 }
 
 .plans-stage {

@@ -6655,22 +6655,3 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
   border: 1px solid #e8c98a;
   box-shadow: inset 0 1px 0 #fff, 0 3px 0 #c9ae82;
 }
-@media (min-width: 960px) {
-  .app-main > .settings-page {
-    width: min(42rem, 100%);
-    max-width: 42rem;
-    margin-left: auto;
-    margin-right: 0;
-  }
-}
-.set-row,
-.push-alerts-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.set-row > .set-switch,
-.set-row > input.set-switch,
-.push-alerts-card > button.set-switch {
-  justify-self: end;
-  margin-left: auto;
-}
