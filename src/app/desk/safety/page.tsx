@@ -76,7 +76,11 @@ export default async function DeskSafetyPage({
   const hiddenIds = new Set(
     (statusQuery.data ?? []).filter((row) => row.status === "hidden").map((row) => String(row.id)),
   );
-  const blockSource = (blockFallback ? blockFallback.data : blockQuery.data) ?? [];
+  const blockSource = ((blockFallback ? blockFallback.data : blockQuery.data) ?? []) as {
+    blocker_profile_id: string;
+    blocked_profile_id: string;
+    by_staff?: boolean;
+  }[];
   const blockRows = blockSource
     .filter((row) => blockFallback || row.by_staff === true)
     .map((row) => ({
