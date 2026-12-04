@@ -1,4 +1,5 @@
 import { createServiceClient } from "@/lib/supabase/server";
+import { EVIDENCE_MAX_BYTES } from "@/lib/verification/evidence-rules";
 
 export const EVIDENCE_BUCKET = "verification-evidence";
 export { EVIDENCE_RETENTION_DAYS, EVIDENCE_RETENTION_NOTICE } from "@/lib/verification/copy";
