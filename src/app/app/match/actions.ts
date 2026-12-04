@@ -353,6 +353,13 @@ async function postChatMessage(formData: FormData) {
     body: text,
   });
   if (inserted.error) return { ok: false as const, bounce, threadId };
+  const seenDb = createServiceClient() ?? supabase;
+  await seenDb
+    .from("messages")
+    .update({ read_at: new Date().toISOString() })
+    .eq("thread_id", threadId)
+    .neq("sender_profile_id", mine.id)
+    .is("read_at", null);
   const senderName = displayFirstName(mine.subject_full_name ?? "Match");
   const viewerFirst = displayFirstName(other.subject_full_name ?? "there");
   const copy = chatReceivedCopy(viewerFirst, senderName, previewText(text, 80));

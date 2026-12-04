@@ -86,6 +86,10 @@ export function settingsPayloadFromForm(
     hide_from_communities: postedList(form, "hide_from_communities"),
     hide_from_cities: postedList(form, "hide_from_cities"),
   };
-  if (status === "active" || status === "hidden") payload.status = paused ? "hidden" : "active";
+  // Pause is the only settings choice that may change listing status, and only between live and paused.
+  // In review, on hold, draft, marriage fixed, and closed stay with staff.
+  if ((status === "active" || status === "hidden") && (paused || status === "hidden")) {
+    payload.status = paused ? "hidden" : "active";
+  }
   return payload;
 }

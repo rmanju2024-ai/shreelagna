@@ -35,6 +35,8 @@ const CHIRPS: Record<string, string[]> = {
   received: ["They sent you a request. You can accept or decline it here."],
   accepted: ["You are connected. Open chat and keep it kind.", "The request was accepted. A short hello goes a long way."],
   closed: ["You can send a fresh request if this still feels right."],
+  declined: ["They declined this request. You can send a new one if this still feels right."],
+  expired: ["This request expired with no reply. You can send a fresh one if this still feels right."],
   plan: ["A live plan unlocks sending a request on this profile."],
   lapsed: ["Your licence has ended. This is a short profile. Renew to send interest or a message."],
   quota: ["These profiles are used on this plan. Five more adds five extra profiles."],
@@ -52,7 +54,10 @@ function chirpPool(
   needDaily: boolean,
   canSend: boolean,
   awaitingReview: boolean,
+  outcome?: "declined" | "expired" | "deleted" | null,
 ) {
+  if (thread === "closed" && outcome === "declined") return CHIRPS.declined;
+  if (thread === "closed" && outcome === "expired") return CHIRPS.expired;
   if (thread === "none" && needPlan) return planLapsed ? CHIRPS.lapsed : CHIRPS.plan;
   if (thread === "none" && needDaily) return CHIRPS.daily;
   if (thread === "none" && needQuota) return CHIRPS.quota;
@@ -130,6 +135,7 @@ export function BirdDock({
   profileId,
   interestId,
   thread,
+  outcome = null,
   canSend,
   needPlan,
   planLapsed = false,
@@ -151,6 +157,7 @@ export function BirdDock({
   profileId: string;
   interestId: string | null;
   thread: InterestThread;
+  outcome?: "declined" | "expired" | "deleted" | null;
   canSend: boolean;
   needPlan: boolean;
   planLapsed?: boolean;
@@ -202,9 +209,11 @@ export function BirdDock({
       : localThread === "received"
         ? "Accept or decline this interest first."
         : localThread === "closed"
-          ? "This chat is closed."
+          ? outcome === "declined"
+            ? "They declined this request."
+            : "This chat is closed."
           : "Send a request first. Chat opens once the interest is sent.";
-  const pool = phase === "peck" ? CHIRPS.peck : chirpPool(localThread, needPlan, planLapsed, needQuota, needDaily, canSend, awaitingReview);
+  const pool = phase === "peck" ? CHIRPS.peck : chirpPool(localThread, needPlan, planLapsed, needQuota, needDaily, canSend, awaitingReview, outcome);
   const chirp = pool[line % pool.length];
   const name = chat?.name ?? "Match";
   const [liveNotes, setLiveNotes] = useState<PeekChatNote[]>([]);
@@ -475,7 +484,9 @@ export function BirdDock({
                 : needMobile
                   ? "Verify mobile"
                 : canSend
-                  ? "Send request"
+                  ? localThread === "closed" && outcome === "declined"
+                  ? "Send again"
+                  : "Send request"
                   : awaitingReview
                     ? "Awaiting review"
                     : "Finish profile";

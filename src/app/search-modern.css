@@ -1416,6 +1416,26 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   font-weight: 800;
   font-size: 0.8rem;
 }
+.sx-interest-tip,
+.pv-interest-tip {
+  display: none;
+  margin: 0.35rem 0 0;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.55rem;
+  background: #fef3c7;
+  color: #713f12;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.sx-card:hover .sx-interest-tip,
+.sx-card:focus-within .sx-interest-tip,
+.inbox-profile:hover .sx-interest-tip,
+.inbox-profile:focus-within .sx-interest-tip,
+.pv-shell .pv-hero:hover .pv-interest-tip,
+.pv-shell .pv-hero:focus-within .pv-interest-tip {
+  display: block;
+}
 .pv-shell .pv-hero {
   position: relative;
   display: grid;

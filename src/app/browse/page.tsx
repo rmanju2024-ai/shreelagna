@@ -250,8 +250,8 @@ export async function BrowsePage({
           mediaClient.from("member_blocks").select("blocker_profile_id, blocked_profile_id").eq("blocked_profile_id", mineId).order("created_at", { ascending: false }).limit(100),
         ]);
         const interestsReady = Promise.all([
-          db.from("interests").select("from_profile_id, to_profile_id, status, created_at").eq("from_profile_id", mineId).order("created_at", { ascending: false }).limit(200),
-          db.from("interests").select("from_profile_id, to_profile_id, status, created_at").eq("to_profile_id", mineId).order("created_at", { ascending: false }).limit(200),
+          db.from("interests").select("from_profile_id, to_profile_id, status, created_at, decline_reason").eq("from_profile_id", mineId).order("created_at", { ascending: false }).limit(200),
+          db.from("interests").select("from_profile_id, to_profile_id, status, created_at, decline_reason").eq("to_profile_id", mineId).order("created_at", { ascending: false }).limit(200),
         ]);
         // One database call (supabase/migrations/058_browse_bundle.sql); falls back to the older multi-call path.
         const rpc = await timed(
@@ -340,16 +340,32 @@ export async function BrowsePage({
           );
           const [sentClosed, receivedClosed] = await interestsReady;
           const closedIds = new Set<string>();
+          const interestNotes = new Map<string, string>();
           for (const row of [...(sentClosed.data ?? []), ...(receivedClosed.data ?? [])] as {
             from_profile_id?: string;
             to_profile_id?: string;
             status?: string;
             created_at?: string;
+            decline_reason?: string | null;
           }[]) {
             const status = effectiveInterestStatus(row.status, row.created_at ?? "");
             if (!isHistoryStatus(status)) continue;
-            const other = String(row.from_profile_id) === mineId ? row.to_profile_id : row.from_profile_id;
-            if (other) closedIds.add(String(other));
+            const from = String(row.from_profile_id ?? "");
+            const other = from === mineId ? row.to_profile_id : row.from_profile_id;
+            if (!other) continue;
+            closedIds.add(String(other));
+            const reason = typeof row.decline_reason === "string" ? row.decline_reason.trim() : "";
+            const line =
+              status === "declined"
+                ? from === mineId
+                  ? reason
+                    ? `Declined your request. ${reason}`
+                    : "Declined your request."
+                  : "You declined this request."
+                : status === "expired"
+                  ? "This request expired."
+                  : "This request is closed.";
+            if (!interestNotes.has(String(other))) interestNotes.set(String(other), line);
           }
           const hideQuery = await (db
             .from("profiles")
@@ -489,6 +505,7 @@ export async function BrowsePage({
             const mutual =
               preferencePoints(self, theirSelf) + preferencePoints(row, mySelf);
             card.matchPercent = Math.max(1, Math.min(100, Math.round((mutual / (2 * PREFERENCE_POINTS)) * 100)));
+            card.interestNote = interestNotes.get(rowId) ?? null;
             catalog[card.id] = card;
             const theirAge = yearsFromDob(String(row.date_of_birth ?? ""));
             const km = kmApart(myPlace, { city: card.city, state: card.state });

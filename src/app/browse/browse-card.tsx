@@ -34,6 +34,7 @@ export type BrowseCardNote = {
   subscribed?: boolean;
   complete?: boolean;
   reviewing?: boolean;
+  interestNote?: string | null;
   staff?: {
     memberCode: string | null;
     completePct: number;
@@ -176,6 +177,7 @@ export function BrowseCard({ note, priority = false }: { note: BrowseCardNote; p
               {note.staff.nextGap && !note.staff.ready ? <p className="sx-staff-gap">Next: {note.staff.nextGap}</p> : null}
             </div>
           ) : null}
+          {note.interestNote ? <p className="sx-interest-tip">{note.interestNote}</p> : null}
           <div className="sx-foot">
             <em>View profile →</em>
           </div>

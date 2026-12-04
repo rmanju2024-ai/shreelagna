@@ -85,7 +85,7 @@ export function lookCardFromRow(
     lastOnline:
       status === "active"
         ? inboxLastOnline(
-            Boolean(row.hide_last_seen),
+            false,
             typeof row.last_seen_at === "string" ? row.last_seen_at : null,
             now,
             "active",

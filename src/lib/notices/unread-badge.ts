@@ -14,7 +14,7 @@ export const markOpenChatSeen = cache(async function markOpenChatSeen(profileId:
   if (prefetch) return;
   const path = requestHeaders.get("x-mc-path") ?? "";
   const openId = threadId || path.match(/^\/app\/chat\/([^/]+)/)?.[1];
-  const db = createServiceClient();
+  const db = createServiceClient() ?? (await getAuth()).supabase;
   if (!openId || !profileId || !db) return;
   const seenAt = new Date().toISOString();
   await db.from("messages").update({ read_at: seenAt }).eq("thread_id", openId).neq("sender_profile_id", profileId).is("read_at", null);

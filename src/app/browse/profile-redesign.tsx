@@ -106,6 +106,8 @@ export type ProfileData = {
   user: unknown;
   interestId: string | null;
   thread: InterestThread;
+  outcome?: "declined" | "expired" | "deleted" | null;
+  outcomeNote?: string | null;
   canSend: boolean;
   needPlan: boolean;
   planLapsed?: boolean;
@@ -581,6 +583,7 @@ export function ProfileRedesign(props: ProfileData) {
       profileId={props.id}
       interestId={props.interestId}
       thread={props.thread}
+      outcome={props.outcome}
       canSend={props.canSend}
       needPlan={props.needPlan}
       planLapsed={props.planLapsed}
@@ -674,6 +677,7 @@ export function ProfileRedesign(props: ProfileData) {
         <KindMark type={props.profileType} className="pv-kind" />
         <div className="pv-intro">
           <p className="pv-kicker">{props.memberCode ? <span className="member-code">{props.memberCode}</span> : "Member"}</p>
+          {props.outcomeNote ? <p className="pv-interest-tip">{props.outcomeNote}</p> : null}
           <h1>
             {props.name}
             {props.surname ? ` ${props.surname}` : ""}

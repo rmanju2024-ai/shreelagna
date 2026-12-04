@@ -493,7 +493,12 @@ function CardFace({
             ))}
           </ul>
         ) : null}
-        {note.reason ? <p className="inbox-reason">{note.reason}</p> : null}
+        {isClosedHistory(note) ? (
+          <p className="sx-interest-tip">
+            {[note.status, note.when, note.reason].filter(Boolean).join(" · ")}
+          </p>
+        ) : null}
+        {note.reason && !isClosedHistory(note) ? <p className="inbox-reason">{note.reason}</p> : null}
         {note.when ? (
           <p className="sx-event">{note.whenLabel ? `${note.whenLabel} · ` : ""}{note.when}</p>
         ) : null}

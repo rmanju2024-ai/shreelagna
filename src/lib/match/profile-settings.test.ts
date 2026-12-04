@@ -96,6 +96,13 @@ describe("profile settings", () => {
     });
     const draft = settingsPayloadFromForm(form, "draft");
     expect(draft.status).toBeUndefined();
+    const inReview = settingsPayloadFromForm(form, "pending_review");
+    expect(inReview.status).toBeUndefined();
+    expect(inReview.hide_last_seen).toBe(true);
+    const live = new FormData();
+    live.set("hide_last_seen", "on");
+    expect(settingsPayloadFromForm(live, "active").status).toBeUndefined();
+    expect(settingsPayloadFromForm(live, "on_hold").status).toBeUndefined();
     const cleared = new FormData();
     expect(settingsPayloadFromForm(cleared, "hidden")).toMatchObject({
       hide_last_seen: false,

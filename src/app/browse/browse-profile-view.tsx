@@ -448,6 +448,7 @@ export async function BrowseProfileView({
   let viewerReadyPct = 0;
   let pendingEssentials = 0;
   let interestStatus: ReturnType<typeof effectiveInterestStatus> | null = null;
+  let declineReason = "";
   let sentByMe = false;
   let accepted = false;
   let interestId: string | null = null;
@@ -486,7 +487,7 @@ export async function BrowseProfileView({
     const [interestRes, quota, blockRes, viewedRes, shortRes, mineMediaRes] = await Promise.all([
       db
         .from("interests")
-        .select("id, from_profile_id, to_profile_id, status, created_at")
+        .select("id, from_profile_id, to_profile_id, status, created_at, decline_reason")
         .or(`from_profile_id.eq.${id},to_profile_id.eq.${id}`),
       loadInterestQuota(db, me, access, [String(mine.id)]),
       db
@@ -530,6 +531,7 @@ export async function BrowseProfileView({
       (row) => myIds.includes(row.from_profile_id) || myIds.includes(row.to_profile_id),
     );
     interestStatus = link ? effectiveInterestStatus(link.status, link.created_at) : null;
+    declineReason = typeof link?.decline_reason === "string" ? link.decline_reason.trim() : "";
     sentByMe = Boolean(
       link &&
         myIds.includes(link.from_profile_id) &&
@@ -1084,7 +1086,7 @@ export async function BrowseProfileView({
     surname: headline.surname,
     age,
     place,
-    lastSeen: own || (Boolean(profile.hide_last_seen) && !isStaff) ? null : lastSeen,
+    lastSeen: isStaff ? lastSeen : own || profile.hide_last_seen ? null : lastSeen,
     photos,
     photoUrl: photoUrls[0] ?? null,
     photoUrls,
@@ -1106,6 +1108,23 @@ export async function BrowseProfileView({
     kundaliHeld: !staffPreview && !showFullDetails && kundali?.total != null,
     interestId: staffPreview ? null : interestId,
     thread: staffPreview ? "none" : thread,
+    outcome:
+      staffPreview || (interestStatus !== "declined" && interestStatus !== "expired" && interestStatus !== "deleted")
+        ? null
+        : interestStatus,
+    outcomeNote: staffPreview
+      ? null
+      : interestStatus === "declined"
+        ? sentByMe
+          ? declineReason
+            ? `Declined your request. ${declineReason}`
+            : "Declined your request."
+          : "You declined this request."
+        : interestStatus === "expired"
+          ? "This request expired."
+          : interestStatus === "deleted"
+            ? "This request is closed."
+            : null,
     canSend: staffPreview ? false : canSend,
     needMobile: staffPreview ? false : needMobile,
     needPlan: needPlan && !accepted,
