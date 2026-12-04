@@ -8,7 +8,7 @@ import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { createServiceClient } from "@/lib/supabase/server";
 import { VerificationBoard, type VerificationLine } from "@/app/desk/verification/verification-board";
 import { formatIstDateTime } from "@/lib/time/ist";
-import { EVIDENCE_BUCKET, evidenceStore, listEvidencePaths, purgeExpiredEvidence } from "@/lib/verification/evidence";
+import { evidenceStore, listEvidencePaths, purgeExpiredEvidence } from "@/lib/verification/evidence";
 
 export default async function DeskVerificationPage({
   searchParams,
@@ -57,13 +57,10 @@ export default async function DeskVerificationPage({
       if (store) {
         try {
           const paths = await listEvidencePaths(store, String(item.profile_id), String(item.id));
-          const signed = await Promise.all(
-            paths.map(async (path) => {
-              const url = await store.storage.from(EVIDENCE_BUCKET).createSignedUrl(path, 600);
-              return url.data?.signedUrl ? { name: path.split("/").pop() || "Document", url: url.data.signedUrl } : null;
-            }),
-          );
-          files = signed.filter((row): row is { name: string; url: string } => Boolean(row));
+          files = paths.map((path) => {
+            const name = path.split("/").pop() || "document";
+            return { name, url: `/desk/verification/file/${item.id}/${encodeURIComponent(name)}` };
+          });
         } catch {
           files = [];
         }
