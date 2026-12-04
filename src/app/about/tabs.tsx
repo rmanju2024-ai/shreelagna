@@ -114,115 +114,71 @@ function RequestsContent({
 const FAQS: { q: string; a: string }[] = [
   {
     q: "What is Marriage Connect?",
-    a: "A place for Indian families to find a bride or groom. Love begins here. You sign in with Gmail, write a profile, and meet families who are ready.",
-  },
-  {
-    q: "What do I do first?",
-    a: "Sign in, add the profile, and fill the must-haves. Home shows what is still open. When the profile is live, Discover is where you look.",
-  },
-  {
-    q: "What if nobody replies to our interest?",
-    a: "Leave it. Families answer in their own time. You can shortlist them and look at others. There is no need to send the same interest again.",
-  },
-  {
-    q: "What if a chat goes quiet?",
-    a: "A quiet chat is still yours. Read it under Inbox, Chats. Write again when you have a live plan. If it says paused, wait until it opens.",
-  },
-  {
-    q: "What if a page does not load or a button does nothing?",
-    a: "Wait a moment and open it once more. If it still sits still, write to us from Help and say which page it was. We read every note.",
-  },
-  {
-    q: "How do we reach you?",
-    a: "Open the Help tab and write in your own words. Or use Account, Help and support. Then watch Your requests for the reply.",
-  },
-  {
-    q: "What is Home for?",
-    a: "Home is your own desk. You see your profiles, important notices, and a way back into Discover.",
-  },
-  {
-    q: "How does Discover work?",
-    a: "Discover shows families of the opposite type. Ten profiles appear on a page. View all keeps going through the rest.",
-  },
-  {
-    q: "What sits in Inbox?",
-    a: "Chats, interests, and alerts. You can keep every conversation. Alerts stay for six months, then they are removed.",
-  },
-  {
-    q: "When can we write in a chat?",
-    a: "A live plan lets you write. If a chat says it is paused, earlier messages stay, and new ones wait until it opens again.",
-  },
-  {
-    q: "What is in Account?",
-    a: "Your profile, shortlist, blocked list, and settings. Your own profile opens even when it is not live yet.",
-  },
-  {
-    q: "How does the welcome gift work?",
-    a: "A new profile includes a 61-day welcome gift. A paid live plan replaces that clock and keeps the full story open.",
-  },
-  {
-    q: "What does a live plan open?",
-    a: "Education, family, kundali, extra photos, video, voice, and contact, once your must-haves are complete.",
-  },
-  {
-    q: "How do I shortlist a profile?",
-    a: "Open the profile and shortlist it. It stays under Account, Shortlist, so you can come back. That family is told you shortlisted them.",
-  },
-  {
-    q: "How do I block a profile?",
-    a: "Open the profile and block it. They leave your Discover and your chats stay read-only. The list is under Account, Blocked profiles. Unblock any time.",
-  },
-  {
-    q: "When can we talk to another family?",
-    a: "Send an interest first. When it is accepted, chat opens. Writing needs a live plan, either the welcome gift or a paid plan.",
-  },
-  {
-    q: "How do interests work?",
-    a: "Inbox, Interests shows who wrote to you and whom you wrote to. Accept one to open a chat. There is no cap. The list turns a page at a time.",
-  },
-  {
-    q: "How do I see who viewed us?",
-    a: "Open Inbox, Interests. Who viewed you is listed there.",
-  },
-  {
-    q: "Why can I read a chat but not write?",
-    a: "The welcome gift or paid plan has ended, or the chat is paused. Earlier messages stay. New messages wait until a live plan is on, or until a paused chat opens again.",
-  },
-  {
-    q: "How do I share our phone number?",
-    a: "Contact opens with a live plan, after your must-haves are complete. You choose when to release the number. It is not shown on the public card.",
-  },
-  {
-    q: "Can I hide our photos?",
-    a: "Yes. Account, Privacy controls. A hidden photo stays off Discover until you show it.",
-  },
-  {
-    q: "What does Live profile mean?",
-    a: "Staff have marked the profile live, so it can appear in Discover. Until then it can stay in review, on hold, or as a draft. You can still open your own profile.",
-  },
-  {
-    q: "What is verification?",
-    a: "An optional check of name, age, and date of birth. Documents are removed after review. The profile can be used without it.",
-  },
-  {
-    q: "How do I contact you?",
-    a: "Open Help and write in your own words. Follow it under Your requests. You can also write from Account, Help and support.",
-  },
-  {
-    q: "How long do alerts stay?",
-    a: "Six months. After that they are removed. Chat messages are not removed on that clock.",
-  },
-  {
-    q: "What is Marriage fixed?",
-    a: "Use it when you are engaged or married. The profile leaves Discover. We keep it so we can greet you. It is under Account, This profile.",
-  },
-  {
-    q: "What is Delete profile?",
-    a: "Delete removes the profile. Use it only when you do not want it kept. Marriage fixed is the choice when the wedding is settled.",
+    a: "Marriage Connect.in is a matrimony house for Indian families. Love begins here. You look for a bride or a groom, write a profile, and talk when both families are ready.",
   },
   {
     q: "Who is this for?",
-    a: "Indian families, adults only. A parent or the bride or groom can sign in with Gmail and write the profile.",
+    a: "Adults in Indian families. The bride, the groom, or a parent can sign in and write the profile.",
+  },
+  {
+    q: "Why create a profile here?",
+    a: "The profile is how another family sees you. Without it there is nothing to discover, shortlist, or write to. One clear profile is enough to begin.",
+  },
+  {
+    q: "Why is Gmail the way in?",
+    a: "Gmail is the key to the account. A family already has one, so there is no new password to remember. Profiles, chats, and the plan stay on that Gmail.",
+  },
+  {
+    q: "What is WhatsApp for?",
+    a: "WhatsApp is not the login. After Gmail, a code on WhatsApp confirms the mobile on the profile. You share that number with another family only when you choose.",
+  },
+  {
+    q: "I do not have WhatsApp. What do I do?",
+    a: "Sign in with Gmail and write the profile anyway. Confirming the mobile waits until that number has WhatsApp. If you are stuck, write to us from Help.",
+  },
+  {
+    q: "How do I add another profile?",
+    a: "On Home, choose Add another. One Gmail can hold up to three profiles. Switch marks which one is in use. Discover and chat follow that profile.",
+  },
+  {
+    q: "What do I do first?",
+    a: "Sign in, add the profile, and fill the must-haves. Home shows what is still open. When the profile is live, look in Discover.",
+  },
+  {
+    q: "What if nobody replies?",
+    a: "Leave the interest. Families answer in their own time. Shortlist them if you want to return, and keep looking. Do not send the same interest again.",
+  },
+  {
+    q: "When can we talk?",
+    a: "Send an interest. When it is accepted, the chat opens. Writing needs a live plan, the welcome gift or a paid plan. If the chat says paused, earlier messages stay and new ones wait.",
+  },
+  {
+    q: "How do shortlist and block work?",
+    a: "Shortlist keeps a profile under Account so you can return. That family is told. Block removes them from your Discover. Unblock any time from Blocked profiles.",
+  },
+  {
+    q: "How does a plan work?",
+    a: "A new profile includes a 61-day welcome gift. A paid plan replaces that clock. With the must-haves done, a live plan opens education, family, kundali, extra photos, and contact.",
+  },
+  {
+    q: "What does Live mean?",
+    a: "The profile can appear in Discover. Until then it may be in review, on hold, or a draft. You can still open your own profile.",
+  },
+  {
+    q: "What is Marriage fixed, and what is Delete?",
+    a: "Marriage fixed is for when you are engaged or married. The profile leaves Discover and we keep it. Delete removes the profile. Both sit under Account, This profile.",
+  },
+  {
+    q: "A page did not respond. What do I do?",
+    a: "Open it once more. If it still sits still, use Help and name the page. We read every note.",
+  },
+  {
+    q: "How do we reach you?",
+    a: "Open the Help tab and write in your own words. Or use Account, Help and support. The reply is under Your requests.",
+  },
+  {
+    q: "Who runs Marriage Connect?",
+    a: "A small team has started this as a business we mean to keep. Families use the house. A plan fee pays for the work. We are still learning, and a note on Help reaches us.",
   },
 ];
 
