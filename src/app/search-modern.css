@@ -2233,6 +2233,11 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   margin: 0.28rem 0 0;
 }
 .pv-shell .pv-scores .pv-match-chip { margin: 0; }
+.pv-shell .pv-match-chip-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
 .pv-shell .pv-match-chip.is-fit {
   background: linear-gradient(180deg, #fff, #bbf7d0);
   border-color: rgb(22 101 52 / 35%);

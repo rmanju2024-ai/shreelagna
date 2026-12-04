@@ -30,7 +30,7 @@ type DetailGroup = {
   items?: { k: string; v: string; lock?: boolean }[];
   note?: string | null;
 };
-type HopeItem = { k: string; v: string; fit?: boolean | null };
+type HopeItem = { k: string; v: string; fit?: boolean | null; lock?: boolean };
 
 const FACT_ICON: Record<string, string> = {
   "Mother tongue": "🗣",
@@ -97,6 +97,7 @@ export type ProfileData = {
   hope?: HopeItem[];
   fitScore?: { hit: number; total: number } | null;
   kundali?: { total?: number; max?: number; label?: string } | null;
+  kundaliHeld?: boolean;
   shortlisted: boolean;
   own: boolean;
   listingStatus?: string | null;
@@ -693,12 +694,16 @@ export function ProfileRedesign(props: ProfileData) {
               <span className="pv-live">{props.lastSeen}</span>
             </p>
           ) : null}
-          {(props.kundali?.total != null || (props.fitScore && props.fitScore.total > 0)) && !gate ? (
+          {(props.kundali?.total != null || props.kundaliHeld || (props.fitScore && props.fitScore.total > 0)) && !gate ? (
             <p className="pv-scores">
               {props.kundali?.total != null ? (
                 <span className="pv-match-chip">
                   Kundali {props.kundali.total}/{props.kundali.max ?? 36}
                   {props.kundali.label ? ` · ${props.kundali.label}` : ""}
+                </span>
+              ) : props.kundaliHeld ? (
+                <span className="pv-match-chip pv-match-chip-lock">
+                  Kundali <LockedChip />
                 </span>
               ) : null}
               {props.fitScore && props.fitScore.total > 0 ? (
@@ -839,7 +844,7 @@ export function ProfileRedesign(props: ProfileData) {
                     className={`pv-chip${locked ? "" : item.fit === true ? " is-yes" : item.fit === false ? " is-no" : ""}`}
                   >
                     <span>{item.k}</span>
-                    {locked ? <HiddenValue /> : <strong>{item.v}</strong>}
+                    {item.lock ? <LockedChip /> : locked ? <HiddenValue /> : <strong>{item.v}</strong>}
                   </div>
                 ))}
               </div>

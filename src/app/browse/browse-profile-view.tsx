@@ -938,7 +938,9 @@ export async function BrowseProfileView({
             hasValue(profile.father_name) || hasValue(profile.father_occupation) || hasValue(profile.mother_name) || hasValue(profile.mother_occupation)
               ? lockFact("Parents")
               : null,
-            Number(profile.brothers_count) > 0 || Number(profile.sisters_count) > 0 ? lockFact("Brothers and sisters") : null,
+            siblingPair(profile.brothers_count, profile.brothers_married_count, profile.sisters_count, profile.sisters_married_count)
+              ? lockFact("Brothers and sisters")
+              : null,
             ...(family?.items ?? []).map((item) => lockFact(item.k)),
             familyAbout ? lockFact("Family note") : null,
           ),
@@ -1082,6 +1084,7 @@ export async function BrowseProfileView({
     editHref: staffPreview ? undefined : editHref,
     user,
     kundali: staffPreview || !showFullDetails ? null : kundali,
+    kundaliHeld: !staffPreview && !showFullDetails && kundali?.total != null,
     interestId: staffPreview ? null : interestId,
     thread: staffPreview ? "none" : thread,
     canSend: staffPreview ? false : canSend,
@@ -1121,7 +1124,7 @@ export async function BrowseProfileView({
     }),
     details: lockedDetails,
     matches: staffPreview || own || !mine || !showFullDetails ? [] : matchBanner(mine, profile, kundali),
-    hope: showFullDetails ? hope : [],
+    hope: showFullDetails ? hope : hope.map((item) => ({ k: item.k, v: "", lock: true, fit: null })),
     fitScore: staffPreview || !showFullDetails ? null : fitScore,
     chat: staffPreview
       ? undefined
