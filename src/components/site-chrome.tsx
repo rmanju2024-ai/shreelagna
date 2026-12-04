@@ -11,7 +11,6 @@ import { KalyanBanner } from "@/components/home/kalyan-banner";
 import { HeaderNav } from "@/components/site-nav";
 import { SceneLayer } from "@/components/scene-layer";
 import { NavigationFeedback } from "@/components/navigation-feedback";
-import { LiveRefresh } from "@/components/live-refresh";
 import { unreadNoticeBadge } from "@/lib/notices/unread-badge";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { SyncSession } from "@/components/sync-session";
@@ -89,7 +88,6 @@ export async function SiteHeader({ overlay = false, glass = false }: { overlay?:
           <LiveClock light={overlay} />
         </div>
         <SyncSession guest={!user} />
-        {userId ? <LiveRefresh tables={["messages", "interests"]} interval={4000} /> : null}
         {userId ? (
           <Suspense fallback={nav}>
             <HeaderNavWithBadges overlay={overlay} user staff={staff} userId={userId} needsProfile={needsProfile} />

@@ -61,7 +61,7 @@ describe("house notice", () => {
       matchProfileId: "v1",
     };
     expect(await recordCollapsibleNotice(db, payload)).toEqual({ created: true });
-    expect(await recordCollapsibleNotice(db, payload)).toEqual({ created: false });
+    expect(await recordCollapsibleNotice(db, payload)).toEqual({ created: true });
     expect(inserted).toHaveLength(1);
   });
 

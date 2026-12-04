@@ -34,7 +34,20 @@ export async function recordCollapsibleNotice(
     existing = row.data ?? null;
   }
   if (existing?.id) {
-    // Keep the first alert. Do not mark it unread again or send another phone or laptop notice.
+    // A later visit of the same profile should show in Alerts again.
+    if (input.kind === "profile_view") {
+      await client
+        .from("notices")
+        .update({
+          title: input.title,
+          body: input.body,
+          href: input.href,
+          read_at: null,
+          created_at: new Date().toISOString(),
+        })
+        .eq("id", existing.id);
+      return { created: true };
+    }
     await client
       .from("notices")
       .update({

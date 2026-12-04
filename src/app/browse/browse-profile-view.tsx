@@ -676,30 +676,36 @@ export async function BrowseProfileView({
 
   if (!isStaff && !staffPreview && me.active_profile_id && me.active_profile_id !== id && !own && mine) {
     const viewerId = me.active_profile_id;
-    after(async () => {
-      await supabase.from("profile_views").upsert(
-        {
-          viewer_profile_id: viewerId,
-          viewed_profile_id: id,
-          viewed_at: new Date().toISOString(),
-        },
-        { onConflict: "viewer_profile_id,viewed_profile_id" },
-      );
-      const ownerId = typeof profile.created_by === "string" ? profile.created_by : null;
-      if (ownerId && canAlertProfileView(profile)) {
-        const viewerName = displayFirstName(typeof mine.subject_full_name === "string" ? mine.subject_full_name : "Someone");
-        const copy = profileViewedCopy(viewerName);
-        await recordAndDeliverNotice(db, {
-          userId: ownerId,
-          kind: copy.kind,
-          title: copy.title,
-          body: copy.body,
-          href: `/browse/${mine.id}`,
-          matchProfileId: String(mine.id),
-          forProfileId: id,
-        });
-      }
-    });
+    const viewedAt = new Date().toISOString();
+    const saved = await db.from("profile_views").upsert(
+      {
+        viewer_profile_id: viewerId,
+        viewed_profile_id: id,
+        viewed_at: viewedAt,
+      },
+      { onConflict: "viewer_profile_id,viewed_profile_id" },
+    );
+    if (saved.error) {
+      await db.from("profile_views").insert({
+        viewer_profile_id: viewerId,
+        viewed_profile_id: id,
+        viewed_at: viewedAt,
+      });
+    }
+    const ownerId = typeof profile.created_by === "string" ? profile.created_by : null;
+    if (ownerId && canAlertProfileView(profile)) {
+      const viewerName = displayFirstName(typeof mine.subject_full_name === "string" ? mine.subject_full_name : "Someone");
+      const copy = profileViewedCopy(viewerName);
+      await recordAndDeliverNotice(db, {
+        userId: ownerId,
+        kind: copy.kind,
+        title: copy.title,
+        body: copy.body,
+        href: `/browse/${mine.id}`,
+        matchProfileId: String(mine.id),
+        forProfileId: id,
+      });
+    }
   }
 
   const mediaRows = media.data ?? [];
