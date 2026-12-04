@@ -151,8 +151,12 @@ function fact(k: string, v: unknown): { k: string; v: string } | null {
   return hasValue(v) ? { k, v: dash(v) } : null;
 }
 
-function factsOf(...rows: Array<{ k: string; v: string } | null | undefined>) {
-  return rows.filter((row): row is { k: string; v: string } => Boolean(row));
+function factsOf(...rows: Array<{ k: string; v: string; lock?: boolean } | null | undefined>) {
+  return rows.filter((row): row is { k: string; v: string; lock?: boolean } => Boolean(row));
+}
+
+function lockFact(k: string) {
+  return { k, v: "", lock: true as const };
 }
 
 function placeLine(city: unknown, state: unknown, country: unknown): string | null {
@@ -888,6 +892,10 @@ export async function BrowseProfileView({
     hideUntilAccept: profile.hide_details_until_accept as boolean | null | undefined,
     accepted,
   });
+  const personal = details.find((group) => group.title === "Personal");
+  const education = details.find((group) => group.title === "Education & work");
+  const family = details.find((group) => group.title === "Family");
+  const kundaliGroup = details.find((group) => group.title === "Kundali");
   const lockedDetails = showFullDetails
     ? details
     : [
@@ -902,12 +910,52 @@ export async function BrowseProfileView({
           items: factsOf(
             religion ? { k: "Religion", v: religion } : null,
             community ? { k: "Community", v: community } : null,
+            profile.height_cm ? lockFact("Height") : null,
+            hasValue(profile.willing_to_relocate) ? lockFact("Open to relocating") : null,
+            hasValue(profile.grew_up_in) || hasValue(profile.native_country) ? lockFact("Grew up") : null,
+            ...(personal?.items ?? []).map((item) => lockFact(item.k)),
+            about ? lockFact("Introduction") : null,
           ),
-          note:
-            about ||
-            "Introduction and basic identity only. Full education, family and kundali open after you accept their interest.",
+          note: null,
         },
-      ];
+        {
+          icon: "◎",
+          title: "Education & work",
+          lines: [],
+          items: factsOf(
+            hasValue(profile.qualification) || hasValue(profile.college_name) ? lockFact("Education") : null,
+            hasValue(profile.occupation) || hasValue(profile.employer_name) || hasValue(profile.employed_in) ? lockFact("Work") : null,
+            ...(education?.items ?? []).map((item) => lockFact(item.k)),
+          ),
+          note: null,
+        },
+        {
+          icon: "⌂",
+          title: "Family",
+          lines: [],
+          items: factsOf(
+            hasValue(profile.family_type) || hasValue(profile.family_location) ? lockFact("Family") : null,
+            hasValue(profile.father_name) || hasValue(profile.father_occupation) || hasValue(profile.mother_name) || hasValue(profile.mother_occupation)
+              ? lockFact("Parents")
+              : null,
+            Number(profile.brothers_count) > 0 || Number(profile.sisters_count) > 0 ? lockFact("Brothers and sisters") : null,
+            ...(family?.items ?? []).map((item) => lockFact(item.k)),
+            familyAbout ? lockFact("Family note") : null,
+          ),
+          note: null,
+        },
+        {
+          icon: "☽",
+          title: "Kundali",
+          wide: true,
+          lines: [],
+          items: factsOf(
+            bornOn || hasValue(profile.birth_city) || bornAt ? lockFact("Birth details") : null,
+            ...(kundaliGroup?.items ?? []).map((item) => lockFact(item.k)),
+          ),
+          note: null,
+        },
+      ].filter((group) => group.lines.length || group.items.length);
 
   const theyAsk =
     !own && mine

@@ -27,7 +27,7 @@ type DetailGroup = {
   wide?: boolean;
   lead?: { text: string; caption: string };
   lines?: string[];
-  items?: { k: string; v: string }[];
+  items?: { k: string; v: string; lock?: boolean }[];
   note?: string | null;
 };
 type HopeItem = { k: string; v: string; fit?: boolean | null };
@@ -47,6 +47,17 @@ const FACT_ICON: Record<string, string> = {
   "Living arrangement": "⌂",
   Citizenship: "🌐",
   "Pin code": "📍",
+  Height: "↕",
+  "Open to relocating": "→",
+  "Grew up": "⌂",
+  Introduction: "✎",
+  Education: "🎓",
+  Work: "💼",
+  Family: "⌂",
+  Parents: "👫",
+  "Brothers and sisters": "✦",
+  "Family note": "✎",
+  "Birth details": "☽",
   "Employed in": "🏢",
   Income: "₹",
   "Wish to settle in abroad": "✈",
@@ -349,6 +360,21 @@ function HiddenValue() {
   return <strong className="pv-hidden-value">Hidden</strong>;
 }
 
+function LockedChip() {
+  return (
+    <button
+      type="button"
+      className="pv-lock-chip"
+      aria-label="Locked. These details will be shown once you accept this interest."
+    >
+      Locked
+      <p className="pv-held-tip" role="tooltip">
+        These details will be shown once you accept this interest.
+      </p>
+    </button>
+  );
+}
+
 function DetailTiles({ groups, mask = false }: { groups: DetailGroup[]; mask?: boolean }) {
   return (
     <div className="pv-grid">
@@ -377,7 +403,7 @@ function DetailTiles({ groups, mask = false }: { groups: DetailGroup[]; mask?: b
                     {FACT_ICON[item.k] ?? "•"}
                   </b>
                   <span>{item.k}</span>
-                  {mask ? <HiddenValue /> : <strong>{item.v}</strong>}
+                  {mask || item.lock ? (item.lock && !mask ? <LockedChip /> : <HiddenValue />) : <strong>{item.v}</strong>}
                 </li>
               ))}
             </ul>

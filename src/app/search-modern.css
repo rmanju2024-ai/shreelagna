@@ -2659,6 +2659,39 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   text-transform: uppercase;
   font-weight: 800;
 }
+.pv-shell .pv-lock-chip {
+  position: relative;
+  justify-self: end;
+  margin: 0;
+  padding: 0.18rem 0.62rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #4a2a22, #1c0d0a);
+  color: #ffe9c7;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: default;
+  box-shadow: inset 0 1px 0 rgb(255 233 199 / 35%), 0 2px 0 #c9ae82;
+}
+.pv-shell .pv-lock-chip .pv-held-tip {
+  left: auto;
+  right: 0;
+  top: auto;
+  bottom: calc(100% + 0.35rem);
+  width: 14.5rem;
+  text-align: left;
+}
+.pv-shell .pv-lock-chip:hover .pv-held-tip,
+.pv-shell .pv-lock-chip:focus .pv-held-tip,
+.pv-shell .pv-lock-chip:focus-visible .pv-held-tip {
+  display: block;
+}
+.pv-shell .pv-tile,
+.pv-shell .pv-panel {
+  overflow: visible;
+}
 .pv-shell .pv-tile li strong {
   color: #5c1220;
   text-align: right;
