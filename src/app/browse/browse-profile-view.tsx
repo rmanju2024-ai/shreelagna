@@ -674,8 +674,8 @@ export async function BrowseProfileView({
     contact = undefined;
   }
 
-  if (!isStaff && !staffPreview && me.active_profile_id && me.active_profile_id !== id && !own && mine) {
-    const viewerId = me.active_profile_id;
+  if (!isStaff && !staffPreview && !own && mine && String(mine.id) !== id) {
+    const viewerId = String(mine.id);
     const viewedAt = new Date().toISOString();
     const saved = await db.from("profile_views").upsert(
       {

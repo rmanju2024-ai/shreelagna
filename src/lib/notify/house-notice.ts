@@ -32,6 +32,18 @@ export async function recordCollapsibleNotice(
     if (forId) found = found.eq("for_profile_id", forId);
     const row = await found.order("created_at", { ascending: false }).limit(1).maybeSingle();
     existing = row.data ?? null;
+    if (!existing?.id && forId) {
+      const older = await client
+        .from("notices")
+        .select("id")
+        .eq("user_id", input.userId)
+        .eq("kind", input.kind)
+        .eq("match_profile_id", matchId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      existing = older.data ?? null;
+    }
   }
   if (existing?.id) {
     // A later visit of the same profile should show in Alerts again.
@@ -69,6 +81,31 @@ export async function recordCollapsibleNotice(
     for_profile_id: forId,
   });
   if (inserted && typeof inserted === "object" && "error" in inserted && inserted.error) {
+    if (input.kind === "profile_view" && matchId) {
+      const prior = await client
+        .from("notices")
+        .select("id")
+        .eq("user_id", input.userId)
+        .eq("kind", input.kind)
+        .eq("match_profile_id", matchId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (prior.data?.id) {
+        await client
+          .from("notices")
+          .update({
+            title: input.title,
+            body: input.body,
+            href: input.href,
+            for_profile_id: forId,
+            read_at: null,
+            created_at: new Date().toISOString(),
+          })
+          .eq("id", prior.data.id);
+        return { created: true };
+      }
+    }
     return { created: false };
   }
   return { created: true };

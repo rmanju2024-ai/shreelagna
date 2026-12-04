@@ -2765,12 +2765,12 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   border-color: rgb(22 101 52 / 28%);
 }
 .pv-shell .pv-chip.is-no {
-  background: linear-gradient(180deg, #fff, #f8efe2);
-  border-color: rgb(184 137 76 / 35%);
+  background: linear-gradient(180deg, #fffbeb, #facc15);
+  border-color: rgb(161 98 7 / 55%);
 }
 .pv-shell .pv-chip span { display: block; font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.05em; color: #9a3412; font-weight: 800; }
 .pv-shell .pv-chip.is-yes span { color: #166534; }
-.pv-shell .pv-chip.is-no span { color: #8a5a18; }
+.pv-shell .pv-chip.is-no span { color: #854d0e; }
 .pv-shell .pv-chip strong { font-size: 0.78rem; color: #3f0e0d; }
 .pv-shell .pv-hidden-value {
   display: inline-block;

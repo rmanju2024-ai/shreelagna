@@ -8,7 +8,7 @@ export function LiveRefresh({
   table,
   tables,
   filter,
-  interval = 2000,
+  interval = 0,
 }: {
   table?: string;
   tables?: string[];
@@ -30,7 +30,7 @@ export function LiveRefresh({
         refreshing = false;
       }, Math.max(1000, interval));
     };
-    const poll = window.setInterval(refresh, interval);
+    const poll = interval > 0 ? window.setInterval(refresh, interval) : undefined;
     const onVisible = () => {
       if (document.visibilityState === "visible") refresh();
     };
@@ -49,7 +49,7 @@ export function LiveRefresh({
     });
     return () => {
       window.clearTimeout(timer);
-      window.clearInterval(poll);
+      if (poll) window.clearInterval(poll);
       document.removeEventListener("visibilitychange", onVisible);
       cleanup();
     };

@@ -3,16 +3,9 @@ import { headers } from "next/headers";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { isListedProfileStatus } from "@/lib/profile/visibility";
 import { collapseNotices, noticesForActiveProfiles, noticesForWorkingProfile } from "@/lib/match/collapse-notices";
-import { incomingUnread, waitingInterestCount } from "@/lib/match/chat-ui";
-import { pairCanChat } from "@/lib/match/interest-status";
 import { getAuth } from "@/lib/auth/session";
 import { workingProfileId } from "@/lib/profile/working-profile";
-import { syncProfileViewNotices } from "@/lib/notify/house-notice";
 import { createServiceClient } from "@/lib/supabase/server";
-import { after } from "next/server";
-
-type Thread = { id: string; profile_a: string; profile_b: string };
-type Pair = { from_profile_id: string; to_profile_id: string; status: string; created_at: string };
 
 /** Marks one open chat seen. A background prefetch must not clear the unread number. */
 export const markOpenChatSeen = cache(async function markOpenChatSeen(profileId: string, userId: string, threadId?: string) {
@@ -40,11 +33,6 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
   ]);
   const allOwnIds = (ownResult.data ?? []).map((profile) => profile.id);
   const workingId = workingProfileId(meResult.data?.active_profile_id, allOwnIds);
-  if (workingId) {
-    after(async () => {
-      await syncProfileViewNotices(db, userId, workingId);
-    });
-  }
   const noticeResult = await db
     .from("notices")
     .select("id, kind, href, match_profile_id, for_profile_id, created_at")
@@ -58,24 +46,20 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
   const profileIds = [...new Set(collapsed.map((row) => row.match_profile_id).filter(Boolean))] as string[];
   const interestIds = allOwnIds.length ? allOwnIds : ownIds;
   const ownList = ownIds.join(",");
-  const interestList = interestIds.join(",");
 
-  const [activeResult, threadResult, pairResult, blocked] = await Promise.all([
+  const [activeResult, threadResult, likeResult, blocked] = await Promise.all([
     profileIds.length
       ? db.from("profiles").select("id, status").in("id", profileIds)
       : Promise.resolve({ data: [] as { id: string }[], error: null }),
     ownIds.length
-      ? db.from("threads").select("id, profile_a, profile_b").or(`profile_a.in.(${ownList}),profile_b.in.(${ownList})`)
-      : Promise.resolve({ data: [] as Thread[], error: null }),
+      ? db.from("threads").select("id").or(`profile_a.in.(${ownList}),profile_b.in.(${ownList})`)
+      : Promise.resolve({ data: [] as { id: string }[], error: null }),
     interestIds.length
-      ? db
-          .from("interests")
-          .select("from_profile_id, to_profile_id, status, created_at")
-          .or(`from_profile_id.in.(${interestList}),to_profile_id.in.(${interestList})`)
-      : Promise.resolve({ data: [] as Pair[], error: null }),
+      ? db.from("interests").select("id", { count: "exact", head: true }).in("to_profile_id", interestIds).eq("status", "pending")
+      : Promise.resolve({ count: 0, error: null }),
     loadBlockedProfileIds(db, ownIds),
   ]);
-  if (activeResult.error || threadResult.error || pairResult.error) {
+  if (activeResult.error || threadResult.error || likeResult.error) {
     /* A failed side query must not wipe the Inbox number. */
   }
   const open = noticesForActiveProfiles(
@@ -86,47 +70,23 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
         .map((row) => row.id),
     ),
   );
-  const threads = (threadResult.data ?? []) as Thread[];
-
-  const otherIds = [...new Set(threads.map((thread) => (ownIds.includes(thread.profile_a) ? thread.profile_b : thread.profile_a)))];
-  const countedThreadIds = threads.map((thread) => thread.id);
-  const [othersResult, unreadMessages] = await Promise.all([
-    otherIds.length
-      ? db.from("profiles").select("id, status").in("id", otherIds)
-      : Promise.resolve({ data: [] as { id: string; status: string }[], error: null }),
-    countedThreadIds.length
-      ? db
+  const threadIds = (threadResult.data ?? []).map((thread) => thread.id);
+  const unreadMessages =
+    threadIds.length && allOwnIds.length
+      ? await db
           .from("messages")
-          .select("thread_id, sender_profile_id")
-          .in("thread_id", countedThreadIds)
+          .select("id", { count: "exact", head: true })
+          .in("thread_id", threadIds)
           .is("read_at", null)
-      : Promise.resolve({ data: [] as { thread_id: string; sender_profile_id: string }[], error: null }),
-  ]);
-  if (othersResult.error) {
-    /* Profile status is only used to hide closed chats. */
-  }
-  const otherStatus = new Map((othersResult.data ?? []).map((profile) => [profile.id, profile.status]));
-  const visibleThreadIds = threads
-    .filter((thread) => {
-      const other = ownIds.includes(thread.profile_a) ? thread.profile_b : thread.profile_a;
-      return otherStatus.get(other) === "active" && !blocked.has(other) && pairCanChat((pairResult.data ?? []) as Pair[], thread.profile_a, thread.profile_b);
-    })
-    .map((thread) => thread.id);
-  const incomingLines = (unreadMessages.data ?? []).filter(
-    (row) => !allOwnIds.includes(row.sender_profile_id),
-  );
-  const chatsWaiting = incomingUnread(incomingLines, allOwnIds, new Set(visibleThreadIds));
+          .not("sender_profile_id", "in", `(${allOwnIds.join(",")})`)
+      : { count: 0 };
   const chatsFromNotices = new Set(
     (noticeResult.data ?? []).filter((row) => row.kind === "chat" && row.href).map((row) => row.href),
   );
-  const messageCount = incomingLines.length;
-  const likesPending = Math.max(
-    waitingInterestCount((pairResult.data ?? []) as Pair[], interestIds, blocked),
-    (noticeResult.data ?? []).filter((row) => row.kind === "interest_received" || row.kind === "interest").length,
-  );
+  const likesFromNotices = (noticeResult.data ?? []).filter((row) => row.kind === "interest_received" || row.kind === "interest").length;
   return {
-    chatUnread: Math.max(messageCount, chatsWaiting.size, chatsFromNotices.size),
+    chatUnread: Math.max(unreadMessages.count ?? 0, chatsFromNotices.size),
     alertUnread: open.filter((row) => row.kind !== "chat").length,
-    likesPending,
+    likesPending: Math.max(likeResult.count ?? 0, likesFromNotices),
   };
 });
