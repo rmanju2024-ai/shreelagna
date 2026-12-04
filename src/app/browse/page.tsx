@@ -305,8 +305,8 @@ export async function BrowsePage({
             viewNotes.community = "Add your community on the profile to use this list.";
           }
           const [blockedByMe, blockedMe] = await Promise.all([
-            db.from("member_blocks").select("blocker_profile_id, blocked_profile_id").eq("blocker_profile_id", mineId).order("created_at", { ascending: false }).limit(100),
-            db.from("member_blocks").select("blocker_profile_id, blocked_profile_id").eq("blocked_profile_id", mineId).order("created_at", { ascending: false }).limit(100),
+            mediaClient.from("member_blocks").select("blocker_profile_id, blocked_profile_id").eq("blocker_profile_id", mineId).order("created_at", { ascending: false }).limit(100),
+            mediaClient.from("member_blocks").select("blocker_profile_id, blocked_profile_id").eq("blocked_profile_id", mineId).order("created_at", { ascending: false }).limit(100),
           ]);
           const blockRows = [...(blockedByMe.data ?? []), ...(blockedMe.data ?? [])] as unknown as {
             blocker_profile_id: string;
