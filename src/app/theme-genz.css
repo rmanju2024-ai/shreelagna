@@ -355,7 +355,8 @@ main { animation: gz-rise 0.35s ease both; }
   background: linear-gradient(180deg, #fffdf8 0%, #f6e7cb 100%);
   box-shadow: inset 0 1px 0 #fff, 0 12px 24px -18px rgb(63 14 13 / 45%);
 }
-.inbox-unified .inbox-switcher a {
+.inbox-unified .inbox-switcher a,
+.inbox-unified .inbox-switcher span[aria-current="page"] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -369,7 +370,8 @@ main { animation: gz-rise 0.35s ease both; }
     inset 0 -3px 0 #e4c98a,
     0 5px 0 #c9ae72;
 }
-.inbox-unified .inbox-switcher a svg {
+.inbox-unified .inbox-switcher a svg,
+.inbox-unified .inbox-switcher span[aria-current="page"] svg {
   width: 1.15rem;
   height: 1.15rem;
   flex: none;
@@ -378,32 +380,38 @@ main { animation: gz-rise 0.35s ease both; }
   stroke-width: 1.4;
   stroke-linejoin: round;
 }
-.inbox-unified .inbox-switcher a.is-chats {
+.inbox-unified .inbox-switcher a.is-chats,
+.inbox-unified .inbox-switcher span.is-chats {
   color: #6f1d1b;
   background: linear-gradient(180deg, #fff5f4 0%, #f3c9c6 100%);
   box-shadow: inset 0 1px 0 #fff, inset 0 -3px 0 #e7b0ac, 0 5px 0 #d9a09b;
 }
-.inbox-unified .inbox-switcher a.is-likes {
+.inbox-unified .inbox-switcher a.is-likes,
+.inbox-unified .inbox-switcher span.is-likes {
   color: #7a4a12;
   background: linear-gradient(180deg, #fffaf0 0%, #f3d48a 100%);
   box-shadow: inset 0 1px 0 #fff, inset 0 -3px 0 #e4c06a, 0 5px 0 #c9a45a;
 }
-.inbox-unified .inbox-switcher a.is-alerts {
+.inbox-unified .inbox-switcher a.is-alerts,
+.inbox-unified .inbox-switcher span.is-alerts {
   color: #14532d;
   background: linear-gradient(180deg, #f4fff7 0%, #bfe8cc 100%);
   box-shadow: inset 0 1px 0 #fff, inset 0 -3px 0 #8fceb0, 0 5px 0 #7dbea0;
 }
-.inbox-unified .inbox-switcher a.is-chats.is-on {
+.inbox-unified .inbox-switcher a.is-chats.is-on,
+.inbox-unified .inbox-switcher span.is-chats.is-on {
   color: #fff8e7;
   background: linear-gradient(180deg, #c45258 0%, #8c2a32 48%, #5c1418 100%);
   box-shadow: inset 0 1px 0 rgb(255 220 210 / 55%), inset 0 -3px 0 #3a0c0e, 0 6px 0 #3a0c0e;
 }
-.inbox-unified .inbox-switcher a.is-likes.is-on {
+.inbox-unified .inbox-switcher a.is-likes.is-on,
+.inbox-unified .inbox-switcher span.is-likes.is-on {
   color: #3f0e0d;
   background: linear-gradient(180deg, #ffe7a8 0%, #e0b04a 55%, #b8862e 100%);
   box-shadow: inset 0 1px 0 #fff, inset 0 -3px 0 #8a5a18, 0 6px 0 #8a5a18;
 }
-.inbox-unified .inbox-switcher a.is-alerts.is-on {
+.inbox-unified .inbox-switcher a.is-alerts.is-on,
+.inbox-unified .inbox-switcher span.is-alerts.is-on {
   color: #f4fff6;
   background: linear-gradient(180deg, #3d9a62 0%, #1f6b3d 52%, #0e3d22 100%);
   box-shadow: inset 0 1px 0 rgb(210 255 220 / 45%), inset 0 -3px 0 #0a2e18, 0 6px 0 #0a2e18;
