@@ -113,6 +113,30 @@ function RequestsContent({
 
 const FAQS: { q: string; a: string }[] = [
   {
+    q: "What is Marriage Connect?",
+    a: "A place for Indian families to find a bride or groom. Love begins here. You sign in with Gmail, write a profile, and meet families who are ready.",
+  },
+  {
+    q: "What do I do first?",
+    a: "Sign in, add the profile, and fill the must-haves. Home shows what is still open. When the profile is live, Discover is where you look.",
+  },
+  {
+    q: "What if nobody replies to our interest?",
+    a: "Leave it. Families answer in their own time. You can shortlist them and look at others. There is no need to send the same interest again.",
+  },
+  {
+    q: "What if a chat goes quiet?",
+    a: "A quiet chat is still yours. Read it under Inbox, Chats. Write again when you have a live plan. If it says paused, wait until it opens.",
+  },
+  {
+    q: "What if a page does not load or a button does nothing?",
+    a: "Wait a moment and open it once more. If it still sits still, write to us from Help and say which page it was. We read every note.",
+  },
+  {
+    q: "How do we reach you?",
+    a: "Open the Help tab and write in your own words. Or use Account, Help and support. Then watch Your requests for the reply.",
+  },
+  {
     q: "What is Home for?",
     a: "Home is your own desk. You see your profiles, important notices, and a way back into Discover.",
   },
@@ -139,6 +163,66 @@ const FAQS: { q: string; a: string }[] = [
   {
     q: "What does a live plan open?",
     a: "Education, family, kundali, extra photos, video, voice, and contact, once your must-haves are complete.",
+  },
+  {
+    q: "How do I shortlist a profile?",
+    a: "Open the profile and shortlist it. It stays under Account, Shortlist, so you can come back. That family is told you shortlisted them.",
+  },
+  {
+    q: "How do I block a profile?",
+    a: "Open the profile and block it. They leave your Discover and your chats stay read-only. The list is under Account, Blocked profiles. Unblock any time.",
+  },
+  {
+    q: "When can we talk to another family?",
+    a: "Send an interest first. When it is accepted, chat opens. Writing needs a live plan, either the welcome gift or a paid plan.",
+  },
+  {
+    q: "How do interests work?",
+    a: "Inbox, Interests shows who wrote to you and whom you wrote to. Accept one to open a chat. There is no cap. The list turns a page at a time.",
+  },
+  {
+    q: "How do I see who viewed us?",
+    a: "Open Inbox, Interests. Who viewed you is listed there.",
+  },
+  {
+    q: "Why can I read a chat but not write?",
+    a: "The welcome gift or paid plan has ended, or the chat is paused. Earlier messages stay. New messages wait until a live plan is on, or until a paused chat opens again.",
+  },
+  {
+    q: "How do I share our phone number?",
+    a: "Contact opens with a live plan, after your must-haves are complete. You choose when to release the number. It is not shown on the public card.",
+  },
+  {
+    q: "Can I hide our photos?",
+    a: "Yes. Account, Privacy controls. A hidden photo stays off Discover until you show it.",
+  },
+  {
+    q: "What does Live profile mean?",
+    a: "Staff have marked the profile live, so it can appear in Discover. Until then it can stay in review, on hold, or as a draft. You can still open your own profile.",
+  },
+  {
+    q: "What is verification?",
+    a: "An optional check of name, age, and date of birth. Documents are removed after review. The profile can be used without it.",
+  },
+  {
+    q: "How do I contact you?",
+    a: "Open Help and write in your own words. Follow it under Your requests. You can also write from Account, Help and support.",
+  },
+  {
+    q: "How long do alerts stay?",
+    a: "Six months. After that they are removed. Chat messages are not removed on that clock.",
+  },
+  {
+    q: "What is Marriage fixed?",
+    a: "Use it when you are engaged or married. The profile leaves Discover. We keep it so we can greet you. It is under Account, This profile.",
+  },
+  {
+    q: "What is Delete profile?",
+    a: "Delete removes the profile. Use it only when you do not want it kept. Marriage fixed is the choice when the wedding is settled.",
+  },
+  {
+    q: "Who is this for?",
+    a: "Indian families, adults only. A parent or the bride or groom can sign in with Gmail and write the profile.",
   },
 ];
 
