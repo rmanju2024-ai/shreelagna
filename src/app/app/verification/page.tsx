@@ -62,12 +62,16 @@ async function VerificationCases({ profileId }: { profileId: string }) {
       )
     : [];
   const fileCount = new Map(counts);
+  const openCase =
+    (cases ?? []).find((item) => item.status === "in_review" || item.status === "appealed")
+    ?? (cases ?? []).find((item) => item.status === "requested");
+  const shown = openCase ? [openCase] : (cases ?? []).slice(0, 1);
   return (
     <>
       <h2>Your requests</h2>
-      {cases?.length ? (
+      {shown.length ? (
         <ul className="verify-cases">
-          {cases.map((item) => {
+          {shown.map((item) => {
             const files = fileCount.get(item.id) ?? 0;
             const step = stepOf(item.status, files);
             const open = ["requested", "in_review", "appealed"].includes(item.status);
@@ -104,6 +108,14 @@ export default async function MemberVerificationPage({ searchParams }: { searchP
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
+  const { data: held } = await supabase
+    .from("profile_verification_cases")
+    .select("id")
+    .eq("profile_id", working.id)
+    .eq("document_type", "identity")
+    .in("status", ["requested", "in_review", "appealed", "approved"])
+    .limit(1);
+  const identityOpen = Boolean(held?.length);
   return (
     <PageShell><BackToAccount />
       <section className="sx-stage public-stage verify-page">
@@ -120,17 +132,21 @@ export default async function MemberVerificationPage({ searchParams }: { searchP
           {upload && NOTES[upload] ? <p className={`verify-note${upload === "ok" ? " is-ok" : ""}`}>{NOTES[upload]}</p> : null}
 
           <h2>Identity check</h2>
-          <div className="public-card-grid">
-            {KINDS.map((kind) => (
-              <form key={kind.id} action={requestVerification} className={cardClass}>
-                <input type="hidden" name="document_type" value={kind.id} />
-                <input type="hidden" name="profile_id" value={working.id} />
-                <h3>{kind.title}</h3>
-                <p>{kind.accepts}</p>
-                <button className={btnPrimary}>Request review</button>
-              </form>
-            ))}
-          </div>
+          {identityOpen ? (
+            <p className="verify-safe">One identity check is already open. Use the request below.</p>
+          ) : (
+            <div className="public-card-grid">
+              {KINDS.map((kind) => (
+                <form key={kind.id} action={requestVerification} className={cardClass}>
+                  <input type="hidden" name="document_type" value={kind.id} />
+                  <input type="hidden" name="profile_id" value={working.id} />
+                  <h3>{kind.title}</h3>
+                  <p>{kind.accepts}</p>
+                  <button className={btnPrimary}>Request review</button>
+                </form>
+              ))}
+            </div>
+          )}
 
           <Suspense fallback={<p className="verify-safe">Loading your requests…</p>}>
             <VerificationCases profileId={working.id} />

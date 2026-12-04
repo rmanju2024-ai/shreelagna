@@ -25,6 +25,14 @@ export async function requestVerification(formData: FormData) {
   if (!profileId) return;
   const { data: own } = await supabase.from("profiles").select("id").eq("id", profileId).eq("created_by", me.id).maybeSingle();
   if (!own) return;
+  const { data: open } = await supabase
+    .from("profile_verification_cases")
+    .select("id")
+    .eq("profile_id", profileId)
+    .eq("document_type", type)
+    .in("status", ["requested", "in_review", "appealed", "approved"])
+    .limit(1);
+  if (open?.length) return;
   await supabase.from("profile_verification_cases").insert({ profile_id: profileId, requested_by: me.id, document_type: type });
   await writeAudit({
     actorUserId: me.id,
