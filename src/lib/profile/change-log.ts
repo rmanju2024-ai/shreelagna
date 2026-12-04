@@ -23,6 +23,8 @@ const LABELS: Record<string, string> = {
   qualification: "Education",
   intro_shown: "Introduction",
   hide_photo_until_accept: "Photo and video privacy",
+  hide_from_communities: "Hidden from communities",
+  hide_from_cities: "Hidden from cities",
   family_type: "Family type",
   family_status: "Family living standard",
   family_location: "Where the family lives",

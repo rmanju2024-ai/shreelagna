@@ -5439,6 +5439,15 @@ a.card-premium:hover,
   color: var(--accent);
 }
 
+.hope-dialog-find {
+  width: 100%;
+  margin-top: 0.45rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--stroke);
+  border-radius: 0.55rem;
+  background: #fff;
+  font-size: 0.85rem;
+}
 .hope-dialog-list {
   margin-top: 0.45rem;
   overflow: auto;

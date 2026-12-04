@@ -14,7 +14,7 @@ import { formList } from "@/lib/profile/multi-values";
 import { loadFormLists } from "@/lib/profile/load-form-lists";
 import { ABOUT_MAX, ABOUT_MIN, FAMILY_NOTE_MAX, aboutPlainText } from "@/lib/profile/about-html";
 import { contactViewedCopy, interestReceivedCopy, interestSentCopy } from "@/lib/match/alert-copy";
-import { canAlertInterest, contactMayRelease, parseContactReleaseMode } from "@/lib/match/profile-settings";
+import { contactMayRelease, parseContactReleaseMode } from "@/lib/match/profile-settings";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { canSendInterest, effectiveInterestStatus, openInterestBlocksSend } from "@/lib/match/interest-status";
@@ -773,18 +773,16 @@ export async function sendInterest(formData: FormData): Promise<{
   const ownerId = target.created_by;
   const mobile = typeof target.subject_mobile === "string" ? target.subject_mobile : null;
   after(async () => {
-    if (canAlertInterest(target)) {
-      await recordAndDeliverNotice(notices, {
-        userId: ownerId,
-        kind: copy.kind,
-        title: copy.title,
-        body: copy.body,
-        href: "/app/interests",
-        matchProfileId: mine.id,
-        forProfileId: toId,
-        mobileHint: mobile,
-      });
-    }
+    await recordAndDeliverNotice(notices, {
+      userId: ownerId,
+      kind: copy.kind,
+      title: copy.title,
+      body: copy.body,
+      href: "/app/interests",
+      matchProfileId: mine.id,
+      forProfileId: toId,
+      mobileHint: mobile,
+    });
     await recordAndDeliverNotice(notices, {
       userId: me.id,
       kind: sent.kind,

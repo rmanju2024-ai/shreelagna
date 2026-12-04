@@ -5,7 +5,7 @@ import { writeAudit } from "@/lib/desk/audit";
 import { recordAndDeliverNotice } from "@/lib/notify/house-notice";
 import { missingPayloadColumn, isMissingColumnError } from "@/lib/profile/db-errors";
 import { chatReceivedCopy, interestAcceptedCopy, interestAcceptedOwnCopy, interestDeclinedCopy } from "@/lib/match/alert-copy";
-import { canAlertInterest, parseContactReleaseMode } from "@/lib/match/profile-settings";
+import { settingsPayloadFromForm } from "@/lib/match/profile-settings";
 import { orderedProfilePair, pairCanChat, hasAcceptedInterest, isStalePending, trimDeclineReason } from "@/lib/match/interest-status";
 import { loadMembership } from "@/lib/membership/load";
 import { canSearchFamilies } from "@/lib/profile/visibility";
@@ -150,17 +150,15 @@ export async function respondInterest(formData: FormData) {
       displayFirstName(mine.subject_full_name ?? "A member"),
     );
     const notices = createServiceClient() ?? supabase;
-    if (canAlertInterest(other)) {
-      await recordAndDeliverNotice(notices, {
-        userId: other.created_by,
-        kind: copy.kind,
-        title: copy.title,
-        body: copy.body,
-        href: thread?.id ? `/app/chat/${thread.id}` : "/app/chat",
-        matchProfileId: mine.id,
-        forProfileId: other.id,
-      });
-    }
+    await recordAndDeliverNotice(notices, {
+      userId: other.created_by,
+      kind: copy.kind,
+      title: copy.title,
+      body: copy.body,
+      href: thread?.id ? `/app/chat/${thread.id}` : "/app/chat",
+      matchProfileId: mine.id,
+      forProfileId: other.id,
+    });
     const own = interestAcceptedOwnCopy(displayFirstName(other.subject_full_name ?? "A member"));
     await recordAndDeliverNotice(notices, {
       userId: me.id,
@@ -180,17 +178,15 @@ export async function respondInterest(formData: FormData) {
       reason,
     );
     const noticeDb = createServiceClient() ?? supabase;
-    if (canAlertInterest(other)) {
-      await recordAndDeliverNotice(noticeDb, {
-        userId: other.created_by,
-        kind: copy.kind,
-        title: copy.title,
-        body: copy.body,
-        href: "/app/interests",
-        matchProfileId: mine.id,
-        forProfileId: other.id,
-      });
-    }
+    await recordAndDeliverNotice(noticeDb, {
+      userId: other.created_by,
+      kind: copy.kind,
+      title: copy.title,
+      body: copy.body,
+      href: "/app/interests",
+      matchProfileId: mine.id,
+      forProfileId: other.id,
+    });
   }
 
   await writeAudit({
@@ -223,18 +219,7 @@ export async function saveProfileSettings(formData: FormData) {
     .eq("created_by", me.id)
     .maybeSingle();
   if (!mine) redirect("/app");
-  const paused = formData.get("pause_profile") === "on";
-  const payload: Record<string, unknown> = {
-    hide_last_seen: formData.get("hide_last_seen") === "on",
-    hide_photo_until_accept: formData.get("hide_photo_until_accept") === "on",
-    hide_details_until_accept: formData.get("hide_details_until_accept") === "on",
-    contact_release_mode: parseContactReleaseMode(formData.get("contact_release_mode")),
-    notify_profile_views: formData.get("notify_profile_views") === "on",
-    notify_interest: formData.get("notify_interest") === "on",
-  };
-  if (mine.status === "active" || mine.status === "hidden") {
-    payload.status = paused ? "hidden" : "active";
-  }
+  const payload = settingsPayloadFromForm(formData, mine.status);
   let { error } = await supabase.from("profiles").update(payload).eq("id", profileId);
   while (error && missingPayloadColumn(error, payload)) {
     delete payload[missingPayloadColumn(error, payload)!];
@@ -249,7 +234,7 @@ export async function saveProfileSettings(formData: FormData) {
     entityType: "profile",
     entityId: profileId,
     metadata: {
-      paused,
+      paused: payload.status === "hidden",
       status: payload.status,
       hideLastSeen: payload.hide_last_seen,
       hidePhotos: payload.hide_photo_until_accept,

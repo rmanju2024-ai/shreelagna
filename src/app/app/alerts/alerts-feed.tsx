@@ -2,29 +2,17 @@ import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import Link from "next/link";
 import { after } from "next/server";
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
+import { AlertKindIcon } from "@/components/alert-kind-icon";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { alertHeadline, alertWhen, profileViewedCopy } from "@/lib/match/alert-copy";
+import { alertHeadline, alertWhen } from "@/lib/match/alert-copy";
 import { noticesForWorkingProfile } from "@/lib/match/collapse-notices";
-import { displayFirstName } from "@/lib/profile/options";
-import { canAlertProfileView } from "@/lib/match/profile-settings";
-import { noticeProfileListed, recordCollapsibleNotice, recordStaffReviewNotice } from "@/lib/notify/house-notice";
+import { noticeProfileListed, recordStaffReviewNotice, syncProfileViewNotices } from "@/lib/notify/house-notice";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
 import { createServiceClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { profileOpenHref, withProfileFrom } from "@/lib/ui/dismiss";
-
-const alertStyle = (kind: string) => {
-  if (kind === "interest_received" || kind === "interest_sent" || kind === "interest_reply") return { icon: "💌", tone: "interest" };
-  if (kind === "interest_accepted") return { icon: "✨", tone: "accepted" };
-  if (kind === "profile_view") return { icon: "👀", tone: "view" };
-  if (kind === "shortlist") return { icon: "♥", tone: "shortlist" };
-  if (kind === "contact_view") return { icon: "📇", tone: "contact" };
-  if (kind === "match") return { icon: "💫", tone: "match" };
-  if (kind === "media_hold" || kind === "staff_review") return { icon: "!", tone: "interest" };
-  return { icon: "🔔", tone: "general" };
-};
 
 /** Activity feed used by the Alerts page and the Inbox Alerts tab. */
 export async function AlertsFeed() {
@@ -34,6 +22,7 @@ export async function AlertsFeed() {
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
   const media = createServiceClient() ?? supabase;
+  await syncProfileViewNotices(media, me.id, working.id);
   const since = new Date();
   since.setMonth(since.getMonth() - 6);
   const noticeSelect = "id, kind, title, body, href, created_at, read_at, match_profile_id, for_profile_id";
@@ -94,32 +83,6 @@ export async function AlertsFeed() {
         await recordStaffReviewNotice(media, { userId: me.id, profileId: String(row.id), body: comment });
       }
     }
-    const { data: ownProfile } = await media.from("profiles").select("notify_profile_views").eq("id", working.id).maybeSingle();
-    if (!canAlertProfileView(ownProfile)) return;
-    const { data: views } = await media
-      .from("profile_views")
-      .select("viewer_profile_id")
-      .eq("viewed_profile_id", working.id)
-      .order("viewed_at", { ascending: false })
-      .limit(12);
-    const viewerIds = [...new Set((views ?? []).map((row) => String(row.viewer_profile_id)).filter(Boolean))];
-    if (!viewerIds.length) return;
-    const { data: viewers } = await media.from("profiles").select("id, subject_full_name").in("id", viewerIds);
-    const viewerName = new Map((viewers ?? []).map((row) => [String(row.id), displayFirstName(row.subject_full_name ?? "") || "Someone"]));
-    await Promise.all(
-      viewerIds.map((viewerId) => {
-        const copy = profileViewedCopy(viewerName.get(viewerId) || "Someone");
-        return recordCollapsibleNotice(media, {
-          userId: me.id,
-          kind: copy.kind,
-          title: copy.title,
-          body: copy.body,
-          href: `/browse/${viewerId}`,
-          matchProfileId: viewerId,
-          forProfileId: working.id,
-        });
-      }),
-    );
   });
   const shownAlerts = alerts; // unread ones stay highlighted this visit
   return (
@@ -128,8 +91,7 @@ export async function AlertsFeed() {
         {shownAlerts.map((note) => {
           const unread = !note.read_at;
           const { name, detail } = alertHeadline(note.kind, note.title, note.body);
-          const style = alertStyle(note.kind);
-          const inner = <><span className={`alerts-genz-icon is-${style.tone}`} aria-hidden>{style.icon}</span><ChatAvatar name={name} src={publicMediaUrl(photoMap.get(note.match_profile_id ?? ""))} /><span className="alert-copy"><time className="alert-when" dateTime={note.created_at}>{alertWhen(note.created_at)}</time><span className="alert-line"><b>{name}</b> {detail}</span><span className="alerts-genz-meta"><span>Open →</span></span></span>{unread ? <span className="alert-dot" aria-label="Unread" /> : null}</>;
+          const inner = <><AlertKindIcon kind={note.kind} /><ChatAvatar name={name} src={publicMediaUrl(photoMap.get(note.match_profile_id ?? ""))} /><span className="alert-copy"><time className="alert-when" dateTime={note.created_at}>{alertWhen(note.created_at)}</time><span className="alert-line"><b>{name}</b> {detail}</span><span className="alerts-genz-meta"><span>Open →</span></span></span>{unread ? <span className="alert-dot" aria-label="Unread" /> : null}</>;
           const openHref = note.href
             ? withProfileFrom(note.href, "alerts")
             : note.match_profile_id

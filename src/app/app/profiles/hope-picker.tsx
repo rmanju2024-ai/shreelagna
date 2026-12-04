@@ -59,6 +59,7 @@ export function HopePicker({
   const start = selected?.length ? [...new Set(selected)] : anyValue ? [anyValue] : [];
   const [picked, setPicked] = useState<string[]>(start);
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const [draft, setDraft] = useState<string[]>(start);
   const [mounted, setMounted] = useState(false);
   const [panelStyle, setPanelStyle] = useState<CSSProperties>();
@@ -71,6 +72,8 @@ export function HopePicker({
   }, []);
 
   const draftSet = useMemo(() => new Set(draft), [draft]);
+  const needle = query.trim().toLowerCase();
+  const shown = needle ? items.filter((item) => item.label.toLowerCase().includes(needle)) : items;
   const anyOn = Boolean(anyValue && draftSet.has(anyValue));
 
   function commit(next: string[]) {
@@ -204,8 +207,17 @@ export function HopePicker({
                   </button>
                 </div>
               </div>
+              {items.length > 12 ? (
+                <input
+                  className="hope-dialog-find"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Type to find"
+                  aria-label={`Find ${label}`}
+                />
+              ) : null}
               <div className="hope-dialog-list">
-                {items.map((item) => (
+                {shown.map((item) => (
                   <label key={item.value} className={draftSet.has(item.value) ? "is-on" : undefined}>
                     <input
                       type="checkbox"

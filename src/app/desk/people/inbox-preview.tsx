@@ -4,6 +4,7 @@ import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import { ChatThreadList } from "@/app/app/chat/chat-thread-list";
 import { ThreadView } from "@/app/app/chat/[id]/thread-view";
 import { InboxBoard } from "@/app/app/interests/inbox-board";
+import { AlertKindIcon } from "@/components/alert-kind-icon";
 import { InboxSwitcherNav, type InboxTab } from "@/components/inbox-switcher";
 import { loadStaffInbox, loadStaffThread } from "@/lib/desk/member-inbox";
 import { alertHeadline, loadStaffAlerts, loadStaffLikes } from "@/lib/desk/staff-inbox-extras";
@@ -24,16 +25,6 @@ function withParams(base: string, extra: Record<string, string | undefined>) {
   const path = base.split("?")[0];
   return `${path}?${q.toString()}`;
 }
-
-const alertStyle = (kind: string) => {
-  if (kind === "interest_received") return { icon: "💌", tone: "interest" };
-  if (kind === "interest_accepted") return { icon: "✨", tone: "accepted" };
-  if (kind === "profile_view") return { icon: "👀", tone: "view" };
-  if (kind === "shortlist") return { icon: "♥", tone: "shortlist" };
-  if (kind === "contact_view") return { icon: "📇", tone: "contact" };
-  if (kind === "match") return { icon: "💫", tone: "match" };
-  return { icon: "🔔", tone: "general" };
-};
 
 export async function StaffInboxPreview({
   db,
@@ -116,15 +107,12 @@ export async function StaffInboxPreview({
             {alerts.alerts.map((note) => {
               const unread = !note.read_at;
               const { name, detail } = alertHeadline(note.kind, note.title ?? "", note.body ?? "");
-              const style = alertStyle(note.kind);
               const fromHref = note.href?.startsWith("/browse/") ? note.href.split("/")[2]?.split("?")[0] : "";
               const otherId = note.match_profile_id || fromHref;
               const openHref = otherId ? inspectHref(otherId) : null;
               const inner = (
                 <>
-                  <span className={`alerts-genz-icon is-${style.tone}`} aria-hidden>
-                    {style.icon}
-                  </span>
+                  <AlertKindIcon kind={note.kind} />
                   <ChatAvatar name={name} src={note.photo} />
                   <span className="alert-copy">
                     <span className="alert-line">

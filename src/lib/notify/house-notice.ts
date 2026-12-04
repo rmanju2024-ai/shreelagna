@@ -1,3 +1,6 @@
+import { profileViewedCopy } from "@/lib/match/alert-copy";
+import { canAlertProfileView } from "@/lib/match/profile-settings";
+import { displayFirstName } from "@/lib/profile/options";
 import { deliverHouseNotice } from "@/lib/notify/deliver";
 
 type NoticeClient = { from: (table: string) => unknown };
@@ -110,6 +113,42 @@ export async function recordStaffReviewNotice(
     match_profile_id: input.profileId,
     for_profile_id: input.profileId,
   });
+}
+
+/** Turn recent profile opens into alerts before the list or the bell is drawn. */
+export async function syncProfileViewNotices(supabase: NoticeClient, userId: string, profileId: string): Promise<void> {
+  const client = supabase as { from: (table: string) => any };
+  const { data: ownProfile } = await client.from("profiles").select("notify_profile_views").eq("id", profileId).maybeSingle();
+  if (!canAlertProfileView(ownProfile)) return;
+  const { data: views } = await client
+    .from("profile_views")
+    .select("viewer_profile_id")
+    .eq("viewed_profile_id", profileId)
+    .order("viewed_at", { ascending: false })
+    .limit(12);
+  const viewerIds = [...new Set((views ?? []).map((row: { viewer_profile_id?: string }) => String(row.viewer_profile_id ?? "")).filter(Boolean))];
+  if (!viewerIds.length) return;
+  const { data: viewers } = await client.from("profiles").select("id, subject_full_name").in("id", viewerIds);
+  const viewerName = new Map(
+    (viewers ?? []).map((row: { id: string; subject_full_name?: string | null }) => [
+      String(row.id),
+      displayFirstName(row.subject_full_name ?? "") || "Someone",
+    ]),
+  );
+  await Promise.all(
+    viewerIds.map((viewerId) => {
+      const copy = profileViewedCopy(viewerName.get(viewerId) || "Someone");
+      return recordCollapsibleNotice(supabase, {
+        userId,
+        kind: copy.kind,
+        title: copy.title,
+        body: copy.body,
+        href: `/browse/${viewerId}`,
+        matchProfileId: viewerId,
+        forProfileId: profileId,
+      });
+    }),
+  );
 }
 
 export function noticeProfileListed(status: string | null | undefined): boolean {

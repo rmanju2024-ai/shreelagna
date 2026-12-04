@@ -7,6 +7,7 @@ import { incomingUnread, waitingInterestCount } from "@/lib/match/chat-ui";
 import { pairCanChat } from "@/lib/match/interest-status";
 import { getAuth } from "@/lib/auth/session";
 import { workingProfileId } from "@/lib/profile/working-profile";
+import { syncProfileViewNotices } from "@/lib/notify/house-notice";
 import { createServiceClient } from "@/lib/supabase/server";
 
 type Thread = { id: string; profile_a: string; profile_b: string };
@@ -32,19 +33,20 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
   const db = createServiceClient() ?? supabase;
   if (!db) return { chatUnread: 0, alertUnread: 0, likesPending: 0 };
 
-  const [noticeResult, ownResult, meResult] = await Promise.all([
-    db
-      .from("notices")
-      .select("id, kind, href, match_profile_id, for_profile_id, created_at")
-      .eq("user_id", userId)
-      .is("read_at", null)
-      .order("created_at", { ascending: false })
-      .limit(80),
+  const [ownResult, meResult] = await Promise.all([
     db.from("profiles").select("id").eq("created_by", userId),
     db.from("app_users").select("active_profile_id").eq("id", userId).maybeSingle(),
   ]);
   const allOwnIds = (ownResult.data ?? []).map((profile) => profile.id);
   const workingId = workingProfileId(meResult.data?.active_profile_id, allOwnIds);
+  if (workingId) await syncProfileViewNotices(db, userId, workingId);
+  const noticeResult = await db
+    .from("notices")
+    .select("id, kind, href, match_profile_id, for_profile_id, created_at")
+    .eq("user_id", userId)
+    .is("read_at", null)
+    .order("created_at", { ascending: false })
+    .limit(80);
   const ownIds = workingId ? [workingId] : allOwnIds;
   const scoped = noticesForWorkingProfile(noticeResult.data ?? [], workingId, allOwnIds.length);
   const collapsed = collapseNotices(scoped);

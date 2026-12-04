@@ -4,6 +4,8 @@ import { SettingsForm } from "@/app/app/profiles/settings-form";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ScenePicker } from "@/components/scene-picker";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
+import { CITIES_BY_STATE } from "@/lib/profile/cities-by-state";
+import { loadFaithCatalog } from "@/lib/profile/load-form-lists";
 import { readProfileSettings } from "@/lib/match/profile-settings";
 import { displayFirstName } from "@/lib/profile/options";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
@@ -22,18 +24,33 @@ export default async function SettingsPage({
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
 
-  const [working, scene] = await Promise.all([
+  const [working, scene, faith] = await Promise.all([
     requireWorkingProfile(supabase, me),
     cookies().then((jar) => parseScene(jar.get(SCENE_COOKIE)?.value)),
+    loadFaithCatalog(),
   ]);
-  const { data: profile } = await supabase
+  const communities = [...new Set(faith.communities.map((row) => row.name).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const cities = [...new Set(Object.values(CITIES_BY_STATE).flat())].sort((a, b) => a.localeCompare(b));
+  const settingsColumns =
+    "id, status, hide_last_seen, hide_photo_until_accept, hide_details_until_accept, contact_release_mode, notify_profile_views, notify_interest, hide_from_communities, hide_from_cities";
+  const loaded = await supabase
     .from("profiles")
-    .select(
-      "id, status, hide_last_seen, hide_photo_until_accept, hide_details_until_accept, contact_release_mode, notify_profile_views, notify_interest",
-    )
+    .select(settingsColumns)
     .eq("id", working.id)
     .eq("created_by", me.id)
     .maybeSingle();
+  const profile = loaded.error
+    ? (
+        await supabase
+          .from("profiles")
+          .select(
+            "id, status, hide_last_seen, hide_photo_until_accept, hide_details_until_accept, contact_release_mode, notify_profile_views, notify_interest",
+          )
+          .eq("id", working.id)
+          .eq("created_by", me.id)
+          .maybeSingle()
+      ).data
+    : loaded.data;
   if (!profile) redirect("/app");
 
   const listed = working.listed.find((row) => row.id === working.id);
@@ -58,6 +75,8 @@ export default async function SettingsPage({
           profileLabel={profileLabel}
           canPause={canPause}
           values={readProfileSettings(profile)}
+          communities={communities}
+          cities={cities}
         />
       </div>
     </PageShell>

@@ -16,6 +16,7 @@ import {
 } from "@/lib/match/browse-match";
 import { kmApart, nearbyLabel, sameCommunity } from "@/lib/geo/city-distance";
 import { inboxLastOnline, publicMediaUrl } from "@/lib/match/inbox-card";
+import { hiddenFromViewer } from "@/lib/match/hide-from";
 import { effectiveInterestStatus, isHistoryStatus } from "@/lib/match/interest-status";
 import {
   BROWSE_LIST_LIMIT,
@@ -342,6 +343,23 @@ export async function BrowsePage({
             const other = String(row.from_profile_id) === mineId ? row.to_profile_id : row.from_profile_id;
             if (other) closedIds.add(String(other));
           }
+          const hideQuery = await db
+            .from("profiles")
+            .select("id, hide_from_communities, hide_from_cities")
+            .in("id", rows.map((row) => String(row.id)));
+          const hiddenIds = new Set<string>();
+          if (!hideQuery.error) {
+            for (const row of hideQuery.data ?? []) {
+              if (
+                hiddenFromViewer(row, {
+                  community: myCommunity,
+                  city: myPlace.city,
+                })
+              ) {
+                hiddenIds.add(String(row.id));
+              }
+            }
+          }
           const keepHouse = (row: Record<string, unknown>) => {
             const status = String(row.status ?? "");
             const listed = !status || status === "active" || status === "pending_review";
@@ -350,6 +368,7 @@ export async function BrowsePage({
             String(row.created_by) !== me.id &&
             !blockedIds.has(String(row.id)) &&
             !closedIds.has(String(row.id)) &&
+            !hiddenIds.has(String(row.id)) &&
             (me.role === "admin" ||
               !(row.by_admin === true || adminIds.has(String(row.created_by))))
             );

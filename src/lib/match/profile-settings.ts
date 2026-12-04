@@ -1,3 +1,5 @@
+import { asStringList } from "@/lib/profile/multi-values";
+
 export type ContactReleaseMode = "sent_interest" | "accepted_interest" | "never";
 
 export type ProfileSettings = {
@@ -6,6 +8,8 @@ export type ProfileSettings = {
   hideDetailsUntilAccept: boolean;
   contactReleaseMode: ContactReleaseMode;
   notifyProfileViews: boolean;
+  hideFromCommunities: string[];
+  hideFromCities: string[];
   notifyInterest: boolean;
   notifyMatchEmail: boolean;
   notifyWhatsapp: boolean;
@@ -45,6 +49,8 @@ export function readProfileSettings(
     hideDetailsUntilAccept: flagOn(profile?.hide_details_until_accept, false),
     contactReleaseMode: parseContactReleaseMode(profile?.contact_release_mode),
     notifyProfileViews: flagOn(profile?.notify_profile_views, true),
+    hideFromCommunities: asStringList(profile?.hide_from_communities),
+    hideFromCities: asStringList(profile?.hide_from_cities),
     notifyInterest: flagOn(profile?.notify_interest, true),
     notifyMatchEmail: flagOn(account?.notify_match_email, true),
     notifyWhatsapp: flagOn(account?.notify_whatsapp, true),
@@ -52,10 +58,34 @@ export function readProfileSettings(
   };
 }
 
-export function canAlertInterest(profile: { notify_interest?: unknown } | null | undefined): boolean {
-  return flagOn(profile?.notify_interest, true);
+/** Interest always reaches Alerts. Device alerts is the only on or off for a banner. */
+export function canAlertInterest(_profile?: { notify_interest?: unknown } | null): boolean {
+  return true;
 }
 
 export function canAlertProfileView(profile: { notify_profile_views?: unknown } | null | undefined): boolean {
   return flagOn(profile?.notify_profile_views, true);
+}
+
+function postedList(form: { getAll: (name: string) => FormDataEntryValue[] }, name: string): string[] {
+  return [...new Set(form.getAll(name).map(String).map((item) => item.trim()).filter(Boolean))];
+}
+
+/** What Save settings writes. Interest has no switch: it always reaches Alerts. */
+export function settingsPayloadFromForm(
+  form: { get: (name: string) => FormDataEntryValue | null; getAll: (name: string) => FormDataEntryValue[] },
+  status: string,
+): Record<string, unknown> {
+  const paused = form.get("pause_profile") === "on";
+  const payload: Record<string, unknown> = {
+    hide_last_seen: form.get("hide_last_seen") === "on",
+    hide_photo_until_accept: form.get("hide_photo_until_accept") === "on",
+    hide_details_until_accept: form.get("hide_details_until_accept") === "on",
+    contact_release_mode: parseContactReleaseMode(form.get("contact_release_mode")),
+    notify_profile_views: form.get("notify_profile_views") === "on",
+    hide_from_communities: postedList(form, "hide_from_communities"),
+    hide_from_cities: postedList(form, "hide_from_cities"),
+  };
+  if (status === "active" || status === "hidden") payload.status = paused ? "hidden" : "active";
+  return payload;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noticeProfileListed, recordCollapsibleNotice } from "./house-notice";
+import { noticeProfileListed, recordCollapsibleNotice, syncProfileViewNotices } from "./house-notice";
 
 describe("house notice", () => {
   it("lists profiles that are still in the house, including pending review", () => {
@@ -64,4 +64,84 @@ describe("house notice", () => {
     expect(await recordCollapsibleNotice(db, payload)).toEqual({ created: false });
     expect(inserted).toHaveLength(1);
   });
+
+  it("writes a view alert before the list is drawn, and skips it when the switch is off", async () => {
+    const inserted: Record<string, unknown>[] = [];
+    const db = viewDb({ notify: true, inserted });
+    await syncProfileViewNotices(db, "owner-1", "bride-1");
+    expect(inserted).toEqual([
+      expect.objectContaining({
+        user_id: "owner-1",
+        kind: "profile_view",
+        title: "Soundary",
+        body: "Soundary viewed your profile.",
+        href: "/browse/viewer-1",
+        match_profile_id: "viewer-1",
+        for_profile_id: "bride-1",
+      }),
+    ]);
+    await syncProfileViewNotices(db, "owner-1", "bride-1");
+    expect(inserted).toHaveLength(1);
+
+    const quiet: Record<string, unknown>[] = [];
+    await syncProfileViewNotices(viewDb({ notify: false, inserted: quiet }), "owner-1", "bride-1");
+    expect(quiet).toHaveLength(0);
+  });
 });
+
+function viewDb({ notify, inserted }: { notify: boolean; inserted: Record<string, unknown>[] }) {
+  const notices: { id: string; match_profile_id?: string | null }[] = [];
+  return {
+    from(table: string) {
+      const filters: Record<string, unknown> = {};
+      const chain: Record<string, unknown> = {
+        select() {
+          return chain;
+        },
+        eq(column: string, value: unknown) {
+          filters[column] = value;
+          return chain;
+        },
+        order() {
+          return chain;
+        },
+        limit() {
+          return chain;
+        },
+        in() {
+          return chain;
+        },
+        async maybeSingle() {
+          if (table === "profiles") return { data: { notify_profile_views: notify } };
+          if (table === "notices") {
+            const found = notices.find((row) => row.match_profile_id === filters.match_profile_id) ?? null;
+            return { data: found };
+          }
+          return { data: null };
+        },
+        then(resolve: (value: { data: unknown }) => void) {
+          if (table === "profile_views") {
+            resolve({ data: [{ viewer_profile_id: "viewer-1" }] });
+            return;
+          }
+          if (table === "profiles") {
+            resolve({ data: [{ id: "viewer-1", subject_full_name: "Soundary Rao" }] });
+            return;
+          }
+          resolve({ data: [] });
+        },
+      };
+      return {
+        ...chain,
+        async insert(row: Record<string, unknown>) {
+          inserted.push(row);
+          notices.push({ id: `n${notices.length + 1}`, match_profile_id: row.match_profile_id as string });
+          return {};
+        },
+        update() {
+          return { eq: () => ({ is: async () => ({}) }) };
+        },
+      };
+    },
+  };
+}

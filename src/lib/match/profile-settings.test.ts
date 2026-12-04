@@ -6,6 +6,7 @@ import {
   flagOn,
   parseContactReleaseMode,
   readProfileSettings,
+  settingsPayloadFromForm,
 } from "./profile-settings";
 
 describe("profile settings", () => {
@@ -44,7 +45,7 @@ describe("profile settings", () => {
   it("reads pause", () => {
     expect(readProfileSettings({ status: "hidden", incognito_browse: true }).paused).toBe(true);
     expect(canAlertProfileView({ notify_profile_views: false })).toBe(false);
-    expect(canAlertInterest({ notify_interest: false })).toBe(false);
+    expect(canAlertInterest({ notify_interest: false })).toBe(true);
     expect(flagOn(undefined, false)).toBe(false);
   });
 
@@ -57,5 +58,53 @@ describe("profile settings", () => {
     expect(contactMayRelease("accepted_interest", { accepted: true })).toBe(true);
     expect(contactMayRelease("never", { sentByMe: true, accepted: true })).toBe(false);
     expect(readProfileSettings({}).contactReleaseMode).toBe("sent_interest");
+  });
+
+  it("reads hide lists and keeps details unlocked unless asked", () => {
+    const settings = readProfileSettings({
+      hide_details_until_accept: true,
+      hide_from_communities: ["Brahmin", "Lingayat"],
+      hide_from_cities: "Bengaluru|Mysuru",
+    });
+    expect(settings.hideDetailsUntilAccept).toBe(true);
+    expect(settings.hideFromCommunities).toEqual(["Brahmin", "Lingayat"]);
+    expect(settings.hideFromCities).toEqual(["Bengaluru", "Mysuru"]);
+    expect(readProfileSettings({ status: "active" }).hideDetailsUntilAccept).toBe(false);
+    expect(readProfileSettings({ status: "active" }).hideFromCommunities).toEqual([]);
+  });
+
+  it("saves every settings choice and does not pause a draft", () => {
+    const form = new FormData();
+    form.set("hide_last_seen", "on");
+    form.set("hide_photo_until_accept", "on");
+    form.set("hide_details_until_accept", "on");
+    form.set("contact_release_mode", "never");
+    form.set("notify_profile_views", "on");
+    form.append("hide_from_communities", "Brahmin");
+    form.append("hide_from_communities", " Brahmin ");
+    form.append("hide_from_cities", "Bengaluru");
+    form.set("pause_profile", "on");
+    expect(settingsPayloadFromForm(form, "active")).toEqual({
+      hide_last_seen: true,
+      hide_photo_until_accept: true,
+      hide_details_until_accept: true,
+      contact_release_mode: "never",
+      notify_profile_views: true,
+      hide_from_communities: ["Brahmin"],
+      hide_from_cities: ["Bengaluru"],
+      status: "hidden",
+    });
+    const draft = settingsPayloadFromForm(form, "draft");
+    expect(draft.status).toBeUndefined();
+    const cleared = new FormData();
+    expect(settingsPayloadFromForm(cleared, "hidden")).toMatchObject({
+      hide_last_seen: false,
+      hide_photo_until_accept: false,
+      notify_profile_views: false,
+      hide_from_communities: [],
+      hide_from_cities: [],
+      contact_release_mode: "sent_interest",
+      status: "active",
+    });
   });
 });

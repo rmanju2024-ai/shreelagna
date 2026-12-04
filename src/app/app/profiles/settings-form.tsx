@@ -1,5 +1,6 @@
 "use client";
 
+import { HopePicker } from "@/app/app/profiles/hope-picker";
 import { saveProfileSettings } from "@/app/app/match/actions";
 import { PushAlertsControl } from "@/components/push-alerts";
 import { Select3d } from "@/components/select3d";
@@ -41,11 +42,15 @@ export function SettingsForm({
   profileLabel,
   canPause = true,
   values,
+  communities = [],
+  cities = [],
 }: {
   profileId: string;
   profileLabel?: string;
   canPause?: boolean;
   values: ProfileSettings;
+  communities?: string[];
+  cities?: string[];
 }) {
   return (
     <div className="set-panel">
@@ -90,7 +95,7 @@ export function SettingsForm({
         <Toggle
           name="hide_details_until_accept"
           title="Lock profile details"
-          hint="Show only the introduction and basic identity until you accept their interest."
+          hint="Age, place, religion and community stay open. Everything else stays locked until you accept."
           checked={values.hideDetailsUntilAccept}
         />
         <div className="set-row set-row-select">
@@ -108,6 +113,20 @@ export function SettingsForm({
             <option value="never">Never release mobile or email</option>
           </Select3d>
         </div>
+        <HopePicker
+          label="Hide from these communities"
+          name="hide_from_communities"
+          options={communities}
+          selected={values.hideFromCommunities}
+          help="Members of a chosen community will not see this profile in Discover. People already in your Inbox can still open it."
+        />
+        <HopePicker
+          label="Hide from these cities"
+          name="hide_from_cities"
+          options={cities}
+          selected={values.hideFromCities}
+          help="Members who live in a chosen city will not see this profile in Discover. People already in your Inbox can still open it."
+        />
       </section>
 
       <section>
@@ -132,12 +151,6 @@ export function SettingsForm({
           title="Someone viewed my profile"
           hint="Get an alert when another member opens your profile."
           checked={values.notifyProfileViews}
-        />
-        <Toggle
-          name="notify_interest"
-          title="Interest updates"
-          hint="Alert me when interest is received, accepted, or declined."
-          checked={values.notifyInterest}
         />
       </section>
 

@@ -6,6 +6,7 @@ import { displayFirstName } from "@/lib/profile/options";
 import { parentSentence } from "@/lib/profile/parent-line";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { kundaliScore } from "@/lib/match/kundali";
+import { hiddenFromViewer } from "@/lib/match/hide-from";
 import { detailsVisible, photosVisible } from "@/lib/match/photo-privacy";
 import { workingProfileId } from "@/lib/profile/working-profile";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
@@ -623,6 +624,18 @@ export async function BrowseProfileView({
   const targetType = asProfileType(profile.profile_type);
   const thread = interestThreadState(interestStatus, sentByMe || Boolean(sent));
   const linkedByInterest = thread === "sent" || thread === "received" || thread === "accepted";
+  if (
+    !own &&
+    !isStaff &&
+    !linkedByInterest &&
+    mine &&
+    hiddenFromViewer(profile, {
+      community: nestedName(mine.communities),
+      city: typeof mine.current_city === "string" ? mine.current_city : null,
+    })
+  ) {
+    return <UnavailableBrowse />;
+  }
   const myChatId = mine && String(mine.id) !== id ? String(mine.id) : null;
   if (myChatId && linkedByInterest) {
     const [a, b] = orderedProfilePair(myChatId, id);
