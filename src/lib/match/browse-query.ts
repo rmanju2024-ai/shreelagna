@@ -31,7 +31,6 @@ export const BROWSE_PROFILE_COLUMNS = [
   "nakshatra",
   "gana",
   "yoni_animal",
-  "yoni",
   "manglik",
   "pref_age_min",
   "pref_age_max",

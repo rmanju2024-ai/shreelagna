@@ -33,13 +33,23 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
   ]);
   const allOwnIds = (ownResult.data ?? []).map((profile) => profile.id);
   const workingId = workingProfileId(meResult.data?.active_profile_id, allOwnIds);
-  const noticeResult = await db
+  const noticeSelect = "id, kind, href, match_profile_id, for_profile_id, created_at";
+  const noticeQuery = await db
     .from("notices")
-    .select("id, kind, href, match_profile_id, for_profile_id, created_at")
+    .select(noticeSelect)
     .eq("user_id", userId)
     .is("read_at", null)
     .order("created_at", { ascending: false })
     .limit(80);
+  const noticeResult = noticeQuery.error
+    ? await db
+        .from("notices")
+        .select("id, kind, href, match_profile_id, created_at")
+        .eq("user_id", userId)
+        .is("read_at", null)
+        .order("created_at", { ascending: false })
+        .limit(80)
+    : noticeQuery;
   const ownIds = workingId ? [workingId] : allOwnIds;
   const scoped = noticesForWorkingProfile(noticeResult.data ?? [], workingId, allOwnIds.length);
   const collapsed = collapseNotices(scoped);
