@@ -107,6 +107,7 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
         presence={presence}
         online={online}
         needPlan={!thread.frozen && !chatLive}
+        frozen={Boolean(thread.frozen)}
         planLapsed={myAccess.lapsed && !acceptedPair}
         messages={[...(messages ?? [])].reverse().map((msg) => {
           const row = msg as typeof msg & { edited_at?: string | null; deleted_at?: string | null };
@@ -127,7 +128,7 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
           held ? null : readOnlyBlock ? (
             <p className="salon-closed">This chat is read only. One of you has blocked the other. You can still read it, or delete the whole chat.</p>
           ) : thread.frozen ? (
-            <p className="salon-closed">This chat is closed.</p>
+            <p className="salon-closed">This chat is paused. You can still read earlier messages. New messages wait until this chat opens again.</p>
           ) : !chatLive ? (
             <p className="salon-closed">
               A live plan is needed to keep chatting. <Link href="/app/plans">Open plans</Link>

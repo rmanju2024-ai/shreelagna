@@ -24,6 +24,7 @@ export function ThreadView({
   online,
   needPlan = false,
   planLapsed = false,
+  frozen = false,
   closedNote,
   readOnly = false,
   readOnlyNote,
@@ -40,6 +41,7 @@ export function ThreadView({
   online: boolean;
   needPlan?: boolean;
   planLapsed?: boolean;
+  frozen?: boolean;
   closedNote?: ReactNode;
   readOnly?: boolean;
   readOnlyNote?: ReactNode | null;
@@ -416,7 +418,7 @@ export function ThreadView({
       {readOnly && readOnlyNote !== null ? (
         <p className="salon-readonly">{readOnlyNote ?? "Read only · staff review · nobody is notified"}</p>
       ) : null}
-      {readOnly ? null : (
+      {readOnly || frozen ? null : (
       <form
           className="salon-composer"
           onSubmit={(event) => {
@@ -507,7 +509,7 @@ export function ThreadView({
           </button>
         </form>
       )}
-      {closedNote && !needPlan && !readOnly ? closedNote : null}
+      {closedNote && !needPlan && !readOnly ? closedNote : frozen ? closedNote : null}
     </article>
   );
 }
