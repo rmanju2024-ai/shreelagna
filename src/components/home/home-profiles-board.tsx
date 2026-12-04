@@ -20,12 +20,6 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { after } from "next/server";
 import { btnHero, btnHeroGhost, btnGhost, btnPrimary } from "@/lib/ui/classes";
 
-type Stats = { views: number; interestsIn: number; interestsOut: number; chats: number };
-
-function emptyStats(): Stats {
-  return { views: 0, interestsIn: 0, interestsOut: 0, chats: 0 };
-}
-
 function listingTitle(status: string | null | undefined) {
   switch (status) {
     case "pending_review":
@@ -106,33 +100,14 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
   }
 
   const solo = listed.length === 1;
-  const stats = new Map<string, Stats>();
-  for (const id of ids) stats.set(id, emptyStats());
   const db = createServiceClient() ?? supabase;
-  const countOf = (table: "profile_views" | "interests" | "threads", column: string, id: string) =>
-    supabase.from(table).select("id", { count: "exact", head: true }).eq(column, id);
-  const [photos, rejectedMedia, paidRows, lockRows, reviewNotes, ...tallies] = await Promise.all([
+  const [photos, rejectedMedia, paidRows, lockRows, reviewNotes] = await Promise.all([
     db.from("media").select("profile_id, storage_path, is_primary, status").in("profile_id", ids).eq("kind", "photo").neq("status", "rejected").order("created_at"),
     db.from("media").select("profile_id, kind, review_reason").in("profile_id", ids).eq("status", "rejected"),
     db.from("memberships").select("profile_id, plan_code, status, starts_at, ends_at").eq("user_id", me.id).eq("status", "active"),
     supabase.from("profiles").select("id, hide_photo_until_accept, is_complete, phone_otp_verified_at").in("id", ids),
     db.from("profiles").select("id, trust_review_note").in("id", ids),
-    ...ids.flatMap((id) => [
-      countOf("profile_views", "viewed_profile_id", id),
-      countOf("interests", "to_profile_id", id),
-      countOf("interests", "from_profile_id", id),
-      supabase.from("threads").select("id", { count: "exact", head: true }).or(`profile_a.eq.${id},profile_b.eq.${id}`),
-    ]),
   ]);
-  ids.forEach((id, index) => {
-    const base = index * 4;
-    const cur = stats.get(id) ?? emptyStats();
-    cur.views = tallies[base]?.count ?? 0;
-    cur.interestsIn = tallies[base + 1]?.count ?? 0;
-    cur.interestsOut = tallies[base + 2]?.count ?? 0;
-    cur.chats = tallies[base + 3]?.count ?? 0;
-    stats.set(id, cur);
-  });
   const paidByProfile = new Map<string, PaidRow>();
   for (const row of paidRows.data ?? []) {
     const pid = String((row as { profile_id?: string | null }).profile_id ?? "");
@@ -296,7 +271,6 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
         ) : null}
       <ul className={`home-family-grid${solo ? " is-solo" : ""}`}>
         {listed.map((row) => {
-          const s = stats.get(row.id) ?? emptyStats();
           const on = row.id === working;
           const bride = row.profile_type !== "vara";
           const photo = publicMediaUrl(photoOf.get(row.id));
@@ -344,24 +318,6 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
                   <b>{plan.name}</b>
                   <span>{plan.expiry}</span>
                 </p>
-                <dl>
-                  <div>
-                    <dt title="Profile views">Views</dt>
-                    <dd>{s.views}</dd>
-                  </div>
-                  <div>
-                    <dt title="Interests received">In</dt>
-                    <dd>{s.interestsIn}</dd>
-                  </div>
-                  <div>
-                    <dt title="Interests sent">Out</dt>
-                    <dd>{s.interestsOut}</dd>
-                  </div>
-                  <div>
-                    <dt title="Chat threads">Chats</dt>
-                    <dd>{s.chats}</dd>
-                  </div>
-                </dl>
                 {solo ? null : on ? (
                   <button type="button" className={btnPrimary} disabled>
                     In use

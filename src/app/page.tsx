@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import { GoogleSignIn } from "@/app/login/google-button";
 import { KalyanBanner } from "@/components/home/kalyan-banner";
 import { HomeProfilesBoard } from "@/components/home/home-profiles-board";
@@ -29,9 +28,7 @@ export default async function HomePage({
         <div className="home-split-copy">
           <div className={`home-invite${user ? "" : " is-guest"}`}>
             {user ? (
-              <Suspense fallback={<p className="home-invite-line">Opening your profiles…</p>}>
-                <HomeProfilesBoard pick={pick === "1"} />
-              </Suspense>
+              <HomeProfilesBoard pick={pick === "1"} />
             ) : (
               <>
                 <ProposalScene />
