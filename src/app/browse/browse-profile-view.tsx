@@ -695,8 +695,16 @@ export async function BrowseProfileView({
       });
     }
     const ownerId = typeof profile.created_by === "string" ? profile.created_by : null;
-    if (ownerId && canAlertProfileView(profile)) {
-      const viewerName = displayFirstName(typeof mine.subject_full_name === "string" ? mine.subject_full_name : "Someone");
+    const { data: alertPref } = await db.from("profiles").select("notify_profile_views").eq("id", id).maybeSingle();
+    const { data: viewerRow } = await db.from("profiles").select("id, subject_full_name").eq("id", viewerId).maybeSingle();
+    if (ownerId && ownerId !== me.id && canAlertProfileView(alertPref ?? profile)) {
+      const viewerName = displayFirstName(
+        typeof viewerRow?.subject_full_name === "string"
+          ? viewerRow.subject_full_name
+          : typeof mine.subject_full_name === "string"
+            ? mine.subject_full_name
+            : "Someone",
+      );
       const copy = profileViewedCopy(viewerName);
       await recordAndDeliverNotice(db, {
         userId: ownerId,

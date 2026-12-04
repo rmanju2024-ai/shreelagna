@@ -2,6 +2,7 @@ import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { after } from "next/server";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { alertHeadline, alertWhen } from "@/lib/match/alert-copy";
+import { displayFirstName } from "@/lib/profile/options";
 import { noticesForWorkingProfile } from "@/lib/match/collapse-notices";
 import { noticeProfileListed, recordStaffReviewNotice, syncProfileViewNotices } from "@/lib/notify/house-notice";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
@@ -42,13 +43,16 @@ export async function AlertsFeed() {
           .order("created_at", { ascending: false })
       ).data
     : listedNotices.data;
-  const scoped = noticesForWorkingProfile(notices ?? [], working.id, working.listed.length);
+  const scoped = (notices ?? []).filter((row) => {
+    if (row.kind === "profile_view") return true;
+    return noticesForWorkingProfile([row], working.id, working.listed.length).length > 0;
+  });
   const listed = [...scoped].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   const profileIds = [...new Set(listed.map((row) => row.match_profile_id).filter(Boolean))] as string[];
   // Independent lookups run together instead of one after another.
   const [{ data: visibleProfiles }, { data: photos }, blocked] = await Promise.all([
     profileIds.length
-      ? supabase.from("profiles").select("id, status").in("id", profileIds)
+      ? media.from("profiles").select("id, status, subject_full_name").in("id", profileIds)
       : Promise.resolve({ data: [] as { id: string; status?: string }[] }),
     profileIds.length
       ? media.from("media").select("profile_id, storage_path, created_at").eq("kind", "photo").eq("status", "approved").in("profile_id", profileIds).order("created_at")
@@ -61,6 +65,12 @@ export async function AlertsFeed() {
       .map((row) => row.id),
   );
   const alerts = listed.filter((row) => !row.match_profile_id || !hidden.has(row.match_profile_id));
+  const viewerName = new Map(
+    (visibleProfiles ?? []).map((row) => [
+      String(row.id),
+      String((row as { subject_full_name?: string | null }).subject_full_name ?? ""),
+    ]),
+  );
   const photoMap = new Map<string, string>();
   for (const row of photos ?? []) if (!photoMap.has(row.profile_id) && row.storage_path) photoMap.set(row.profile_id, row.storage_path);
   const readAt = new Date().toISOString();
@@ -84,7 +94,9 @@ export async function AlertsFeed() {
   return (
     <AlertsList
       alerts={alerts.map((note) => {
-        const { name, detail } = alertHeadline(note.kind, note.title, note.body);
+        const storedViewer = note.kind === "profile_view" ? viewerName.get(note.match_profile_id ?? "") : "";
+        const liveName = storedViewer ? displayFirstName(storedViewer) : "";
+        const { name, detail } = alertHeadline(note.kind, liveName || note.title, note.body);
         const href = note.href
           ? withProfileFrom(note.href, "alerts")
           : note.match_profile_id

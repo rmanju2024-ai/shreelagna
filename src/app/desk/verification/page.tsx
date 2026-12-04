@@ -1,17 +1,14 @@
 import { DeskLane } from "@/app/desk/desk-lane";
 import { DeskPager } from "@/app/desk/desk-pager";
 import { AutoSelect } from "@/app/desk/auto-select";
-import { AssignBar, SlaMark } from "@/app/desk/queue-tools";
 import { requireDesk } from "@/lib/desk/access";
 import { cachedStaffRoster } from "@/lib/desk/cached";
 import { deskPage, deskRange } from "@/lib/desk/pager";
 import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { createServiceClient } from "@/lib/supabase/server";
-import { reviewVerificationCase } from "@/app/desk/verification/actions";
-import { btnPrimary, cardClass } from "@/lib/ui/classes";
-import { SaveSubmit } from "@/components/save-submit";
-import Link from "next/link";
-import { EVIDENCE_BUCKET, evidenceFolder, evidenceStore, purgeExpiredEvidence } from "@/lib/verification/evidence";
+import { VerificationBoard, type VerificationLine } from "@/app/desk/verification/verification-board";
+import { formatIstDateTime } from "@/lib/time/ist";
+import { EVIDENCE_BUCKET, evidenceStore, listEvidencePaths, purgeExpiredEvidence } from "@/lib/verification/evidence";
 
 export default async function DeskVerificationPage({
   searchParams,
@@ -27,12 +24,14 @@ export default async function DeskVerificationPage({
   const status = picked === "all" ? "" : ["requested", "in_review", "appealed"].includes(picked) ? picked : "requested";
   const db = createServiceClient() ?? desk.supabase;
   const openStatuses = status ? [status] : ["requested", "in_review", "appealed"];
-  const listed = await db
+  const listedQuery = db
     .from("profile_verification_cases")
     .select("id, profile_id, document_type, status, created_at, evidence_delete_after, review_note, assigned_to, due_at", { count: "exact" })
-    .in("status", openStatuses)
-    .order("created_at", { ascending: true })
-    .range(from, to);
+    .order("created_at", { ascending: true });
+  const listed = await (status === "requested"
+    ? listedQuery.or("status.eq.requested,status.is.null")
+    : listedQuery.in("status", openStatuses)
+  ).range(from, to);
   const fallback = listed.error
     ? await db
         .from("profile_verification_cases")
@@ -46,28 +45,47 @@ export default async function DeskVerificationPage({
   const cases = rawCases;
   const roster = await cachedStaffRoster().catch(() => []);
   const staff = roster.map((row) => ({ id: row.id, label: staffOptionLabel(row) }));
-  // Short-lived signed links (10 min) are created only for admins reviewing a case.
-  const store = desk.admin ? await evidenceStore() : null;
-  if (store) await purgeExpiredEvidence(store);
-  const links = new Map<string, { name: string; url: string }[]>();
-  if (store && cases?.length) {
-    await Promise.all(
-      cases.map(async (item) => {
-        const folder = evidenceFolder(item.profile_id, item.id);
-        const listed = await store.storage.from(EVIDENCE_BUCKET).list(folder);
-        const signed = await Promise.all(
-          (listed.data ?? []).map(async (file) => {
-            const url = await store.storage.from(EVIDENCE_BUCKET).createSignedUrl(`${folder}/${file.name}`, 600);
-            return url.data?.signedUrl ? { name: file.name, url: url.data.signedUrl } : null;
-          }),
-        );
-        links.set(
-          item.id,
-          signed.filter((row): row is { name: string; url: string } => Boolean(row)),
-        );
-      }),
-    );
-  }
+  const store = await evidenceStore();
+  if (store) await purgeExpiredEvidence(store).catch(() => undefined);
+  const names = cases.length
+    ? await db.from("profiles").select("id, subject_full_name").in("id", [...new Set(cases.map((item) => String(item.profile_id)))])
+    : { data: [] as { id: string; subject_full_name?: string | null }[] };
+  const profileName = new Map((names.data ?? []).map((row) => [String(row.id), String(row.subject_full_name ?? "").trim() || "Profile"]));
+  const lines: VerificationLine[] = await Promise.all(
+    cases.map(async (item) => {
+      let files: { name: string; url: string }[] = [];
+      if (store) {
+        try {
+          const paths = await listEvidencePaths(store, String(item.profile_id), String(item.id));
+          const signed = await Promise.all(
+            paths.map(async (path) => {
+              const url = await store.storage.from(EVIDENCE_BUCKET).createSignedUrl(path, 600);
+              return url.data?.signedUrl ? { name: path.split("/").pop() || "Document", url: url.data.signedUrl } : null;
+            }),
+          );
+          files = signed.filter((row): row is { name: string; url: string } => Boolean(row));
+        } catch {
+          files = [];
+        }
+      }
+      const assignedTo = "assigned_to" in item && item.assigned_to ? String(item.assigned_to) : null;
+      const state = String(item.status ?? "requested");
+      return {
+        id: String(item.id),
+        title: profileName.get(String(item.profile_id)) || "Identity check",
+        status: state,
+        statusLabel: state.replace(/_/g, " "),
+        when: formatIstDateTime(String(item.created_at)),
+        assignee: assignedTo ? staff.find((person) => person.id === assignedTo)?.label || "Staff" : "Unassigned",
+        assignedTo,
+        createdAt: item.created_at ? String(item.created_at) : null,
+        dueAt: "due_at" in item && item.due_at ? String(item.due_at) : null,
+        note: String(item.review_note ?? ""),
+        profileHref: `/desk/people?open=${item.profile_id}&peek=profile`,
+        files,
+      };
+    }),
+  );
   return (
     <section className="desk-panel">
       <DeskLane kind="cases" />
@@ -85,32 +103,11 @@ export default async function DeskVerificationPage({
           ]}
         />
       </form>
-      {cases?.length ? <ul className="desk-ticket-list">{cases.map((item) => (
-        <li key={item.id} className={`${cardClass} card-3d desk-ticket-row desk-profile-row`}>
-          <div className="desk-profile-summary">
-            <div className="desk-ticket-row-head">
-              <b>{item.document_type} check</b>
-              <span className="desk-profile-chip">{item.status.replace(/_/g, " ")}</span>
-              <span className="desk-pill is-hold">
-                {("assigned_to" in item && item.assigned_to ? staff.find((person) => person.id === String(item.assigned_to))?.label : null) || "Unassigned"}
-              </span>
-            </div>
-            <span className="desk-ticket-meta">
-              <Link href={`/desk/people?open=${item.profile_id}&peek=profile`}>Preview profile</Link>
-              {" · "}Requested {new Date(item.created_at).toLocaleDateString("en-IN")}
-            </span>
-            <SlaMark createdAt={item.created_at} dueAt={"due_at" in item ? String(item.due_at ?? "") : null} status={item.status} assignedTo={"assigned_to" in item ? String(item.assigned_to ?? "") : null} />
-            <AssignBar kind="verification" id={item.id} assignedTo={"assigned_to" in item ? String(item.assigned_to ?? "") : null} meId={desk.me?.id ?? null} staff={staff} />
-            {(links.get(item.id) ?? []).length ? <span className="desk-ticket-meta">Evidence: {(links.get(item.id) ?? []).map((f, i) => <a key={f.name} href={f.url} target="_blank" rel="noreferrer">File {i + 1}</a>).reduce<React.ReactNode[]>((acc, el, i) => (i ? [...acc, " · ", el] : [el]), [])}</span> : <span className="desk-ticket-meta">No document uploaded yet</span>}
-          </div>
-          <form action={reviewVerificationCase} className="desk-profile-actions">
-            <input type="hidden" name="id" value={item.id} />
-            <select name="status" defaultValue="in_review"><option value="in_review">In review</option><option value="approved">Approve</option><option value="rejected">Reject</option><option value="expired">Expire</option></select>
-            <input name="note" defaultValue={item.review_note ?? ""} maxLength={500} placeholder="Internal reason / decision note" />
-            <SaveSubmit label="Save decision" className={btnPrimary} />
-          </form>
-        </li>
-      ))}</ul> : <p className="desk-empty">No verification cases are waiting.</p>}
+      {lines.length ? (
+        <VerificationBoard cases={lines} meId={desk.me?.id ?? null} staff={staff} />
+      ) : (
+        <p className="desk-empty">No verification cases are waiting.</p>
+      )}
       <DeskPager path="/desk/verification" page={page} count={matchedCount} extra={{ status: status || "all" }} always />
     </section>
   );

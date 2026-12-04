@@ -22,7 +22,7 @@ const STEPS = ["Request", "Upload", "Review", "Decision"];
 
 const NOTES: Record<string, string> = {
   ok: "Document received. Our team will review it within 3 working days.",
-  type: "Please upload a PDF, JPG or PNG file.",
+  type: "Please upload a PDF, JPG, PNG or HEIC photo.",
   size: "That file is over 5 MB. Please upload a smaller one.",
   limit: "You already uploaded the maximum of 3 files for this request.",
   closed: "That request is already decided. Start a new request instead.",
@@ -50,8 +50,13 @@ async function VerificationCases({ profileId }: { profileId: string }) {
   const counts = store
     ? await Promise.all(
         (cases ?? []).map(async (item) => {
-          const listed = await store.storage.from(EVIDENCE_BUCKET).list(evidenceFolder(profileId, item.id));
-          return [item.id, listed?.data?.length ?? 0] as const;
+          try {
+            const listed = await store.storage.from(EVIDENCE_BUCKET).list(evidenceFolder(profileId, item.id));
+            const count = (listed.data ?? []).filter((row) => row.name && row.name !== ".emptyFolderPlaceholder").length;
+            return [item.id, count] as const;
+          } catch {
+            return [item.id, 0] as const;
+          }
         }),
       )
     : [];
@@ -82,8 +87,8 @@ async function VerificationCases({ profileId }: { profileId: string }) {
                   <form action={uploadVerificationEvidence} className="verify-upload">
                     <input type="hidden" name="case_id" value={item.id} />
                     <label>
-                      <span>{files ? `Add another document (${files}/${EVIDENCE_MAX_FILES} uploaded)` : "Upload your document"} · PDF, JPG or PNG, max 5 MB</span>
-                      <input type="file" name="file" accept="application/pdf,image/jpeg,image/png" required />
+                      <span>{files ? `Add another document (${files}/${EVIDENCE_MAX_FILES} uploaded)` : "Upload your document"} · PDF, JPG, PNG or HEIC, max 5 MB</span>
+                      <input type="file" name="file" accept="application/pdf,image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.pdf,.heic,.heif" required />
                     </label>
                     <button className={btnPrimary}>Upload</button>
                   </form>
@@ -127,6 +132,7 @@ export default async function MemberVerificationPage({ searchParams }: { searchP
             {KINDS.map((kind) => (
               <form key={kind.id} action={requestVerification} className={cardClass}>
                 <input type="hidden" name="document_type" value={kind.id} />
+                <input type="hidden" name="profile_id" value={working.id} />
                 <h3>{kind.title}</h3>
                 <p>{kind.accepts}</p>
                 <button className={btnPrimary}>Request review</button>

@@ -46,7 +46,7 @@ export async function recordCollapsibleNotice(
     }
   }
   if (existing?.id) {
-    // A later visit of the same profile should show in Alerts again.
+    // A later visit by this same person should show again, under this person's name.
     if (input.kind === "profile_view") {
       await client
         .from("notices")
@@ -54,6 +54,8 @@ export async function recordCollapsibleNotice(
           title: input.title,
           body: input.body,
           href: input.href,
+          match_profile_id: matchId,
+          for_profile_id: forId,
           read_at: null,
           created_at: new Date().toISOString(),
         })
@@ -165,14 +167,14 @@ export async function recordStaffReviewNotice(
   });
 }
 
-/** Turn recent profile opens into alerts before the list or the bell is drawn. */
+/** Fill a missing view alert. Do not move an older visitor to the top. */
 export async function syncProfileViewNotices(supabase: NoticeClient, userId: string, profileId: string): Promise<void> {
   const client = supabase as { from: (table: string) => any };
   const { data: ownProfile } = await client.from("profiles").select("notify_profile_views").eq("id", profileId).maybeSingle();
   if (!canAlertProfileView(ownProfile)) return;
   const { data: views } = await client
     .from("profile_views")
-    .select("viewer_profile_id")
+    .select("viewer_profile_id, viewed_at")
     .eq("viewed_profile_id", profileId)
     .order("viewed_at", { ascending: false })
     .limit(12);
@@ -180,19 +182,30 @@ export async function syncProfileViewNotices(supabase: NoticeClient, userId: str
     ...new Set(
       ((views ?? []) as { viewer_profile_id?: string }[])
         .map((row) => String(row.viewer_profile_id ?? ""))
-        .filter((id) => id.length > 0),
+        .filter((id) => id.length > 0 && id !== profileId),
     ),
   ];
   if (!viewerIds.length) return;
-  const { data: viewers } = await client.from("profiles").select("id, subject_full_name").in("id", viewerIds);
+  const [{ data: viewers }, { data: already }] = await Promise.all([
+    client.from("profiles").select("id, subject_full_name").in("id", viewerIds),
+    client
+      .from("notices")
+      .select("match_profile_id")
+      .eq("user_id", userId)
+      .eq("kind", "profile_view")
+      .eq("for_profile_id", profileId)
+      .in("match_profile_id", viewerIds),
+  ]);
+  const known = new Set(((already ?? []) as { match_profile_id?: string | null }[]).map((row) => String(row.match_profile_id ?? "")));
   const viewerName = new Map<string, string>(
     ((viewers ?? []) as { id: string; subject_full_name?: string | null }[]).map((row) => [
       String(row.id),
       displayFirstName(String(row.subject_full_name ?? "")) || "Someone",
     ]),
   );
+  const missing = viewerIds.filter((viewerId) => !known.has(viewerId));
   await Promise.all(
-    viewerIds.map((viewerId) => {
+    missing.map((viewerId) => {
       const copy = profileViewedCopy(viewerName.get(viewerId) || "Someone");
       return recordCollapsibleNotice(supabase, {
         userId,

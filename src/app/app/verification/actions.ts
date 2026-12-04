@@ -6,12 +6,12 @@ import {
   EVIDENCE_BUCKET,
   EVIDENCE_MAX_BYTES,
   EVIDENCE_MAX_FILES,
-  EVIDENCE_TYPES,
+  evidenceExtension,
   evidenceFolder,
   evidenceStore,
 } from "@/lib/verification/evidence";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 
 export async function requestVerification(formData: FormData) {
   const type = String(formData.get("document_type") ?? "");
@@ -19,58 +19,70 @@ export async function requestVerification(formData: FormData) {
   const { supabase, user } = await getAuth();
   if (!supabase || !user) return;
   const me = await ensureAppUser(supabase, user);
-  if (!me?.active_profile_id) return;
-  await supabase.from("profile_verification_cases").insert({ profile_id: me.active_profile_id, requested_by: me.id, document_type: type });
+  if (!me) return;
+  const posted = String(formData.get("profile_id") ?? "");
+  const profileId = posted || me.active_profile_id || "";
+  if (!profileId) return;
+  const { data: own } = await supabase.from("profiles").select("id").eq("id", profileId).eq("created_by", me.id).maybeSingle();
+  if (!own) return;
+  await supabase.from("profile_verification_cases").insert({ profile_id: profileId, requested_by: me.id, document_type: type });
   await writeAudit({
     actorUserId: me.id,
     actorRole: me.role,
     action: "verification.request",
     entityType: "verification_case",
-    entityId: me.active_profile_id,
+    entityId: profileId,
     metadata: { documentType: type },
   });
   revalidatePath("/app/verification");
 }
 
 export async function uploadVerificationEvidence(formData: FormData) {
-  const caseId = String(formData.get("case_id") ?? "");
-  const file = formData.get("file");
   const back = (code: string) => redirect(`/app/verification?upload=${code}`);
-  if (!caseId || !(file instanceof File) || !file.size) return back("missing");
-  if (!EVIDENCE_TYPES[file.type]) return back("type");
-  if (file.size > EVIDENCE_MAX_BYTES) return back("size");
-  const { supabase, user } = await getAuth();
-  if (!supabase || !user) return back("auth");
-  const me = await ensureAppUser(supabase, user);
-  if (!me) return back("auth");
-  // Only the member's own, still-open request may receive a document.
-  const { data: item } = await supabase
-    .from("profile_verification_cases")
-    .select("id, profile_id, status")
-    .eq("id", caseId)
-    .eq("requested_by", me.id)
-    .maybeSingle();
-  if (!item || !["requested", "in_review", "appealed"].includes(item.status)) return back("closed");
-  const store = await evidenceStore();
-  if (!store) return back("storage");
-  const folder = evidenceFolder(item.profile_id, item.id);
-  const existing = await store.storage.from(EVIDENCE_BUCKET).list(folder);
-  if ((existing.data?.length ?? 0) >= EVIDENCE_MAX_FILES) return back("limit");
-  const path = `${folder}/${Date.now()}.${EVIDENCE_TYPES[file.type]}`;
-  const { error } = await store.storage.from(EVIDENCE_BUCKET).upload(path, Buffer.from(await file.arrayBuffer()), {
-    contentType: file.type,
-    upsert: false,
-  });
-  if (error) return back("storage");
-  await store.from("profile_verification_cases").update({ status: "in_review", updated_at: new Date().toISOString() }).eq("id", item.id).eq("status", "requested");
-  await writeAudit({
-    actorUserId: me.id,
-    actorRole: me.role,
-    action: "verification.evidence.upload",
-    entityType: "verification_case",
-    entityId: item.id,
-    metadata: { status: "in_review" },
-  });
-  revalidatePath("/app/verification");
-  return back("ok");
+  try {
+    const caseId = String(formData.get("case_id") ?? "");
+    const file = formData.get("file");
+    if (!caseId || !file || typeof file !== "object" || !("arrayBuffer" in file) || !file.size) return back("missing");
+    const extension = evidenceExtension(file);
+    if (!extension) return back("type");
+    if (file.size > EVIDENCE_MAX_BYTES) return back("size");
+    const { supabase, user } = await getAuth();
+    if (!supabase || !user) return back("auth");
+    const me = await ensureAppUser(supabase, user);
+    if (!me) return back("auth");
+    const { data: item } = await supabase
+      .from("profile_verification_cases")
+      .select("id, profile_id, status")
+      .eq("id", caseId)
+      .eq("requested_by", me.id)
+      .maybeSingle();
+    if (!item || !["requested", "in_review", "appealed"].includes(item.status)) return back("closed");
+    const store = await evidenceStore();
+    if (!store) return back("storage");
+    const folder = evidenceFolder(item.profile_id, item.id);
+    const existing = await store.storage.from(EVIDENCE_BUCKET).list(folder);
+    const already = (existing.data ?? []).filter((row) => row.name && row.name !== ".emptyFolderPlaceholder").length;
+    if (already >= EVIDENCE_MAX_FILES) return back("limit");
+    const path = `${folder}/${Date.now()}.${extension}`;
+    const body = Buffer.from(await file.arrayBuffer());
+    const { error } = await store.storage.from(EVIDENCE_BUCKET).upload(path, body, {
+      contentType: file.type || `image/${extension === "jpg" ? "jpeg" : extension}`,
+      upsert: false,
+    });
+    if (error) return back("storage");
+    await store.from("profile_verification_cases").update({ status: "in_review", updated_at: new Date().toISOString() }).eq("id", item.id).eq("status", "requested");
+    await writeAudit({
+      actorUserId: me.id,
+      actorRole: me.role,
+      action: "verification.evidence.upload",
+      entityType: "verification_case",
+      entityId: item.id,
+      metadata: { status: "in_review" },
+    });
+    revalidatePath("/app/verification");
+    return back("ok");
+  } catch (error) {
+    unstable_rethrow(error);
+    return back("storage");
+  }
 }

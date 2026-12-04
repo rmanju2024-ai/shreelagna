@@ -7,8 +7,25 @@ export { EVIDENCE_RETENTION_DAYS, EVIDENCE_RETENTION_NOTICE } from "@/lib/verifi
 export const EVIDENCE_TYPES: Record<string, string> = {
   "application/pdf": "pdf",
   "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/pjpeg": "jpg",
   "image/png": "png",
+  "image/heic": "heic",
+  "image/heif": "heif",
 };
+
+/** Phone cameras often send an empty type or image/jpg. The file name is the fallback. */
+export function evidenceExtension(file: { type?: string; name?: string }): string | null {
+  const type = String(file.type ?? "").toLowerCase();
+  if (EVIDENCE_TYPES[type]) return EVIDENCE_TYPES[type];
+  const ext = String(file.name ?? "").split(".").pop()?.toLowerCase() ?? "";
+  if (ext === "jpeg" || ext === "jpg") return "jpg";
+  if (ext === "png") return "png";
+  if (ext === "pdf") return "pdf";
+  if (ext === "heic") return "heic";
+  if (ext === "heif") return "heif";
+  return null;
+}
 
 export function evidenceDeleteAfter(from = new Date()) {
   return from.toISOString();
@@ -40,13 +57,39 @@ export async function deleteCaseEvidence(
 export async function evidenceStore() {
   const db = createServiceClient();
   if (!db) return null;
-  const made = await db.storage.createBucket(EVIDENCE_BUCKET, { public: false, fileSizeLimit: EVIDENCE_MAX_BYTES });
-  void made; // already-exists is fine
+  try {
+    await db.storage.createBucket(EVIDENCE_BUCKET, { public: false, fileSizeLimit: EVIDENCE_MAX_BYTES });
+  } catch {
+    /* The bucket already exists. */
+  }
   return db;
 }
 
 export function evidenceFolder(profileId: string, caseId: string) {
   return `${profileId}/${caseId}`;
+}
+
+/** Files for one case. Storage list can come back empty; the objects table is the fallback. */
+export async function listEvidencePaths(
+  store: NonNullable<Awaited<ReturnType<typeof evidenceStore>>>,
+  profileId: string,
+  caseId: string,
+): Promise<string[]> {
+  const folder = evidenceFolder(profileId, caseId);
+  const listed = await store.storage.from(EVIDENCE_BUCKET).list(folder, { limit: 100 });
+  const fromList = (listed.data ?? [])
+    .map((file) => file.name)
+    .filter((name) => name && name !== ".emptyFolderPlaceholder")
+    .map((name) => `${folder}/${name}`);
+  if (fromList.length) return fromList;
+  try {
+    const table = await store.schema("storage").from("objects").select("name").eq("bucket_id", EVIDENCE_BUCKET).like("name", `${folder}/%`);
+    return ((table.data ?? []) as { name?: string }[])
+      .map((row) => String(row.name ?? ""))
+      .filter((name) => name.startsWith(`${folder}/`));
+  } catch {
+    return fromList;
+  }
 }
 
 export async function purgeExpiredEvidence(store: NonNullable<Awaited<ReturnType<typeof evidenceStore>>>) {
