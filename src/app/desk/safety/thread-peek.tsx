@@ -3,6 +3,26 @@ import { formatIstDateTime } from "@/lib/time/ist";
 
 type Db = { from: (table: string) => any };
 
+export async function loadSafetyChat(db: Db, reporterId: string, reportedId: string) {
+  if (!reporterId || !reportedId) return null;
+  const [a, b] = orderedProfilePair(reporterId, reportedId);
+  const { data: thread } = await db.from("threads").select("id, frozen").eq("profile_a", a).eq("profile_b", b).maybeSingle();
+  if (!thread?.id) return null;
+  const { data: notes } = await db
+    .from("messages")
+    .select("id, body, created_at, deleted_at")
+    .eq("thread_id", thread.id)
+    .order("created_at", { ascending: false })
+    .limit(8);
+  return {
+    frozen: Boolean(thread.frozen),
+    lines: [...(notes ?? [])].reverse().map((row: { created_at?: string; body?: string; deleted_at?: string | null }) => ({
+      at: row.created_at ? formatIstDateTime(String(row.created_at)) : "",
+      body: row.deleted_at ? "(removed by sender)" : String(row.body ?? ""),
+    })),
+  };
+}
+
 export async function SafetyThreadPeek({
   db,
   reporterId,

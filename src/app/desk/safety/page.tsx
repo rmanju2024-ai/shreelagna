@@ -3,10 +3,9 @@ import { DeskPager } from "@/app/desk/desk-pager";
 import { requireDesk } from "@/lib/desk/access";
 import { cachedStaffRoster } from "@/lib/desk/cached";
 import { createServiceClient } from "@/lib/supabase/server";
-import { updateSafetyCase } from "@/app/desk/safety/actions";
-import { SafetyThreadPeek } from "@/app/desk/safety/thread-peek";
+import { SafetyBoard, type SafetyLine } from "@/app/desk/safety/safety-board";
+import { loadSafetyChat } from "@/app/desk/safety/thread-peek";
 import { AutoSelect } from "@/app/desk/auto-select";
-import { AssignBar, SlaMark } from "@/app/desk/queue-tools";
 import {
   loadSafetyParties,
   safetyCategoryLabel,
@@ -16,9 +15,6 @@ import {
 import { deskPage, deskRange } from "@/lib/desk/pager";
 import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { formatIstDateTime } from "@/lib/time/ist";
-import { btnPrimary } from "@/lib/ui/classes";
-import { SaveSubmit } from "@/components/save-submit";
-import Link from "next/link";
 import { profileOpenHref } from "@/lib/ui/dismiss";
 
 export default async function DeskSafetyPage({
@@ -52,6 +48,44 @@ export default async function DeskSafetyPage({
     db as never,
     cases.flatMap((item) => [item.reporter_profile_id, item.reported_profile_id]),
   );
+  const lines: SafetyLine[] = await Promise.all(
+    cases.map(async (item) => {
+      const reporter = people.get(item.reporter_profile_id);
+      const reported = people.get(item.reported_profile_id);
+      const status = String(item.status ?? "new");
+      const chat = await loadSafetyChat(db as never, item.reporter_profile_id, item.reported_profile_id);
+      return {
+        id: String(item.id),
+        title: safetyCategoryLabel(item.category),
+        status,
+        statusLabel: safetyStatusLabel(status),
+        statusClass: status === "resolved" || status === "dismissed" ? "is-done" : status === "in_review" ? "is-busy" : "is-new",
+        when: item.created_at ? formatIstDateTime(String(item.created_at)) : "Recently",
+        assignee:
+          ("assigned_to" in item && item.assigned_to ? staff.find((person) => person.id === item.assigned_to)?.label : null) ||
+          "Unassigned",
+        assignedTo: "assigned_to" in item && item.assigned_to ? String(item.assigned_to) : null,
+        reporter: {
+          label: reporter ? safetyPartyLabel(reporter) : safetyPartyLabel(undefined, item.reporter_profile_id),
+          href: reporter ? profileOpenHref(reporter.id, "safety") : null,
+          email: reporter?.email ?? null,
+          place: reporter?.place ?? null,
+        },
+        reported: {
+          label: reported ? safetyPartyLabel(reported) : safetyPartyLabel(undefined, item.reported_profile_id),
+          href: reported ? profileOpenHref(reported.id, "safety") : null,
+          place: reported?.place ?? null,
+          previewHref: reported ? profileOpenHref(reported.id, "safety") : null,
+          editHref: reported ? `/desk/people?open=${reported.id}&peek=edit` : null,
+        },
+        details: item.details?.trim() || "No extra details.",
+        staffNote: item.staff_note ?? "",
+        createdAt: item.created_at ? String(item.created_at) : null,
+        dueAt: "due_at" in item && item.due_at ? String(item.due_at) : null,
+        chat,
+      };
+    }),
+  );
   return (
     <section className="desk-panel">
       <DeskLane kind="cases" />
@@ -79,103 +113,8 @@ export default async function DeskSafetyPage({
           ]}
         />
       </form>
-      {cases.length ? (
-        <ul className="desk-safety-list">
-          {cases.map((item) => {
-            const reporter = people.get(item.reporter_profile_id);
-            const reported = people.get(item.reported_profile_id);
-            return (
-              <li key={item.id} className="desk-safety-case">
-                <header className="desk-safety-case-head">
-                  <strong>{safetyCategoryLabel(item.category)}</strong>
-                  <span className={`desk-pill ${item.status === "resolved" || item.status === "dismissed" ? "is-done" : item.status === "in_review" ? "is-busy" : "is-new"}`}>
-                    {safetyStatusLabel(item.status)}
-                  </span>
-                  <span className="desk-pill is-hold">
-                    {("assigned_to" in item && item.assigned_to ? staff.find((person) => person.id === item.assigned_to)?.label : null) || "Unassigned"}
-                  </span>
-                  <time>{item.created_at ? formatIstDateTime(String(item.created_at)) : "Recently"}</time>
-                </header>
-                <dl className="desk-safety-parties">
-                  <div>
-                    <dt>Who raised it</dt>
-                    <dd>
-                      {reporter ? (
-                        <Link href={profileOpenHref(reporter.id, "safety")}>{safetyPartyLabel(reporter)}</Link>
-                      ) : (
-                        safetyPartyLabel(undefined, item.reporter_profile_id)
-                      )}
-                      {reporter?.email ? <small>{reporter.email}</small> : null}
-                      {reporter?.place ? <small>{reporter.place}</small> : null}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Who they flagged</dt>
-                    <dd>
-                      {reported ? (
-                        <Link href={profileOpenHref(reported.id, "safety")}>{safetyPartyLabel(reported)}</Link>
-                      ) : (
-                        safetyPartyLabel(undefined, item.reported_profile_id)
-                      )}
-                      {reported?.place ? <small>{reported.place}</small> : null}
-                      {reported ? (
-                        <span className="desk-safety-links">
-                          <Link href={profileOpenHref(reported.id, "safety")}>Preview</Link>
-                          <Link href={`/desk/people?open=${reported.id}&peek=edit`}>Edit in desk</Link>
-                        </span>
-                      ) : null}
-                    </dd>
-                  </div>
-                </dl>
-                <p className="desk-safety-note">
-                  <span>What they wrote</span>
-                  {item.details?.trim() || "No extra details."}
-                </p>
-                <SlaMark
-                  createdAt={item.created_at}
-                  dueAt={"due_at" in item ? String(item.due_at ?? "") : null}
-                  status={item.status}
-                  assignedTo={"assigned_to" in item ? String(item.assigned_to ?? "") : null}
-                />
-                <SafetyThreadPeek
-                  db={db}
-                  reporterId={item.reporter_profile_id}
-                  reportedId={item.reported_profile_id}
-                />
-                <AssignBar
-                  kind="safety"
-                  id={item.id}
-                  assignedTo={"assigned_to" in item ? String(item.assigned_to ?? "") : null}
-                  meId={desk.me?.id ?? null}
-                  staff={staff}
-                />
-                <form action={updateSafetyCase} className="desk-safety-tools">
-                  <input type="hidden" name="id" value={item.id} />
-                  <select name="status" defaultValue={item.status} aria-label="Case status">
-                    <option value="new">New</option>
-                    <option value="in_review">In review</option>
-                    <option value="resolved">Resolved</option>
-                    <option value="dismissed">Dismissed</option>
-                  </select>
-                  <input name="staff_note" defaultValue={item.staff_note ?? ""} placeholder="Staff note" />
-                  <label className="desk-check-row">
-                    <input type="checkbox" name="hide_profile" />
-                    Hide reported profile
-                  </label>
-                  <label className="desk-check-row">
-                    <input type="checkbox" name="block_both" />
-                    Block both sides
-                  </label>
-                  <label className="desk-check-row">
-                    <input type="checkbox" name="freeze_chat" />
-                    Freeze their chat
-                  </label>
-                  <SaveSubmit className={btnPrimary} />
-                </form>
-              </li>
-            );
-          })}
-        </ul>
+      {lines.length ? (
+        <SafetyBoard cases={lines} meId={desk.me?.id ?? null} staff={staff} />
       ) : (
         <p className="desk-empty">No safety reports yet.</p>
       )}

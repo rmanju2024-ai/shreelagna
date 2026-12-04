@@ -6861,6 +6861,50 @@ a.browse-view {
   pointer-events: auto;
 }
 
+.desk-safety-sheet {
+  width: min(40rem, calc(100vw - 1.2rem));
+}
+.desk-safety-sheet-body {
+  display: grid;
+  gap: 0.95rem;
+}
+.desk-safety-chat h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7c2d12;
+}
+.desk-safety-chat ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.45rem;
+}
+.desk-safety-chat time {
+  display: block;
+  font-size: 0.72rem;
+  color: #8a5a18;
+}
+.desk-safety-tools {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.95rem;
+}
+.desk-safety-tools select,
+.desk-safety-tools input:not([type="checkbox"]) {
+  width: 100%;
+  min-height: 2.75rem;
+}
+@media (max-width: 720px) {
+  li.desk-safety-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.4rem;
+  }
+  li.desk-safety-line .desk-ticket-hit { flex-wrap: wrap; }
+  li.desk-safety-line .desk-case-claim { grid-column: 1 / -1; min-width: 0; }
+}
 .desk-ticket-modal {
   width: min(76rem, calc(100vw - 1.2rem));
   max-height: min(92dvh, 54rem);
