@@ -21,9 +21,10 @@ export type SafetyLine = {
   reported: { label: string; href: string | null; place: string | null; previewHref: string | null; editHref: string | null };
   details: string;
   staffNote: string;
+  notes: { id: string; body: string; when: string; by: string }[];
   createdAt: string | null;
   dueAt: string | null;
-  chat: { frozen: boolean; lines: { at: string; body: string }[] } | null;
+  chat: { frozen: boolean; lines: { at: string; who: string; body: string }[] } | null;
 };
 
 export function SafetyBoard({
@@ -126,6 +127,7 @@ export function SafetyBoard({
                             {item.chat.lines.map((line, index) => (
                               <li key={`${line.at}-${index}`}>
                                 <time>{line.at}</time>
+                                <strong>{line.who}</strong>
                                 <p>{line.body}</p>
                               </li>
                             ))}
@@ -154,21 +156,46 @@ export function SafetyBoard({
                       <option value="dismissed">Dismissed</option>
                     </select>
                   </label>
+                  <div className="desk-safety-notes">
+                    <p>Staff notes</p>
+                    {item.notes.length ? (
+                      <ol>
+                        {item.notes.map((note) => (
+                          <li key={note.id}>
+                            <strong>{note.by}</strong>
+                            <time>{note.when}</time>
+                            <span>{note.body}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p className="desk-safety-notes-empty">No staff notes yet.</p>
+                    )}
+                  </div>
                   <label>
-                    Staff note
-                    <input name="staff_note" defaultValue={item.staffNote} placeholder="Staff note" />
+                    New note
+                    <input name="staff_note" placeholder="Add what you found this visit" />
                   </label>
                   <label className="desk-check-row">
                     <input type="checkbox" name="hide_profile" />
-                    Hide reported profile
+                    <span>
+                      Hide reported profile
+                      <small>Their profile leaves Discover. People already in their Inbox can still open it.</small>
+                    </span>
                   </label>
                   <label className="desk-check-row">
                     <input type="checkbox" name="block_both" />
-                    Block both sides
+                    <span>
+                      Block both sides
+                      <small>Neither family can open the other profile or send a new interest.</small>
+                    </span>
                   </label>
                   <label className="desk-check-row">
                     <input type="checkbox" name="freeze_chat" />
-                    Freeze their chat
+                    <span>
+                      Freeze their chat
+                      <small>These two can no longer send messages. Earlier messages stay here for staff.</small>
+                    </span>
                   </label>
                   <SaveSubmit className={btnPrimary} />
                 </form>

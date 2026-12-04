@@ -48,6 +48,20 @@ export default async function DeskSafetyPage({
     db as never,
     cases.flatMap((item) => [item.reporter_profile_id, item.reported_profile_id]),
   );
+  const reportIds = cases.map((item) => String(item.id));
+  const noteQuery = reportIds.length
+    ? await db
+        .from("safety_notes")
+        .select("id, report_id, body, created_at, created_by")
+        .in("report_id", reportIds)
+        .order("created_at", { ascending: true })
+    : { data: [] as { id: string; report_id: string; body: string; created_at: string; created_by: string | null }[], error: null };
+  const noteRows = noteQuery.error ? [] : (noteQuery.data ?? []);
+  const authorIds = [...new Set(noteRows.map((row) => String(row.created_by ?? "")).filter(Boolean))];
+  const authors = authorIds.length
+    ? await db.from("app_users").select("id, display_name").in("id", authorIds)
+    : { data: [] as { id: string; display_name: string | null }[] };
+  const authorName = new Map((authors.data ?? []).map((row) => [String(row.id), row.display_name?.trim() || "Staff"]));
   const lines: SafetyLine[] = await Promise.all(
     cases.map(async (item) => {
       const reporter = people.get(item.reporter_profile_id);
@@ -80,6 +94,18 @@ export default async function DeskSafetyPage({
         },
         details: item.details?.trim() || "No extra details.",
         staffNote: item.staff_note ?? "",
+        notes: (() => {
+          const saved = noteRows
+            .filter((row) => String(row.report_id) === String(item.id))
+            .map((row) => ({
+              id: String(row.id),
+              body: String(row.body ?? ""),
+              when: row.created_at ? formatIstDateTime(String(row.created_at)) : "",
+              by: authorName.get(String(row.created_by ?? "")) || "Staff",
+            }));
+          if (saved.length || !item.staff_note?.trim()) return saved;
+          return [{ id: `${item.id}-note`, body: item.staff_note.trim(), when: "Earlier note", by: "Staff" }];
+        })(),
         createdAt: item.created_at ? String(item.created_at) : null,
         dueAt: "due_at" in item && item.due_at ? String(item.due_at) : null,
         chat,

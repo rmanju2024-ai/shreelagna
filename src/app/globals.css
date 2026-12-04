@@ -6909,6 +6909,12 @@ a.browse-view {
   letter-spacing: 0.04em;
   color: #8a5a18;
 }
+.desk-safety-sheet .desk-safety-chat strong {
+  display: block;
+  margin-top: 0.12rem;
+  color: #5c1220;
+  font-size: 0.86rem;
+}
 .desk-safety-sheet .desk-safety-chat p {
   margin: 0.15rem 0 0;
   color: #3f0e0d;
@@ -6959,14 +6965,53 @@ a.browse-view {
   text-transform: uppercase;
   color: #7c2d12;
 }
+.desk-safety-sheet .desk-safety-notes p {
+  margin: 0;
+}
+.desk-safety-sheet .desk-safety-notes ol {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.45rem;
+}
+.desk-safety-sheet .desk-safety-notes li {
+  display: grid;
+  gap: 0.12rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.75rem;
+  background: #fff;
+  border: 1px solid rgb(201 174 130 / 55%);
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: #3f0e0d;
+}
+.desk-safety-sheet .desk-safety-notes time,
+.desk-safety-sheet .desk-safety-notes-empty {
+  color: #8a5a18;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
 .desk-safety-sheet .desk-safety-tools .desk-check-row {
   grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   letter-spacing: 0;
   text-transform: none;
   font-size: 0.92rem;
   font-weight: 700;
   color: #3f0e0d;
+}
+.desk-safety-sheet .desk-safety-tools .desk-check-row small {
+  display: block;
+  margin-top: 0.15rem;
+  color: #6a574c;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.35;
 }
 .desk-safety-sheet .desk-safety-tools select,
 .desk-safety-sheet .desk-safety-tools input:not([type="checkbox"]) {

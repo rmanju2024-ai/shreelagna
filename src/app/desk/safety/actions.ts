@@ -30,6 +30,13 @@ export async function updateSafetyCase(formData: FormData) {
     block: formData.get("block_both"),
     freeze: formData.get("freeze_chat"),
   });
+  if (!error && staffNote) {
+    await db.from("safety_notes").insert({
+      report_id: id,
+      body: staffNote,
+      created_by: desk.me?.id ?? null,
+    });
+  }
   if (!error && report && (status === "resolved" || status === "in_review")) {
     const reported = String(report.reported_profile_id);
     const reporter = String(report.reporter_profile_id);
