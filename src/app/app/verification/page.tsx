@@ -5,8 +5,9 @@ import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { redirect } from "next/navigation";
-import { requestVerification, uploadVerificationEvidence } from "@/app/app/verification/actions";
-import { EVIDENCE_BUCKET, EVIDENCE_MAX_FILES, EVIDENCE_RETENTION_NOTICE, evidenceFolder, evidenceStore } from "@/lib/verification/evidence";
+import { requestVerification } from "@/app/app/verification/actions";
+import { VerifyDrop } from "@/app/app/verification/verify-drop";
+import { EVIDENCE_BUCKET, EVIDENCE_RETENTION_NOTICE, evidenceFolder, evidenceStore } from "@/lib/verification/evidence";
 import { btnPrimary, cardClass } from "@/lib/ui/classes";
 
 const KINDS = [
@@ -83,16 +84,7 @@ async function VerificationCases({ profileId }: { profileId: string }) {
                 </ol>
                 {item.status === "rejected" && item.rejection_reason ? <p className="verify-note">Reason: {item.rejection_reason}</p> : null}
                 {item.status === "approved" ? <p className="verify-note is-ok">Verified. {EVIDENCE_RETENTION_NOTICE} Re-check due {item.recheck_due_at ? new Date(item.recheck_due_at).toLocaleDateString("en-IN") : "in 2 years"}.</p> : null}
-                {open ? (
-                  <form action={uploadVerificationEvidence} className="verify-upload">
-                    <input type="hidden" name="case_id" value={item.id} />
-                    <label>
-                      <span>{files ? `Add another document (${files}/${EVIDENCE_MAX_FILES} uploaded)` : "Upload your document"} · PDF, JPG, PNG or HEIC, max 5 MB</span>
-                      <input type="file" name="file" accept="application/pdf,image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.pdf,.heic,.heif" required />
-                    </label>
-                    <button className={btnPrimary}>Upload</button>
-                  </form>
-                ) : null}
+                {open ? <VerifyDrop caseId={item.id} uploaded={files} /> : null}
               </li>
             );
           })}

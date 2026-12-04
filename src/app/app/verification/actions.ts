@@ -4,9 +4,9 @@ import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { writeAudit } from "@/lib/desk/audit";
 import {
   EVIDENCE_BUCKET,
-  EVIDENCE_MAX_BYTES,
   EVIDENCE_MAX_FILES,
   evidenceExtension,
+  evidenceFileProblem,
   evidenceFolder,
   evidenceStore,
 } from "@/lib/verification/evidence";
@@ -37,15 +37,20 @@ export async function requestVerification(formData: FormData) {
   revalidatePath("/app/verification");
 }
 
-export async function uploadVerificationEvidence(formData: FormData) {
-  const back = (code: string) => redirect(`/app/verification?upload=${code}`);
+export async function uploadVerificationEvidence(formData: FormData, options?: { redirect?: boolean }) {
+  const shouldRedirect = options?.redirect !== false;
+  const back = (code: string) => {
+    if (!shouldRedirect) return code;
+    redirect(`/app/verification?upload=${code}`);
+  };
   try {
     const caseId = String(formData.get("case_id") ?? "");
     const file = formData.get("file");
     if (!caseId || !file || typeof file !== "object" || !("arrayBuffer" in file) || !file.size) return back("missing");
+    const problem = evidenceFileProblem(file);
+    if (problem) return back(problem);
     const extension = evidenceExtension(file);
     if (!extension) return back("type");
-    if (file.size > EVIDENCE_MAX_BYTES) return back("size");
     const { supabase, user } = await getAuth();
     if (!supabase || !user) return back("auth");
     const me = await ensureAppUser(supabase, user);
