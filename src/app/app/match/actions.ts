@@ -39,7 +39,8 @@ function orderedPair(a: string, b: string): [string, string] {
 }
 
 export async function expireStaleInterests(profileId?: string) {
-  const { supabase } = await requireMember();
+  const supabase = createServiceClient();
+  if (!supabase) return;
   const rpc = await supabase.rpc("expire_stale_interests");
   if (!rpc.error) return;
   if (!profileId) return;

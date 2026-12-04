@@ -110,7 +110,7 @@ export async function GET(request: NextRequest) {
   const oauthDesc = searchParams.get("error_description");
   const dest = safeNextPath(searchParams.get("next"));
 
-  console.error("[auth/callback] hit", {
+  console.info("[auth/callback] hit", {
     origin,
     dest,
     hasCode: Boolean(code),
@@ -153,7 +153,7 @@ export async function GET(request: NextRequest) {
         : encodeURIComponent(last.error.message.slice(0, 80));
       return NextResponse.redirect(`${origin}/login?error=${safe}`);
     }
-    console.error("[auth/callback] success", dest);
+    console.info("[auth/callback] success", dest);
     return last.redirect;
   } catch (err) {
     const message = err instanceof Error ? err.message : "";
