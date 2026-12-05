@@ -1,11 +1,12 @@
 type Db = {
   from: (table: string) => {
-    select: (cols: string) => { eq: (col: string, value: string) => PromiseLike<{ data: { id: string }[] | null }> };
+    select: (cols: string) => { eq: (col: string, value: string) => PromiseLike<{ data: { id: string }[] | null; error?: { message?: string } | null }> };
   };
 };
 
 export async function fetchAdminUserIds(db: Db): Promise<Set<string>> {
-  const { data } = await db.from("app_users").select("id").eq("role", "admin");
+  const { data, error } = await db.from("app_users").select("id").eq("role", "admin");
+  if (error || !data) throw new Error("Could not load the Desk role filter.");
   return new Set((data ?? []).map((row) => row.id));
 }
 

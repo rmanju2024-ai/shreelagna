@@ -1,8 +1,9 @@
 import { appointStaff, removeStaff } from "@/app/desk/staff/actions";
+import { StaffRoleForm } from "@/app/desk/staff/staff-role-form";
 import { requireDesk } from "@/lib/desk/access";
 import { cachedStaffRoster } from "@/lib/desk/cached";
 import { createServiceClient } from "@/lib/supabase/server";
-import { btnGhost, btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
+import { cardClass, inputClass } from "@/lib/ui/classes";
 
 export default async function DeskStaffPage() {
   const desk = await requireDesk("/desk/staff");
@@ -19,12 +20,12 @@ export default async function DeskStaffPage() {
 
   const db = createServiceClient() ?? desk.supabase;
   const rows = await cachedStaffRoster().catch(async () => {
-    const { data } = await db
+    const { data, error } = await db
       .from("app_users")
       .select("id, email, display_name, role")
       .in("role", ["service", "admin"])
       .order("display_name");
-    return data ?? [];
+    return error ? null : data ?? [];
   });
   const staff = (rows ?? []).filter((row) => row.role === "service");
   const admins = (rows ?? []).filter((row) => row.role === "admin");
@@ -37,18 +38,16 @@ export default async function DeskStaffPage() {
           <h2>Roster</h2>
         </div>
       </header>
-      <form action={appointStaff} className="desk-ticket-note-form">
+      <StaffRoleForm action={appointStaff} appoint>
         <label className="desk-ticket-note-label">
           Member Gmail
           <input name="email" type="email" required className={inputClass} placeholder="name@gmail.com" />
         </label>
-        <button type="submit" className={btnPrimary}>
-          Appoint as staff
-        </button>
-      </form>
+      </StaffRoleForm>
       <p className="browse-saved-note">
         Staff get the service desk. Admin stays admin. Remove staff to send them back to member — the Gmail is not deleted.
       </p>
+      {rows === null ? <p className="desk-empty" role="status">Could not load the roster. Refresh to try again.</p> : <>
       <h3 className="desk-section-title">Staff</h3>
       <ul className="desk-staff-list">
         {staff.length ? (
@@ -59,12 +58,9 @@ export default async function DeskStaffPage() {
                 <span className="desk-pill is-busy">Staff</span>
                 <span className="desk-ticket-meta">{row.email}</span>
               </span>
-              <form action={removeStaff}>
+              <StaffRoleForm action={removeStaff}>
                 <input type="hidden" name="id" value={row.id} />
-                <button type="submit" className={btnGhost}>
-                  Remove staff
-                </button>
-              </form>
+              </StaffRoleForm>
             </li>
           ))
         ) : (
@@ -86,7 +82,7 @@ export default async function DeskStaffPage() {
         ) : (
           <li className="desk-empty">No admin listed.</li>
         )}
-      </ul>
+      </ul></>}
     </section>
   );
 }

@@ -1,12 +1,10 @@
 import { requireDesk } from "@/lib/desk/access";
 import {
   AUDIT_CSV_HEADERS,
-  AUDIT_EXPORT_LIMIT,
   formatAuditCsvRow,
   toCsv,
-  type AuditActor,
-  type AuditEventRow,
 } from "@/lib/desk/audit-log";
+import { fetchAuditActors, fetchAuditExportBatches } from "@/lib/desk/audit-rows";
 import { loadAuditSubjects, subjectKey } from "@/lib/desk/audit-subjects";
 import { createServiceClient } from "@/lib/supabase/server";
 import { istDayKey } from "@/lib/time/ist";
@@ -17,34 +15,23 @@ export async function GET() {
   const desk = await requireDesk("/desk/audit");
   if (!desk.allowed) return new Response("Forbidden", { status: 403 });
   const db = createServiceClient() ?? desk.supabase;
-  const { data, error } = await db
-    .from("audit_events")
-    .select("id, at, actor_user_id, actor_role, action, entity_type, entity_id, metadata")
-    .in("actor_role", ["service", "admin"])
-    .neq("entity_type", "ticket")
-    .order("at", { ascending: false })
-    .limit(AUDIT_EXPORT_LIMIT);
-
-  const rows = error ? [] : ((data ?? []) as AuditEventRow[]);
-  const actorIds = [...new Set(rows.map((row) => row.actor_user_id).filter((id): id is string => Boolean(id)))];
-  const actorById = new Map<string, AuditActor>();
-  for (let i = 0; i < actorIds.length; i += 100) {
-    const slice = actorIds.slice(i, i + 100);
-    const { data: actors } = await db.from("app_users").select("id, display_name, email, role").in("id", slice);
-    for (const actor of (actors ?? []) as AuditActor[]) actorById.set(actor.id, actor);
-  }
-
-  const subjects = await loadAuditSubjects(db as never, rows);
-  const csv = toCsv(
-    AUDIT_CSV_HEADERS,
-    rows.map((row) =>
-      formatAuditCsvRow(
-        row,
-        row.actor_user_id ? actorById.get(row.actor_user_id) : null,
+  const output: ReturnType<typeof formatAuditCsvRow>[] = [];
+  try {
+    for await (const rows of fetchAuditExportBatches(db)) {
+      const [actors, subjects] = await Promise.all([fetchAuditActors(db, rows), loadAuditSubjects(db as never, rows)]);
+      const actorById = new Map(actors.map((actor) => [actor.id, actor]));
+      output.push(...rows.map((row) => formatAuditCsvRow(
+        row, row.actor_user_id ? actorById.get(row.actor_user_id) : null,
         subjects.get(subjectKey(row.entity_type, row.entity_id)),
-      ),
-    ),
-  );
+      )));
+    }
+  } catch {
+    return new Response("Could not export the audit log. Please try again.", {
+      status: 503,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+  const csv = toCsv(AUDIT_CSV_HEADERS, output);
   const day = istDayKey(new Date());
   return new Response(`\uFEFF${csv}`, {
     headers: {

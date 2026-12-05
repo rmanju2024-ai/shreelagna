@@ -68,7 +68,7 @@ export default async function DeskPeoplePage({
   const desk = await requireDesk("/desk/people");
   if (!desk.allowed) return null;
   const { q: raw, sort: sortRaw, status: statusRaw, page: pageRaw, open, peek, thread, tab, section, view, saved, error, cpage, from: fromRaw } = await searchParams;
-  const q = String(raw ?? "").trim();
+  const q = String(raw ?? "").trim().slice(0, 120);
   const status = ["active", "hidden", "on_hold", "draft", "pending_review", "married", "banned"].includes(String(statusRaw ?? ""))
     ? String(statusRaw)
     : "";
@@ -82,19 +82,19 @@ export default async function DeskPeoplePage({
   let query = db
     .from("profiles")
     .select(HIT_COLS, { count: "exact" })
-    .order(spec.column, { ascending: spec.ascending, nullsFirst: false });
+    .order(spec.column, { ascending: spec.ascending, nullsFirst: false }).order("id");
   if (!desk.admin && adminIds.size) {
     query = query.not("created_by", "in", `(${[...adminIds].join(",")})`);
   }
   if (status) query = query.eq("status", status);
   if (q && !UUID.test(q) && !isMemberCode(q)) {
-    query = query.ilike("subject_full_name", `%${q}%`);
+    query = query.ilike("subject_full_name", `%${q.replace(/[\\%_]/g, "\\$&")}%`);
   } else if (q && isMemberCode(q)) {
     query = query.eq("member_code", memberCodeLookup(q));
   } else if (q && UUID.test(q)) {
     query = query.eq("id", q);
   }
-  const { data, count } = await query.range(from, to);
+  const { data, count, error: listError } = await query.range(from, to);
   const hits = data ?? [];
   const total = count ?? hits.length;
   const hitIds = hits.map((row) => String(row.id));
@@ -103,19 +103,21 @@ export default async function DeskPeoplePage({
         .from("media")
         .select("profile_id, storage_path, is_primary")
         .eq("kind", "photo")
+        .eq("status", "approved")
         .in("profile_id", hitIds)
         .order("created_at")
     : { data: [] };
   const photoMap = pickPrimaryPhotoMap(photoRows ?? []);
-  const listQuery = () => {
+  const listQuery = (keepPage = false) => {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
     if (status) params.set("status", status);
     if (sort !== "newest") params.set("sort", sort);
+    if (keepPage && page > 1) params.set("page", String(page));
     return params;
   };
   const listHref = (id: string) => {
-    const params = listQuery();
+    const params = listQuery(true);
     params.set("open", id);
     return `/desk/people?${params.toString()}`;
   };
@@ -142,12 +144,12 @@ export default async function DeskPeoplePage({
     inspectBlocked = !canReviewMemberProfile(desk.me, viewOwner);
   }
   const fromLook = fromRaw === "look";
-  const fileHref = open ? peopleHref(open, fromLook ? { from: "look" } : {}) : "/desk/people";
+  const fileHref = open ? peopleHref(open, fromLook ? { from: "look" } : Object.fromEntries(listQuery(true))) : "/desk/people";
   const inboxHref = open
-    ? peopleHref(open, { peek: "inbox", tab, thread, section })
+    ? peopleHref(open, { ...(fromLook ? { from: "look" } : Object.fromEntries(listQuery(true))), peek: "inbox", tab, thread, section })
     : fileHref;
   const profileCloseHref = inspectId ? inboxHref : fileHref;
-  const closeQs = listQuery().toString();
+  const closeQs = listQuery(true).toString();
   const closeList = fromLook ? "/desk/look" : closeQs ? `/desk/people?${closeQs}` : "/desk/people";
   const sealed = (
     <p className="desk-empty">Admin profile.</p>
@@ -164,10 +166,11 @@ export default async function DeskPeoplePage({
           <h2>Directory</h2>
         </div>
         <em className="desk-peek-mark">Staff review</em>
-        <p>{total} {total === 1 ? "profile" : "profiles"}</p>
+        {listError ? null : <p>{total} {total === 1 ? "profile" : "profiles"}</p>}
       </header>
       <PeopleToolbar q={q} sort={sort} status={status} />
-      {(q || status) && !hits.length ? <p className="desk-empty">No profile matched this list.</p> : null}
+      {listError ? <p className="desk-empty" role="status">Could not load the directory. Refresh to try again.</p> : null}
+      {!listError && (q || status) && !hits.length ? <p className="desk-empty">No profile matched this page.</p> : null}
       {hits.length ? (
         <ul className="desk-file-hits">
           {hits.map((row) => {
@@ -175,7 +178,7 @@ export default async function DeskPeoplePage({
             const thumb = publicMediaUrl(photoMap.get(row.id));
             return (
               <li key={row.id}>
-                <Link href={listHref(row.id)} className="desk-file-hit" scroll={false}>
+                <Link href={listHref(row.id)} prefetch={false} className="desk-file-hit" scroll={false}>
                   <span className="desk-file-thumb">
                     {thumb ? (
                       <Image
@@ -205,7 +208,7 @@ export default async function DeskPeoplePage({
             );
           })}
         </ul>
-      ) : !q && !status ? (
+      ) : !q && !status && !listError ? (
         <p className="desk-empty">No profiles on file yet.</p>
       ) : null}
       <DeskPager path="/desk/people" page={page} count={total} extra={listExtra} always />

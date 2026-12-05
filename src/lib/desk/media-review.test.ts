@@ -40,7 +40,7 @@ describe("member hold wording", () => {
     const css = readFileSync(resolve(process.cwd(), "src/app/theme-genz.css"), "utf8");
     expect(action).toContain('kind: "media_hold"');
     expect(action).toContain("memberHoldSentence");
-    expect(home).toContain('aria-label="Important"');
+    expect(home).toContain('aria-label="Important notice"');
     expect(home).toContain("memberHoldGuide");
     expect(home).toContain("Ask staff to look again");
     expect(profile).toContain("PROFILE_FINISH_LINE");

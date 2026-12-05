@@ -2,7 +2,7 @@
 
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { writeAudit } from "@/lib/desk/audit";
-import { deleteCaseEvidence } from "@/lib/verification/evidence";
+import { cleanClosedCaseEvidence } from "@/lib/verification/evidence";
 import {
   isOpenVerification,
   OPEN_VERIFICATION_STATUSES,
@@ -113,17 +113,20 @@ export async function withdrawVerification(formData: FormData) {
   const caseId = String(formData.get("case_id") ?? "");
   const owned = await ownCase(caseId);
   if (!isOpenVerification(owned.item.status)) feedback("stale");
+  const now = new Date().toISOString();
   const { data: item, error } = await owned.db
     .from("profile_verification_cases")
-    .update({ status: "withdrawn", updated_at: new Date().toISOString() })
+    .update({ status: "withdrawn", updated_at: now, evidence_delete_after: now, evidence_cleaned_at: null, evidence_cleanup_retry_at: null })
     .eq("id", owned.item.id)
     .eq("requested_by", owned.me.id)
     .in("status", OPEN_VERIFICATION_STATUSES)
-    .select("id")
+    .select("id, updated_at")
     .maybeSingle();
   if (error) feedback("failed");
   if (!item) feedback("stale");
-  const cleaned = await deleteCaseEvidence(owned.db, owned.item.profile_id, item.id).catch(() => false);
+  const cleaned = await cleanClosedCaseEvidence(owned.db, {
+    case_id: item.id, profile_id: owned.item.profile_id, version: item.updated_at,
+  }).catch(() => false);
   await writeAudit({
     actorUserId: owned.me.id,
     actorRole: owned.me.role,

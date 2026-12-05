@@ -17,7 +17,7 @@ afterEach(cleanup);
 
 describe("Desk ticket", () => {
   it("allows a final reply, renders save failure, and keeps both drafts for a retry", async () => {
-    vi.mocked(saveTicketWork).mockResolvedValue(false);
+    vi.mocked(saveTicketWork).mockResolvedValue("failed");
     render(
       <TicketBoard
         historyId="ticket"
@@ -41,6 +41,7 @@ describe("Desk ticket", () => {
 
     const [submission] = vi.mocked(saveTicketWork).mock.calls[0];
     expect(submission.get("status")).toBe("done");
+    expect(submission.get("expected_status")).toBe("new");
     expect(submission.get("reply")).toBe("Final member reply");
     expect(submission.get("note")).toBe("Desk-only note");
     expect(reply.value).toBe("Final member reply");

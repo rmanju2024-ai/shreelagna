@@ -20,11 +20,6 @@ export function DeskPager({
   always?: boolean;
 }) {
   const pages = Math.max(1, Math.ceil(Math.max(0, count) / size));
-  if (!always && pages <= 1) return null;
-  if (always && count <= 0) return null;
-  const start = count === 0 ? 0 : (Math.max(1, page) - 1) * size + 1;
-  const end = Math.min(Math.max(1, page) * size, count);
-
   function href(next: number) {
     const q = new URLSearchParams(extra);
     if (next > 1) q.set(param, String(next));
@@ -33,10 +28,19 @@ export function DeskPager({
     return s ? `${path}?${s}` : path;
   }
 
+  if (page > pages) return (
+    <nav className="desk-pager" aria-label="Pages">
+      <Link href={href(pages)} prefetch={false} className={btnGhost}>Go to the last available page</Link>
+    </nav>
+  );
+  if ((!always && pages <= 1) || count <= 0) return null;
+  const start = (page - 1) * size + 1;
+  const end = Math.min(page * size, count);
+
   return (
     <nav className="desk-pager" aria-label="Pages">
       {page > 1 ? (
-        <Link href={href(page - 1)} className={btnGhost}>
+        <Link href={href(page - 1)} prefetch={false} className={btnGhost}>
           Previous
         </Link>
       ) : (
@@ -48,7 +52,7 @@ export function DeskPager({
         Showing {start}–{end} of {count}
       </span>
       {page < pages ? (
-        <Link href={href(page + 1)} className={btnGhost}>
+        <Link href={href(page + 1)} prefetch={false} className={btnGhost}>
           Next
         </Link>
       ) : (

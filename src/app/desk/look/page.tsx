@@ -1,7 +1,7 @@
 import { DeskLookBoard } from "@/app/desk/look/desk-look-board";
 import { fetchAdminUserIds, ownerIsAdmin } from "@/lib/desk/admin-ids";
 import { requireDesk } from "@/lib/desk/access";
-import { lookCardFromRow, LOOK_LIST_LIMIT, LOOK_STATUSES, subscribedOwnerIds } from "@/lib/desk/look-cards";
+import { lookCardFromRow, LOOK_LIST_LIMIT, LOOK_STATUSES } from "@/lib/desk/look-cards";
 import { planByCode } from "@/lib/membership/catalog";
 import { fetchPlans } from "@/lib/membership/load";
 import { LOOK_PROFILE_SELECT, BROWSE_PROFILE_SELECT_STAR, loadBrowsePhotoMap } from "@/lib/match/browse-query";
@@ -12,66 +12,65 @@ export default async function DeskLookPage() {
   const desk = await requireDesk("/desk/look");
   if (!desk.allowed) return null;
   const db = createServiceClient() ?? desk.supabase;
+  const [adminIds, faith, catalog] = await Promise.all([
+    desk.admin ? new Set<string>() : fetchAdminUserIds(db as never),
+    loadFaithCatalog(),
+    fetchPlans(db),
+  ]);
   const listQuery = async (cols: string) => {
-    const result = await db
+    let query = db
       .from("profiles")
       .select(cols)
       .in("status", LOOK_STATUSES)
       .order("updated_at", { ascending: false })
-      .limit(LOOK_LIST_LIMIT);
-    return result as { data: Record<string, unknown>[] | null; error: { message?: string } | null };
+      .order("id").limit(LOOK_LIST_LIMIT + 1);
+    if (adminIds.size) query = query.not("created_by", "in", `(${[...adminIds].join(",")})`);
+    return await query as unknown as { data: Record<string, unknown>[] | null; error: { code?: string } | null };
   };
 
-  const [listData, adminIds, faith, catalog] = await Promise.all([
-    listQuery(LOOK_PROFILE_SELECT).then((result) => (result.error ? listQuery(BROWSE_PROFILE_SELECT_STAR) : result)),
-    desk.admin ? Promise.resolve(new Set<string>()) : fetchAdminUserIds(db as never),
-    loadFaithCatalog(),
-    fetchPlans(db),
-  ]);
+  let listData = await listQuery(LOOK_PROFILE_SELECT);
+  if (listData.error?.code === "42703") listData = await listQuery(BROWSE_PROFILE_SELECT_STAR);
+  if (listData.error) return <p className="desk-empty" role="status">Could not load Filters. Refresh to try again.</p>;
 
-  const rows = (listData.data ?? []).filter((row) => desk.admin || !ownerIsAdmin(row.created_by, adminIds));
+  const resultRows = (listData.data ?? []).filter((row) => desk.admin || !ownerIsAdmin(row.created_by, adminIds));
+  const rows = resultRows.slice(0, LOOK_LIST_LIMIT);
   const ownerIds = [...new Set(rows.map((row) => String(row.created_by ?? "")).filter(Boolean))];
   const ids = rows.map((row) => String(row.id));
-  const [paidResult, photoMap] = await Promise.all([
-    (async () => {
-      if (!ownerIds.length) {
-        return { data: [] as { user_id?: string | null; ends_at?: string | null; plan_code?: string | null }[] };
-      }
-      return (await db
-        .from("memberships")
-        .select("user_id, status, ends_at, plan_code")
-        .eq("status", "active")
-        .in("user_id", ownerIds)) as unknown as {
-        data: { user_id?: string | null; ends_at?: string | null; plan_code?: string | null }[] | null;
-      };
-    })(),
+  const now = new Date();
+  const paidQueries = Array.from({ length: Math.ceil(ownerIds.length / 50) }, (_, index) =>
+    db.from("memberships").select("user_id, profile_id, ends_at, plan_code")
+      .eq("status", "active").or(`ends_at.is.null,ends_at.gt.${now.toISOString()}`)
+      .in("user_id", ownerIds.slice(index * 50, (index + 1) * 50)),
+  );
+  const [paidResults, photoMap] = await Promise.all([
+    Promise.all(paidQueries),
     loadBrowsePhotoMap(db, ids),
   ]);
-  const paidRows = paidResult.data ?? [];
-  const subscribedOwners = subscribedOwnerIds(paidRows);
+  if (paidResults.some((result) => result.error)) return <p className="desk-empty" role="status">Could not load plan filters. Refresh to try again.</p>;
+  const planByProfile = new Map<string, string>();
   const planByOwner = new Map<string, string>();
-  for (const row of paidRows) {
-    const owner = String(row.user_id ?? "");
-    if (!owner || planByOwner.has(owner)) continue;
-    const plan = planByCode(row.plan_code, catalog);
-    planByOwner.set(owner, plan?.name ?? "Paid plan");
+  for (const row of paidResults.flatMap((result) => result.data ?? [])) {
+    const name = planByCode(row.plan_code, catalog)?.name ?? "Paid plan";
+    if (row.profile_id) planByProfile.set(row.profile_id, name);
+    else planByOwner.set(row.user_id, name);
   }
-  const now = Date.now();
-  const notes = rows.map((row) =>
-    lookCardFromRow(
+  const notes = rows.map((row) => {
+    const plan = planByProfile.get(String(row.id)) ?? planByOwner.get(String(row.created_by ?? ""));
+    return lookCardFromRow(
       {
         ...row,
-        subscribed: subscribedOwners.has(String(row.created_by ?? "")),
-        plan_name: planByOwner.get(String(row.created_by ?? "")) ?? null,
+        subscribed: Boolean(plan),
+        plan_name: plan ?? null,
       },
       photoMap,
-      now,
-    ),
-  );
+      now.getTime(),
+    );
+  });
 
   return (
     <DeskLookBoard
       notes={notes}
+      limited={resultRows.length > LOOK_LIST_LIMIT}
       religions={[...new Set(faith.religions.map((row) => row.name).filter(Boolean))]}
       communities={[...new Set(faith.communities.map((row) => row.name).filter(Boolean))]}
     />

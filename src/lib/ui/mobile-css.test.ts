@@ -33,6 +33,12 @@ describe("shared mobile CSS contract", () => {
     expect(css).toContain("overflow-y: auto !important");
   });
 
+  it("styles the current Desk queue view and delegates audit table scrolling to its wrapper", () => {
+    expect(css).toMatch(/\.desk-queue-views \.is-on \{[^}]*linear-gradient/);
+    expect(css).toMatch(/\.desk-queue-views :is\(a, \.is-on\), \.desk-stage \.desk-person-row button \{ min-height: 44px;/);
+    expect(css).toMatch(/\.desk-audit-scroll \.desk-audit-table \{ display: table; max-width: none; overflow: visible;/);
+  });
+
   it("keeps Account Hub descriptions readable alongside the request badge on small phones", () => {
     const narrow = css.match(/@media \(max-width: 480px\) \{[\s\S]*?\n\}/g)
       ?.find((block) => block.includes(".account-hub-row"));

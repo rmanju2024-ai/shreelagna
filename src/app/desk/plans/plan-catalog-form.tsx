@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, type ReactNode } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 import type { PlanWriteState } from "@/app/desk/plans/actions";
 
@@ -24,20 +24,16 @@ export function PlanCatalogForm({
   children: ReactNode;
 }) {
   const [state, formAction, pending] = useActionState(action, null);
-  const [dirty, setDirty] = useState(false);
+  const [editedAfter, setEditedAfter] = useState<PlanWriteState | null>(null);
 
-  useEffect(() => {
-    if (state?.ok) setDirty(false);
-  }, [state]);
-
-  const saved = Boolean(state?.ok) && !pending && !dirty;
-  const failed = state && !state.ok && !pending;
+  const saved = Boolean(state?.ok) && !pending && state !== editedAfter;
+  const failed = state && !state.ok && !pending && state !== editedAfter;
 
   return (
     <form
       action={formAction}
       className={`${cardClass} plan-edit-form ${theme}${pending ? " is-saving" : ""}${saved ? " is-saved" : ""}${failed ? " is-failed" : ""}`}
-      onInput={() => setDirty(true)}
+      onInput={() => setEditedAfter(state)}
       aria-busy={pending}
     >
       {children}

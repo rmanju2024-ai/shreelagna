@@ -18,25 +18,25 @@ function refresh() {
   refreshDesk(["/desk/profiles", "/desk/analytics"]);
 }
 
-export async function setProfileStatus(formData: FormData) {
+export async function setProfileStatus(_message: string | null, formData: FormData): Promise<string> {
   const desk = await requireDesk("/desk/profiles");
-  if (!desk.allowed) return;
+  if (!desk.allowed) return "Staff access is required.";
   const id = String(formData.get("id") ?? "");
   const status = String(formData.get("status") ?? "");
-  if (!id || !OPS.includes(status as (typeof OPS)[number])) return;
+  const version = String(formData.get("version") ?? "");
+  if (!id || !version || !OPS.includes(status as (typeof OPS)[number])) return "Select a valid status and try again.";
   const db = createServiceClient() ?? desk.supabase;
-  const { data: profile } = await db.from("profiles").select("id, created_by, is_complete, subject_full_name, member_code, current_city, current_state, trust_review_note, status").eq("id", id).maybeSingle();
-  if (!profile) return;
-  const { data: owner } = await db.from("app_users").select("role").eq("id", profile.created_by).maybeSingle();
-  if (owner?.role === "admin" && !desk.admin) return;
+  const { data: profile, error: loadError } = await db.from("profiles")
+    .select("id, created_by, subject_full_name, member_code, current_city, current_state, trust_review_note, updated_at")
+    .eq("id", id).maybeSingle();
+  if (loadError) return "Could not load the profile. Try again.";
+  if (!profile || profile.updated_at !== version) return "The profile changed. Refresh the queue before saving.";
   const comment = String(formData.get("review_comment") ?? "").trim().slice(0, 500);
-  const payload: { status: string; trust_review_note?: string } = { status };
-  if (comment) payload.trust_review_note = comment;
-  const { error } = await db.from("profiles").update(payload).eq("id", id);
-  if (error) return;
-  if (status === "active") {
-    await db.from("media").update({ status: "approved", review_reason: null }).eq("profile_id", id).neq("status", "approved");
-  }
+  const { data: saved, error } = await desk.supabase.rpc("save_desk_profile_status", {
+    p_profile_id: id, p_version: version, p_status: status, p_note: comment || null,
+  });
+  if (error) return "Could not save this decision. Try again.";
+  if (saved !== true) return "The profile changed or is no longer available to review. Refresh the queue.";
   if (comment && profile.created_by) {
     await recordStaffReviewNotice(db, {
       userId: String(profile.created_by),
@@ -51,7 +51,7 @@ export async function setProfileStatus(formData: FormData) {
       action: "profile.change",
       entityType: "profile",
       entityId: id,
-      metadata: {
+    metadata: {
         by: "staff",
         changes: [
           {
@@ -77,7 +77,8 @@ export async function setProfileStatus(formData: FormData) {
       place: [profile.current_city, profile.current_state].filter(Boolean).join(", ") || undefined,
     },
   });
-  refresh();
+  refreshDesk(["/desk/profiles", "/desk/media", "/desk/people", `/app/profiles/${id}`, `/browse/${id}`]);
+  return "Profile decision saved.";
 }
 
 export async function setProfileTrustTier(formData: FormData) {

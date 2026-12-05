@@ -1,331 +1,211 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
 import { requireDesk } from "@/lib/desk/access";
 import { writeAudit } from "@/lib/desk/audit";
-import { notifyPlanActivated } from "@/lib/notify/dispatch";
-import { isAddonPlan, isPlanCode, PLUS5_SLOTS, readPlanForm } from "@/lib/membership/catalog";
-import { fetchPlanByCode } from "@/lib/membership/load";
-import { createServiceClient } from "@/lib/supabase/server";
 import { refreshDesk } from "@/lib/desk/refresh";
+import { isAddonPlan, isPlanCode, readPlanForm } from "@/lib/membership/catalog";
+import { notifyPlanActivated } from "@/lib/notify/dispatch";
 
-function refresh() {
-  refreshDesk(["/desk/plans", "/app/plans", "/"]);
-}
+const deskPath = "/desk/plans";
+const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-function addMonths(from: Date, months: number) {
-  const next = new Date(from.getTime());
-  next.setUTCMonth(next.getUTCMonth() + months);
-  return next;
-}
-
-type AnyDb = {
-  from: (table: string) => any;
-};
-
-function asDb(db: unknown): AnyDb {
-  return db as AnyDb;
-}
-
-async function activateRow(
-  db: AnyDb,
-  row: { id: string; user_id: string; plan_code: string; profile_id?: string | null },
-  actorId: string | undefined,
-  months: number,
-) {
-  const starts = new Date();
-  const ends = addMonths(starts, months);
-  if (row.profile_id) {
-    await db.from("memberships").update({ status: "cancelled" }).eq("profile_id", row.profile_id).eq("status", "active");
-  } else {
-    await db.from("memberships").update({ status: "cancelled" }).eq("user_id", row.user_id).eq("status", "active");
-  }
-  await db.from("memberships").update({
-    status: "active",
-    starts_at: starts.toISOString(),
-    ends_at: ends.toISOString(),
-    activated_at: starts.toISOString(),
-    activated_by: actorId ?? null,
-  }).eq("id", row.id);
-}
-
-export async function confirmPlan(formData: FormData) {
-  const desk = await requireDesk("/desk/plans");
-  if (!desk.allowed) return;
-  const id = String(formData.get("id") ?? "");
-  if (!id) return;
-  const db = asDb(createServiceClient() ?? desk.supabase);
-  const { data: row } = await db
-    .from("memberships")
-    .select("id, user_id, plan_code, status, profile_id")
-    .eq("id", id)
-    .maybeSingle();
-  if (!row || row.status !== "pending") return;
-  const planCode = String(row.plan_code ?? "");
-  const userId = String(row.user_id ?? "");
-  const rowId = String(row.id ?? "");
-  const plan = await fetchPlanByCode(db, planCode);
-  if (isAddonPlan(planCode)) {
-    await applyPlusFive(db, userId, rowId);
-  } else {
-    const months = plan?.months ?? 3;
-    await activateRow(
-      db,
-      { id: rowId, user_id: userId, plan_code: planCode, profile_id: row.profile_id ? String(row.profile_id) : null },
-      desk.me?.id,
-      months,
-    );
-    const ends = addMonths(new Date(), months);
-    await notifyPlanActivated(userId, plan?.name ?? planCode, ends);
-  }
-  await writeAudit({
-    actorUserId: desk.me?.id,
-    actorRole: desk.me?.role,
-    action: "membership.confirm",
-    entityType: "membership",
-    entityId: rowId,
-    metadata: { plan: planCode, user: userId, addon: isAddonPlan(planCode) },
-  });
-  refresh();
-}
-
-async function applyPlusFive(db: AnyDb, userId: string, rowId: string) {
-  const { data: user } = await db.from("app_users").select("interest_bonus").eq("id", userId).maybeSingle();
-  const current = Math.max(0, Math.round(Number(user?.interest_bonus) || 0));
-  await db.from("app_users").update({ interest_bonus: current + PLUS5_SLOTS }).eq("id", userId);
-  await db.from("memberships").update({
-    status: "cancelled",
-    note: "Five more applied",
-    activated_at: new Date().toISOString(),
-  }).eq("id", rowId);
-}
-
-export async function declinePlan(formData: FormData) {
-  const desk = await requireDesk("/desk/plans");
-  if (!desk.allowed) return;
-  const id = String(formData.get("id") ?? "");
-  if (!id) return;
-  const db = asDb(createServiceClient() ?? desk.supabase);
-  const { data: row } = await db
-    .from("memberships")
-    .select("id, user_id, plan_code, status")
-    .eq("id", id)
-    .maybeSingle();
-  if (!row || row.status !== "pending") return;
-  await db.from("memberships").update({ status: "cancelled" }).eq("id", String(row.id)).eq("status", "pending");
-  await writeAudit({
-    actorUserId: desk.me?.id,
-    actorRole: desk.me?.role,
-    action: "membership.decline",
-    entityType: "membership",
-    entityId: String(row.id),
-    metadata: { plan: String(row.plan_code ?? ""), user: String(row.user_id ?? "") },
-  });
-  refresh();
-}
-
-export async function grantPlan(formData: FormData) {
-  const desk = await requireDesk("/desk/plans");
-  if (!desk.allowed) return;
-  const typed = String(formData.get("member") ?? "").trim().toUpperCase();
-  const compact = typed.replace(/[^A-Z0-9]/g, "");
-  const shaped = compact.match(/^MC([A-Z]{2})([FMX])(\d+)$/);
-  const memberCode = shaped ? `MC-${shaped[1]}-${shaped[2]}-${shaped[3]}` : typed;
-  const code = String(formData.get("plan") ?? "");
-  const db = asDb(createServiceClient() ?? desk.supabase);
-  const plan = isPlanCode(code) ? await fetchPlanByCode(db, code) : null;
-  if (!memberCode || !plan) return;
-  const { data: profile } = await db
-    .from("profiles")
-    .select("id, created_by, member_code")
-    .eq("member_code", memberCode)
-    .maybeSingle();
-  if (!profile?.created_by) return;
-  const { data: member } = await db.from("app_users").select("id, role").eq("id", profile.created_by).maybeSingle();
-  if (!member || member.role === "admin") return;
-  const memberId = String(member.id ?? "");
-  const grantProfileId = String(profile.id);
-  if (grantProfileId) {
-    await db.from("memberships").update({ status: "cancelled" }).eq("profile_id", grantProfileId).eq("status", "pending");
-  } else {
-    await db.from("memberships").update({ status: "cancelled" }).eq("user_id", memberId).eq("status", "pending");
-  }
-  const { data: inserted } = await db
-    .from("memberships")
-    .insert({
-      user_id: memberId,
-      profile_id: grantProfileId,
-      plan_code: code,
-      source: "grant",
-      status: "pending",
-    })
-    .select("id, user_id, plan_code")
-    .maybeSingle();
-  if (!inserted?.id) return;
-  if (isAddonPlan(code)) {
-    await applyPlusFive(db, memberId, String(inserted.id));
-  } else {
-    await activateRow(
-      db,
-      {
-        id: String(inserted.id),
-        user_id: String(inserted.user_id ?? memberId),
-        plan_code: String(inserted.plan_code ?? code),
-        profile_id: grantProfileId,
-      },
-      desk.me?.id,
-      plan.months,
-    );
-  }
-  await writeAudit({
-    actorUserId: desk.me?.id,
-    actorRole: desk.me?.role,
-    action: "membership.grant",
-    entityType: "membership",
-    entityId: String(inserted.id),
-    metadata: { plan: code, profile: grantProfileId, member: memberCode, user: memberId },
-  });
-  await notifyPlanActivated(memberId, plan.name, addMonths(new Date(), plan.months));
-  refresh();
-}
-
-function planPayload(plan: {
-  name: string;
-  tagline: string;
-  months: number;
-  priceInr: number;
-  featured: boolean;
-  forSale: boolean;
-  sortOrder: number;
-  interestLimit: number;
-  perks: string[];
-}) {
-  return {
-    name: plan.name,
-    tagline: plan.tagline,
-    months: plan.months,
-    price_inr: plan.priceInr,
-    featured: plan.featured,
-    for_sale: plan.forSale,
-    sort_order: plan.sortOrder,
-    interest_limit: plan.interestLimit,
-    perks: plan.perks,
-  };
-}
-
-export async function refundPlan(formData: FormData) {
-  const desk = await requireDesk("/desk/plans");
-  if (!desk.allowed) return;
-  const id = String(formData.get("id") ?? "");
-  const reason = String(formData.get("note") ?? "").trim().slice(0, 500);
-  if (!id) return;
-  const db = asDb(createServiceClient() ?? desk.supabase);
-  const { data: row } = await db.from("memberships").select("id, user_id, plan_code, status").eq("id", id).maybeSingle();
-  if (!row || row.status !== "active") return;
-  await db.from("memberships").update({
-    status: "cancelled",
-    note: reason ? `Refunded: ${reason}` : "Refunded",
-  }).eq("id", id);
-  await writeAudit({
-    actorUserId: desk.me?.id,
-    actorRole: desk.me?.role,
-    action: "membership.refund",
-    entityType: "membership",
-    entityId: id,
-    metadata: { user: String(row.user_id ?? ""), plan: String(row.plan_code ?? "") },
-  });
-  refresh();
-}
-
-export async function extendPlan(formData: FormData) {
-  const desk = await requireDesk("/desk/plans");
-  if (!desk.allowed) return;
-  const id = String(formData.get("id") ?? "");
-  const months = Math.max(1, Math.min(24, Number(formData.get("months")) || 1));
-  if (!id) return;
-  const db = asDb(createServiceClient() ?? desk.supabase);
-  const { data: row } = await db
-    .from("memberships")
-    .select("id, user_id, plan_code, status, ends_at")
-    .eq("id", id)
-    .maybeSingle();
-  if (!row || row.status !== "active") return;
-  const from = row.ends_at ? new Date(String(row.ends_at)) : new Date();
-  const ends = addMonths(Number.isNaN(from.getTime()) ? new Date() : from, months);
-  await db.from("memberships").update({ ends_at: ends.toISOString() }).eq("id", id);
-  await writeAudit({
-    actorUserId: desk.me?.id,
-    actorRole: desk.me?.role,
-    action: "membership.extend",
-    entityType: "membership",
-    entityId: id,
-    metadata: { months, user: String(row.user_id ?? "") },
-  });
-  refresh();
-}
-
-export async function notePlanInvoice(formData: FormData) {
-  const desk = await requireDesk("/desk/plans");
-  if (!desk.allowed) return;
-  const id = String(formData.get("id") ?? "");
-  const note = String(formData.get("note") ?? "").trim().slice(0, 500);
-  if (!id || !note) return;
-  const db = asDb(createServiceClient() ?? desk.supabase);
-  await db.from("memberships").update({ note }).eq("id", id);
-  await writeAudit({
-    actorUserId: desk.me?.id,
-    actorRole: desk.me?.role,
-    action: "membership.invoice_note",
-    entityType: "membership",
-    entityId: id,
-    metadata: { note },
-  });
-  refresh();
-}
-
+export type PlanActionState = { ok: true; message: string } | { ok: false; error: string };
+export type GrantState = PlanActionState & { requestId: string };
 export type PlanWriteState = { ok: true; name: string; code: string } | { ok: false; error: string };
 
-export async function savePlan(_prev: PlanWriteState | null, formData: FormData): Promise<PlanWriteState> {
-  const desk = await requireDesk("/desk/plans");
-  if (!desk.allowed || !desk.admin) return { ok: false, error: "Only admins can change the catalog." };
-  const plan = readPlanForm(formData, String(formData.get("code") ?? ""));
-  if (!plan) return { ok: false, error: "Check the fields and try Save again." };
-  const db = asDb(createServiceClient() ?? desk.supabase);
-  if (plan.featured) {
-    await db.from("member_plans").update({ featured: false }).neq("code", plan.code);
+type Operation = "confirm" | "decline" | "extend" | "refund" | "invoice_note" | "grant";
+type MembershipWrite = {
+  outcome: string;
+  membership_id: string | null;
+  user_id: string | null;
+  profile_id: string | null;
+  plan_code: string | null;
+  plan_name: string | null;
+  notice_ends_at: string | null;
+};
+
+function refresh() {
+  refreshDesk([deskPath, "/app/plans", "/"]);
+}
+
+async function writeMembership(
+  operation: Operation,
+  id: string,
+  fields: {
+    p_expected_plan_code?: string;
+    p_expected_profile_id?: string | null;
+    p_member_code?: string;
+    p_note?: string;
+    p_months?: number;
+  } = {},
+): Promise<PlanActionState> {
+  const desk = await requireDesk(deskPath);
+  if (!desk.allowed) return { ok: false, error: "Only Desk staff can change memberships." };
+
+  const { data, error } = await desk.supabase
+    .rpc("write_desk_membership", { p_operation: operation, p_membership_id: id, ...fields })
+    .single<MembershipWrite>();
+  if (error || !data) {
+    return {
+      ok: false,
+      error: operation === "grant"
+        ? "Could not verify the grant. Retrying from this form will not add the same grant twice."
+        : "Could not verify the membership change. Check the latest list before trying again.",
+    };
   }
-  await db.from("member_plans").update(planPayload(plan)).eq("code", plan.code);
+  switch (data.outcome) {
+    case "already_granted":
+      revalidatePath(deskPath);
+      return { ok: true, message: "This grant was already applied. Nothing was added again." };
+    case "request_changed":
+      revalidatePath(deskPath);
+      return { ok: false, error: "The member changed this request. Review the updated plan and profile before deciding." };
+    case "not_pending":
+    case "not_active":
+      revalidatePath(deskPath);
+      return {
+        ok: false,
+        error: data.outcome === "not_pending" ? "This request is no longer waiting." : "This membership is no longer active.",
+      };
+    case "not_found":
+      if (operation !== "grant") revalidatePath(deskPath);
+      return { ok: false, error: operation === "grant" ? "No profile found for that ID." : "The membership was not found." };
+    case "admin_account":
+      return { ok: false, error: "Plans cannot be granted to an admin account." };
+    case "plan_not_found":
+      return { ok: false, error: "That plan is not in the catalog." };
+    case "forbidden":
+      return { ok: false, error: "Only Desk staff can change memberships." };
+  }
+  if (data.outcome !== "applied" || !data.membership_id || !data.user_id || !data.plan_code) {
+    return { ok: false, error: "The membership change was not applied. Review the details before trying again." };
+  }
+
+  const addon = isAddonPlan(data.plan_code);
+  const metadata =
+    operation === "grant" ? { plan: data.plan_code, profile: data.profile_id, member: fields.p_member_code, user: data.user_id }
+      : operation === "confirm" ? { plan: data.plan_code, user: data.user_id, addon }
+        : operation === "invoice_note" ? { note: fields.p_note }
+          : operation === "extend" ? { months: fields.p_months, user: data.user_id }
+            : { user: data.user_id, plan: data.plan_code };
+  await Promise.all([
+    writeAudit({
+      actorUserId: desk.me.id,
+      actorRole: desk.me.role,
+      action: `membership.${operation}`,
+      entityType: "membership",
+      entityId: data.membership_id,
+      metadata,
+    }),
+    // Delivery is best effort. Never retry an already-applied membership to send an alert.
+    data.notice_ends_at && notifyPlanActivated(data.user_id, data.plan_name || data.plan_code, new Date(data.notice_ends_at))
+      .catch(() => undefined),
+  ]);
+  refresh();
+  const message = {
+    confirm: addon ? "Five More added to the account." : "Plan confirmed and active.",
+    decline: "Request declined.",
+    grant: addon ? "Five More granted to the account." : "Plan granted and active.",
+    extend: "Membership extended.",
+    refund: "Membership cancelled and refund noted. No payment was sent.",
+    invoice_note: "Invoice note saved.",
+  }[operation];
+  return { ok: true, message };
+}
+
+export async function updatePlanMembership(_prev: PlanActionState | null, formData: FormData): Promise<PlanActionState> {
+  const id = String(formData.get("id") ?? "");
+  if (!uuid.test(id)) return { ok: false, error: "Missing or invalid membership ID." };
+
+  const operation = formData.get("operation");
+  switch (operation) {
+    case "confirm":
+    case "decline": {
+      const code = String(formData.get("plan") ?? "");
+      const profile = formData.get("profile");
+      if (!code || typeof profile !== "string" || (profile && !uuid.test(profile))) {
+        return { ok: false, error: "Reload the request before deciding." };
+      }
+      return writeMembership(operation, id, { p_expected_plan_code: code, p_expected_profile_id: profile || null });
+    }
+    case "extend": {
+      const months = Number(formData.get("months"));
+      if (!Number.isInteger(months) || months < 1 || months > 24) {
+        return { ok: false, error: "Enter a whole number from 1 to 24 months." };
+      }
+      return writeMembership(operation, id, { p_months: months });
+    }
+    case "refund":
+    case "invoice_note": {
+      const note = String(formData.get("note") ?? "").trim().slice(0, 500);
+      if (operation === "invoice_note" && !note) return { ok: false, error: "Enter an invoice note first." };
+      return writeMembership(operation, id, { p_note: note });
+    }
+    default:
+      return { ok: false, error: "Choose a membership action." };
+  }
+}
+
+export async function grantPlan(_prev: GrantState | null, formData: FormData): Promise<GrantState> {
+  const requestId = String(formData.get("request_id") ?? "");
+  if (!uuid.test(requestId)) return { ok: false, error: "The grant form expired. Try again.", requestId: randomUUID() };
+  const typed = String(formData.get("member") ?? "").trim().toUpperCase();
+  const shaped = typed.replace(/[^A-Z0-9]/g, "").match(/^MC([A-Z]{2})([FMX])(\d+)$/);
+  const memberCode = shaped ? `MC-${shaped[1]}-${shaped[2]}-${shaped[3]}` : typed;
+  const code = String(formData.get("plan") ?? "");
+  if (!memberCode || !isPlanCode(code)) return { ok: false, error: "Enter a profile ID and choose a plan.", requestId };
+  const result = await writeMembership("grant", requestId, {
+    p_member_code: memberCode,
+    p_expected_plan_code: code,
+  });
+  return { ...result, requestId: result.ok ? randomUUID() : requestId };
+}
+
+async function writeCatalog(operation: "add" | "save", formData: FormData): Promise<PlanWriteState> {
+  const desk = await requireDesk(deskPath);
+  if (!desk.allowed || !desk.admin) return { ok: false, error: "Only admins can change the catalog." };
+  const plan = readPlanForm(formData);
+  if (!plan) return { ok: false, error: "Check the plan fields and try again." };
+
+  const { data, error } = await desk.supabase.rpc("write_desk_plan_catalog", {
+    p_operation: operation,
+    p_plan: {
+      code: plan.code,
+      name: plan.name,
+      tagline: plan.tagline,
+      months: plan.months,
+      price_inr: plan.priceInr,
+      featured: plan.featured,
+      for_sale: plan.forSale,
+      sort_order: plan.sortOrder,
+      interest_limit: plan.interestLimit,
+      perks: plan.perks,
+    },
+  });
+  if (error) return { ok: false, error: "Could not verify the catalog change. Check the catalog before trying again." };
+  if (data === "duplicate") return { ok: false, error: "That code is already in the catalog." };
+  if (data === "not_found") return { ok: false, error: "That plan is no longer in the catalog." };
+  if (data === "forbidden") return { ok: false, error: "Only admins can change the catalog." };
+  if (data !== "applied") return { ok: false, error: "The catalog change was not applied." };
+
   await writeAudit({
-    actorUserId: desk.me?.id,
-    actorRole: desk.me?.role,
-    action: "plan.save",
+    actorUserId: desk.me.id,
+    actorRole: desk.me.role,
+    action: `plan.${operation}`,
     entityType: "plan",
     entityId: plan.code,
-    metadata: { name: plan.name, months: plan.months, price: plan.priceInr },
+    metadata: operation === "add" ? { name: plan.name } : { name: plan.name, months: plan.months, price: plan.priceInr },
   });
   refresh();
   return { ok: true, name: plan.name, code: plan.code };
+}
+
+export async function savePlan(_prev: PlanWriteState | null, formData: FormData): Promise<PlanWriteState> {
+  return writeCatalog("save", formData);
 }
 
 export async function addPlan(_prev: PlanWriteState | null, formData: FormData): Promise<PlanWriteState> {
-  const desk = await requireDesk("/desk/plans");
-  if (!desk.allowed || !desk.admin) return { ok: false, error: "Only admins can add a plan." };
-  const plan = readPlanForm(formData);
-  if (!plan) return { ok: false, error: "Check the fields and try Add again." };
-  const db = asDb(createServiceClient() ?? desk.supabase);
-  const { data: existing } = await db.from("member_plans").select("code").eq("code", plan.code).maybeSingle();
-  if (existing) return { ok: false, error: "That code is already in the catalog." };
-  if (plan.featured) {
-    await db.from("member_plans").update({ featured: false }).neq("code", plan.code);
-  }
-  await db.from("member_plans").insert({ code: plan.code, ...planPayload(plan) });
-  await writeAudit({
-    actorUserId: desk.me?.id,
-    actorRole: desk.me?.role,
-    action: "plan.add",
-    entityType: "plan",
-    entityId: plan.code,
-    metadata: { name: plan.name },
-  });
-  refresh();
-  return { ok: true, name: plan.name, code: plan.code };
+  return writeCatalog("add", formData);
 }

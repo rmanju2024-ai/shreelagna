@@ -125,10 +125,12 @@ function readLookMemory(): {
 
 export function DeskLookBoard({
   notes,
+  limited = false,
   religions,
   communities,
 }: {
   notes: BrowseCardNote[];
+  limited?: boolean;
   religions: string[];
   communities: string[];
 }) {
@@ -142,25 +144,29 @@ export function DeskLookBoard({
   const [booted, setBooted] = useState(false);
 
   useEffect(() => {
-    const saved = readLookMemory();
-    if (saved) {
-      setFilters(saved.filters);
-      setSort(saved.sort);
-      setAudience(saved.audience);
-      setLogin(saved.login);
-      setFields(saved.fields);
-      setPage(saved.page);
-      setApplied(true);
-    }
-    setBooted(true);
+    const frame = requestAnimationFrame(() => {
+      const saved = readLookMemory();
+      if (saved) {
+        setFilters(saved.filters);
+        setSort(saved.sort);
+        setAudience(saved.audience);
+        setLogin(saved.login);
+        setFields(saved.fields);
+        setPage(saved.page);
+        setApplied(true);
+      }
+      setBooted(true);
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {
     if (!booted) return;
-    sessionStorage.setItem(
-      LOOK_KEY,
-      JSON.stringify({ filters, sort, audience, login, fields, page, applied }),
-    );
+    try {
+      sessionStorage.setItem(LOOK_KEY, JSON.stringify({ filters, sort, audience, login, fields, page, applied }));
+    } catch {
+      // Filters still work when the browser doesn't allow session storage.
+    }
   }, [applied, audience, booted, fields, filters, login, page, sort]);
 
   const ranked = useMemo(() => {
@@ -234,6 +240,7 @@ export function DeskLookBoard({
             : "Choose filters, then Apply"}
         </p>
       </header>
+      {limited ? <p className="browse-saved-note">Filters cover the {notes.length} most recently updated profiles. Use Members to find an older profile by name or ID.</p> : null}
       {shown.length ? (
         <ul className="sx-grid is-results-list">
           {shown.map((note, index) => (

@@ -23,7 +23,7 @@ export function AnalyticsTabs() {
             <small>{tab.hint}</small>
           </span>
           ) : (
-          <Link key={tab.href} href={tab.href} prefetch className="desk-tab">
+          <Link key={tab.href} href={tab.href} prefetch={false} className="desk-tab">
             <b>{tab.label}</b>
             <small>{tab.hint}</small>
           </Link>

@@ -23,10 +23,13 @@ export default async function DeskTicketsPage({
   const status = picked === "all" ? "" : ["new", "in_progress", "on_hold", "done"].includes(picked) ? picked : "new";
   const page = deskPage(rawPage);
   const { from, to } = deskRange(page);
-  const [loaded, roster] = await Promise.all([
+  const [loaded, roster, extra, notes, replies] = await Promise.all([
     cachedDeskTickets(from, to, status, oldest)
       .catch(() => fetchDeskTickets(desk.supabase, from, to, status, oldest)).catch(() => null),
     cachedStaffRoster().catch(() => [] as { id: string; email?: string | null; display_name?: string | null }[]),
+    openId ? fetchDeskTicket(desk.supabase, openId).catch(() => null) : null,
+    openId ? fetchTicketNotes(desk.supabase, openId).catch(() => null) : [],
+    openId ? fetchTicketReplies(desk.supabase, openId).catch(() => null) : [],
   ]);
   const names = new Map(roster.map((row) => [row.id, staffOptionLabel(row)]));
   const rows = (loaded?.rows ?? []).map((row) => ({
@@ -34,12 +37,6 @@ export default async function DeskTicketsPage({
     assigned_name: row.assigned_to ? names.get(String(row.assigned_to)) ?? "Staff" : null,
   }));
   const count = loaded?.count ?? 0;
-  const inList = rows.find((row) => row.id === openId);
-  const [extra, notes, replies] = await Promise.all([
-    openId && !inList ? fetchDeskTicket(desk.supabase, openId).catch(() => null) : null,
-    openId ? fetchTicketNotes(desk.supabase, openId).catch(() => null) : [],
-    openId ? fetchTicketReplies(desk.supabase, openId).catch(() => null) : [],
-  ]);
   return (
     <section className="desk-panel">
       <DeskLane kind="cases" />
@@ -77,7 +74,7 @@ export default async function DeskTicketsPage({
         />
       </form>
       {!loaded ? <p className="desk-empty" role="status">Could not load the ticket list. Try refreshing.</p> : null}
-      {openId && !inList && !extra ? <p className="desk-empty" role="status">Could not open this ticket.</p> : null}
+      {openId && !extra ? <p className="desk-empty" role="status">Could not open this ticket. Try again.</p> : null}
       {rows.length || extra ? (
         <Suspense fallback={<p className="desk-empty">Opening tickets…</p>}>
           <TicketBoard

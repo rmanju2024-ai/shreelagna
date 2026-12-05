@@ -6,62 +6,70 @@ import { memberHoldSentence, parseMediaRejectReason } from "@/lib/desk/media-rev
 import { recordCollapsibleNotice } from "@/lib/notify/house-notice";
 import { refreshDesk } from "@/lib/desk/refresh";
 import { createServiceClient } from "@/lib/supabase/server";
-import { missingPayloadColumn } from "@/lib/profile/db-errors";
 
-async function afterMedia(profileId: string) {
-  refreshDesk(["/desk/media", "/desk/profiles", `/app/profiles/${profileId}`, "/browse"]);
-}
+type ReviewState = { message: string };
+type ReviewResult = {
+  outcome: string;
+  profile_id: string | null;
+  owner_id: string | null;
+  media_kind: string | null;
+  profile_held: boolean;
+};
+const UUID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+const PATH = "/desk/media";
 
-export async function reviewMediaItem(formData: FormData) {
-  const desk = await requireDesk("/desk/media");
-  if (!desk.allowed) return;
+export async function reviewMediaItem(_previous: ReviewState | null, formData: FormData): Promise<ReviewState> {
+  const desk = await requireDesk(PATH);
+  if (!desk.allowed) return { message: "Only desk staff can review media." };
   const id = String(formData.get("id") ?? "");
   const decision = String(formData.get("decision") ?? "");
-  const reason = parseMediaRejectReason(formData.get("reason"));
-  if (!id || (decision !== "approved" && decision !== "rejected" && decision !== "pending")) return;
-  if (decision === "rejected" && !reason) return;
-  const db = createServiceClient() ?? desk.supabase;
-  const { data: row } = await db.from("media").select("id, profile_id, kind, status").eq("id", id).maybeSingle();
-  if (!row?.id) return;
-  const payload: Record<string, unknown> = {
-    status: decision,
-    review_reason: decision === "rejected" ? reason : null,
-  };
-  let { error } = await db.from("media").update(payload).eq("id", id);
-  while (error) {
-    const missing = missingPayloadColumn(error, payload);
-    if (!missing) break;
-    delete payload[missing];
-    ({ error } = await db.from("media").update(payload).eq("id", id));
+  const reason = decision === "rejected" ? parseMediaRejectReason(formData.get("reason")) : null;
+  if (!UUID.test(id) || (decision !== "approved" && decision !== "rejected" && decision !== "pending")) {
+    return { message: "Choose a valid media review action." };
   }
-  if (error) return;
-  if (decision === "rejected") {
-    let onHold = false;
-    if (row.kind === "photo") {
-      const { data: photos } = await db
-        .from("media")
-        .select("id, status")
-        .eq("profile_id", row.profile_id)
-        .eq("kind", "photo");
-      const live = (photos ?? []).some((item) => item.status === "approved" && item.id !== id);
-      if (!live) {
-        onHold = true;
-        await db.from("profiles").update({ status: "on_hold" }).eq("id", row.profile_id).neq("status", "banned");
-      }
+  if (decision === "rejected" && !reason) return { message: "Choose a rejection reason." };
+
+  // Use the staff session so the database also checks the actor's current role.
+  const { data, error } = await desk.supabase.rpc("review_desk_media", {
+    p_media_id: id,
+    p_decision: decision,
+    p_reason: reason,
+  }).single();
+  const result = data as ReviewResult | null;
+  if (!error && result) {
+    switch (result.outcome) {
+      case "forbidden":
+        return { message: "Only desk staff can review media." };
+      case "invalid":
+        return { message: "That action is not available for this media." };
+      case "not_pending":
+        refreshDesk([PATH]);
+        return { message: "This item is no longer pending. Your decision was not applied." };
+      case "not_found":
+      case "profile_inactive":
+        refreshDesk([PATH]);
+        return { message: "This item is no longer in the media queue. Your decision was not applied." };
     }
-    const { data: owner } = await db.from("profiles").select("created_by").eq("id", row.profile_id).maybeSingle();
-    const userId = typeof owner?.created_by === "string" ? owner.created_by : "";
-    if (userId) {
-      const sentence = memberHoldSentence(reason, onHold);
-      await recordCollapsibleNotice(db, {
-        userId,
+  }
+  if (error || result?.outcome !== "applied" || !result.profile_id || !result.media_kind) {
+    return { message: "Could not confirm the media review. Refresh the queue before trying again." };
+  }
+
+  const { profile_id: profileId, owner_id: ownerId, media_kind: kind, profile_held: onHold } = result;
+  let noticeUnconfirmed = false;
+  if (decision === "rejected" && ownerId) {
+    try {
+      await recordCollapsibleNotice(createServiceClient() ?? desk.supabase, {
+        userId: ownerId,
         kind: "media_hold",
         title: onHold ? "Your profile is on hold" : "Photograph not accepted",
-        body: sentence,
-        href: `/app/profiles/${row.profile_id}?edit=1&section=album`,
-        forProfileId: String(row.profile_id),
-        matchProfileId: String(row.profile_id),
+        body: memberHoldSentence(reason, onHold),
+        href: `/app/profiles/${profileId}?edit=1&section=album`,
+        forProfileId: profileId,
+        matchProfileId: profileId,
       });
+    } catch {
+      noticeUnconfirmed = true;
     }
   }
   await writeAudit({
@@ -70,7 +78,11 @@ export async function reviewMediaItem(formData: FormData) {
     action: "media.review",
     entityType: "media",
     entityId: id,
-    metadata: { decision, reason, kind: row.kind, profile: row.profile_id },
+    metadata: { decision, reason, kind, profile: profileId },
   });
-  await afterMedia(String(row.profile_id));
+  refreshDesk([PATH, "/desk/profiles", `/app/profiles/${profileId}`, "/browse"]);
+  const message = decision === "approved" ? "Media approved."
+    : decision === "pending" ? "Media kept on hold."
+    : onHold ? "Photo rejected and profile placed on hold." : "Media rejected.";
+  return { message: noticeUnconfirmed ? `${message} The member notice could not be confirmed.` : message };
 }

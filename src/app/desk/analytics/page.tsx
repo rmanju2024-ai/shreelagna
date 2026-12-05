@@ -5,7 +5,9 @@ import { cachedDeskPulse } from "@/lib/desk/cached";
 export default async function DeskAnalyticsPage() {
   const desk = await requireDesk("/desk/analytics");
   if (!desk.allowed) return null;
-  const { pulse, created, purchased, usage } = await cachedDeskPulse();
+  const counts = await cachedDeskPulse().catch(() => null);
+  if (!counts) return <p className="desk-empty" role="status">Could not load the overview. Refresh to try again.</p>;
+  const { pulse, created, purchased, usage } = counts;
   const shown = pulse;
 
   return (

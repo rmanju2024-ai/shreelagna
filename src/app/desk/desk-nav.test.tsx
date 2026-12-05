@@ -3,6 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DeskNav } from "./desk-nav";
+import { DeskLane } from "./desk-lane";
 
 const path = vi.fn(() => "/desk/tickets");
 
@@ -17,7 +18,9 @@ afterEach(() => {
 
 describe("Desk menu", () => {
   it("shows Queue and Cases to staff, and Staff only to admin", () => {
+    path.mockReturnValue("/desk/ending");
     const { rerender } = render(<DeskNav admin={false} />);
+    expect(screen.getByRole("link", { name: "Queue" }).getAttribute("href")).toBe("/desk/profiles");
     expect(screen.getByRole("link", { name: "Cases" }).getAttribute("href")).toBe("/desk/tickets");
     expect(screen.queryByRole("link", { name: "Staff" })).toBeNull();
     rerender(<DeskNav admin />);
@@ -29,15 +32,25 @@ describe("Desk menu", () => {
     const nav = screen.getByRole("navigation", { name: "Staff desk" });
     expect(nav.className).toContain("is-rail");
     expect(nav.className).not.toContain("is-hub");
-    expect(screen.getByRole("link", { name: "Cases" }).getAttribute("aria-current")).toBe("page");
+    expect(nav.querySelector("[aria-current=page]")?.textContent).toBe("Cases");
     expect(screen.getByRole("link", { name: "Filters" }).getAttribute("href")).toBe("/desk/look");
   });
 
   it("highlights the open desk on another page", () => {
     path.mockReturnValue("/desk/look");
     render(<DeskNav admin />);
-    expect(screen.getByRole("navigation", { name: "Staff desk" }).className).toContain("is-rail");
-    expect(screen.getByRole("link", { name: "Filters" }).getAttribute("aria-current")).toBe("page");
+    const nav = screen.getByRole("navigation", { name: "Staff desk" });
+    expect(nav.className).toContain("is-rail");
+    expect(nav.querySelector("[aria-current=page]")?.textContent).toBe("Filters");
     expect(screen.getByRole("link", { name: "Cases" }).getAttribute("aria-current")).toBeNull();
+  });
+
+  it("keeps all profile queues discoverable from Review", () => {
+    path.mockReturnValue("/desk/profiles");
+    render(<DeskLane kind="queue" />);
+    expect(screen.getByRole("link", { name: /Started/ }).getAttribute("href")).toBe("/desk/started");
+    expect(screen.getByRole("link", { name: /Media/ }).getAttribute("href")).toBe("/desk/media");
+    expect(screen.getByRole("navigation", { name: "Profile queues" }).querySelector("[aria-current=page]")?.textContent)
+      .toContain("Review");
   });
 });

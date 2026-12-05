@@ -1,13 +1,15 @@
-import { addPlan, confirmPlan, declinePlan, extendPlan, grantPlan, notePlanInvoice, refundPlan, savePlan } from "@/app/desk/plans/actions";
+import { randomUUID } from "node:crypto";
+import { addPlan, savePlan } from "@/app/desk/plans/actions";
+import { GrantPlanForm, PlanRowActions } from "@/app/desk/plans/plan-action-forms";
 import { PlanCatalogForm } from "@/app/desk/plans/plan-catalog-form";
 import { DeskPager } from "@/app/desk/desk-pager";
 import { requireDesk } from "@/lib/desk/access";
 import { deskPage, deskRange } from "@/lib/desk/pager";
-import { formatInr, perkText, planByCode, planThemeClass, WELCOME_PLAN_NAME, type PlanCard } from "@/lib/membership/catalog";
+import { formatInr, isAddonPlan, perkText, planByCode, planThemeClass, WELCOME_PLAN_NAME, type PlanCard } from "@/lib/membership/catalog";
 import { fetchPlans } from "@/lib/membership/load";
 import { createServiceClient } from "@/lib/supabase/server";
 import { formatIstDateTime } from "@/lib/time/ist";
-import { btnGhost, btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
+import { cardClass, inputClass } from "@/lib/ui/classes";
 
 function PlanFields({ plan, readOnly = false }: { plan?: PlanCard; readOnly?: boolean }) {
   return (
@@ -107,13 +109,15 @@ function planState(row: { status: string; ends_at: string | null }) {
 type Row = {
   id: string;
   user_id: string;
+  profile_id: string | null;
+  profile: { member_code: string } | null;
+  person: { email: string; display_name: string | null } | null;
   plan_code: string;
   source: string;
   status: string;
   created_at: string;
   ends_at: string | null;
   note?: string | null;
-  activated_by?: string | null;
 };
 
 export default async function DeskPlansPage({
@@ -127,28 +131,32 @@ export default async function DeskPlansPage({
   const page = deskPage(rawPage);
   const { from, to } = deskRange(page);
   const db = createServiceClient() ?? desk.supabase;
+  const now = new Date().toISOString();
+  const liveFilter = `ends_at.is.null,ends_at.gt.${now}`;
   const [catalog, listed, pendingCount, liveCount, expiredCount] = await Promise.all([
     fetchPlans(db),
     db
       .from("memberships")
-      .select("id, user_id, plan_code, source, status, created_at, ends_at, note, activated_by", { count: "exact" })
+      .select(
+        "id, user_id, profile_id, plan_code, source, status, created_at, ends_at, note, profile:profiles!memberships_profile_id_fkey(member_code), person:app_users!memberships_user_id_fkey(email, display_name)",
+        { count: "exact" },
+      )
       .order("created_at", { ascending: false })
-      .range(from, to),
+      .range(from, to)
+      .overrideTypes<Row[], { merge: false }>(),
     db.from("memberships").select("id", { count: "exact", head: true }).eq("status", "pending"),
-    db.from("memberships").select("id", { count: "exact", head: true }).eq("status", "active").or(`ends_at.is.null,ends_at.gt.${new Date().toISOString()}`),
-    db.from("memberships").select("id", { count: "exact", head: true }).eq("status", "active").lt("ends_at", new Date().toISOString()),
+    db.from("memberships").select("id", { count: "exact", head: true }).eq("status", "active").or(liveFilter),
+    db.from("memberships").select("id", { count: "exact", head: true }).eq("status", "active").lt("ends_at", now),
   ]);
-  const list = (listed.data ?? []) as Row[];
+  const list = listed.data ?? [];
   const total = listed.count ?? list.length;
-  const userIds = [...new Set(list.map((row) => row.user_id))];
-  const { data: people } = userIds.length
-    ? await db.from("app_users").select("id, email, display_name").in("id", userIds)
-    : { data: [] as { id: string; email: string; display_name: string | null }[] };
-  const names = new Map((people ?? []).map((row) => [row.id, row]));
+  const userIds = [...new Set(list.filter((row) => row.status === "pending" && !isAddonPlan(row.plan_code))
+    .map((row) => row.user_id))];
   const { data: liveRows } = userIds.length
-    ? await db.from("memberships").select("user_id").eq("status", "active").in("user_id", userIds)
-    : { data: [] as { user_id: string }[] };
+    ? await db.from("memberships").select("user_id, profile_id").eq("status", "active").or(liveFilter).in("user_id", userIds)
+    : { data: [] as { user_id: string; profile_id: string | null }[] };
   const liveOwners = new Set((liveRows ?? []).map((row) => row.user_id));
+  const liveProfiles = new Set((liveRows ?? []).map((row) => row.profile_id));
   const grants = list.filter((row) => row.source === "grant");
   const pending = pendingCount.count ?? 0;
   const live = liveCount.count ?? 0;
@@ -166,7 +174,7 @@ export default async function DeskPlansPage({
         </p>
       </header>
       <p className="browse-saved-note">
-        Confirm a paid request after UPI, or grant a plan by Gmail. Do not grant to an admin account.
+        Confirm a paid request after UPI, or grant a plan by profile ID. Do not grant to an admin account.
       </p>
       <div className="plan-edit-stack">
           <h3 className="plan-edit-title">Catalog</h3>
@@ -201,32 +209,18 @@ export default async function DeskPlansPage({
           </PlanCatalogForm>
           ) : null}
       </div>
-      <form action={grantPlan} className="desk-ticket-note-form plans-grant">
-        <label className="desk-ticket-note-label">
-          Profile ID
-          <input name="member" required className={inputClass} placeholder="MC-IN-F-44093842" autoComplete="off" />
-        </label>
-        <label className="desk-ticket-note-label">
-          Plan
-          <select name="plan" className={inputClass} defaultValue="gold">
-            {catalog.map((plan) => (
-              <option key={plan.code} value={plan.code}>
-                {plan.name} · {plan.months} mo · {formatInr(plan.priceInr)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="submit" className={btnPrimary}>
-          Grant plan
-        </button>
-      </form>
+      <GrantPlanForm catalog={catalog.map(({ code, name, months, priceInr }) => ({ code, name, months, priceInr }))}
+        initialRequestId={randomUUID()} />
       <ul className="desk-staff-list">
-        {list.length ? (
+        {listed.error ? (
+          <li className="desk-empty">Could not load memberships. Reload to try again.</li>
+        ) : list.length ? (
           list.map((row) => {
-            const person = names.get(row.user_id);
             const plan = planByCode(row.plan_code, catalog);
-            const who = person?.display_name?.trim() || "Member";
+            const who = row.person?.display_name?.trim() || "Member";
             const state = planState(row);
+            const replacesLive = row.status === "pending" && !isAddonPlan(row.plan_code)
+              && (row.profile_id ? liveProfiles.has(row.profile_id) : liveOwners.has(row.user_id));
             return (
               <li key={row.id} className={`${cardClass} desk-client-card`}>
                 <header className="desk-client-head">
@@ -241,7 +235,11 @@ export default async function DeskPlansPage({
                 <dl className="desk-client-facts">
                   <div>
                     <dt>Gmail</dt>
-                    <dd>{person?.email || "—"}</dd>
+                    <dd>{row.person?.email || "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Profile ID</dt>
+                    <dd>{row.profile?.member_code ?? (row.profile_id ? "—" : "Account-level (legacy)")}</dd>
                   </div>
                   <div>
                     <dt>Plan</dt>
@@ -271,53 +269,12 @@ export default async function DeskPlansPage({
                     </div>
                   ) : null}
                 </dl>
-                {row.status === "pending" && liveOwners.has(row.user_id) ? (
-                  <p className="desk-profile-nudge">Already has live cover — Confirm replaces it.</p>
+                {replacesLive ? (
+                  <p className="desk-profile-nudge">
+                    Confirm replaces live cover {row.profile_id ? "for this profile" : "across this account"}.
+                  </p>
                 ) : null}
-                {row.status === "pending" ? (
-                  <span className="plans-desk-actions">
-                    <form action={confirmPlan}>
-                      <input type="hidden" name="id" value={row.id} />
-                      <button type="submit" className={btnPrimary}>
-                        Confirm
-                      </button>
-                    </form>
-                    <form action={declinePlan}>
-                      <input type="hidden" name="id" value={row.id} />
-                      <button type="submit" className={btnGhost}>
-                        Decline
-                      </button>
-                    </form>
-                  </span>
-                ) : null}
-                {row.status === "active" ? (
-                  <div className="plans-desk-money">
-                    <form action={extendPlan} className="desk-assign-bar">
-                      <input type="hidden" name="id" value={row.id} />
-                      <label className="desk-ticket-note-label">
-                        Extra months
-                        <input name="months" type="number" min={1} max={24} defaultValue={1} className={inputClass} />
-                      </label>
-                      <button type="submit" className={btnGhost}>
-                        Extend
-                      </button>
-                    </form>
-                    <form action={notePlanInvoice} className="desk-assign-bar">
-                      <input type="hidden" name="id" value={row.id} />
-                      <input name="note" className={inputClass} placeholder="UPI ref / invoice note" defaultValue={row.note ?? ""} />
-                      <button type="submit" className={btnGhost}>
-                        Save note
-                      </button>
-                    </form>
-                    <form action={refundPlan} className="desk-assign-bar">
-                      <input type="hidden" name="id" value={row.id} />
-                      <input name="note" className={inputClass} placeholder="Refund reason" />
-                      <button type="submit" className={btnGhost}>
-                        Refund / cancel
-                      </button>
-                    </form>
-                  </div>
-                ) : null}
+                <PlanRowActions row={{ id: row.id, status: row.status, plan_code: row.plan_code, profile_id: row.profile_id, note: row.note }} />
               </li>
             );
           })
@@ -331,7 +288,7 @@ export default async function DeskPlansPage({
           <ul className="desk-staff-list">
             {grants.map((row) => (
               <li key={`g-${row.id}`} className="desk-ticket-meta">
-                {names.get(row.user_id)?.email || row.user_id} · {row.plan_code} · {coverLabel(planState(row))} · {formatIstDateTime(row.created_at)}
+                {row.person?.email || row.user_id} · {row.plan_code} · {coverLabel(planState(row))} · {formatIstDateTime(row.created_at)}
               </li>
             ))}
           </ul>

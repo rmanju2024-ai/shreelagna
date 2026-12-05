@@ -1,4 +1,5 @@
 import { unstable_cache } from "next/cache";
+import { fetchAuditPage } from "@/lib/desk/audit-rows";
 import { fetchDeskTickets } from "@/lib/desk/ticket-rows";
 import { fetchPulseMedia, fetchPulseProfiles, fetchWeekPresence } from "@/lib/desk/pulse-profiles";
 import { EMPTY_DESK_PULSE } from "@/lib/desk/stats";
@@ -17,70 +18,43 @@ export const cachedDeskTickets = (from: number, to: number, status = "", oldest 
   unstable_cache(
     async () => fetchDeskTickets(serviceDb(), from, to, status, oldest),
     ["desk-tickets", String(from), String(to), status, oldest ? "oldest" : "newest"],
-    { revalidate: 20, tags: ["desk"] },
+    { revalidate: 20, tags: ["desk-tickets"] },
   )();
 
 export const cachedAuditPage = (from: number, to: number) =>
   unstable_cache(
-    async () => {
-      const db = serviceDb();
-      const [{ data, error }, counted] = await Promise.all([
-        db
-          .from("audit_events")
-          .select("id, at, actor_user_id, actor_role, action, entity_type, entity_id, metadata")
-          .in("actor_role", ["service", "admin"])
-          .neq("entity_type", "ticket")
-          .order("at", { ascending: false })
-          .range(from, to),
-        db
-          .from("audit_events")
-          .select("id", { count: "exact", head: true })
-          .in("actor_role", ["service", "admin"])
-          .neq("entity_type", "ticket"),
-      ]);
-      const rows = error ? [] : (data ?? []);
-      const actorIds = [
-        ...new Set(rows.map((row) => row.actor_user_id).filter((id): id is string => Boolean(id))),
-      ];
-      const actors = actorIds.length
-        ? await db.from("app_users").select("id, display_name, email, role").in("id", actorIds)
-        : { data: [] };
-      return {
-        rows,
-        total: counted.count ?? rows.length,
-        actors: actors.data ?? [],
-      };
-    },
-    ["desk-audit-no-tickets", String(from), String(to)],
-    { revalidate: 20, tags: ["desk"] },
+    () => fetchAuditPage(serviceDb(), from, to),
+    ["desk-audit-no-tickets-v2", String(from), String(to)],
+    { revalidate: 20, tags: ["desk-audit"] },
   )();
 
 export const cachedStaffRoster = () =>
   unstable_cache(
     async () => {
-      const { data } = await serviceDb()
+      const { data, error } = await serviceDb()
         .from("app_users")
         .select("id, email, display_name, role")
         .in("role", ["service", "admin"])
         .order("display_name");
+      if (error) throw new Error(error.message);
       return data ?? [];
     },
     ["desk-staff"],
-    { revalidate: 30, tags: ["desk"] },
+    { revalidate: 30, tags: ["desk-staff"] },
   )();
 
 export const cachedPulseProfiles = () =>
   unstable_cache(
     async () => fetchPulseProfiles(serviceDb()),
     ["desk-pulse-profiles-v2"],
-    { revalidate: 30, tags: ["desk"] },
+    { revalidate: 30 },
   )();
 
 export const cachedPulseMedia = () =>
   unstable_cache(
     async () => fetchPulseMedia(serviceDb()),
     ["desk-pulse-media"],
-    { revalidate: 30, tags: ["desk"] },
+    { revalidate: 30 },
   )();
 
 export const cachedWeekPresence = () =>
@@ -90,144 +64,63 @@ export const cachedWeekPresence = () =>
       return fetchWeekPresence(serviceDb(), istWeekStartKey(now), istDayKey(now));
     },
     ["desk-week-presence"],
-    { revalidate: 30, tags: ["desk"] },
+    { revalidate: 30 },
   )();
-
-async function headCount(query: PromiseLike<{ count: number | null }>) {
-  const { count } = await query;
-  return count ?? 0;
-}
 
 export const cachedDeskPulse = () =>
   unstable_cache(
     async () => {
       const db = serviceDb();
       const now = new Date();
-      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-      const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
-      const todayStart = new Date(`${istDayKey(now)}T00:00:00+05:30`).toISOString();
-      const welcomeSince = new Date(now.getTime() - WELCOME_DAYS * 24 * 60 * 60 * 1000).toISOString();
-      const profiles = () => db.from("profiles").select("id", { count: "exact", head: true });
-      const tickets = () => db.from("tickets").select("id", { count: "exact", head: true });
-      const interests = () => db.from("interests").select("id", { count: "exact", head: true });
       const [year, month] = istMonthKey(now).split("-").map(Number);
       const months = Array.from({ length: 12 }, (_, index) => {
         const ago = 11 - index;
         const start = new Date(Date.UTC(year, month - 1 - ago, 1));
-        const end = new Date(Date.UTC(year, month - ago, 1));
-        return { label: formatIstMonth(start), start: start.toISOString(), end: end.toISOString() };
+        return { label: formatIstMonth(start), key: istMonthKey(start) };
       });
 
-      const catalog = await fetchPlans(db);
-      const [
-        members,
-        seenMembers,
-        profileTotal,
-        vadhu,
-        vara,
-        active,
-        hidden,
-        onHold,
-        draft,
-        inReview,
-        ticketsNew,
-        ticketsBusy,
-        ticketsHold,
-        ticketsDone,
-        interestsPending,
-        interestsAccepted,
-        viewsWeek,
-        welcomeWindow,
-        createdToday,
-        createdWeek,
-        createdMonth,
-        createdMonths,
-        purchasedMonths,
-        paidByPlan,
-      ] = await Promise.all([
-        headCount(db.from("app_users").select("id", { count: "exact", head: true }).eq("role", "member")),
-        headCount(
-          db.from("app_users").select("id", { count: "exact", head: true }).eq("role", "member").not("last_seen_at", "is", null),
-        ),
-        headCount(profiles()),
-        headCount(profiles().eq("profile_type", "vadhu")),
-        headCount(profiles().eq("profile_type", "vara")),
-        headCount(profiles().eq("status", "active")),
-        headCount(profiles().eq("status", "hidden")),
-        headCount(profiles().eq("status", "on_hold")),
-        headCount(profiles().eq("status", "draft")),
-        headCount(profiles().eq("status", "pending_review")),
-        headCount(tickets().or("status.eq.new,status.is.null")),
-        headCount(tickets().eq("status", "in_progress")),
-        headCount(tickets().eq("status", "on_hold")),
-        headCount(tickets().eq("status", "done")),
-        headCount(interests().eq("status", "pending")),
-        headCount(interests().eq("status", "accepted")),
-        headCount(db.from("profile_views").select("id", { count: "exact", head: true }).gte("viewed_at", weekAgo)),
-        headCount(
-          db.from("app_users").select("id", { count: "exact", head: true }).eq("role", "member").gte("welcome_started_at", welcomeSince),
-        ),
-        headCount(profiles().gte("created_at", todayStart)),
-        headCount(profiles().gte("created_at", weekAgo)),
-        headCount(profiles().gte("created_at", monthAgo)),
-        Promise.all(months.map((item) => headCount(profiles().gte("created_at", item.start).lt("created_at", item.end)))),
-        Promise.all(
-          months.map((item) =>
-            headCount(
-              db
-                .from("memberships")
-                .select("id", { count: "exact", head: true })
-                .in("status", ["active", "cancelled"])
-                .gte("created_at", item.start)
-                .lt("created_at", item.end),
-            ),
-          ),
-        ),
-        Promise.all(
-          catalog.map((plan) =>
-            headCount(
-              db
-                .from("memberships")
-                .select("id", { count: "exact", head: true })
-                .eq("status", "active")
-                .eq("plan_code", plan.code)
-                .gt("ends_at", now.toISOString()),
-            ),
-          ),
-        ),
+      const [catalog, { data, error }] = await Promise.all([
+        fetchPlans(db),
+        db.rpc("desk_overview_counts", { p_now: now.toISOString(), p_welcome_days: WELCOME_DAYS }),
       ]);
-
+      if (error || !data) throw new Error(error?.message ?? "No desk counts returned");
+      type Counts = Record<string, number>;
+      const { profiles, members, tickets, interests, viewsWeek, profileMonths, planMonths, livePlans } = data as {
+        profiles: Counts; members: Counts; tickets: Counts; interests: Counts; viewsWeek: number;
+        profileMonths: Counts; planMonths: Counts; livePlans: Counts;
+      };
+      const paidByPlan = catalog.map((plan) => livePlans[plan.code] ?? 0);
       const paidMembers = paidByPlan.reduce((sum, count) => sum + count, 0);
-      const welcome = Math.max(0, welcomeWindow);
-      const noPlan = Math.max(0, members - paidMembers - welcome);
+      const welcome = members.welcome;
+      const noPlan = Math.max(0, members.members - paidMembers - welcome);
       const pulse = {
         ...EMPTY_DESK_PULSE,
-        members,
-        profiles: profileTotal,
-        vadhu,
-        vara,
-        active,
-        hidden,
-        onHold,
-        draft,
-        inReview,
-        signedInNoProfile: seenMembers,
-        ticketsNew,
-        ticketsBusy,
-        ticketsHold,
-        ticketsDone,
-        interestsPending,
-        interestsAccepted,
+        members: members.members,
+        profiles: profiles.profiles,
+        vadhu: profiles.vadhu,
+        vara: profiles.vara,
+        active: profiles.active,
+        hidden: profiles.hidden,
+        onHold: profiles.hold,
+        draft: profiles.draft,
+        inReview: profiles.review,
+        signedInNoProfile: members.seen,
+        ticketsNew: tickets.new,
+        ticketsBusy: tickets.busy,
+        ticketsHold: tickets.hold,
+        ticketsDone: tickets.done,
+        interestsPending: interests.pending,
+        interestsAccepted: interests.accepted,
         viewsWeek,
       };
       const created = {
-        today: createdToday,
-        lastWeek: createdWeek,
-        lastMonth: createdMonth,
-        monthly: months.map((item, index) => ({ label: item.label, count: createdMonths[index] ?? 0 })),
+        today: profiles.today,
+        lastWeek: profiles.week,
+        lastMonth: profiles.month,
+        monthly: months.map((item) => ({ label: item.label, count: profileMonths[item.key] ?? 0 })),
       };
       const purchased = {
-        monthly: months.map((item, index) => ({ label: item.label, count: purchasedMonths[index] ?? 0 })),
+        monthly: months.map((item) => ({ label: item.label, count: planMonths[item.key] ?? 0 })),
       };
       const usage = {
         paidMembers,
@@ -241,6 +134,6 @@ export const cachedDeskPulse = () =>
       };
       return { pulse, created, purchased, usage };
     },
-    ["desk-pulse-counts"],
-    { revalidate: 20, tags: ["desk"] },
+    ["desk-pulse-counts-v2"],
+    { revalidate: 30 },
   )();

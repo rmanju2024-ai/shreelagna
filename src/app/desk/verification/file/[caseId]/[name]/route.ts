@@ -1,5 +1,7 @@
 import { requireDesk } from "@/lib/desk/access";
-import { EVIDENCE_BUCKET, evidenceStore, listEvidencePaths } from "@/lib/verification/evidence";
+import { createServiceClient } from "@/lib/supabase/server";
+import { EVIDENCE_BUCKET, evidenceFolder } from "@/lib/verification/evidence";
+import { isOpenVerification } from "@/lib/verification/member-cases";
 
 const TYPES: Record<string, string> = {
   jpg: "image/jpeg",
@@ -11,22 +13,21 @@ const TYPES: Record<string, string> = {
 };
 
 export async function GET(_request: Request, context: { params: Promise<{ caseId: string; name: string }> }) {
-  const { caseId, name } = await context.params;
-  const fileName = decodeURIComponent(name);
-  if (!/^[A-Za-z0-9._-]+$/.test(fileName)) return new Response("Not found", { status: 404 });
+  const { caseId, name: fileName } = await context.params;
+  if (!/^[A-Za-z0-9._-]+$/.test(fileName) || fileName === "." || fileName === "..") {
+    return new Response("Not found", { status: 404 });
+  }
   const desk = await requireDesk("/desk/verification");
   if (!desk.allowed) return new Response("Not found", { status: 404 });
-  const store = await evidenceStore();
+  const store = createServiceClient();
   if (!store) return new Response("Not found", { status: 404 });
   const { data: item } = await store
     .from("profile_verification_cases")
-    .select("id, profile_id")
+    .select("id, profile_id, status")
     .eq("id", caseId)
     .maybeSingle();
-  if (!item) return new Response("Not found", { status: 404 });
-  const paths = await listEvidencePaths(store, String(item.profile_id), String(item.id));
-  const path = paths.find((itemPath) => itemPath.endsWith(`/${fileName}`));
-  if (!path) return new Response("Not found", { status: 404 });
+  if (!item || !isOpenVerification(item.status)) return new Response("Not found", { status: 404 });
+  const path = `${evidenceFolder(item.profile_id, item.id)}/${fileName}`;
   const downloaded = await store.storage.from(EVIDENCE_BUCKET).download(path);
   if (downloaded.error || !downloaded.data) return new Response("Not found", { status: 404 });
   const extension = fileName.split(".").pop()?.toLowerCase() ?? "";
@@ -35,6 +36,7 @@ export async function GET(_request: Request, context: { params: Promise<{ caseId
       "Content-Type": TYPES[extension] ?? "application/octet-stream",
       "Content-Disposition": `inline; filename="marriage-connect-${fileName}"`,
       "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

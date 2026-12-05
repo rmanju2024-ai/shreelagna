@@ -34,6 +34,7 @@ values (fixture_id(10), 'Legacy guest', 'member@example.test', 'Legacy ticket co
 
 \ir ../migrations/079_member_support_requests.sql
 \ir ../migrations/095_verified_ticket_threads.sql
+\ir ../migrations/106_desk_ticket_status_conflicts.sql
 
 set role anon;
 insert into public.tickets (id, name, email, message)
@@ -97,8 +98,13 @@ begin
     or (select count(*) from public.ticket_notes where ticket_id = fixture_id(10)) <> 1 then
     raise exception 'A rejected staff save must not partially change the ticket';
   end if;
-  if not public.save_desk_ticket_work(fixture_id(12), 'done', 'Private working note', repeat('b', 1500)) then
+  if public.save_desk_ticket_work_versioned(fixture_id(12), 'new', 'done', 'Private working note', repeat('b', 1500)) <> 'saved' then
     raise exception 'Expected to save a final reply and private note when closing a verified ticket';
+  end if;
+  if public.save_desk_ticket_work_versioned(fixture_id(12), 'new', 'on_hold', 'Stale private note', 'Stale public reply') <> 'stale'
+    or (select status from public.tickets where id = fixture_id(12)) <> 'done'
+    or exists (select from public.ticket_notes where ticket_id = fixture_id(12) and body = 'Stale private note') then
+    raise exception 'A stale Desk tab must not overwrite a newer decision or publish its draft';
   end if;
   if not exists (select 1 from public.tickets where id = fixture_id(12) and status = 'done' and resolved_at is not null)
     or not exists (select 1 from public.ticket_notes where body = 'Private working note')

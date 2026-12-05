@@ -23,7 +23,7 @@ export function QueueViewLinks({ path, view }: { path: string; view: QueueView }
           <Link
             key={item.id}
             href={`${path}?view=${item.id}`}
-            prefetch
+            prefetch={false}
           >
             {item.label}
           </Link>
@@ -50,7 +50,7 @@ export function AssignBar({
   onTaken?: () => void;
 }) {
   const router = useRouter();
-  const [phase, setPhase] = useState<"idle" | "saving" | "failed">("idle");
+  const [phase, setPhase] = useState<"idle" | "saving" | "claimed" | "changed" | "failed">("idle");
   const mine = Boolean(meId && assignedTo && assignedTo === meId);
   if (mine) return <span className="desk-pill is-done">You have this</span>;
   return (
@@ -58,22 +58,26 @@ export function AssignBar({
       className="desk-assign-bar"
       action={async (formData) => {
         setPhase("saving");
-        formData.set("claim", "1");
-        const ok = await assignDeskWork(formData);
-        if (!ok) {
+        try {
+          const result = await assignDeskWork(formData);
+          setPhase(result);
+          if (result === "claimed") onTaken?.();
+          if (result === "changed") router.refresh();
+        } catch {
           setPhase("failed");
-          return;
         }
-        onTaken?.();
-        router.refresh();
       }}
     >
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="id" value={id} />
-      <button type="submit" className={btnPrimary} disabled={phase === "saving"}>
-        {phase === "saving" ? "Saving…" : "Take this"}
+      <button type="submit" className={btnPrimary} disabled={phase === "saving" || phase === "claimed" || phase === "changed"}>
+        {phase === "saving" ? "Saving…" : phase === "claimed" ? "You have this" : "Take this"}
       </button>
-      {phase === "failed" ? <p className="desk-save-state">Could not take this.</p> : null}
+      {phase === "changed" || phase === "failed" ? (
+        <p className="desk-save-state" role="status">
+          {phase === "changed" ? "This item is no longer available to take." : "Could not take this. Try again."}
+        </p>
+      ) : null}
     </form>
   );
 }

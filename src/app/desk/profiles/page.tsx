@@ -8,8 +8,7 @@ import { MemberDossier } from "@/app/desk/people/member-dossier";
 import { ProfileChangeLog } from "@/app/desk/people/profile-change-log";
 import { StaffMemberEdit } from "@/app/desk/people/staff-edit";
 import { DeskPager } from "@/app/desk/desk-pager";
-import { setProfileStatus } from "@/app/desk/profiles/actions";
-import { SaveSubmit } from "@/components/save-submit";
+import { ProfileStatusForm } from "@/app/desk/profiles/profile-status-form";
 import { ReviewComment } from "@/app/desk/profiles/review-comment";
 import { fetchAdminUserIds } from "@/lib/desk/admin-ids";
 import { cachedStaffRoster } from "@/lib/desk/cached";
@@ -22,7 +21,7 @@ import { formatIstDate } from "@/lib/time/ist";
 import { btnGhost, btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
 import Link from "next/link";
 const SELECT =
-  "id, member_code, subject_full_name, status, is_complete, profile_type, created_by, created_at, about, trust_tier, assigned_to";
+  "id, member_code, subject_full_name, status, is_complete, profile_type, created_by, created_at, updated_at, about, trust_tier, assigned_to";
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PROFILE_STATUSES = [
@@ -53,6 +52,7 @@ type DeskProfile = {
   profile_type?: string | null;
   created_by?: string | null;
   created_at?: string | null;
+  updated_at: string;
   about?: string | null;
   trust_tier?: string | null;
   assigned_to?: string | null;
@@ -101,8 +101,9 @@ function ProfileDeskRow({
         {row.assigned_to ? null : (
           <AssignBar kind="profile" id={row.id} assignedTo={row.assigned_to} meId={meId} staff={[]} />
         )}
-        <form action={setProfileStatus} className="desk-status-move">
+        <ProfileStatusForm key={row.updated_at}>
           <input type="hidden" name="id" value={row.id} />
+          <input type="hidden" name="version" value={row.updated_at} />
           <label className="desk-review-note">
             <span className="sr-only">Comment for the member</span>
             <ReviewComment inputClass={inputClass} />
@@ -117,9 +118,8 @@ function ProfileDeskRow({
               ))}
             </select>
           </label>
-          <SaveSubmit className={`${btnPrimary} btn-3d-sm`} />
-        </form>
-        <Link href={previewHref} className={`${btnGhost} btn-3d-sm`}>
+        </ProfileStatusForm>
+        <Link href={previewHref} prefetch={false} className={`${btnGhost} btn-3d-sm`}>
           Member file
         </Link>
       </div>
@@ -162,51 +162,54 @@ export default async function DeskProfilesPage({
   const status = PROFILE_STATUSES.some((item) => item.id === statusRaw) ? String(statusRaw) : "pending_review";
   const oldest = sortRaw !== "newest";
   const sort = oldest ? "oldest" : "newest";
-  const q = (rawQ ?? "").trim();
+  const q = String(rawQ ?? "").trim().slice(0, 100);
   const page = deskPage(rawPage);
   const { from, to } = deskRange(page);
   const db = createServiceClient() ?? desk.supabase;
-  const adminIds = desk.admin ? new Set<string>() : await fetchAdminUserIds(db as never);
-  const roster = await cachedStaffRoster().catch(() => [] as { id: string; email?: string | null; display_name?: string | null }[]);
+  const [adminIds, roster] = await Promise.all([
+    desk.admin ? new Set<string>() : fetchAdminUserIds(db as never),
+    cachedStaffRoster().catch(() => [] as { id: string; email?: string | null; display_name?: string | null }[]),
+  ]);
   const staffNames = new Map(roster.map((row) => [row.id, staffOptionLabel(row)]));
 
   let shown: DeskProfile[] = [];
   let total = 0;
-  let missing = false;
+  let listFailed = false;
 
   if (q) {
-    const code = q.trim().toUpperCase();
+    const code = q.toUpperCase().replace(/[^A-Z0-9-]/g, "");
     const compact = code.replace(/[^A-Z0-9]/g, "");
     const digits = compact.replace(/\D/g, "");
     const shaped = compact.match(/^MC([A-Z]{2})([FMX])(\d+)$/);
-    const byId = UUID.test(q.trim());
+    const byId = UUID.test(q);
     const search = byId
-      ? db.from("profiles").select(SELECT, { count: "exact" }).eq("status", status).eq("id", q.trim())
+      ? db.from("profiles").select(SELECT, { count: "exact" }).eq("status", status).eq("id", q)
       : db
           .from("profiles")
           .select(SELECT, { count: "exact" })
           .eq("status", status)
           .or(
             [
-              `member_code.ilike.%${code.replace(/[%_,]/g, "")}%`,
+              `member_code.ilike.%${code}%`,
               shaped ? `member_code.ilike.%MC-${shaped[1]}-${shaped[2]}-${shaped[3]}%` : "",
               digits.length >= 4 ? `member_code.ilike.%${digits}%` : "",
             ]
               .filter(Boolean)
               .join(","),
           );
-    const result = await excludeAdmins(search.order("created_at", { ascending: oldest }).range(from, to), adminIds);
+    const result = code ? await excludeAdmins(search.order("created_at", { ascending: oldest }).order("id", { ascending: oldest }).range(from, to), adminIds)
+      : { data: [], count: 0, error: null };
     shown = ((result.data ?? []) as DeskProfile[]).filter((row) => desk.admin || !adminIds.has(String(row.created_by)));
     total = result.count ?? shown.length;
-    missing = shown.length === 0;
+    listFailed = Boolean(result.error);
   } else {
     const result = await excludeAdmins(
-      db.from("profiles").select(SELECT, { count: "exact" }).eq("status", status).order("created_at", { ascending: oldest }).range(from, to),
+      db.from("profiles").select(SELECT, { count: "exact" }).eq("status", status).order("created_at", { ascending: oldest }).order("id", { ascending: oldest }).range(from, to),
       adminIds,
     );
     shown = (result.data ?? []) as DeskProfile[];
     total = result.count ?? shown.length;
-    missing = shown.length === 0;
+    listFailed = Boolean(result.error);
   }
 
   return (
@@ -217,10 +220,10 @@ export default async function DeskProfilesPage({
           <p className="browse-kicker">Review</p>
           <h2>Queue</h2>
         </div>
-        <p>
+        {listFailed ? null : <p>
           {total} {total === 1 ? "profile" : "profiles"}{" "}
           {(PROFILE_STATUSES.find((item) => item.id === status)?.label ?? "In review").toLowerCase()}
-        </p>
+        </p>}
       </header>
       <form className="desk-id-search" action="/desk/profiles" method="get">
         <label className="sr-only" htmlFor="desk-profile-id">
@@ -253,7 +256,7 @@ export default async function DeskProfilesPage({
           </Link>
         ) : null}
       </form>
-      {shown.length ? (
+      {listFailed ? <p className="desk-empty" role="status">Could not load the review queue. Refresh to try again.</p> : shown.length ? (
         <>
           <ul className="desk-ticket-list">
             {shown.map((row) => (
@@ -266,11 +269,11 @@ export default async function DeskProfilesPage({
               />
             ))}
           </ul>
-          <DeskPager path="/desk/profiles" page={page} count={total} extra={{ status, sort, ...(q ? { q } : {}) }} />
         </>
       ) : (
         <p className="desk-empty">{q ? "No profile for that ID." : "None in this status."}</p>
       )}
+      {!listFailed ? <DeskPager path="/desk/profiles" page={page} count={total} extra={{ status, sort, ...(q ? { q } : {}) }} /> : null}
       {open ? (
         <ReviewFile
           db={db}
@@ -284,9 +287,10 @@ export default async function DeskProfilesPage({
           saved={saved}
           error={error}
           cpage={cpage}
-          listHref={`/desk/profiles?${new URLSearchParams({ status, ...(q ? { q } : {}), ...(page > 1 ? { page: String(page) } : {}) }).toString()}`}
+          listHref={`/desk/profiles?${new URLSearchParams({ status, sort, ...(q ? { q } : {}), ...(page > 1 ? { page: String(page) } : {}) }).toString()}`}
           fileHref={`/desk/profiles?${new URLSearchParams({
             status,
+            sort,
             ...(q ? { q } : {}),
             ...(page > 1 ? { page: String(page) } : {}),
             open,
@@ -312,7 +316,7 @@ async function ReviewFile({
   listHref,
   fileHref,
 }: {
-  db: { from: (table: string) => any };
+  db: NonNullable<ReturnType<typeof createServiceClient>>;
   desk: { me: Parameters<typeof canReviewMemberProfile>[0] };
   open: string;
   peek?: string;

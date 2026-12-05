@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { TicketNoteTrail, TicketReplyTrail } from "@/app/desk/tickets/ticket-status";
@@ -26,22 +26,28 @@ function TicketWorkForm({
   replies: TicketReply[] | null;
 }) {
   const router = useRouter();
-  const [statusDraft, setStatusDraft] = useState<string | null>(null);
-  const [phase, setPhase] = useState<"idle" | "saving" | "saved" | "failed">("idle");
+  const [statusDraft, setStatusDraft] = useState<{ value: string; expected: string } | null>(null);
+  const [phase, setPhase] = useState<"idle" | "saving" | "saved" | "stale" | "failed">("idle");
   const formRef = useRef<HTMLFormElement>(null);
   const currentStatus = ticket.status ?? "new";
-  const status = statusDraft ?? currentStatus;
+  const status = statusDraft?.value ?? currentStatus;
 
   async function saveNote() {
     const form = formRef.current;
     if (!form || phase === "saving") return;
     const data = new FormData(form);
-    if (status === currentStatus) data.delete("status");
+    if (!statusDraft || status === statusDraft.expected) data.delete("status");
+    else data.set("expected_status", statusDraft.expected);
     if (!data.has("status") && !String(data.get("note") ?? "").trim() && !String(data.get("reply") ?? "").trim()) return;
     setPhase("saving");
     try {
-      if (!await saveTicketWork(data)) {
-        setPhase("failed");
+      const result = await saveTicketWork(data);
+      if (result !== "saved") {
+        setPhase(result);
+        if (result === "stale") {
+          setStatusDraft(null);
+          router.refresh();
+        }
         return;
       }
       for (const field of ["note", "reply"]) {
@@ -50,7 +56,6 @@ function TicketWorkForm({
       }
       setStatusDraft(null);
       setPhase("saved");
-      router.refresh();
     } catch {
       setPhase("failed");
     }
@@ -77,7 +82,7 @@ function TicketWorkForm({
           className={inputClass}
           aria-label="Ticket status"
           disabled={phase === "saving"}
-          onChange={(event) => setStatusDraft(event.target.value)}
+          onChange={(event) => setStatusDraft({ value: event.target.value, expected: currentStatus })}
         >
           {TICKET_STATUSES.map((item) => (
             <option key={item} value={item}>
@@ -109,6 +114,7 @@ function TicketWorkForm({
       </button>
       {phase === "saving" ? <p className="desk-save-state" role="status">Saving ticket changes.</p> : null}
       {phase === "saved" ? <p className="desk-save-state" role="status">Saved.</p> : null}
+      {phase === "stale" ? <p className="desk-save-state" role="status">Another staff member changed the status. Check the latest status before saving. Your text was kept.</p> : null}
       {phase === "failed" ? <p className="desk-save-state" role="status">Could not save. Try again.</p> : null}
     </form>
   );
@@ -139,18 +145,14 @@ export function TicketBoard({
   const path = usePathname();
   const params = useSearchParams();
   const mounted = useSyncExternalStore(subscribeToMount, mountedClient, mountedServer);
+  const [opening, startOpening] = useTransition();
   const [handlers, setHandlers] = useState<Record<string, string>>({});
   function handlerName(row: { id?: string; assigned_to?: string | null; assigned_name?: string | null }) {
     const id = String(row.id ?? "");
     return handlers[id] || row.assigned_name || staff.find((person) => person.id === row.assigned_to)?.label || "Unassigned";
   }
   const openId = params.get("open");
-  const ticket = useMemo(
-    () =>
-      tickets.find((row) => String(row.id) === openId) ??
-      (extra && String(extra.id) === openId ? extra : null),
-    [tickets, extra, openId],
-  );
+  const ticket = extra?.id === openId ? extra : null;
   function close() {
     const q = new URLSearchParams(params.toString());
     q.delete("open");
@@ -161,7 +163,7 @@ export function TicketBoard({
   function open(id: string) {
     const q = new URLSearchParams(params.toString());
     q.set("open", id);
-    router.replace(`${path}?${q.toString()}`, { scroll: false });
+    startOpening(() => router.replace(`${path}?${q.toString()}`, { scroll: false }));
   }
 
   const dialogRef = useTicketDialog(mounted ? ticket?.id ?? null : null, close);
@@ -268,6 +270,7 @@ export function TicketBoard({
 
   return (
     <>
+      {opening ? <p className="desk-save-state" role="status">Opening ticket…</p> : null}
       <ul className="desk-ticket-list">
         {tickets.map((row) => (
           <li key={String(row.id)} className={`${cardClass} card-3d desk-ticket-row desk-case-line`}>

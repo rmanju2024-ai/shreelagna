@@ -1,25 +1,31 @@
 "use server";
 
 import { requireDesk } from "@/lib/desk/access";
-import { isMissingColumnError } from "@/lib/profile/db-errors";
 import { writeAudit } from "@/lib/desk/audit";
-import { orderedProfilePair, parseSafetyEnforce } from "@/lib/desk/safety-actions";
+import {
+  isMissingSafetyColumn,
+  isMissingSafetyNotes,
+  isSafetyReportId,
+  orderedProfilePair,
+  parseSafetyEnforce,
+  type SafetySaveResult,
+  type SafetySaveStep,
+} from "@/lib/desk/safety-actions";
 import { createServiceClient } from "@/lib/supabase/server";
 import { refreshDesk } from "@/lib/desk/refresh";
 
-export async function updateSafetyCase(formData: FormData) {
+const STATUSES = ["new", "in_review", "resolved", "dismissed"];
+
+export async function updateSafetyCase(formData: FormData): Promise<SafetySaveResult> {
   const desk = await requireDesk("/desk/safety");
-  if (!desk.allowed) return;
+  if (!desk.allowed) return { kind: "error" };
   const id = String(formData.get("id") ?? "");
   const status = String(formData.get("status") ?? "");
+  const expected = String(formData.get("expected_status") ?? "");
   const staffNote = String(formData.get("staff_note") ?? "").trim().slice(0, 2000);
-  if (!id || !["new", "in_review", "resolved", "dismissed"].includes(status)) return;
+  if (!isSafetyReportId(id) || !STATUSES.includes(status) || !formData.has("expected_status")
+    || (expected && !STATUSES.includes(expected))) return { kind: "error" };
   const db = createServiceClient() ?? desk.supabase;
-  const { data: report } = await db
-    .from("safety_reports")
-    .select("id, reporter_profile_id, reported_profile_id")
-    .eq("id", id)
-    .maybeSingle();
   const patch: {
     status: string;
     staff_note?: string;
@@ -35,77 +41,83 @@ export async function updateSafetyCase(formData: FormData) {
   } else if (status === "resolved" || status === "dismissed") {
     patch.reviewed_at = new Date().toISOString();
   }
-  const { error } = await db.from("safety_reports").update(patch).eq("id", id);
+  const update = db.from("safety_reports").update(patch).eq("id", id);
+  const { data: report, error } = await (expected ? update.eq("status", expected) : update.is("status", null))
+    .select("reporter_profile_id, reported_profile_id").maybeSingle();
+  if (error) return { kind: "error" };
+  if (!report) return { kind: "stale" };
+
   const enforce = parseSafetyEnforce({
     hide: formData.get("hide_profile"),
     block: formData.get("block_both"),
     freeze: formData.get("freeze_chat"),
   });
-  if (!error && staffNote) {
-    await db.from("safety_notes").insert({
-      report_id: id,
-      body: staffNote,
-      created_by: desk.me?.id ?? null,
-    });
+  const reported = report.reported_profile_id;
+  const reporter = report.reporter_profile_id;
+  const changes: Partial<typeof enforce> = {};
+  const updates: [SafetySaveStep, () => Promise<boolean>][] = [];
+  if (staffNote) updates.push(["note", async () => {
+    const saved = await db.from("safety_notes").insert({ report_id: id, body: staffNote, created_by: desk.me?.id ?? null });
+    // Older databases keep a single note on the report itself.
+    return !saved.error || isMissingSafetyNotes(saved.error);
+  }]);
+  // An omitted control is unchanged, not an instruction to lift enforcement.
+  if (formData.has("hide_profile")) {
+    changes.hide = enforce.hide;
+    updates.push(["hide", async () => {
+      if (!reported) return false;
+      const query = db.from("profiles").update({ status: enforce.hide ? "hidden" : "active" }).eq("id", reported);
+      const result = await (enforce.hide ? query.neq("status", "banned") : query.eq("status", "hidden"));
+      return !result.error;
+    }]);
   }
-  if (!error && report) {
-    const reported = String(report.reported_profile_id);
-    const reporter = String(report.reporter_profile_id);
-    if (reported) {
-      if (enforce.hide) {
-        await db.from("profiles").update({ status: "hidden" }).eq("id", reported).neq("status", "banned");
-      } else {
-        await db.from("profiles").update({ status: "active" }).eq("id", reported).eq("status", "hidden");
-      }
-    }
-    if (reported && reporter) {
+  if (formData.has("block_both")) {
+    changes.block = enforce.block;
+    updates.push(["block", async () => {
+      if (!reporter || !reported) return false;
+      const rows = [
+        { blocker_profile_id: reporter, blocked_profile_id: reported },
+        { blocker_profile_id: reported, blocked_profile_id: reporter },
+      ];
+      const conflict = { onConflict: "blocker_profile_id,blocked_profile_id" };
       if (enforce.block) {
-        const marked = await db.from("member_blocks").upsert(
-          [
-            { blocker_profile_id: reporter, blocked_profile_id: reported, by_staff: true },
-            { blocker_profile_id: reported, blocked_profile_id: reporter, by_staff: true },
-          ],
-          { onConflict: "blocker_profile_id,blocked_profile_id" },
-        );
-        if (marked.error && isMissingColumnError(marked.error, "by_staff")) {
-          await db.from("member_blocks").upsert(
-            [
-              { blocker_profile_id: reporter, blocked_profile_id: reported },
-              { blocker_profile_id: reported, blocked_profile_id: reporter },
-            ],
-            { onConflict: "blocker_profile_id,blocked_profile_id", ignoreDuplicates: true },
-          );
-        }
-      } else {
-        const lifted = await db.from("member_blocks").delete().eq("blocker_profile_id", reporter).eq("blocked_profile_id", reported).eq("by_staff", true);
-        await db.from("member_blocks").delete().eq("blocker_profile_id", reported).eq("blocked_profile_id", reporter).eq("by_staff", true);
-        if (lifted.error && isMissingColumnError(lifted.error, "by_staff")) {
-          await db.from("member_blocks").delete().eq("blocker_profile_id", reporter).eq("blocked_profile_id", reported);
-          await db.from("member_blocks").delete().eq("blocker_profile_id", reported).eq("blocked_profile_id", reporter);
-        }
+        const marked = await db.from("member_blocks").upsert(rows.map((row) => ({ ...row, by_staff: true })), conflict);
+        if (!isMissingSafetyColumn(marked.error, "by_staff")) return !marked.error;
+        const legacy = await db.from("member_blocks").upsert(rows, { ...conflict, ignoreDuplicates: true });
+        return !legacy.error;
       }
-    }
-    if (reported && reporter) {
+      const pair = rows.map((row) => `and(blocker_profile_id.eq.${row.blocker_profile_id},blocked_profile_id.eq.${row.blocked_profile_id})`).join(",");
+      const remove = () => db.from("member_blocks").delete().or(pair);
+      const lifted = await remove().eq("by_staff", true);
+      if (!isMissingSafetyColumn(lifted.error, "by_staff")) return !lifted.error;
+      const legacy = await remove();
+      return !legacy.error;
+    }]);
+  }
+  if (formData.has("freeze_chat")) {
+    changes.freeze = enforce.freeze;
+    updates.push(["freeze", async () => {
+      if (!reporter || !reported) return false;
       const [a, b] = orderedProfilePair(reporter, reported);
-      if (enforce.freeze) {
-        await db.from("threads").upsert(
-          { profile_a: a, profile_b: b, frozen: true },
-          { onConflict: "profile_a,profile_b" },
-        );
-      } else {
-        await db.from("threads").update({ frozen: false }).eq("profile_a", a).eq("profile_b", b);
-      }
-    }
+      const result = enforce.freeze
+        ? await db.from("threads").upsert({ profile_a: a, profile_b: b, frozen: true }, { onConflict: "profile_a,profile_b" })
+        : await db.from("threads").update({ frozen: false }).eq("profile_a", a).eq("profile_b", b);
+      return !result.error;
+    }]);
   }
-  if (!error) {
-    await writeAudit({
-      actorUserId: desk.me?.id,
-      actorRole: desk.me?.role,
-      action: "safety.case.review",
-      entityType: "safety_report",
-      entityId: id,
-      metadata: { status, ...enforce },
-    });
-    refreshDesk(["/desk/safety", "/desk/analytics", "/desk/profiles", "/app/chat"]);
-  }
+  const results = await Promise.allSettled(updates.map(([, run]) => run()));
+  const failed = updates.flatMap(([step], i) => {
+    const result = results[i];
+    return result.status === "fulfilled" && result.value ? [] : [step];
+  });
+  await writeAudit({
+    actorUserId: desk.me?.id,
+    actorRole: desk.me?.role,
+    action: "safety.case.review",
+    entityType: "safety_report",
+    entityId: id,
+    metadata: { status, ...changes, ...(failed.length ? { failed } : {}) },
+  });
+  refreshDesk(["/desk/safety", "/desk/analytics", "/desk/profiles", "/app/chat"]);
+  return failed.length ? { kind: "partial", failed } : { kind: "saved" };
 }

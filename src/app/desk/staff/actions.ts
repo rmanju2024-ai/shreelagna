@@ -9,15 +9,18 @@ function refresh() {
   refreshDesk(["/desk/staff", "/desk/analytics"]);
 }
 
-export async function appointStaff(formData: FormData) {
+export type StaffRoleResult = { message: string };
+
+export async function appointStaff(_state: StaffRoleResult | null, formData: FormData): Promise<StaffRoleResult> {
   const desk = await requireDesk("/desk/staff");
-  if (!desk.allowed || !desk.admin) return;
+  if (!desk.allowed || !desk.admin) return { message: "Only an admin can appoint staff." };
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!email) return;
+  if (!email) return { message: "Enter the member’s Gmail address." };
   const db = createServiceClient() ?? desk.supabase;
-  const { data: row } = await db.from("app_users").select("id, role, email").eq("email", email).maybeSingle();
-  if (!row || row.role === "admin" || row.id === desk.me?.id) return;
-  await db.from("app_users").update({ role: "service" }).eq("id", row.id);
+  const { data: row, error } = await db.from("app_users").update({ role: "service" }).eq("email", email)
+    .eq("role", "member").select("id, email").maybeSingle();
+  if (error) return { message: "Could not appoint staff. Try again." };
+  if (!row) return { message: "No eligible member found. Check the email or whether they’re already on the roster." };
   await writeAudit({
     actorUserId: desk.me?.id,
     actorRole: desk.me?.role,
@@ -27,17 +30,19 @@ export async function appointStaff(formData: FormData) {
     metadata: { email: row.email },
   });
   refresh();
+  return { message: "Staff access granted." };
 }
 
-export async function removeStaff(formData: FormData) {
+export async function removeStaff(_state: StaffRoleResult | null, formData: FormData): Promise<StaffRoleResult> {
   const desk = await requireDesk("/desk/staff");
-  if (!desk.allowed || !desk.admin) return;
+  if (!desk.allowed || !desk.admin) return { message: "Only an admin can remove staff." };
   const id = String(formData.get("id") ?? "");
-  if (!id || id === desk.me?.id) return;
+  if (!id || id === desk.me.id) return { message: "This account cannot be removed from the roster." };
   const db = createServiceClient() ?? desk.supabase;
-  const { data: row } = await db.from("app_users").select("id, role, email").eq("id", id).maybeSingle();
-  if (!row || row.role !== "service") return;
-  await db.from("app_users").update({ role: "member" }).eq("id", row.id);
+  const { data: row, error } = await db.from("app_users").update({ role: "member" }).eq("id", id)
+    .eq("role", "service").select("id, email").maybeSingle();
+  if (error) return { message: "Could not remove staff access. Try again." };
+  if (!row) return { message: "This account no longer has staff access." };
   await writeAudit({
     actorUserId: desk.me?.id,
     actorRole: desk.me?.role,
@@ -47,4 +52,5 @@ export async function removeStaff(formData: FormData) {
     metadata: { email: row.email },
   });
   refresh();
+  return { message: "Staff access removed." };
 }

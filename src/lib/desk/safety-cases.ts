@@ -35,30 +35,12 @@ export function safetyPartyLabel(party: SafetyParty | undefined, fallbackId?: st
   return [party.name, party.code, party.kind].filter(Boolean).join(" · ");
 }
 
-type MiniDb = {
-  from: (table: string) => {
-    select: (cols: string) => {
-      in: (col: string, values: string[]) => Promise<{ data: Record<string, unknown>[] | null }>;
-    };
-  };
-};
-
-export async function loadSafetyParties(db: MiniDb, ids: string[]): Promise<Map<string, SafetyParty>> {
-  const unique = [...new Set(ids.filter(Boolean))];
+export function mapSafetyParties(
+  profiles: Record<string, unknown>[],
+  userById: ReadonlyMap<string, Record<string, unknown>>,
+): Map<string, SafetyParty> {
   const map = new Map<string, SafetyParty>();
-  if (!unique.length) return map;
-  const { data: profiles } = await db
-    .from("profiles")
-    .select("id, subject_full_name, member_code, profile_type, current_city, current_state, created_by")
-    .in("id", unique);
-  const owners = [
-    ...new Set((profiles ?? []).map((row) => String(row.created_by ?? "")).filter(Boolean)),
-  ];
-  const { data: users } = owners.length
-    ? await db.from("app_users").select("id, email, display_name").in("id", owners)
-    : { data: [] as Record<string, unknown>[] };
-  const userById = new Map((users ?? []).map((row) => [String(row.id), row]));
-  for (const row of profiles ?? []) {
+  for (const row of profiles) {
     const id = String(row.id ?? "");
     if (!id) continue;
     const owner = userById.get(String(row.created_by ?? ""));
@@ -77,4 +59,26 @@ export async function loadSafetyParties(db: MiniDb, ids: string[]): Promise<Map<
     });
   }
   return map;
+}
+
+type MiniDb = {
+  from: (table: string) => {
+    select: (cols: string) => {
+      in: (col: string, values: string[]) => Promise<{ data: Record<string, unknown>[] | null }>;
+    };
+  };
+};
+
+export async function loadSafetyParties(db: MiniDb, ids: string[]): Promise<Map<string, SafetyParty>> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (!unique.length) return new Map();
+  const { data: profiles } = await db
+    .from("profiles")
+    .select("id, subject_full_name, member_code, profile_type, current_city, current_state, created_by")
+    .in("id", unique);
+  const owners = [...new Set((profiles ?? []).map((row) => String(row.created_by ?? "")).filter(Boolean))];
+  const { data: users } = owners.length
+    ? await db.from("app_users").select("id, email, display_name").in("id", owners)
+    : { data: [] as Record<string, unknown>[] };
+  return mapSafetyParties(profiles ?? [], new Map((users ?? []).map((row) => [String(row.id), row])));
 }

@@ -14,7 +14,7 @@ export type AuditSubject = {
 type MiniDb = {
   from: (table: string) => {
     select: (cols: string) => {
-      in: (col: string, values: string[]) => Promise<{ data: Record<string, unknown>[] | null }>;
+      in: (col: string, values: string[]) => PromiseLike<{ data: Record<string, unknown>[] | null }>;
     };
   };
 };
@@ -62,7 +62,7 @@ export async function loadAuditSubjects(db: MiniDb, rows: AuditEventRow[]): Prom
       ? db.from("profile_verification_cases").select("id, profile_id, document_type").in("id", caseIds)
       : Promise.resolve({ data: [] as Record<string, unknown>[] }),
     memberIds.length
-      ? db.from("memberships").select("id, user_id, plan_code").in("id", memberIds)
+      ? db.from("memberships").select("id, user_id, profile_id, plan_code").in("id", memberIds)
       : Promise.resolve({ data: [] as Record<string, unknown>[] }),
     profileIds.length
       ? db
@@ -80,7 +80,8 @@ export async function loadAuditSubjects(db: MiniDb, rows: AuditEventRow[]): Prom
     String(row.from_profile_id ?? ""),
     String(row.to_profile_id ?? ""),
   ]);
-  const extraProfileIds = [...new Set([...caseProfileIds, ...interestProfileIds, ...metaProfileIds].filter(Boolean))];
+  const membershipProfileIds = (memberships.data ?? []).map((row) => String(row.profile_id ?? "")).filter(Boolean);
+  const extraProfileIds = [...new Set([...caseProfileIds, ...interestProfileIds, ...membershipProfileIds, ...metaProfileIds].filter(Boolean))];
   const membershipUserIds = (memberships.data ?? []).map((row) => String(row.user_id ?? "")).filter(Boolean);
   const userIds = [...new Set([...membershipUserIds, ...metaUserIds, ...(profilesDirect.data ?? []).map((row) => String(row.created_by ?? "")).filter(Boolean)])];
   const planCodes = [...new Set((memberships.data ?? []).map((row) => String(row.plan_code ?? "")).filter(Boolean))];
@@ -142,7 +143,7 @@ export async function loadAuditSubjects(db: MiniDb, rows: AuditEventRow[]): Prom
   }
   for (const row of memberships.data ?? []) {
     const userId = String(row.user_id ?? "");
-    const profile = profileByUser.get(userId);
+    const profile = row.profile_id ? profileById.get(String(row.profile_id)) : profileByUser.get(userId);
     const subject = fromProfile(profile, userId);
     const plan = planByCode.get(String(row.plan_code ?? "")) || String(row.plan_code ?? "");
     map.set(`membership:${row.id}`, { ...subject, plan: plan || undefined });

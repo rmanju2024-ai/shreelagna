@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 
 const QUEUE = [
   { href: "/desk/profiles", label: "Review", hint: "Profiles in review", tone: "review" },
+  { href: "/desk/started", label: "Started", hint: "Unfinished profiles", tone: "started" },
+  { href: "/desk/media", label: "Media", hint: "Uploads to review", tone: "media" },
 ] as const;
 
 const CASES = [
@@ -18,7 +20,7 @@ export function DeskLane({ kind }: { kind: "queue" | "cases" }) {
   const lanes = kind === "queue" ? QUEUE : CASES;
   if (lanes.length < 2) return null;
   return (
-    <div className="desk-lane" role="tablist" aria-label={kind === "queue" ? "Review queue" : "Cases"}>
+    <nav className="desk-lane" aria-label={kind === "queue" ? "Profile queues" : "Case queues"}>
       {lanes.map((lane) => {
         const on = path === lane.href || path.startsWith(`${lane.href}/`);
         const same = path === lane.href;
@@ -26,8 +28,6 @@ export function DeskLane({ kind }: { kind: "queue" | "cases" }) {
           same ? (
           <span
             key={lane.href}
-            role="tab"
-            aria-selected
             aria-current="page"
             className={`desk-lane-tab is-${lane.tone} is-on`}
           >
@@ -38,10 +38,9 @@ export function DeskLane({ kind }: { kind: "queue" | "cases" }) {
           <Link
             key={lane.href}
             href={lane.href}
-            role="tab"
-            aria-selected={false}
-            className={`desk-lane-tab is-${lane.tone}`}
-            prefetch
+            aria-current={on ? "page" : undefined}
+            className={`desk-lane-tab is-${lane.tone}${on ? " is-on" : ""}`}
+            prefetch={false}
           >
             <b>{lane.label}</b>
             <span>{lane.hint}</span>
@@ -49,6 +48,6 @@ export function DeskLane({ kind }: { kind: "queue" | "cases" }) {
           )
         );
       })}
-    </div>
+    </nav>
   );
 }

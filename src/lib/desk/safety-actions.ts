@@ -1,3 +1,31 @@
+import { errorHaystack } from "@/lib/profile/db-errors";
+
+type SafetyDbError = Parameters<typeof errorHaystack>[0];
+
+export function isSafetyReportId(value: string) {
+  return /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(value);
+}
+
+export function isMissingSafetyColumn(error: SafetyDbError, column: string) {
+  const message = errorHaystack(error);
+  return Boolean(error && message.includes(column) && (
+    error.code === "42703" || error.code === "PGRST204" ||
+    message.includes("does not exist") || message.includes("could not find")
+  ));
+}
+
+export function isMissingSafetyNotes(error: SafetyDbError) {
+  return error?.code === "42P01" || error?.code === "PGRST205";
+}
+
+export type SafetyChat = { frozen: boolean; lines: { at: string; who: string; body: string }[] };
+export type SafetyChatResult = { kind: "ready"; chat: SafetyChat | null } | { kind: "error"; frozen: boolean | null };
+
+export type SafetySaveStep = "note" | "hide" | "block" | "freeze";
+export type SafetySaveResult =
+  | { kind: "saved" | "stale" | "error" }
+  | { kind: "partial"; failed: SafetySaveStep[] };
+
 export function pairIsBlocked(
   blocks: { blocker: string; blocked: string }[],
   left: string,
