@@ -4,7 +4,8 @@ import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { alertHeadline, alertWhen } from "@/lib/match/alert-copy";
 import { displayFirstName } from "@/lib/profile/options";
 import { noticesForWorkingProfile } from "@/lib/match/collapse-notices";
-import { noticeProfileListed, recordStaffReviewNotice, syncProfileViewNotices } from "@/lib/notify/house-notice";
+import { noticeProfileListed, recordStaffReviewNotice } from "@/lib/notify/house-notice";
+import { prepareAlertsView } from "@/lib/notices/unread-badge";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -21,7 +22,7 @@ export async function AlertsFeed() {
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
   const media = createServiceClient() ?? supabase;
-  await syncProfileViewNotices(media, me.id, working.id);
+  await prepareAlertsView(me.id);
   const since = new Date();
   since.setMonth(since.getMonth() - 6);
   const noticeSelect = "id, kind, title, body, href, created_at, read_at, match_profile_id, for_profile_id";
@@ -73,13 +74,8 @@ export async function AlertsFeed() {
   );
   const photoMap = new Map<string, string>();
   for (const row of photos ?? []) if (!photoMap.has(row.profile_id) && row.storage_path) photoMap.set(row.profile_id, row.storage_path);
-  const readAt = new Date().toISOString();
-  // Marking as read happens after the page is sent; it is scoped to this member and never blocks the view.
   after(async () => {
     await media.from("notices").delete().eq("user_id", me.id).neq("kind", "chat").lt("created_at", since.toISOString());
-    let mark = media.from("notices").update({ read_at: readAt }).eq("user_id", me.id).neq("kind", "chat").is("read_at", null);
-    if (working.listed.length > 1) mark = mark.eq("for_profile_id", working.id);
-    await mark;
     const own = await listOwnProfiles(media, me.id);
     const ownIds = own.map((row) => row.id);
     if (ownIds.length) {

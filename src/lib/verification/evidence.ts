@@ -41,8 +41,9 @@ export async function evidenceStore() {
       fileSizeLimit: EVIDENCE_MAX_BYTES,
       allowedMimeTypes: ["application/pdf", "image/jpeg", "image/png", "image/heic", "image/heif"],
     };
-    const created = await db.storage.createBucket(EVIDENCE_BUCKET, bucket);
-    if (created.error) await db.storage.updateBucket(EVIDENCE_BUCKET, bucket);
+    const existing = await db.storage.getBucket(EVIDENCE_BUCKET);
+    if (existing.error) await db.storage.createBucket(EVIDENCE_BUCKET, bucket);
+    else await db.storage.updateBucket(EVIDENCE_BUCKET, bucket);
   } catch {
     /* The bucket already exists. */
   }

@@ -3,9 +3,29 @@ import { headers } from "next/headers";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { isListedProfileStatus } from "@/lib/profile/visibility";
 import { collapseNotices, noticesForActiveProfiles, noticesForWorkingProfile } from "@/lib/match/collapse-notices";
+import { syncProfileViewNotices } from "@/lib/notify/house-notice";
 import { getAuth } from "@/lib/auth/session";
 import { workingProfileId } from "@/lib/profile/working-profile";
 import { createServiceClient } from "@/lib/supabase/server";
+
+/** Opening Alerts marks every alert read before the badge or the list is drawn. */
+export const prepareAlertsView = cache(async function prepareAlertsView(userId: string) {
+  const requestHeaders = await headers();
+  const prefetch = requestHeaders.get("next-router-prefetch") === "1" || requestHeaders.get("purpose") === "prefetch";
+  if (prefetch || !userId) return;
+  const path = requestHeaders.get("x-mc-path") ?? "";
+  if (path !== "/app/alerts" && !path.startsWith("/app/alerts/")) return;
+  const db = createServiceClient() ?? (await getAuth()).supabase;
+  if (!db) return;
+  const [ownResult, meResult] = await Promise.all([
+    db.from("profiles").select("id").eq("created_by", userId),
+    db.from("app_users").select("active_profile_id").eq("id", userId).maybeSingle(),
+  ]);
+  const ownIds = (ownResult.data ?? []).map((profile) => profile.id);
+  const workingId = workingProfileId(meResult.data?.active_profile_id, ownIds);
+  if (workingId) await syncProfileViewNotices(db, userId, workingId);
+  await db.from("notices").update({ read_at: new Date().toISOString() }).eq("user_id", userId).neq("kind", "chat").is("read_at", null);
+});
 
 /** Marks one open chat seen. A background prefetch must not clear the unread number. */
 export const markOpenChatSeen = cache(async function markOpenChatSeen(profileId: string, userId: string, threadId?: string) {
@@ -23,6 +43,7 @@ export const markOpenChatSeen = cache(async function markOpenChatSeen(profileId:
 
 /** Header badge counts. Deduped per request so Inbox and the dock share one fetch. */
 export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: string) {
+  await prepareAlertsView(userId);
   const { supabase } = await getAuth();
   const db = createServiceClient() ?? supabase;
   if (!db) return { chatUnread: 0, alertUnread: 0, likesPending: 0 };

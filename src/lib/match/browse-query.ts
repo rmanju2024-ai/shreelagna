@@ -40,7 +40,6 @@ export const BROWSE_PROFILE_COLUMNS = [
   "pref_marital",
   "pref_diets",
   "pref_horoscope",
-  "pref_tongues",
   "pref_religions",
   "pref_communities",
   "pref_countries",
