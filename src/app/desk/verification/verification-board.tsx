@@ -19,6 +19,7 @@ export type VerificationLine = {
   createdAt: string | null;
   dueAt: string | null;
   note: string;
+  appealNote: string;
   profileHref: string;
   files: { name: string; url: string }[];
 };
@@ -92,15 +93,19 @@ export function VerificationBoard({
                 ) : (
                   <p className="desk-ticket-meta">No document uploaded yet</p>
                 )}
+                {item.appealNote ? <p className="desk-ticket-meta">Appeal note: {item.appealNote}</p> : null}
                 <form action={reviewVerificationCase} className="desk-profile-actions">
                   <input type="hidden" name="id" value={item.id} />
                   <label className="desk-ticket-note-label">
                     Status
-                    <select name="status" defaultValue={item.status === "appealed" ? "appealed" : "in_review"} className={inputClass} aria-label="Status">
+                    <select name="status" defaultValue={item.status || "in_review"} className={inputClass} aria-label="Status">
+                      <option value="requested">Requested</option>
                       <option value="in_review">In review</option>
-                      <option value="approved">Approve</option>
-                      <option value="rejected">Reject</option>
-                      <option value="expired">Expire</option>
+                      <option value="appealed">Appealed</option>
+                      <option value="approved">Approved</option>
+                      <option value="rejected">Rejected</option>
+                      <option value="withdrawn">Withdrawn</option>
+                      <option value="expired">Expired</option>
                     </select>
                   </label>
                   <label className="desk-ticket-note-label">
@@ -123,7 +128,7 @@ export function VerificationBoard({
           <li key={row.id} className={`${cardClass} card-3d desk-ticket-row desk-case-line`}>
             <button type="button" className="desk-ticket-hit" onClick={() => setOpenId(row.id)}>
               <span className="desk-ticket-name">{row.title}</span>
-              <span className={`desk-pill ${row.status === "requested" ? "is-new" : row.status === "appealed" ? "is-hold" : "is-progress"}`}>
+              <span className={`desk-pill ${row.status === "requested" ? "is-new" : row.status === "approved" ? "is-progress" : row.status === "rejected" || row.status === "withdrawn" || row.status === "expired" ? "is-hold" : "is-progress"}`}>
                 {row.statusLabel}
               </span>
               <span className="desk-ticket-meta">

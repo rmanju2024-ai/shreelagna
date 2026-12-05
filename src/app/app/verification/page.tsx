@@ -1,14 +1,26 @@
 import { BackToAccount } from "@/components/back-to-account";
 import { Suspense } from "react";
-import Link from "next/link";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { redirect } from "next/navigation";
-import { requestVerification } from "@/app/app/verification/actions";
+import { appealVerification, requestVerification, withdrawVerification } from "@/app/app/verification/actions";
 import { VerifyDrop } from "@/app/app/verification/verify-drop";
 import { EVIDENCE_BUCKET, EVIDENCE_RETENTION_NOTICE, evidenceFolder, evidenceStore } from "@/lib/verification/evidence";
-import { btnPrimary, cardClass } from "@/lib/ui/classes";
+import { UPLOAD_NOTES } from "@/lib/verification/evidence-rules";
+import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
+
+const STATUS_LABEL: Record<string, string> = {
+  requested: "Requested",
+  in_review: "In review",
+  appealed: "Appeal",
+  approved: "Approved",
+  rejected: "Rejected",
+  withdrawn: "Withdrawn",
+  expired: "Expired",
+};
+
+const IN_PROGRESS = ["requested", "in_review", "appealed"];
 
 const KINDS = [
   {
@@ -21,16 +33,7 @@ const KINDS = [
 
 const STEPS = ["Request", "Upload", "Review", "Decision"];
 
-const NOTES: Record<string, string> = {
-  ok: "Document received. Our team will review it within 3 working days.",
-  type: "Please upload a PDF, JPG, PNG or HEIC photo.",
-  size: "That file is over 5 MB. Please upload a smaller one.",
-  limit: "You already uploaded the maximum of 3 files for this request.",
-  closed: "That request is already decided. Start a new request instead.",
-  missing: "Choose a file first.",
-  storage: "Upload is temporarily unavailable. Please try again shortly.",
-  auth: "Please sign in again.",
-};
+const NOTES = UPLOAD_NOTES;
 
 function stepOf(status: string, files: number) {
   if (status === "approved" || status === "rejected" || status === "expired") return 3;
@@ -79,7 +82,7 @@ async function VerificationCases({ profileId }: { profileId: string }) {
               <li key={item.id} className={`${cardClass} verify-case`}>
                 <div className="verify-case-head">
                   <b>{item.document_type[0].toUpperCase() + item.document_type.slice(1)} check</b>
-                  <span className="verify-status">{item.status.replace(/_/g, " ")}</span>
+                  <span className="verify-status">{STATUS_LABEL[item.status] ?? item.status.replace(/_/g, " ")}</span>
                 </div>
                 <ol className="verify-steps" aria-label="Progress">
                   {STEPS.map((label, index) => (
@@ -89,6 +92,22 @@ async function VerificationCases({ profileId }: { profileId: string }) {
                 {item.status === "rejected" && item.rejection_reason ? <p className="verify-note">Reason: {item.rejection_reason}</p> : null}
                 {item.status === "approved" ? <p className="verify-note is-ok">Verified. {EVIDENCE_RETENTION_NOTICE} Re-check due {item.recheck_due_at ? new Date(item.recheck_due_at).toLocaleDateString("en-IN") : "in 2 years"}.</p> : null}
                 {open ? <VerifyDrop caseId={item.id} uploaded={files} /> : null}
+                {open ? (
+                  <form action={withdrawVerification} className="verify-case-actions">
+                    <input type="hidden" name="case_id" value={item.id} />
+                    <button className={btnGhost}>Withdraw this review</button>
+                  </form>
+                ) : null}
+                {item.status === "rejected" ? (
+                  <form action={appealVerification} className="verify-case-actions">
+                    <input type="hidden" name="case_id" value={item.id} />
+                    <label>
+                      Why should this be looked at again?
+                      <textarea name="note" maxLength={300} rows={3} placeholder="Optional. A short note is enough." />
+                    </label>
+                    <button className={btnPrimary}>Appeal</button>
+                  </form>
+                ) : null}
               </li>
             );
           })}
@@ -96,7 +115,6 @@ async function VerificationCases({ profileId }: { profileId: string }) {
       ) : (
         <p className="verify-safe">No requests yet.</p>
       )}
-      <p className="verify-safe">Rejected? <Link href="/contact">Contact Support</Link> with your profile ID to appeal.</p>
     </>
   );
 }
@@ -110,12 +128,14 @@ export default async function MemberVerificationPage({ searchParams }: { searchP
   const working = await requireWorkingProfile(supabase, me);
   const { data: held } = await supabase
     .from("profile_verification_cases")
-    .select("id")
+    .select("id, status")
     .eq("profile_id", working.id)
     .eq("document_type", "identity")
-    .in("status", ["requested", "in_review", "appealed", "approved"])
+    .order("created_at", { ascending: false })
     .limit(1);
-  const identityOpen = Boolean(held?.length);
+  const latestStatus = held?.[0]?.status ?? "";
+  const identityOpen = IN_PROGRESS.includes(latestStatus);
+  const showRequest = !identityOpen && latestStatus !== "rejected";
   return (
     <PageShell><BackToAccount />
       <section className="sx-stage public-stage verify-page">
@@ -133,8 +153,8 @@ export default async function MemberVerificationPage({ searchParams }: { searchP
 
           <h2>Identity check</h2>
           {identityOpen ? (
-            <p className="verify-safe">One identity check is already open. Use the request below.</p>
-          ) : (
+            <p className="verify-safe">One review is already in progress. It has to be decided or withdrawn before you can request another.</p>
+          ) : showRequest ? (
             <div className="public-card-grid">
               {KINDS.map((kind) => (
                 <form key={kind.id} action={requestVerification} className={cardClass}>

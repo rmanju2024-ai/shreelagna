@@ -20,13 +20,14 @@ export default async function DeskVerificationPage({
   const { status: statusRaw, page: pageRaw } = await searchParams;
   const page = deskPage(pageRaw);
   const { from, to } = deskRange(page);
+  const statuses = ["requested", "in_review", "appealed", "approved", "rejected", "expired", "withdrawn"] as const;
   const picked = String(statusRaw ?? "requested");
-  const status = picked === "all" ? "" : ["requested", "in_review", "appealed"].includes(picked) ? picked : "requested";
+  const status = picked === "all" ? "" : statuses.includes(picked as (typeof statuses)[number]) ? picked : "requested";
   const db = createServiceClient() ?? desk.supabase;
-  const openStatuses = status ? [status] : ["requested", "in_review", "appealed"];
+  const openStatuses = status ? [status] : [...statuses];
   const listedQuery = db
     .from("profile_verification_cases")
-    .select("id, profile_id, document_type, status, created_at, evidence_delete_after, review_note, assigned_to, due_at", { count: "exact" })
+    .select("id, profile_id, document_type, status, created_at, evidence_delete_after, review_note, appeal_note, assigned_to, due_at", { count: "exact" })
     .order("created_at", { ascending: true });
   const listed = await (status === "requested"
     ? listedQuery.or("status.eq.requested,status.is.null")
@@ -35,7 +36,7 @@ export default async function DeskVerificationPage({
   const fallback = listed.error
     ? await db
         .from("profile_verification_cases")
-        .select("id, profile_id, document_type, status, created_at, evidence_delete_after, review_note", { count: "exact" })
+        .select("id, profile_id, document_type, status, created_at, evidence_delete_after, review_note, appeal_note", { count: "exact" })
         .in("status", openStatuses)
         .order("created_at", { ascending: true })
         .range(from, to)
@@ -78,6 +79,7 @@ export default async function DeskVerificationPage({
         createdAt: item.created_at ? String(item.created_at) : null,
         dueAt: "due_at" in item && item.due_at ? String(item.due_at) : null,
         note: String(item.review_note ?? ""),
+        appealNote: "appeal_note" in item && item.appeal_note ? String(item.appeal_note) : "",
         profileHref: `/desk/people?open=${item.profile_id}&peek=profile`,
         files,
       };
@@ -86,7 +88,7 @@ export default async function DeskVerificationPage({
   return (
     <section className="desk-panel">
       <DeskLane kind="cases" />
-      <header className="desk-panel-head"><div><p className="browse-kicker">Verify</p><h2>Cases</h2></div><p>{matchedCount} {status === "requested" ? "requested" : status === "in_review" ? "in review" : status === "appealed" ? "appealed" : ""} {matchedCount === 1 ? "case" : "cases"}</p></header>
+      <header className="desk-panel-head"><div><p className="browse-kicker">Verify</p><h2>Cases</h2></div><p>{matchedCount} {status ? status.replace(/_/g, " ") : "in every status"} {matchedCount === 1 ? "case" : "cases"}</p></header>
       <form className="desk-id-search" action="/desk/verification" method="get">
         <AutoSelect
           name="status"
@@ -97,6 +99,10 @@ export default async function DeskVerificationPage({
             { id: "requested", label: "Requested" },
             { id: "in_review", label: "In review" },
             { id: "appealed", label: "Appealed" },
+            { id: "approved", label: "Approved" },
+            { id: "rejected", label: "Rejected" },
+            { id: "withdrawn", label: "Withdrawn" },
+            { id: "expired", label: "Expired" },
           ]}
         />
       </form>

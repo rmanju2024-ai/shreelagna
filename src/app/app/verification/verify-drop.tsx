@@ -2,19 +2,9 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { EVIDENCE_MAX_FILES, evidenceFileProblem } from "@/lib/verification/evidence-rules";
+import { EVIDENCE_MAX_FILES, UPLOAD_NOTES, evidenceFileProblem } from "@/lib/verification/evidence-rules";
 
 const ACCEPT = "application/pdf,image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.pdf,.heic,.heif";
-
-const PROBLEM: Record<string, string> = {
-  size: "That file is over 5 MB. Choose a smaller PDF or photo.",
-  type: "Use a PDF, JPG, PNG or HEIC photo. Other files are not accepted.",
-  missing: "That file is empty. Choose the document again.",
-  limit: "Three documents are already on this request.",
-  storage: "The upload did not finish. Choose the file again.",
-  auth: "Please sign in again.",
-  closed: "This request is already decided.",
-};
 
 export function VerifyDrop({ caseId, uploaded }: { caseId: string; uploaded: number }) {
   const router = useRouter();
@@ -29,7 +19,7 @@ export function VerifyDrop({ caseId, uploaded }: { caseId: string; uploaded: num
     const problem = evidenceFileProblem(file);
     if (problem) {
       setTone("warn");
-      setNote(PROBLEM[problem]);
+      setNote(UPLOAD_NOTES[problem]);
       if (inputRef.current) inputRef.current.value = "";
       return;
     }
@@ -40,6 +30,7 @@ export function VerifyDrop({ caseId, uploaded }: { caseId: string; uploaded: num
     body.set("file", file);
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/app/verification/upload");
+    xhr.timeout = 60_000;
     xhr.upload.onprogress = (event) => {
       if (!event.lengthComputable) return;
       setProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
@@ -49,26 +40,32 @@ export function VerifyDrop({ caseId, uploaded }: { caseId: string; uploaded: num
       try {
         code = String(JSON.parse(xhr.responseText).code ?? "storage");
       } catch {
-        code = xhr.status >= 200 && xhr.status < 300 ? "ok" : "storage";
+        if (xhr.status === 413) code = "size";
+        else if (xhr.status === 401) code = "auth";
+        else if (xhr.status === 408 || xhr.status === 504) code = "network";
+        else code = xhr.status >= 200 && xhr.status < 300 ? "ok" : "storage";
       }
       if (xhr.status >= 200 && xhr.status < 300 && code === "ok") {
         setProgress(100);
         setTone("ok");
-        setNote("Document received. Our team will review it within 3 working days.");
+        setNote(UPLOAD_NOTES.ok);
         router.refresh();
       } else {
         setProgress(null);
         setTone("warn");
-        setNote(PROBLEM[code] ?? PROBLEM.storage);
+        setNote(UPLOAD_NOTES[code] ?? UPLOAD_NOTES.storage);
       }
       if (inputRef.current) inputRef.current.value = "";
       window.setTimeout(() => setProgress(null), 700);
     };
-    xhr.onerror = () => {
+    const fail = (code: string) => {
       setProgress(null);
       setTone("warn");
-      setNote(PROBLEM.storage);
+      setNote(UPLOAD_NOTES[code] ?? UPLOAD_NOTES.network);
+      if (inputRef.current) inputRef.current.value = "";
     };
+    xhr.onerror = () => fail("network");
+    xhr.ontimeout = () => fail("network");
     xhr.send(body);
   }
 
@@ -79,7 +76,7 @@ export function VerifyDrop({ caseId, uploaded }: { caseId: string; uploaded: num
           ? `All ${EVIDENCE_MAX_FILES} documents are in.`
           : uploaded
             ? `${uploaded} of ${EVIDENCE_MAX_FILES} documents in. Choose another to add it.`
-            : "Choose a PDF, JPG, PNG or HEIC photo. It uploads as soon as you choose it. Max 5 MB."}
+            : "Choose a PDF, JPG, PNG, or HEIC photo. It uploads as soon as you choose it. Keep it under 4.5 MB."}
       </p>
       {full ? null : (
         <label className={`verify-drop-well${progress !== null ? " is-busy" : ""}`}>

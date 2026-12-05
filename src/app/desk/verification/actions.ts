@@ -6,7 +6,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { refreshDesk } from "@/lib/desk/refresh";
 import { deleteCaseEvidence, evidenceDeleteAfter, evidenceStore, purgeExpiredEvidence } from "@/lib/verification/evidence";
 
-const STATES = ["in_review", "approved", "rejected", "expired"] as const;
+const STATES = ["requested", "in_review", "appealed", "approved", "rejected", "expired", "withdrawn"] as const;
 
 export async function reviewVerificationCase(formData: FormData) {
   const desk = await requireDesk("/desk/verification");
@@ -31,8 +31,20 @@ export async function reviewVerificationCase(formData: FormData) {
   };
   const { data: item, error } = await db.from("profile_verification_cases").update(payload).eq("id", id).select("profile_id, document_type").maybeSingle();
   if (error || !item) return;
-  if (status === "approved" && item.document_type === "identity") {
-    await db.from("profiles").update({ trust_tier: "identity_checked" }).eq("id", item.profile_id);
+  if (item.document_type === "identity") {
+    if (status === "approved") {
+      await db.from("profiles").update({ trust_tier: "identity_checked" }).eq("id", item.profile_id);
+    } else if (status === "rejected" || status === "expired" || status === "withdrawn") {
+      const { data: still } = await db
+        .from("profile_verification_cases")
+        .select("id")
+        .eq("profile_id", item.profile_id)
+        .eq("document_type", "identity")
+        .eq("status", "approved")
+        .neq("id", id)
+        .limit(1);
+      if (!still?.length) await db.from("profiles").update({ trust_tier: "details_reviewed" }).eq("id", item.profile_id).eq("trust_tier", "identity_checked");
+    }
   }
   const { data: profile } = await db
     .from("profiles")
