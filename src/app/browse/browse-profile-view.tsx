@@ -1,5 +1,5 @@
 import { ProfileRedesign, type ProfileData } from "@/app/browse/profile-redesign";
-import { isStaffProfilePreview, profileLeaveTarget } from "@/lib/ui/dismiss";
+import { discoverResultsReturnHref, isStaffProfilePreview, profileLeaveTarget, profileOpenHref, withDiscoverResultsReturn } from "@/lib/ui/dismiss";
 import { profileViewedCopy } from "@/lib/match/alert-copy";
 import { canAlertProfileView, contactMayRelease, parseContactReleaseMode } from "@/lib/match/profile-settings";
 import { displayFirstName, profileCreatorInfo } from "@/lib/profile/options";
@@ -53,7 +53,7 @@ function asProfileType(value: unknown): ProfileType | null {
   return value === "vadhu" || value === "vara" ? value : null;
 }
 
-function UnavailableBrowse({ from }: { from?: string }) {
+function UnavailableBrowse({ from, resultsHref }: { from?: string; resultsHref: string | null }) {
   const leave = from === "shortlist" || from === "blocked" ? profileLeaveTarget(from) : null;
   return (
     <div className="browse-profile-view">
@@ -63,7 +63,8 @@ function UnavailableBrowse({ from }: { from?: string }) {
         <p className="mt-4 max-w-xl text-sm text-[var(--muted)]">
           This profile cannot be opened. It may be paused, removed, or no longer on Search.
         </p>
-        {leave ? <Link className={`${btnGhost} mt-4`} href={leave.href}>{leave.label}</Link> : null}
+        {resultsHref ? <a className={`${btnGhost} mt-4`} href={resultsHref}>Back to results</a>
+          : leave ? <Link className={`${btnGhost} mt-4`} href={leave.href}>{leave.label}</Link> : null}
       </div>
     </div>
   );
@@ -403,19 +404,29 @@ function matchBanner(mine: Record<string, unknown>, theirs: Record<string, unkno
   return [...byKey.values()];
 }
 
+export type BrowseProfileSearchParams = {
+  error?: string; sent?: string; contact?: string; wa?: string; safety?: string;
+  from?: string; preview?: string; returnTo?: string;
+};
+
 export async function BrowseProfileView({
   params,
   searchParams,
   editHref,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; sent?: string; contact?: string; wa?: string; safety?: string; from?: string; preview?: string }>;
+  searchParams: Promise<BrowseProfileSearchParams>;
   editHref?: string;
 }) {
   const { id } = await params;
-  const { sent, from, preview } = await searchParams;
+  const { sent, from, preview, returnTo } = await searchParams;
+  const resultsHref = from === "discover" ? discoverResultsReturnHref(returnTo) : null;
+  const unavailable = () => <UnavailableBrowse from={from} resultsHref={resultsHref} />;
   const { supabase, user } = await getAuth();
-  if (!supabase || !user) redirect(`/login?next=/browse/${id}`);
+  if (!supabase || !user) {
+    const next = resultsHref ? withDiscoverResultsReturn(profileOpenHref(id, "discover"), resultsHref) : `/browse/${id}`;
+    redirect(`/login?next=${encodeURIComponent(next)}`);
+  }
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
   const isStaff = me.role === "service" || me.role === "admin";
@@ -431,7 +442,7 @@ export async function BrowseProfileView({
     const plain = await reader.from("profiles").select("*").eq("id", id).maybeSingle();
     profile = plain.data;
   }
-  if (!profile) return <UnavailableBrowse from={from} />;
+  if (!profile) return unavailable();
 
   const own = me.id === profile.created_by;
   const staffPreview = Boolean(isStaff && !own && (preview === "1" || isStaffProfilePreview(from)));
@@ -470,7 +481,7 @@ export async function BrowseProfileView({
   const access = workingMem.access;
   needPlan = !access.live;
   const owner = ownerRes.data;
-  if (!own && !isStaff && (!owner || myProfilesRes.error)) return <UnavailableBrowse from={from} />;
+  if (!own && !isStaff && (!owner || myProfilesRes.error)) return unavailable();
   const mineList = (myProfilesRes.data ?? []) as Record<string, unknown>[];
   if (!own && !isStaff && mineList.length === 0) redirect("/app/profiles/new");
   const workingId = workingProfileId(
@@ -517,7 +528,7 @@ export async function BrowseProfileView({
       db.from("media").select("kind, status").eq("profile_id", String(mine.id)),
     ]);
     if (!isStaff && (blockRes.error || !Array.isArray(blockRes.data) || blockRes.data.length)) {
-      return <UnavailableBrowse from={from} />;
+      return unavailable();
     }
     viewerType = asProfileType(mine.profile_type);
     viewerStatus = typeof mine.status === "string" ? mine.status : null;
@@ -629,7 +640,7 @@ export async function BrowseProfileView({
         community,
         city: typeof mine.current_city === "string" ? mine.current_city : null,
       }))
-    ) return <UnavailableBrowse from={from} />;
+    ) return unavailable();
   }
   const myChatId = mine && String(mine.id) !== id ? String(mine.id) : null;
   if (myChatId && linkedByInterest) {
@@ -664,7 +675,7 @@ export async function BrowseProfileView({
           viewerIsAdmin: me.role === "admin",
         }),
     );
-  if (!allowed) return <UnavailableBrowse from={from} />;
+  if (!allowed) return unavailable();
   if (!own && !isStaff && !isPublicProfileStatus(typeof profile.status === "string" ? profile.status : null)) {
     contact = undefined;
   }
@@ -1088,8 +1099,8 @@ export async function BrowseProfileView({
   const leave = profileLeaveTarget(from);
   const props: ProfileData = {
     id: String(profile.id),
-    closeHref: leave.href,
-    closeLabel: leave.label,
+    closeHref: resultsHref ?? leave.href,
+    closeLabel: resultsHref ? "Back to results" : leave.label,
     name: headline.name,
     surname: headline.surname,
     creator: profileCreatorInfo(profile.creator_relationship),

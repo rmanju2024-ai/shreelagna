@@ -5538,6 +5538,7 @@ li.desk-case-line .desk-ticket-open {
     padding: 0.4rem 0 0.1rem;
   }
   .sx-filter-actions button { width: 100%; min-height: 44px; }
+  .is-discover-filter > .sx-filter-actions { position: static; }
   .sx-fields { grid-template-columns: minmax(0, 1fr) !important; }
 
   .public-card-grid,
@@ -5607,7 +5608,8 @@ li.desk-case-line .desk-ticket-open {
   .inbox-board { grid-template-columns: minmax(0, 1fr) !important; }
 
   .sx-pager { gap: 0.5rem; }
-  .sx-pager button { min-width: 44px; min-height: 44px; flex: 1 1 8rem; }
+  .sx-pager :is(a, button) { min-width: 44px; min-height: 44px; flex: 1 1 8rem; }
+  .sx-stage .browse-panel-actions a { min-height: 44px; }
 
   .home-split-tiles { grid-template-columns: minmax(0, 1fr); }
   .home-split-copy { padding: 0.55rem 0.75rem 5.4rem; }

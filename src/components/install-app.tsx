@@ -1,8 +1,9 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { NavGlyph } from "@/components/nav-icons";
+import { useIsClient } from "@/lib/ui/use-is-client";
 
 type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -19,6 +20,7 @@ export function useInstallApp() {
   return useContext(InstallContext);
 }
 const HINT_KEY = "sl-install-hint";
+const STANDALONE_QUERY = "(display-mode: standalone)";
 
 function isIosDevice() {
   if (typeof navigator === "undefined") return false;
@@ -28,46 +30,58 @@ function isIosDevice() {
 }
 
 function isStandalone() {
-  if (typeof window === "undefined") return false;
-  return window.matchMedia("(display-mode: standalone)").matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+  return window.matchMedia(STANDALONE_QUERY).matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+}
+
+function subscribeToDisplayMode(onChange: () => void) {
+  const display = window.matchMedia(STANDALONE_QUERY);
+  display.addEventListener("change", onChange);
+  return () => display.removeEventListener("change", onChange);
+}
+
+function notStandalone() {
+  return false;
 }
 
 export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
   const [prompt, setPrompt] = useState<PromptEvent | null>(null);
   const promptRef = useRef<PromptEvent | null>(null);
-  const [standalone, setStandalone] = useState(false);
-  const [ios, setIos] = useState(false);
+  const guideRef = useRef<HTMLDialogElement>(null);
+  const asking = useRef(false);
+  const mounted = useIsClient();
+  const standalone = useSyncExternalStore(subscribeToDisplayMode, isStandalone, notStandalone);
+  const ios = mounted && isIosDevice();
   const [banner, setBanner] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const [progress, setProgress] = useState<null | "ask" | "add" | "done">(null);
+  const [manual, setManual] = useState(false);
+  const [installed, setInstalled] = useState(false);
+  const [showInstalled, setShowInstalled] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
-    setStandalone(isStandalone());
-    setIos(isIosDevice());
-    try {
-      setBanner(localStorage.getItem(HINT_KEY) !== "hide");
-    } catch {
-      setBanner(true);
-    }
     function onPrompt(event: Event) {
       event.preventDefault();
       const next = event as PromptEvent;
       promptRef.current = next;
       setPrompt(next);
+      try {
+        setBanner(localStorage.getItem(HINT_KEY) !== "hide");
+      } catch {
+        setBanner(true);
+      }
     }
     function onInstalled() {
       promptRef.current = null;
       setPrompt(null);
-      setStandalone(true);
       setBanner(false);
-      setProgress("done");
-      window.setTimeout(() => setProgress(null), 1800);
+      setInstalled(true);
+      setShowInstalled(true);
+      guideRef.current?.close();
     }
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
     if (navigator.serviceWorker) {
-      void navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
+        // Normal browser use still works when installation is unavailable.
+      });
     }
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
@@ -75,29 +89,41 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!showInstalled) return;
+    const timer = window.setTimeout(() => setShowInstalled(false), 3500);
+    return () => window.clearTimeout(timer);
+  }, [showInstalled]);
+
   const api = useMemo<InstallApi>(
     () => ({
-      canInstall: Boolean(prompt) && !standalone,
+      canInstall: !standalone && !installed && Boolean(prompt || ios || manual),
       standalone,
       ios,
       install: async () => {
+        if (asking.current || standalone || installed) return;
         const ready = promptRef.current;
-        if (!ready) return;
-        setProgress("ask");
-        await ready.prompt();
-        const choice = await ready.userChoice;
-        if (choice.outcome !== "accepted") {
-          setProgress(null);
+        const guide = guideRef.current;
+        if (!ready) {
+          if ((ios || manual) && guide && !guide.open) guide.showModal();
           return;
         }
+        // A browser install prompt is single-use, even when the member cancels.
+        asking.current = true;
         promptRef.current = null;
         setPrompt(null);
-        setProgress("add");
-        window.setTimeout(() => setProgress((step) => (step === "add" ? "done" : step)), 4000);
-        window.setTimeout(() => setProgress((step) => (step === "done" ? null : step)), 6000);
+        try {
+          const [, choice] = await Promise.all([ready.prompt(), ready.userChoice]);
+          if (choice.outcome !== "accepted") setManual(true);
+        } catch {
+          setManual(true);
+          if (guide && !guide.open) guide.showModal();
+        } finally {
+          asking.current = false;
+        }
       },
     }),
-    [prompt, ios, standalone],
+    [prompt, ios, standalone, installed, manual],
   );
 
   function dismissBanner() {
@@ -109,7 +135,7 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
     }
   }
 
-  const showBanner = mounted && banner && !standalone && Boolean(prompt);
+  const showBanner = mounted && banner && !standalone && !installed && Boolean(prompt);
 
   return (
     <InstallContext.Provider value={api}>
@@ -131,19 +157,34 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
             document.body,
           )
         : null}
-      {mounted && progress
+      {mounted
         ? createPortal(
-            <div className="install-progress" role="status" aria-live="polite">
-              <b>{progress === "done" ? "Installed" : "Installing"}</b>
-              <span>
-                {progress === "ask"
-                  ? "1 of 3 · Confirm on the phone"
-                  : progress === "add"
-                    ? "2 of 3 · Adding the heart icon"
-                    : "3 of 3 · Ready on the home screen"}
-              </span>
-              <i data-step={progress} />
-            </div>,
+            <>
+              <dialog ref={guideRef} className="install-app-card" aria-labelledby="install-app-title">
+                <h2 id="install-app-title">Add Marriage Connect to your home screen</h2>
+                {ios ? (
+                  <ol>
+                    <li>If you opened this page inside another app, open it in Safari.</li>
+                    <li>Tap <b>Share</b>, then <b>Add to Home Screen</b>.</li>
+                    <li>If shown, turn on <b>Open as Web App</b>, then tap <b>Add</b>.</li>
+                  </ol>
+                ) : (
+                  <ol>
+                    <li>Open your browser menu.</li>
+                    <li>Choose <b>Install app</b> or <b>Add to Home screen</b>, if available.</li>
+                  </ol>
+                )}
+                <form method="dialog">
+                  <button type="submit" className="install-app-go">Done</button>
+                </form>
+              </dialog>
+              {showInstalled ? (
+                <div className="install-progress" role="status">
+                  <b>Marriage Connect installed</b>
+                  <span>Open it from your home screen or app launcher.</span>
+                </div>
+              ) : null}
+            </>,
             document.body,
           )
         : null}
@@ -158,11 +199,9 @@ export function InstallAppMenuItem() {
     <button
       type="button"
       role="menuitem"
+      tabIndex={-1}
       className="nav-menu-item"
-      onClick={(event) => {
-        event.stopPropagation();
-        void api.install();
-      }}
+      onClick={() => void api.install()}
     >
       <span className="nav-3d-ico">
         <NavGlyph name="install" />

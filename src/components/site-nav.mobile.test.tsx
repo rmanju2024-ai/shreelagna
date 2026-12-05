@@ -63,8 +63,14 @@ describe("mobile primary navigation", () => {
     const more = screen.getByRole("button", { name: /more/i });
 
     fireEvent.click(more);
-    fireEvent.keyDown(document, { key: "Escape" });
+    const help = screen.getByRole("menuitem", { name: "About & Help" });
+    expect(document.activeElement).toBe(help);
+    fireEvent.keyDown(help, { key: "ArrowDown" });
+    const signOut = screen.getByRole("button", { name: "Sign out" });
+    expect(document.activeElement).toBe(signOut);
+    fireEvent.keyDown(signOut, { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(more);
 
     fireEvent.click(more);
     fireEvent.mouseDown(document.body);

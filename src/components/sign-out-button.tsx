@@ -10,9 +10,11 @@ import { btnGhost } from "@/lib/ui/classes";
 export function SignOutButton({
   className,
   icon = false,
+  menuItem = false,
 }: {
   className?: string;
   icon?: boolean;
+  menuItem?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -27,7 +29,8 @@ export function SignOutButton({
   }
 
   return (
-    <button type="button" className={className || btnGhost} disabled={busy} onClick={onClick}>
+    <button type="button" className={className || btnGhost} disabled={busy} onClick={onClick}
+      role={menuItem ? "menuitem" : undefined} tabIndex={menuItem ? -1 : undefined}>
       {icon ? (
         <span className="nav-3d-ico">
           <NavGlyph name="out" />

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export const BROWSE_PHOTO_ROTATE_MS = 10_000;
 export const FEATURED_MATCH_FLOOR = 80;
@@ -93,20 +93,42 @@ function CardPhoto({
   featured: boolean;
 }) {
   const album = browseCardAlbum(note);
+  const photoRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   useEffect(() => {
-    if (album.length < 2) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) return;
-    const timer = window.setInterval(() => {
-      setIndex((current) => (current + 1) % album.length);
-    }, BROWSE_PHOTO_ROTATE_MS);
-    return () => window.clearInterval(timer);
+    const photo = photoRef.current;
+    if (album.length < 2 || !photo || typeof IntersectionObserver === "undefined") return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+    let timer: number | undefined;
+    function sync() {
+      if (visible && !motion.matches && !document.hidden) {
+        timer ??= window.setInterval(() => {
+          setIndex((current) => (current + 1) % album.length);
+        }, BROWSE_PHOTO_ROTATE_MS);
+      } else {
+        window.clearInterval(timer);
+        timer = undefined;
+      }
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(photo);
+    motion.addEventListener("change", sync);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      observer.disconnect();
+      motion.removeEventListener("change", sync);
+      document.removeEventListener("visibilitychange", sync);
+      window.clearInterval(timer);
+    };
   }, [album.length]);
   const shown = album[index] ?? album[0];
   const facts = [note.age, note.height].filter(Boolean).join(" · ");
   return (
-    <div className="sx-photo">
+    <div className="sx-photo" ref={photoRef}>
       {shown ? (
         <span className="sx-photo-album">
           {/* Same plain image as Interests. The optimizer was leaving these cards blank. */}

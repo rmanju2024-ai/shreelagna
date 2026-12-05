@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { dismissTo, profileLeaveTarget, profileOpenHref, withProfileFrom } from "./dismiss";
+import { discoverResultsReturnHref, dismissTo, profileLeaveTarget, profileOpenHref, withDiscoverResultsReturn, withProfileFrom } from "./dismiss";
 
 describe("dismissTo", () => {
   it("goes back immediately when there is history", () => {
@@ -58,5 +58,17 @@ describe("dismissTo", () => {
     expect(profileOpenHref("p1", "safety")).toBe("/desk/people?open=p1&peek=profile");
     expect(withProfileFrom("/browse/p1", "alerts")).toBe("/browse/p1?from=alerts");
     expect(withProfileFrom("/app/chat", "alerts")).toBe("/app/chat");
+  });
+
+  it("carries the exact results page without allowing an unrelated return destination", () => {
+    const results = "/browse/results?view=custom&city=Mysuru&city=Bengaluru&page=3";
+    const href = withDiscoverResultsReturn(profileOpenHref("p1", "discover"), results);
+    const url = new URL(href, "https://local.invalid");
+    expect(url.pathname).toBe("/browse/p1");
+    expect(url.searchParams.get("from")).toBe("discover");
+    expect(discoverResultsReturnHref(url.searchParams.get("returnTo"))).toBe(results);
+    for (const invalid of ["https://offsite.example/browse/results", "//offsite.example", "/browse/results-other", "/app/account", "/browse/results#profile"]) {
+      expect(discoverResultsReturnHref(invalid)).toBeNull();
+    }
   });
 });

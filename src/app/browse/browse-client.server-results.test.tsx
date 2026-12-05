@@ -1,13 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
-import { EMPTY_BROWSE_FILTERS } from "@/lib/match/browse-filters";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it } from "vitest";
+import { EMPTY_BROWSE_FILTERS, parseBrowseFilters } from "@/lib/match/browse-filters";
 import { emptyBrowseBuckets, type BrowseScoreRow } from "@/lib/match/browse-match";
 import { BrowseClient } from "./browse-client";
-
-const push = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 afterEach(cleanup);
 
@@ -31,7 +28,9 @@ it("renders an already filtered server page, exact total and URL-backed pager", 
   );
   expect(screen.getByText(/^115 profiles/)).toBeTruthy();
   expect(screen.getByText("Page 11 of 12")).toBeTruthy();
-  expect(screen.getByRole("link", { name: /Older match/i })).toBeTruthy();
+  const profile = new URL(screen.getByRole("link", { name: /Older match/i }).getAttribute("href")!, "http://localhost");
+  expect(profile.pathname).toBe("/browse/older-match");
+  expect(profile.searchParams.get("returnTo")).toBe("/browse/results?view=custom&city=Mysuru&page=11");
   for (const [label, page] of [["Previous", "10"], ["Next", "12"]]) {
     const href = screen.getByRole("link", { name: label }).getAttribute("href");
     const url = new URL(href ?? "", "http://localhost");
@@ -47,8 +46,38 @@ it("submits edited filters to the server results route and keeps the selected ci
     catalog={{}} lists={emptyBrowseBuckets()} religions={[]} communities={[]} filterPage
     serverResults={{ page: 1, pageSize: 10, total: 0 }} />);
   fireEvent.change(screen.getByRole("spinbutton", { name: "Age from" }), { target: { value: "25" } });
-  fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-  expect(push).toHaveBeenLastCalledWith("/browse/results?view=custom&age_min=25&city=Mysuru");
+  const apply = screen.getByRole("button", { name: "Apply" });
+  const fields = screen.getByRole("spinbutton", { name: "Age to" });
+  expect(fields.compareDocumentPosition(apply) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const form = apply.closest("form")!;
+  expect(form.getAttribute("action")).toBe("/browse/results");
+  expect(form.method).toBe("get");
+  const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+  expect(data.view).toBe("custom");
+  expect(parseBrowseFilters(data)).toEqual({ ...filters, ageMin: 25 });
+  expect(fireEvent.submit(form)).toBe(true);
+  expect(screen.getByRole("button", { name: "Searching…" }).hasAttribute("disabled")).toBe(true);
+  expect(fireEvent.submit(form)).toBe(false);
+  act(() => { window.dispatchEvent(new Event("pageshow")); });
+  expect(screen.getByRole("button", { name: "Apply" }).hasAttribute("disabled")).toBe(false);
+});
+
+it("keeps a city independently searchable and explains an inverted age range before submitting", () => {
+  render(<BrowseClient lookingFor="Bride" notice={null} user initialView="custom" initialFilters={EMPTY_BROWSE_FILTERS}
+    catalog={{}} lists={emptyBrowseBuckets()} religions={[]} communities={[]} filterPage
+    serverResults={{ page: 1, pageSize: 10, total: 0 }} />);
+  const city = screen.getByRole("button", { name: "Residence city" }) as HTMLButtonElement;
+  expect(city.disabled).toBe(false);
+  const start = screen.getByRole("spinbutton", { name: "Age from" });
+  const end = screen.getByRole("spinbutton", { name: "Age to" });
+  fireEvent.change(start, { target: { value: "40" } });
+  fireEvent.change(end, { target: { value: "30" } });
+  const form = screen.getByRole("button", { name: "Apply" }).closest("form")!;
+  expect(fireEvent.submit(form)).toBe(false);
+  expect(screen.getByRole("alert").textContent).toMatch(/ending age/);
+  expect(document.activeElement).toBe(end);
+  fireEvent.change(end, { target: { value: "50" } });
+  expect(fireEvent.submit(form)).toBe(true);
 });
 
 it("shows a retry with the same search instead of asking the member to create a profile", () => {

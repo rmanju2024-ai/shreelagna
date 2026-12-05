@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useMemo, useState, useSyncExternalStore, type ComponentProps } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { BrowseCard, type BrowseCardNote } from "@/app/browse/browse-card";
 import { BrowseFilterDesk } from "@/app/browse/browse-filter-desk";
 import { EMPTY_BROWSE_FILTERS, profileFitsBrowse, type BrowseFilters } from "@/lib/match/browse-filters";
@@ -10,6 +9,7 @@ import { type BrowseScoreRow, type BrowseView } from "@/lib/match/browse-match";
 import type { DiscoverFeedInfo, DiscoverPageInfo } from "@/lib/match/browse-query";
 import { pageCount, pageItems } from "@/lib/match/inbox-card";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
+import { withDiscoverResultsReturn } from "@/lib/ui/dismiss";
 import { NavGlyph } from "@/components/nav-icons";
 import { OwnerGate } from "@/components/owner-gate";
 
@@ -122,11 +122,6 @@ function filterHref(filters: BrowseFilters) {
   const search = new URLSearchParams(discoverResultsHref("custom", filters).split("?")[1]);
   search.delete("view");
   return search.size ? `${ADVANCED_FILTER_HREF}?${search}` : ADVANCED_FILTER_HREF;
-}
-
-function ServerBrowseFilters(props: Omit<ComponentProps<typeof BrowseFilterDesk>, "onApply" | "onClear">) {
-  const router = useRouter();
-  return <BrowseFilterDesk {...props} onApply={(next) => router.push(discoverResultsHref("custom", next))} />;
 }
 
 const JOURNEY_LINKS = [
@@ -278,6 +273,7 @@ function CategoryRow({
       )}
       <div className="sx-view-all-center">
         {hasMore ? (
+          // Use a document link so the dynamic profile preview cannot intercept "results".
           <a className="sx-view-all" href={discoverResultsHref(item.id)}>
             View all{count == null ? "" : ` ${count}`} profiles <span aria-hidden>→</span>
           </a>
@@ -386,6 +382,7 @@ export function BrowseClient({
           {user && !notice ? <DiscoverJourney /> : null}
         </div>
         {!notice && !listMode ? (
+          // "filter" is a page, not a profile to open in the preview slot.
           <a className="sx-filter-link" href={ADVANCED_FILTER_HREF} aria-label="Open advanced filter">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
               <path d="M4 6h16M7 12h10M10 18h4" />
@@ -423,10 +420,11 @@ export function BrowseClient({
         ) : listMode ? (
           <section className="sx-results" aria-live="polite">
             {filterPage && serverResults ? (
-              <ServerBrowseFilters key={filterHref(initialFilters)} filters={initialFilters}
-                religions={religions} communities={communities} fromProfile={fromProfile} />
+              <BrowseFilterDesk key={filterHref(initialFilters)} discover searchAction="/browse/results"
+                filters={initialFilters} religions={religions} communities={communities} fromProfile={fromProfile} />
             ) : filterPage ? (
               <BrowseFilterDesk
+                discover
                 filters={filters}
                 religions={religions}
                 communities={communities}
@@ -446,17 +444,23 @@ export function BrowseClient({
             {filterPage && serverResults ? null : (
               <header className="sx-results-head">
                 <p>{resultCount} {resultCount === 1 ? "profile" : "profiles"} · {currentView.hint}</p>
-                {currentView.id === "custom" && !filterPage ? <Link className={btnGhost} href={filterHref(initialFilters)}>Edit filters</Link> : null}
+                {currentView.id === "custom" && !filterPage ? <a className={btnGhost} href={filterHref(initialFilters)}>Edit filters</a> : null}
               </header>
             )}
             {viewNotes?.[currentView.id] && shown.length ? <p className="sx-note">{viewNotes[currentView.id]}</p> : null}
             {shown.length ? (
               <ul className="sx-grid is-results-list">
                 {shown.map((note, index) => (
-                  <BrowseCard key={`${currentView.id}-${note.id}`} note={note} priority={index < 3} />
+                  <BrowseCard
+                    key={`${currentView.id}-${note.id}`}
+                    note={fullResults && serverResults
+                      ? { ...note, href: withDiscoverResultsReturn(note.href, pageHref(currentPage)) }
+                      : note}
+                    priority={index < 3}
+                  />
                 ))}
               </ul>
-            ) : (
+            ) : filterPage && serverResults ? null : (
               <div className="sx-empty">
                 <h3>{viewNotes?.[currentView.id] || emptyLine(currentView.id, houseCount, !filterPage || customApplied && !serverResults)}</h3>
               </div>
@@ -465,7 +469,7 @@ export function BrowseClient({
               <nav className="sx-pager" aria-label="Search pages">
                 {currentPage > 1 ? (
                   serverResults
-                    ? <Link className={btnGhost} href={pageHref(currentPage - 1)}>Previous</Link>
+                    ? <a className={btnGhost} href={pageHref(currentPage - 1)}>Previous</a>
                     : <button type="button" className={btnGhost} onClick={() => setPage(currentPage - 1)}>Previous</button>
                 ) : (
                   <span />
@@ -473,7 +477,7 @@ export function BrowseClient({
                 <p>Page {currentPage} of {pages}</p>
                 {currentPage < pages ? (
                   serverResults
-                    ? <Link className={btnGhost} href={pageHref(currentPage + 1)}>Next</Link>
+                    ? <a className={btnGhost} href={pageHref(currentPage + 1)}>Next</a>
                     : <button type="button" className={btnGhost} onClick={() => setPage(currentPage + 1)}>Next</button>
                 ) : (
                   <span />
@@ -482,7 +486,7 @@ export function BrowseClient({
             ) : null}
           </section>
         ) : (
-          <div className="sx-feed is-board">
+          <div className="sx-feed is-board is-discover">
             {PREVIEW_VIEWS.map((item) => {
               const notes = rankedByView[item.id] ?? [];
               const count = feedInfo ? feedInfo.counts?.[item.id] : notes.length;

@@ -1,57 +1,66 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { btnGhost } from "@/lib/ui/classes";
-import { dismissTo, profileLeaveTarget } from "@/lib/ui/dismiss";
+import { useIsClient } from "@/lib/ui/use-is-client";
 
 export function ProfilePeek({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useIsClient();
+  const closeRef = useRef<HTMLButtonElement>(null);
 
-  const close = useCallback(() => {
-    const from = new URLSearchParams(window.location.search).get("from");
-    dismissTo(router, profileLeaveTarget(from).href);
-  }, [router]);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  // This component is only rendered by an intercepted navigation. Going
+  // back restores the exact results page instead of racing it with a redirect.
+  const close = () => router.back();
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        close();
-      }
-    };
+    if (!mounted) return;
+    const opener = document.activeElement;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKey, true);
+    closeRef.current?.focus({ preventScroll: true });
     return () => {
       document.body.style.overflow = prev;
-      window.removeEventListener("keydown", onKey, true);
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
     };
-  }, [close]);
+  }, [mounted]);
 
   if (!mounted) return null;
 
   return createPortal(
     <div className="desk-ticket-layer portrait-peek-layer" role="presentation" onClick={close}>
       <div
-        className="desk-ticket-modal card-3d portrait-peek-modal"
+        className="desk-ticket-modal card-3d portrait-peek-modal is-member-peek"
         role="dialog"
         aria-modal="true"
         aria-labelledby="portrait-peek-title"
         onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          // A photo, video or verification overlay gets the keyboard first.
+          if (document.querySelector(".pv-lightbox, .pv-mobile-pop, dialog[open]")) return;
+          if (event.key === "Escape") {
+            event.preventDefault();
+            close();
+          } else if (event.key === "Tab") {
+            const items = [...event.currentTarget.querySelectorAll<HTMLElement>(
+              'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]',
+            )].filter((item) => item.tabIndex >= 0 && item.getClientRects().length > 0);
+            const first = items[0];
+            const last = items.at(-1);
+            if (first && last && document.activeElement === (event.shiftKey ? first : last)) {
+              event.preventDefault();
+              (event.shiftKey ? last : first).focus();
+            }
+          }
+        }}
       >
         <header className="desk-ticket-modal-head portrait-peek-head">
           <h2 id="portrait-peek-title" className="visually-hidden">
             Profile
           </h2>
-          <button type="button" className={`${btnGhost} desk-ticket-modal-close`} onClick={close}>
+          <button ref={closeRef} type="button" className={`${btnGhost} desk-ticket-modal-close`} onClick={close}>
             Close
           </button>
         </header>

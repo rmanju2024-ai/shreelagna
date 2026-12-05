@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { NavGlyph } from "@/components/nav-icons";
 import { SignOutButton } from "@/components/sign-out-button";
 import { InstallAppMenuItem } from "@/components/install-app";
@@ -76,7 +76,7 @@ function NavChip({
     );
   }
   return (
-    <Link href={item.href} prefetch aria-current={current ? "page" : undefined} className={className}>
+    <Link href={item.href} aria-current={current ? "page" : undefined} className={className}>
       {body}
     </Link>
   );
@@ -86,7 +86,7 @@ function MenuLink({ item, current, same }: { item: NavItem; current: boolean; sa
   const badge = unreadLabel(item.badge ?? 0);
   if (same) {
     return (
-      <span role="menuitem" aria-current="page" className={`nav-menu-item${current ? " is-on" : ""}`}>
+      <span role="menuitem" aria-disabled="true" aria-current="page" className={`nav-menu-item${current ? " is-on" : ""}`}>
         <span className="nav-3d-ico">
           <NavGlyph name={item.icon} />
         </span>
@@ -96,7 +96,7 @@ function MenuLink({ item, current, same }: { item: NavItem; current: boolean; sa
     );
   }
   return (
-    <Link href={item.href} role="menuitem" className={`nav-menu-item${current ? " is-on" : ""}`}>
+    <Link href={item.href} role="menuitem" tabIndex={-1} className={`nav-menu-item${current ? " is-on" : ""}`}>
       <span className="nav-3d-ico">
         <NavGlyph name={item.icon} />
       </span>
@@ -129,26 +129,30 @@ function NavGroup({
   const ref = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
   const mark = unreadLabel(badge ?? 0);
 
+  function closeToTrigger() {
+    setOpen(false);
+    triggerRef.current?.focus();
+  }
+
   useEffect(() => {
+    if (!open) return;
     function onDoc(event: MouseEvent) {
       const target = event.target as Node;
       if (!ref.current?.contains(target) && !menuRef.current?.contains(target)) setOpen(false);
     }
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
     document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("keydown", onKey);
     };
-  }, []);
+  }, [open]);
 
   useLayoutEffect(() => {
     if (!open) return;
+    const menu = menuRef.current;
+    (menu?.querySelector<HTMLElement>("a[href], button:not([disabled])") ?? menu)?.focus();
     function place() {
       const el = triggerRef.current;
       if (!el) return;
@@ -165,11 +169,32 @@ function NavGroup({
 
   const menu = open ? (
     <div
+      id={menuId}
       ref={menuRef}
       className={`nav-menu${mobile ? " is-mobile-sheet" : ""}`}
       role="menu"
+      aria-label={label}
+      tabIndex={-1}
       style={menuStyle}
-      onClick={() => setOpen(false)}
+      onClickCapture={(event) => {
+        if ((event.target as Element).closest("a[href], button")) closeToTrigger();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" || event.key === "Tab") {
+          if (event.key === "Escape") event.preventDefault();
+          closeToTrigger();
+          return;
+        }
+        if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+        const items = [...event.currentTarget.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")];
+        if (!items.length) return;
+        event.preventDefault();
+        const current = items.indexOf(document.activeElement as HTMLElement);
+        const next = event.key === "Home" ? 0
+          : event.key === "End" ? items.length - 1
+            : (current + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+        items[next].focus();
+      }}
     >
       {children}
     </div>
@@ -183,6 +208,13 @@ function NavGroup({
         className={`nav-3d${overlay ? " is-overlay" : ""}${current || open ? " is-on" : ""}`}
         aria-expanded={open}
         aria-haspopup="menu"
+        aria-controls={open ? menuId : undefined}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" && !open) {
+            event.preventDefault();
+            event.currentTarget.click();
+          }
+        }}
         onClick={(event) => {
           if (!open) {
             setMobile(window.matchMedia("(max-width: 820px)").matches);
@@ -237,28 +269,28 @@ export function HeaderNav({
   useLayoutEffect(() => {
     const mq = window.matchMedia("(max-width: 820px)");
     const root = document.documentElement;
-    const syncDock = () => setDock(mq.matches);
     const pinToVisualViewport = () => {
       const vv = window.visualViewport;
-      if (!vv) {
-        root.style.setProperty("--mobile-dock-shift", "0px");
+      if (!mq.matches || !vv) {
+        root.style.removeProperty("--mobile-dock-shift");
         return;
       }
       const obscured = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
       root.style.setProperty("--mobile-dock-shift", `${obscured}px`);
     };
+    const syncDock = () => {
+      setDock(mq.matches);
+      pinToVisualViewport();
+    };
     const vv = window.visualViewport;
     syncDock();
-    pinToVisualViewport();
     mq.addEventListener("change", syncDock);
     window.addEventListener("resize", pinToVisualViewport);
-    window.addEventListener("scroll", pinToVisualViewport, true);
     vv?.addEventListener("resize", pinToVisualViewport);
     vv?.addEventListener("scroll", pinToVisualViewport);
     return () => {
       mq.removeEventListener("change", syncDock);
       window.removeEventListener("resize", pinToVisualViewport);
-      window.removeEventListener("scroll", pinToVisualViewport, true);
       vv?.removeEventListener("resize", pinToVisualViewport);
       vv?.removeEventListener("scroll", pinToVisualViewport);
       root.style.removeProperty("--mobile-dock-shift");
@@ -347,7 +379,7 @@ export function HeaderNav({
         >
           {more.map((item) => <MenuLink key={item.href} item={item} current={pathMatches(pathname, item.href)} same={samePlace(pathname, item.href)} />)}
           <InstallAppMenuItem />
-          {user ? <SignOutButton className="nav-menu-item" icon /> : null}
+          {user ? <SignOutButton className="nav-menu-item" icon menuItem /> : null}
         </NavGroup>
       </div>
     </nav>

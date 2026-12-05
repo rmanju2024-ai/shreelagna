@@ -72,7 +72,6 @@ export default async function BrowsePage({
   const showAll = one(params.all) === "1";
   const filterPage = one(params.filterPage) === "1";
   const { supabase, user } = await getAuth();
-  const faithPromise = loadFaithCatalog();
 
   let notice: string | null = null;
   let noticeKind: DiscoverNotice | undefined;
@@ -146,7 +145,7 @@ export default async function BrowsePage({
     details: mine.is_complete !== true,
     held: mine.status === "on_hold",
   }) : null;
-  const faith = await faithPromise;
+  const faith = filterPage && !notice ? await loadFaithCatalog() : null;
 
   return (
     <PageShell>
@@ -166,12 +165,12 @@ export default async function BrowsePage({
         viewNotes={viewNotes}
         serverResults={serverResults}
         feedInfo={feedInfo}
-        religions={[...new Set(faith.religions.map((row) => row.name).filter(Boolean))]}
-        communities={[...new Set(faith.communities.map((row) => row.name).filter(Boolean))]}
+        religions={[...new Set(faith?.religions.map((row) => row.name).filter(Boolean))]}
+        communities={[...new Set(faith?.communities.map((row) => row.name).filter(Boolean))]}
         fullResults={showAll}
         filterPage={filterPage}
         fromProfile={
-          mine
+          faith && mine
             ? {
                 country: ["India", browseText(mine.current_country), browseText(mine.native_country)].filter(
                   (item): item is string => Boolean(item),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { EMPTY_BROWSE_FILTERS, type BrowseFilters } from "@/lib/match/browse-filters";
 import { enrichFormLists, listsFromSeed } from "@/lib/profile/form-lists-seed";
 import { preferThenList } from "@/lib/profile/form-lists";
@@ -29,10 +29,14 @@ export function BrowseFilterDesk({
   onApply,
   onClear,
   fromProfile,
+  discover = false,
+  searchAction,
 }: {
   filters: BrowseFilters;
   religions: string[];
   communities: string[];
+  discover?: boolean;
+  searchAction?: string;
   fromProfile?: {
     country?: string[];
     state?: string[];
@@ -61,23 +65,36 @@ export function BrowseFilterDesk({
   const lifestyles = SEED.diets;
   const educations = SEED.educations;
   const incomes = SEED.incomes;
+  const [source, setSource] = useState(filters);
   const [draft, setDraft] = useState<BrowseFilters>(filters);
+  const [ageError, setAgeError] = useState(false);
+  const [pending, setPending] = useState(false);
+  const ageErrorId = useId();
+
+  if (source !== filters) {
+    setSource(filters);
+    setDraft(filters);
+    setAgeError(false);
+  }
 
   useEffect(() => {
-    setDraft(filters);
-  }, [filters]);
+    if (!searchAction) return;
+    const resetPending = () => setPending(false);
+    window.addEventListener("pageshow", resetPending);
+    return () => window.removeEventListener("pageshow", resetPending);
+  }, [searchAction]);
 
   const cityOptions = useMemo(
     () =>
       preferThenList(
         sorted(
           cities
-            .filter((row) => (draft.state.length ? draft.state.includes(row.state) : false))
+            .filter((row) => (draft.state.length ? draft.state.includes(row.state) : discover))
             .map((row) => row.name),
         ),
         fromProfile?.city,
       ),
-    [cities, draft.state, fromProfile?.city],
+    [cities, discover, draft.state, fromProfile?.city],
   );
   const countryOptions = useMemo(() => preferThenList(countries, fromProfile?.country), [countries, fromProfile?.country]);
   const stateOptions = useMemo(() => preferThenList(states, fromProfile?.state), [states, fromProfile?.state]);
@@ -102,14 +119,54 @@ export function BrowseFilterDesk({
     [incomes, fromProfile?.income],
   );
 
+  const actions = (
+    <div className="sx-filter-actions">
+      <button type="submit" className={btnPrimary} disabled={pending}>
+        {pending ? "Searching…" : "Apply"}
+      </button>
+      <button
+        type="button"
+        className={btnGhost}
+        disabled={pending}
+        onClick={() => {
+          setDraft(EMPTY_BROWSE_FILTERS);
+          setAgeError(false);
+          onClear?.();
+        }}
+      >
+        Clear
+      </button>
+    </div>
+  );
+
   return (
     <form
-      className="sx-filter"
+      className={`sx-filter${discover ? " is-discover-filter" : ""}`}
+      aria-busy={pending || undefined}
+      action={searchAction}
+      method={searchAction ? "get" : undefined}
       onSubmit={(event) => {
+        if (pending) {
+          event.preventDefault();
+          return;
+        }
+        if (discover && draft.ageMin != null && draft.ageMax != null && draft.ageMin > draft.ageMax) {
+          event.preventDefault();
+          setAgeError(true);
+          event.currentTarget.querySelector<HTMLInputElement>("[name=age_max]")?.focus();
+          return;
+        }
+        if (searchAction) {
+          // A normal GET avoids mistaking "results" for a profile preview.
+          setPending(true);
+          return;
+        }
         event.preventDefault();
         onApply?.(draft);
       }}
     >
+      {searchAction ? <input type="hidden" name="view" value="custom" /> : null}
+      {searchAction && !includeKind ? draft.kind.map((kind) => <input key={kind} type="hidden" name="kind" value={kind} />) : null}
       <div className="sx-filter-head">
         <div>
           <p>
@@ -118,21 +175,7 @@ export function BrowseFilterDesk({
               : "Pick what you want, then Apply. Age can be 18 to 80."}
           </p>
         </div>
-        <div className="sx-filter-actions">
-          <button type="submit" className={btnPrimary}>
-            Apply
-          </button>
-          <button
-            type="button"
-            className={btnGhost}
-            onClick={() => {
-              setDraft(EMPTY_BROWSE_FILTERS);
-              onClear?.();
-            }}
-          >
-            Clear
-          </button>
-        </div>
+        {discover ? null : actions}
       </div>
       <div className="sx-fields">
         <label>
@@ -145,12 +188,13 @@ export function BrowseFilterDesk({
             placeholder="18"
             value={draft.ageMin ?? ""}
             className={inputClass}
-            onChange={(event) =>
+            onChange={(event) => {
+              setAgeError(false);
               setDraft((prev) => ({
                 ...prev,
                 ageMin: event.target.value ? Number.parseInt(event.target.value, 10) : null,
-              }))
-            }
+              }));
+            }}
           />
         </label>
         <label>
@@ -163,13 +207,17 @@ export function BrowseFilterDesk({
             placeholder="80"
             value={draft.ageMax ?? ""}
             className={inputClass}
-            onChange={(event) =>
+            aria-invalid={ageError || undefined}
+            aria-describedby={ageError ? ageErrorId : undefined}
+            onChange={(event) => {
+              setAgeError(false);
               setDraft((prev) => ({
                 ...prev,
                 ageMax: event.target.value ? Number.parseInt(event.target.value, 10) : null,
-              }))
-            }
+              }));
+            }}
           />
+          {ageError ? <small id={ageErrorId} className="sx-filter-error" role="alert">Enter an ending age that is at least the starting age.</small> : null}
         </label>
         {includeKind ? (
           <label>
@@ -215,7 +263,7 @@ export function BrowseFilterDesk({
               setDraft((prev) => ({
                 ...prev,
                 state,
-                city: prev.city.filter((item) => allowed.has(item)),
+                city: discover && !state.length ? prev.city : prev.city.filter((item) => allowed.has(item)),
               }));
             }}
           />
@@ -228,8 +276,8 @@ export function BrowseFilterDesk({
             values={draft.city}
             items={cityOptions}
             prefer={fromProfile?.city}
-            disabled={!draft.state.length}
-            anyLabel={draft.state.length ? "Any city" : "Choose a state first"}
+            disabled={!discover && !draft.state.length}
+            anyLabel={discover || draft.state.length ? "Any city" : "Choose a state first"}
             className={inputClass}
             onValuesChange={(city) => setDraft((prev) => ({ ...prev, city }))}
           />
@@ -368,6 +416,7 @@ export function BrowseFilterDesk({
           </label>
         ) : null}
       </div>
+      {discover ? actions : null}
     </form>
   );
 }

@@ -43,6 +43,19 @@ export function profileLeaveTarget(from?: string | null) {
   return { href: "/browse", label: "Close" };
 }
 
+/** Only this in-app destination may be carried forward from Discover results. */
+export function discoverResultsReturnHref(value: unknown): string | null {
+  if (typeof value !== "string" || !/^\/browse\/results(?:\?[^#\\\r\n]*)?$/.test(value)) return null;
+  const query = new URLSearchParams(value.slice("/browse/results".length)).toString();
+  return query ? `/browse/results?${query}` : "/browse/results";
+}
+
+export function withDiscoverResultsReturn(profileHref: string, resultsHref: string): string {
+  const url = new URL(withProfileFrom(profileHref, "discover"), "https://local.invalid");
+  url.searchParams.set("returnTo", resultsHref);
+  return `${url.pathname}${url.search}`;
+}
+
 /** A Discover page link such as "results&view=smart&page=2" is not a profile id. */
 export function browseSectionHref(id: string) {
   const [head, ...rest] = id.split("&");

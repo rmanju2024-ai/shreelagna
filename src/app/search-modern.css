@@ -329,6 +329,8 @@
 .sx-filter-head h2 { margin: 0; font-size: 1.1rem; }
 .sx-filter-head p { margin: 0.2rem 0 0; font-size: 0.82rem; color: var(--muted); }
 .sx-filter-actions { display: flex; gap: 0.5rem; }
+.is-discover-filter > .sx-filter-actions { justify-self: end; }
+.sx-filter-error { color: #8c2033; font-weight: 650; }
 .sx-fields { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
 .sx-fields label { display: grid; gap: 0.35rem; }
 .sx-fields label span { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
@@ -412,6 +414,14 @@
   .sx-grid.is-results-list .sx-photo { width: 6.75rem; min-height: 8.5rem; height: 8.5rem; }
   .sx-photo-copy h3 { font-size: 1.05rem; }
   .sx-foot em { display: none; }
+}
+@media (min-width: 640px) {
+  .sx-feed.is-discover .sx-row { width: 100%; }
+  .sx-feed.is-discover .sx-row .sx-card {
+    --sx-card-fit: min(var(--sx-card), calc((100% - 3 * var(--sx-gap)) / 4));
+    flex-basis: var(--sx-card-fit);
+    width: var(--sx-card-fit);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .sx-card-link, .sx-photo img, .sx-skel, .sx-3d-banner::after, .sx-star, .sx-feed .sx-row { transition: none; animation: none; }
@@ -782,6 +792,7 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   position: relative;
   z-index: 9;
 }
+.portrait-peek-modal.is-member-peek .pv-shell .pv-close-bar { display: none; }
 @media (max-width: 560px) { .ph-bar { border-radius: 1.4rem; } .ph-bar .safety-profile-control { margin-left: 0; } }
 .list-cards { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
 .list-cards.is-hub { max-width: 34rem; }

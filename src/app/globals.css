@@ -7114,8 +7114,10 @@ a.browse-view {
   pointer-events: none;
 }
 
-.portrait-peek-modal:has(.pv-top-actions) .portrait-peek-head .desk-ticket-modal-close {
-  display: none;
+.portrait-peek-modal.is-member-peek .portrait-peek-head {
+  height: auto;
+  min-height: 44px;
+  margin-bottom: 0.35rem;
 }
 .portrait-peek-head .desk-ticket-modal-close {
   pointer-events: auto;
@@ -12588,32 +12590,19 @@ button.set-switch[aria-checked="true"]::after,
   font-size: 1rem;
   cursor: pointer;
 }
-.install-app-sheet {
-  position: fixed;
-  inset: 0;
-  z-index: 12000;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-}
-.install-app-scrim {
-  position: absolute;
-  inset: 0;
-  border: 0;
-  background: rgb(15 23 42 / 45%);
-  cursor: pointer;
-}
 .install-app-card {
-  position: relative;
-  z-index: 1;
-  width: min(26rem, 100%);
-  margin: 0;
+  width: min(26rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  margin: auto;
   padding: 1.1rem 1.15rem 1.2rem;
+  border: 1px solid rgb(184 137 76 / 45%);
   border-radius: 1.2rem;
   background: #fffaf3;
   color: #3f0e0d;
   box-shadow: 0 18px 40px rgb(0 0 0 / 28%);
 }
+.install-app-card::backdrop { background: rgb(15 23 42 / 45%); }
 .install-app-card h2 { margin: 0; font-size: 1.15rem; }
 .install-app-card ol {
   margin: 0.7rem 0 1rem;
@@ -12623,12 +12612,14 @@ button.set-switch[aria-checked="true"]::after,
   font-size: 0.9rem;
   line-height: 1.45;
 }
-.install-app-card .install-app-go { width: 100%; }
+.install-app-card .install-app-go { width: 100%; min-height: 44px; }
 .install-progress {
   position: fixed;
   z-index: 12000;
   left: 0.7rem;
   right: 0.7rem;
+  width: min(26rem, calc(100% - 1.4rem));
+  margin-inline: auto;
   bottom: calc(5.2rem + env(safe-area-inset-bottom));
   display: grid;
   gap: 0.2rem;
@@ -12641,15 +12632,6 @@ button.set-switch[aria-checked="true"]::after,
 }
 .install-progress b { font-size: 0.92rem; }
 .install-progress span { font-size: 0.78rem; color: #7d6b63; }
-.install-progress i {
-  display: block;
-  height: 0.28rem;
-  margin-top: 0.35rem;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #c2415a 33%, rgb(194 65 90 / 25%) 33%);
-}
-.install-progress i[data-step="add"] { background: linear-gradient(90deg, #c2415a 66%, rgb(194 65 90 / 25%) 66%); }
-.install-progress i[data-step="done"] { background: #1f8a32; }
 
 .push-alerts-card {
   display: grid;

@@ -49,6 +49,23 @@ describe("profile safety and close behaviour", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("uses the exact Discover results link regardless of browser history", () => {
+    setReferrer("https://other.example/", 4);
+    const href = "/browse/results?view=custom&city=Mysuru&page=3";
+    render(<BackLink fallback={href}>Back to results</BackLink>);
+    const link = screen.getByRole("link", { name: "Back to results" });
+    const wasPrevented = vi.fn();
+    document.addEventListener("click", (event) => {
+      wasPrevented(event.defaultPrevented);
+      event.preventDefault();
+    }, { once: true });
+    fireEvent.click(link);
+    expect(link.getAttribute("href")).toBe(href);
+    expect(wasPrevented).toHaveBeenCalledWith(false);
+    expect(back).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it("asks before blocking and can be cancelled", () => {
     const { container } = render(<SafetyProfileControl profileId="p1" returnTo="/browse/p1" name="Asha" />);
     fireEvent.click(screen.getByText(/Block/));

@@ -1,4 +1,4 @@
-import { BrowseProfileView } from "@/app/browse/browse-profile-view";
+import { BrowseProfileView, type BrowseProfileSearchParams } from "@/app/browse/browse-profile-view";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { browseSectionHref } from "@/lib/ui/dismiss";
 import { redirect } from "next/navigation";
@@ -8,7 +8,7 @@ export default async function BrowseProfilePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; sent?: string; contact?: string; wa?: string; safety?: string; from?: string; preview?: string }>;
+  searchParams: Promise<BrowseProfileSearchParams>;
 }) {
   const { id } = await params;
   const section = browseSectionHref(id);
