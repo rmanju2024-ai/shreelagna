@@ -1,3 +1,5 @@
+import { CONTACT_TOPICS, contactTopic } from "@/lib/desk/contact-topics";
+
 export const TICKET_STATUSES = ["new", "in_progress", "on_hold", "done"] as const;
 
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
@@ -58,6 +60,13 @@ export type TicketNote = {
   ticket_status?: string | null;
 };
 
+export type TicketReply = {
+  id: string;
+  created_at: string;
+  sender: "member" | "staff";
+  body: string;
+};
+
 export function notesByTicket(rows: TicketNote[]): Map<string, TicketNote[]> {
   const map = new Map<string, TicketNote[]>();
   for (const row of rows) {
@@ -75,7 +84,7 @@ export function isOpenTicket(status: string | null | undefined): boolean {
 export function ticketEnquiryLabel(type: string | null | undefined): string {
   if (type === "vadhu") return "Bride profile";
   if (type === "vara") return "Groom profile";
-  return "General help";
+  return CONTACT_TOPICS[contactTopic(type ?? null)];
 }
 
 /** Family-facing status — never expose desk jargon. */
@@ -123,7 +132,5 @@ export type MemberSupportRequest = {
   enquiry_type: string | null;
   message: string;
   status: string | null;
-  resolution: string | null;
-  assigned_to?: string | null;
-  handler?: string | null;
+  replies: TicketReply[];
 };

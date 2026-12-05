@@ -6,8 +6,9 @@ import { GoogleSignIn } from "@/app/login/google-button";
 import { FaqList } from "@/app/about/faq";
 import { SupportRequests } from "@/app/about/support-requests";
 import { ContactForm } from "@/app/contact/contact-form";
+import { contactTopic } from "@/lib/desk/contact-topics";
 import type { MemberSupportRequest } from "@/lib/desk/tickets";
-import { cardClass } from "@/lib/ui/classes";
+import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 
 type Tab = "about" | "help" | "requests" | "faq";
 
@@ -23,6 +24,10 @@ function parseTab(raw: string | null): Tab {
   return "about";
 }
 
+function tabHref(tab: Tab) {
+  return tab === "about" ? "/about" : `/about?tab=${tab}`;
+}
+
 /* ── Tab bar ─────────────────────────────────────────────── */
 function TabBar({
   active,
@@ -34,13 +39,26 @@ function TabBar({
   requestCount: number;
 }) {
   return (
-    <div className="about-tabs-bar" role="tablist">
-      {TABS.map((t) => (
+    <div className="about-tabs-bar" role="tablist" aria-label="About and help sections">
+      {TABS.map((t, i) => (
         <button
           key={t.id}
+          id={`about-tab-${t.id}`}
+          type="button"
           role="tab"
+          aria-label={t.full}
           aria-selected={active === t.id}
+          aria-controls={`about-panel-${t.id}`}
+          tabIndex={active === t.id ? 0 : -1}
           onClick={() => onChange(t.id)}
+          onKeyDown={(event) => {
+            const target = event.key === "ArrowRight" ? (i + 1) % TABS.length
+              : event.key === "ArrowLeft" ? (i + TABS.length - 1) % TABS.length
+                : event.key === "Home" ? 0 : event.key === "End" ? TABS.length - 1 : null;
+            if (target === null) return;
+            event.preventDefault();
+            document.getElementById(`about-tab-${TABS[target].id}`)?.focus();
+          }}
           className="about-tab-btn"
         >
           <span className="about-tab-full">{t.full}</span>
@@ -57,12 +75,12 @@ function TabBar({
 /* ── About content ───────────────────────────────────────── */
 function AboutContent({ user }: { user: boolean }) {
   return (
-    <div className="about-tab-panel" role="tabpanel" aria-label="About us">
+    <>
       <div className="public-card-grid">
         {[
-          ["Who we serve",   "Indian families, with care and respect."],
-          ["How you begin",  "A Gmail sign-in. Family may write for the bride or groom. Conversation starts when both families are ready."],
-          ["How we keep faith", "For adults only. Private details stay private. Community, if shared, is treated with care."],
+          ["Built for Indian families", "Create your own matrimonial profile, or help a family member create theirs with their permission. The person featured must be 21 or older."],
+          ["From profile to introduction", "Sign in with Gmail, complete the profile and add a photo. Once it’s live, use Discover to find matches. With an active plan, you can chat after sending an interest, even while it’s pending."],
+          ["Share at your own pace", "Use Privacy controls to manage photo visibility and contact sharing. Identity verification is optional and is not a background check."],
         ].map(([t, d]) => (
           <article key={t} className={`${cardClass} public-story-card`}>
             <h2 className="font-[family-name:var(--font-display)]">{t}</h2>
@@ -73,10 +91,10 @@ function AboutContent({ user }: { user: boolean }) {
 
       {user ? null : (
         <div className="public-cta">
-          <GoogleSignIn label="Continue with Gmail" tone="ivory" />
+          <GoogleSignIn label="Continue with Gmail" tone="ivory" next="/app" />
         </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -85,78 +103,56 @@ function RequestsContent({
   user,
   requests,
   desk,
-  meId,
-  status,
+  requestsError,
 }: {
   user: boolean;
   requests: MemberSupportRequest[];
   desk: boolean;
-  meId: string | null;
-  status: string;
+  requestsError: boolean;
 }) {
+  if (desk) {
+    return <section className="help-requests"><h2>Staff requests</h2><p>Review and respond to all ticket statuses in Desk.</p><Link className={btnPrimary} href="/desk/tickets?status=all">Open Desk tickets</Link></section>;
+  }
   return (
-    <div className="about-tab-panel" role="tabpanel" aria-label="Your requests">
-      {user ? (
-        <SupportRequests requests={requests} desk={desk} meId={meId} status={status} />
-      ) : (
+    <>
+      {user ? <SupportRequests requests={requests} requestsError={requestsError} /> : (
         <section className="help-requests">
           <h2>Your requests</h2>
-          <p>Sign in to see notes you sent to staff, and how each one is going.</p>
+          <p>Sign in to track requests sent from your account. Guest requests are handled using the contact details provided.</p>
           <div className="public-cta">
-            <GoogleSignIn label="Continue with Gmail" tone="ivory" />
+            <GoogleSignIn label="Continue with Gmail" tone="ivory" next={tabHref("requests")} />
           </div>
         </section>
       )}
-    </div>
+      <p className="faq-footer">
+        <Link href={tabHref("help")} className={btnGhost}>Contact support</Link>
+        {user ? " For an older request that isn’t listed, mention it when you contact us." : null}
+      </p>
+    </>
   );
 }
 
-function HelpContent({ user, desk }: { user: boolean; desk: boolean }) {
+function HelpContent({ user, desk, topic }: { user: boolean; desk: boolean; topic: ReturnType<typeof contactTopic> }) {
   return (
-    <div className="about-tab-panel" role="tabpanel" aria-label="Help and contact">
-      <div className="help-genz-grid">
-        <aside className="help-genz-side">
-          <div className="help-genz-note">
-            <span aria-hidden>💌</span>
-            <h2>We&apos;ve got you</h2>
-            <p>Write in your own words. Short answers are on the FAQs tab.</p>
-            <Link href="/about?tab=requests" className="help-genz-link">
-              {user ? "See your requests →" : "Sign in to see requests →"}
-            </Link>
-          </div>
-          <ul className="help-genz-topics" aria-label="Popular help topics">
-            <li><span aria-hidden>🪄</span><div><b>Profile setup</b><small>Make a strong first impression</small></div></li>
-            <li><span aria-hidden>🔒</span><div><b>Safety &amp; privacy</b><small>Keep your details in your control</small></div></li>
-            <li><span aria-hidden>💬</span><div><b>Matches &amp; chats</b><small>Help with introductions</small></div></li>
-          </ul>
-          <p className="help-genz-legal">
-            Need policy details? Read our{" "}
-            <Link href="/privacy">Privacy Policy</Link>,{" "}
-            <Link href="/terms">Terms</Link>, or{" "}
-            <Link href="/community-rules">Community Rules</Link>.
-          </p>
-        </aside>
-        <div className={`${cardClass} help-genz-form-card`}>
-          {desk ? (
-            <div className="help-genz-form-head">
-              <span aria-hidden>✦</span>
-              <div>
-                <p>Staff</p>
-                <h2>Members write the requests</h2>
-                <p>Staff and admin do not raise a request here. Open Requests to take one and follow it.</p>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="help-genz-form-head">
-                <span aria-hidden>✦</span>
-                <div><p>Send a note</p><h2>How can we help?</h2></div>
-              </div>
-              <ContactForm />
-            </>
-          )}
+    <div className={`${cardClass} help-genz-form-card help-centre-card`}>
+      <div className="help-centre-head">
+        <div className="help-genz-form-head">
+          <span aria-hidden>✦</span>
+          <div><p>{desk ? "Staff support" : "Member support"}</p><h2>How can we help?</h2></div>
         </div>
+        <Link className={btnGhost} href={desk ? "/desk/tickets?status=all" : tabHref("requests")}>
+          {desk ? "Open Desk tickets" : "Track a request"}
+        </Link>
       </div>
+      {desk
+        ? <p>View, assign and respond to member tickets in Desk.</p>
+        : <ContactForm key={topic} signedIn={user} topic={topic} />}
+      <p className="help-genz-legal help-centre-links">
+        <Link href={tabHref("faq")}>FAQs</Link>{" · "}
+        <Link href="/privacy">Privacy Policy</Link>{" · "}
+        <Link href="/terms">Terms</Link>{" · "}
+        <Link href="/community-rules">Community Rules &amp; Safety</Link>
+      </p>
     </div>
   );
 }
@@ -165,45 +161,39 @@ function HelpContent({ user, desk }: { user: boolean; desk: boolean }) {
 export function AboutHelpTabs({
   user,
   desk = false,
-  meId = null,
-  status = "new",
   requests = [],
+  requestsError = false,
 }: {
   user: boolean;
   desk?: boolean;
-  meId?: string | null;
-  status?: string;
   requests?: MemberSupportRequest[];
+  requestsError?: boolean;
 }) {
   const router = useRouter();
-  const requestedTab = parseTab(useSearchParams().get("tab"));
-  const tab = desk && requestedTab !== "faq" ? "about" : requestedTab;
+  const params = useSearchParams();
+  const tab = parseTab(params.get("tab"));
 
   const switchTab = (t: Tab) => {
     if (t === tab) return;
-    if (t === "requests" && user) {
-      router.push(desk ? `/about?tab=requests&status=${status}` : "/about?tab=requests");
+    if (t === "requests" && user && !desk) {
+      router.push(tabHref(t));
       return;
     }
-    const url = new URL(window.location.href);
-    if (t === "about") url.searchParams.delete("tab");
-    else url.searchParams.set("tab", t);
-    window.history.replaceState({}, "", url.toString());
+    window.history.replaceState({}, "", tabHref(t));
   };
 
   return (
     <>
-      {desk ? null : <TabBar active={tab} onChange={switchTab} requestCount={requests.length} />}
-      {tab === "faq" ? null : desk || tab === "about" ? <AboutContent user={user} /> : null}
-      {!desk && tab === "help" ? <HelpContent user={user} desk={desk} /> : null}
-      {!desk && tab === "requests" ? (
-        <RequestsContent user={user} requests={requests} desk={desk} meId={meId} status={status} />
-      ) : null}
-      {tab === "faq" ? (
-        <div className="about-tab-panel" role={desk ? undefined : "tabpanel"} aria-label={desk ? undefined : "FAQs"}>
-          <FaqList showSupportLinks={!desk} />
+      <TabBar active={tab} onChange={switchTab} requestCount={requests.length} />
+      {TABS.map(({ id }) => (
+        <div key={id} id={`about-panel-${id}`} className="about-tab-panel" role="tabpanel"
+          aria-labelledby={`about-tab-${id}`} hidden={id !== tab}>
+          {id !== tab ? null : id === "about" ? <AboutContent user={user} />
+            : id === "help" ? <HelpContent user={user} desk={desk} topic={contactTopic(params.get("topic"))} />
+              : id === "requests" ? <RequestsContent user={user} requests={requests} desk={desk} requestsError={requestsError} />
+                : <FaqList showSupportLinks={!desk} />}
         </div>
-      ) : null}
+      ))}
     </>
   );
 }

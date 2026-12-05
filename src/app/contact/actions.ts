@@ -1,34 +1,46 @@
 "use server";
 
-import { getAuth } from "@/lib/auth/session";
-import { parseContactForm } from "@/lib/validation/contact";
-import { createClient } from "@/lib/supabase/server";
+import { ensureAppUser, getAuth } from "@/lib/auth/session";
+import { refreshDesk } from "@/lib/desk/refresh";
+import { parseContactForm, type ContactErrors } from "@/lib/validation/contact";
+
+type ContactResult = { ok: true; tracked: boolean } | { ok: false; error: string; fields?: ContactErrors };
 
 export async function submitContact(
-  _prev: { ok: boolean; error?: string } | null,
+  _prev: ContactResult | null,
   formData: FormData,
-): Promise<{ ok: boolean; error?: string }> {
+): Promise<ContactResult> {
   const parsed = parseContactForm({
     name: formData.get("name"),
-    email: formData.get("email"),
-    mobile: formData.get("mobile"),
-    city: formData.get("city"),
+    email: formData.get("email") ?? "",
+    mobile: formData.get("mobile") ?? "",
+    city: formData.get("city") ?? "",
     enquiry_type: formData.get("enquiry_type") || undefined,
     message: formData.get("message"),
     company: formData.get("company") ?? "",
   });
 
   if (!parsed.ok) {
-    return { ok: false, error: parsed.error };
+    return parsed;
   }
 
   if (parsed.spam) {
-    return { ok: true };
+    return { ok: true, tracked: false };
   }
 
   try {
-    const { user } = await getAuth();
-    const supabase = await createClient();
+    const { user, supabase } = await getAuth();
+    if (!supabase) return { ok: false, error: "Support is temporarily unavailable. Please try again shortly." };
+    if (user && !await ensureAppUser(supabase, user)) {
+      return { ok: false, error: "We couldn’t confirm your account. Sign in again before sending." };
+    }
+    if (!user && !parsed.data.email && !parsed.data.mobile) {
+      return {
+        ok: false,
+        error: "Add an email address or mobile number so staff can reply, or sign in to follow your request.",
+        fields: { email: "Enter an email address if you don’t provide a mobile number.", mobile: "Enter a mobile number if you don’t provide an email address." },
+      };
+    }
     const row = {
       name: parsed.data.name,
       email: parsed.data.email || user?.email || null,
@@ -39,15 +51,12 @@ export async function submitContact(
       honeypot: null,
       created_by: user?.id ?? null,
     };
-    let { error } = await supabase.from("tickets").insert(row);
-    if (error && /created_by/i.test(error.message ?? "")) {
-      const { created_by: _owner, ...legacy } = row;
-      ({ error } = await supabase.from("tickets").insert(legacy));
-    }
+    const { error } = await supabase.from("tickets").insert(row);
     if (error) {
       return { ok: false, error: "Could not save just now. Try again later." };
     }
-    return { ok: true };
+    refreshDesk(["/desk/tickets", "/desk/analytics", "/about", "/app/account"]);
+    return { ok: true, tracked: Boolean(user) };
   } catch {
     return { ok: false, error: "Could not send just now. Please try again shortly." };
   }

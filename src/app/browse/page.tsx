@@ -1,613 +1,192 @@
-import { SafetyFlash } from "@/app/browse/safety-flash";
-import { BrowseClient } from "@/app/browse/browse-client";
+import { BrowseClient, type DiscoverNotice } from "@/app/browse/browse-client";
 import type { BrowseCardNote } from "@/app/browse/browse-card";
+import { SafetyFlash } from "@/app/browse/safety-flash";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
+import { ownerGateLine } from "@/components/owner-gate";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { parseBrowseFilters } from "@/lib/match/browse-filters";
-import {
-  browseRank,
-  PREFERENCE_POINTS,
-  preferencePoints,
-  emptyBrowseBuckets,
-  mergeSmartPicks,
-  parseBrowseView,
-  type BrowseScoreRow,
-  type BrowseView,
-} from "@/lib/match/browse-match";
-import { kmApart, nearbyLabel, sameCommunity } from "@/lib/geo/city-distance";
-import { inboxLastOnline, publicMediaUrl } from "@/lib/match/inbox-card";
-import { hiddenFromViewer } from "@/lib/match/hide-from";
-import { effectiveInterestStatus, isHistoryStatus } from "@/lib/match/interest-status";
-import { hasKundaliDetails } from "@/lib/match/kundali";
-import {
-  BROWSE_LIST_LIMIT,
-  BROWSE_PROFILE_SELECT,
-  BROWSE_PROFILE_SELECT_STAR,
-  loadBrowsePhotoMap,
-  loadBrowsePhotoLists,
-} from "@/lib/match/browse-query";
-import {
-  activityTier,
-  incomeRank,
-  isSubscribedRow,
-  sortByPriority,
-  UNKNOWN_NEARBY_KM,
-  type BrowsePriority,
-} from "@/lib/match/browse-priority";
-import { subscribedOwnerIds } from "@/lib/desk/look-cards";
+import { emptyBrowseBuckets, parseBrowseView, type BrowseScoreRow, type BrowseView } from "@/lib/match/browse-match";
+import { loadDiscoverPhotos, parseDiscoverPage, type DiscoverFeedInfo, type DiscoverPageInfo } from "@/lib/match/browse-query";
+import { browseName, browseSubscribed, browseText, discoverResults } from "@/lib/match/browse-results";
+import { inboxLastOnlineNow, publicMediaUrl } from "@/lib/match/inbox-card";
+import { timed } from "@/lib/perf";
 import { yearsFromDob } from "@/lib/profile/completeness";
 import { loadFaithCatalog } from "@/lib/profile/load-form-lists";
-import { formatHeightImperial, matchSelfFromProfile } from "@/lib/profile/match-compare";
-import { ownerGateLine } from "@/components/owner-gate";
-import { canSearchFamilies, oppositeType, type ProfileType } from "@/lib/profile/visibility";
-import { listOwnProfiles } from "@/lib/profile/own-profile";
-import { syncSingleActiveProfile, workingProfileId } from "@/lib/profile/working-profile";
+import { formatHeightImperial } from "@/lib/profile/match-compare";
 import { displayFirstName, profileKindLabel } from "@/lib/profile/options";
-import { fetchAdminUserIds } from "@/lib/desk/admin-ids";
-import { createServiceClient } from "@/lib/supabase/server";
-import { timed } from "@/lib/perf";
+import { listOwnProfiles } from "@/lib/profile/own-profile";
+import { canSearchFamilies, oppositeType } from "@/lib/profile/visibility";
+import { syncSingleActiveProfile, workingProfileId } from "@/lib/profile/working-profile";
 import { profileOpenHref } from "@/lib/ui/dismiss";
 
-function nestedName(value: unknown): string | null {
-  if (Array.isArray(value) && value[0] && typeof value[0] === "object" && value[0] && "name" in value[0]) {
-    return String((value[0] as { name: unknown }).name);
-  }
-  if (value && typeof value === "object" && "name" in value) {
-    return String((value as { name: unknown }).name);
-  }
-  return null;
-}
-
-function asText(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value : null;
-}
-
 function cardFromRow(
-  row: Record<string, unknown>,
-  photoMap: Map<string, string>,
-  photoLists: Map<string, string[]>,
-  now: number,
-  paid: boolean,
-  photoHidden = false,
+  row: Record<string, unknown> & { id: string },
+  allowedPhotos: string[] | undefined,
+  matchPercent: number | null,
 ): BrowseCardNote {
-  const community = nestedName(row.communities);
-  const age = typeof row.date_of_birth === "string" ? yearsFromDob(row.date_of_birth) : null;
-  const height = typeof row.height_cm === "number" ? formatHeightImperial(row.height_cm) : null;
+  const dob = browseText(row.date_of_birth);
+  const age = dob ? yearsFromDob(dob) : null;
+  const reviewing = row.status === "pending_review";
+  const photoUrls = (reviewing ? [] : allowedPhotos ?? [])
+    .map(publicMediaUrl)
+    .filter((url): url is string => Boolean(url));
   return {
-    id: String(row.id),
-    href: profileOpenHref(String(row.id), "discover"),
-    name: displayFirstName(typeof row.subject_full_name === "string" ? row.subject_full_name : "Profile"),
-    photoUrl: photoHidden ? null : publicMediaUrl(photoMap.get(String(row.id)) ?? photoLists.get(String(row.id))?.[0]),
-    photoUrls: photoHidden
-      ? []
-      : (photoLists.get(String(row.id)) ?? [])
-          .map((path) => publicMediaUrl(path))
-          .filter((url): url is string => Boolean(url))
-          .slice(0, row.status === "pending_review" ? 1 : 3),
-    photoHidden,
-    lastOnline: inboxLastOnline(
-      Boolean(row.hide_last_seen),
-      typeof row.last_seen_at === "string" ? row.last_seen_at : null,
-      now,
-      typeof row.status === "string" ? row.status : "active",
-    ),
+    id: row.id,
+    href: profileOpenHref(row.id, "discover"),
+    name: displayFirstName(browseText(row.subject_full_name) ?? "Profile"),
+    photoUrl: photoUrls[0] ?? null,
+    photoUrls,
+    photoHidden: reviewing || allowedPhotos === undefined,
+    lastOnline: inboxLastOnlineNow(row.hide_last_seen !== false, browseText(row.last_seen_at), browseText(row.status)),
     age: age != null ? `${age} yrs` : null,
-    height,
-    religion: nestedName(row.religions),
-    community,
-    city: asText(row.current_city),
-    state: asText(row.current_state) || asText(row.native_state),
-    education: row.status === "pending_review" ? null : asText(row.qualification),
-    occupation: row.status === "pending_review" ? null : asText(row.occupation),
-    date_of_birth: asText(row.date_of_birth),
-    current_country: asText(row.current_country),
-    diet: asText(row.diet),
-    profile_type: asText(row.profile_type),
-    income_band: row.status === "pending_review" ? null : asText(row.income_band),
-    reviewing: row.status === "pending_review",
-    created_at: asText(row.created_at),
-    subscribed: paid,
+    height: typeof row.height_cm === "number" ? formatHeightImperial(row.height_cm) : null,
+    religion: browseName(row.religions),
+    community: browseName(row.communities),
+    city: browseText(row.current_city),
+    state: browseText(row.current_state) ?? browseText(row.native_state),
+    education: reviewing ? null : browseText(row.qualification),
+    occupation: reviewing ? null : browseText(row.occupation),
+    profile_type: browseText(row.profile_type),
+    reviewing,
+    created_at: browseText(row.created_at),
+    subscribed: browseSubscribed(row),
     complete: row.is_complete === true,
     score: null,
+    matchPercent,
   };
 }
 
-export async function BrowsePage({
+function one(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+export default async function BrowsePage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    error?: string;
-    page?: string;
-    view?: string;
-    age_min?: string;
-    age_max?: string;
-    country?: string;
-    state?: string;
-    city?: string;
-    religion?: string;
-    community?: string;
-    lifestyle?: string;
-    education?: string;
-    income?: string;
-    all?: string;
-    filterPage?: string;
-    safety?: string;
-  }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
   const filters = parseBrowseFilters(params);
   const view = parseBrowseView(params.view);
-  const { error } = params;
+  const page = parseDiscoverPage(params.page);
+  const showAll = one(params.all) === "1";
+  const filterPage = one(params.filterPage) === "1";
   const { supabase, user } = await getAuth();
   const faithPromise = loadFaithCatalog();
 
   let notice: string | null = null;
-  let lookNote: string | null = null;
+  let noticeKind: DiscoverNotice | undefined;
   let lookingFor: string | null = null;
   let mine: Record<string, unknown> | null = null;
   const catalog: Record<string, BrowseCardNote> = {};
-  const lists = emptyBrowseBuckets<BrowseScoreRow>();
-  const viewNotes: Partial<Record<BrowseView, string>> = {};
-  const showAll = params.all === "1";
+  let lists = emptyBrowseBuckets<BrowseScoreRow>();
+  let viewNotes: Partial<Record<BrowseView, string>> = {};
+  let serverResults: DiscoverPageInfo | undefined;
+  let feedInfo: DiscoverFeedInfo | undefined;
 
   if (!supabase || !user) {
+    noticeKind = "sign_in";
     notice = "Sign in and create a profile to search.";
   } else {
     const me = await timed("ensureAppUser", ensureAppUser(supabase, user));
-    const listed = me ? await listOwnProfiles(supabase, me.id) : [];
-    const mineId = me ? workingProfileId(me.active_profile_id, listed.map((row) => row.id)) : null;
-    if (!me || (!listed.length && !mineId)) {
+    const listed = me ? await listOwnProfiles(supabase, me.id, { throwOnError: true }).catch(() => null) : null;
+    const mineId = me && listed ? workingProfileId(me.active_profile_id, listed.map((row) => row.id)) : null;
+    if (!me || listed === null) {
+      noticeKind = "retry";
+      notice = "We couldn’t load your account or profiles. Please try again.";
+    } else if (!listed.length) {
+      noticeKind = "new_profile";
       notice = "Create a profile first, then search.";
-    } else if (listed.length > 1 && !mineId) {
-      notice = "Choose a bride or groom on Home first. Discover lists that one profile only.";
     } else if (!mineId) {
-      notice = "Create a profile first, then search.";
+      noticeKind = "choose_profile";
+      notice = "Choose a bride or groom on Home first. Discover lists that one profile only.";
     } else {
       if (listed.length === 1) {
         await syncSingleActiveProfile(supabase, me.id, me.active_profile_id, mineId);
       }
-      const db = supabase as unknown as {
-        from: (table: string) => {
-          select: (cols: string) => {
-            in: (
-              col: string,
-              values: string[],
-            ) => {
-              neq: (col: string, value: string) => {
-                order: (
-                  col: string,
-                  opts: { ascending: boolean },
-                ) => {
-                  limit: (n: number) => Promise<{
-                    data: Record<string, unknown>[] | null;
-                    error: { message?: string } | null;
-                  }> & {
-                    eq: (
-                      col: string,
-                      value: string,
-                    ) => Promise<{ data: Record<string, unknown>[] | null; error: { message?: string } | null }>;
-                  };
-                };
-              };
-            };
-            eq: (col: string, value: string) => {
-              maybeSingle: () => Promise<{ data: Record<string, unknown> | null; error: { message?: string } | null }>;
-              neq: (col: string, value: string) => {
-                order: (
-                  col: string,
-                  opts: { ascending: boolean },
-                ) => {
-                  limit: (n: number) => Promise<{
-                    data: Record<string, unknown>[] | null;
-                    error: { message?: string } | null;
-                  }> & {
-                    eq: (
-                      col: string,
-                      value: string,
-                    ) => Promise<{ data: Record<string, unknown>[] | null; error: { message?: string } | null }>;
-                  };
-                };
-              };
-              in: (
-                col: string,
-                values: string[],
-              ) => Promise<{ data: Record<string, unknown>[] | null; error: { message?: string } | null }>;
-              order: (
-                col: string,
-                opts: { ascending: boolean },
-              ) => {
-                limit: (n: number) => Promise<{
-                  data: { viewer_profile_id: string; viewed_profile_id: string; viewed_at: string }[] | null;
-                }>;
-              };
-            };
-          };
-        };
-      };
-      const mineSlim = await db.from("profiles").select(`${BROWSE_PROFILE_SELECT}, birth_time`).eq("id", mineId).maybeSingle();
-      mine =
-        mineSlim.data ??
-        (await db.from("profiles").select(BROWSE_PROFILE_SELECT_STAR).eq("id", mineId).maybeSingle())
-          .data;
+      // Selecting the owned row by wildcard supports both physical preference
+      // columns and older installations that stored preferences in the JSON bag.
+      const owner = await supabase.from("profiles").select("*, religions(name), communities(name)").eq("id", mineId).maybeSingle();
+      mine = owner.error ? null : owner.data;
       if (!mine) {
-        notice = "Create a profile first, then search.";
-      } else if (!canSearchFamilies(mine.status as string | undefined) && mine.status !== "on_hold") {
+        noticeKind = "retry";
+        notice = "We couldn’t open your selected profile. Please try again.";
+      } else if (!canSearchFamilies(browseText(mine.status)) && mine.status !== "on_hold") {
+        noticeKind = "restricted";
         notice = "This profile cannot search right now.";
       } else {
-        const want =
-          mine.profile_type === "vadhu" || mine.profile_type === "vara"
-            ? oppositeType(mine.profile_type as ProfileType)
-            : null;
+        const want = mine.profile_type === "vadhu" || mine.profile_type === "vara"
+          ? oppositeType(mine.profile_type) : null;
         lookingFor = want ? profileKindLabel(want) : null;
-        if (mine.status === "on_hold") {
-          lookNote = null;
-        }
-        const mediaClient = createServiceClient() ?? supabase;
-        const mineId = String(mine.id);
-        const blocksReady = Promise.all([
-          mediaClient.from("member_blocks").select("blocker_profile_id, blocked_profile_id").eq("blocker_profile_id", mineId).order("created_at", { ascending: false }).limit(100),
-          mediaClient.from("member_blocks").select("blocker_profile_id, blocked_profile_id").eq("blocked_profile_id", mineId).order("created_at", { ascending: false }).limit(100),
-        ]);
-        const interestsReady = Promise.all([
-          db.from("interests").select("from_profile_id, to_profile_id, status, created_at, decline_reason").eq("from_profile_id", mineId).order("created_at", { ascending: false }).limit(200),
-          db.from("interests").select("from_profile_id, to_profile_id, status, created_at, decline_reason").eq("to_profile_id", mineId).order("created_at", { ascending: false }).limit(200),
-        ]);
-        // One database call (supabase/migrations/058_browse_bundle.sql); falls back to the older multi-call path.
-        const rpc = await timed(
-          "browse_bundle",
-          (
-            supabase as unknown as {
-              rpc: (
-                fn: string,
-                args: Record<string, unknown>,
-              ) => Promise<{ data: unknown; error: { message?: string } | null }>;
-            }
-          ).rpc("browse_bundle", { p_mine: mineId, p_want: want, p_limit: BROWSE_LIST_LIMIT }),
-        );
-        const bundle =
-          !rpc.error && rpc.data && typeof rpc.data === "object"
-            ? (rpc.data as { rows: Record<string, unknown>[] })
-            : null;
-        const legacy = async () => {
-        const listQuery = async (cols: string) => {
-          let filtered = mediaClient
-            .from("profiles")
-            .select(cols)
-            .in("status", ["active", "pending_review"])
-            .neq("id", mineId)
-            .order("updated_at", { ascending: false });
-          if (want) filtered = filtered.eq("profile_type", want);
-          const result = await filtered.limit(BROWSE_LIST_LIMIT);
-          return result as { data: Record<string, unknown>[] | null; error: { message?: string } | null };
-        };
-        const adminPromise =
-          me.role === "admin" ? Promise.resolve(new Set<string>()) : fetchAdminUserIds(mediaClient as never);
-        const listPromise = listQuery(BROWSE_PROFILE_SELECT).then((result) =>
-          result.error ? listQuery(BROWSE_PROFILE_SELECT_STAR) : result,
-        );
-        const [listData, adminIds] = await Promise.all([
-          listPromise,
-          adminPromise,
-        ]);
-        return { listData, adminIds };
-        };
-        const loaded = bundle
-          ? {
-              listData: {
-                data: bundle.rows.filter((row) => row.is_extra !== true) as Record<string, unknown>[] | null,
-                error: null as { message?: string } | null,
-              },
-              adminIds: new Set<string>(),
-            }
-          : await legacy();
-        const { listData, adminIds } = loaded;
-        if (listData.error) {
+        const rpc = (fn: string, args: Record<string, unknown>) => supabase.rpc(fn, args);
+        const result = await timed("discover_page", discoverResults({
+          rpc, mine, mineId, filters, full: showAll || filterPage,
+          showCustom: showAll, view, page,
+        })).catch(() => null);
+        if (!result) {
+          // Never retry with the old bundle or with direct service-role candidate/media reads.
+          noticeKind = "retry";
           notice = "Matches could not load just now. Please try again shortly.";
         } else {
-          const rows = listData.data ?? [];
-          const myPlace = { city: asText(mine.current_city), state: asText(mine.current_state) };
-          const myCountry = asText(mine.current_country);
-          const myCommunity = nestedName(mine.communities);
-          const canCompareKundali = hasKundaliDetails(mine);
-          if (!canCompareKundali) {
-            viewNotes.kundali = "Kundali not available. Add your birth time, Rashi and Nakshatra to see Kundali matches.";
+          lists = result.lists;
+          viewNotes = result.viewNotes;
+          serverResults = result.info;
+          feedInfo = result.feedInfo;
+          const photos = await timed("discover_photos", loadDiscoverPhotos(rpc, mineId, [...result.cards.keys()]));
+          for (const [id, card] of result.cards) {
+            catalog[id] = cardFromRow(card.row, photos.get(id), card.matchPercent);
           }
-          if (!myPlace.city && !myPlace.state && !myCountry) {
-            viewNotes.nearby = "Add your current city on the profile to see profiles within 100 km.";
-          }
-          if (!myCommunity) {
-            viewNotes.community = "Add your community on the profile to use this list.";
-          }
-          const [blockedByMe, blockedMe] = await blocksReady;
-          const blockRows = [...(blockedByMe.data ?? []), ...(blockedMe.data ?? [])] as unknown as {
-            blocker_profile_id: string;
-            blocked_profile_id: string;
-          }[];
-          const blockedIds = new Set(
-            (blockRows ?? []).map((block) =>
-              block.blocker_profile_id === mineId ? String(block.blocked_profile_id) : String(block.blocker_profile_id),
-            ),
-          );
-          const [sentClosed, receivedClosed] = await interestsReady;
-          const closedIds = new Set<string>();
-          const interestNotes = new Map<string, string>();
-          for (const row of [...(sentClosed.data ?? []), ...(receivedClosed.data ?? [])] as {
-            from_profile_id?: string;
-            to_profile_id?: string;
-            status?: string;
-            created_at?: string;
-            decline_reason?: string | null;
-          }[]) {
-            const status = effectiveInterestStatus(row.status, row.created_at ?? "");
-            if (!isHistoryStatus(status)) continue;
-            const from = String(row.from_profile_id ?? "");
-            const other = from === mineId ? row.to_profile_id : row.from_profile_id;
-            if (!other) continue;
-            closedIds.add(String(other));
-            const reason = typeof row.decline_reason === "string" ? row.decline_reason.trim() : "";
-            const line =
-              status === "declined"
-                ? from === mineId
-                  ? reason
-                    ? `Declined your request. ${reason}`
-                    : "Declined your request."
-                  : "You declined this request."
-                : status === "expired"
-                  ? "This request expired."
-                  : "This request is closed.";
-            if (!interestNotes.has(String(other))) interestNotes.set(String(other), line);
-          }
-          const hideQuery = await (db
-            .from("profiles")
-            .select("id, hide_from_communities, hide_from_cities")
-            .in("id", rows.map((row) => String(row.id))) as unknown as Promise<{
-            data: { id?: string; hide_from_communities?: unknown; hide_from_cities?: unknown }[] | null;
-            error: { message?: string } | null;
-          }>);
-          const hiddenIds = new Set<string>();
-          if (!hideQuery.error) {
-            for (const row of hideQuery.data ?? []) {
-              if (
-                hiddenFromViewer(row, {
-                  community: myCommunity,
-                  city: myPlace.city,
-                })
-              ) {
-                hiddenIds.add(String(row.id));
-              }
-            }
-          }
-          const keepHouse = (row: Record<string, unknown>) => {
-            const status = String(row.status ?? "");
-            const listed = !status || status === "active" || status === "pending_review";
-            return (
-            listed &&
-            String(row.created_by) !== me.id &&
-            !blockedIds.has(String(row.id)) &&
-            !closedIds.has(String(row.id)) &&
-            !hiddenIds.has(String(row.id)) &&
-            (me.role === "admin" ||
-              !(row.by_admin === true || adminIds.has(String(row.created_by))))
-            );
-          };
-          const listed = rows.filter(keepHouse);
-          const ownerIds = [...new Set(listed.map((row) => String(row.created_by ?? "")).filter(Boolean))];
-          const paidRows =
-            ownerIds.length > 0
-              ? await (
-                  mediaClient as unknown as {
-                    from: (table: string) => {
-                      select: (cols: string) => {
-                        eq: (col: string, value: string) => {
-                          in: (
-                            col: string,
-                            values: string[],
-                          ) => Promise<{ data: { user_id?: string | null; ends_at?: string | null }[] | null }>;
-                        };
-                      };
-                    };
-                  }
-                )
-                  .from("memberships")
-                  .select("user_id, ends_at")
-                  .eq("status", "active")
-                  .in("user_id", ownerIds)
-              : { data: [] as { user_id?: string | null; ends_at?: string | null }[] };
-          const paidOwners = subscribedOwnerIds(paidRows.data ?? []);
-          const listedIds = listed.map((row) => String(row.id));
-          const photoMap: Map<string, string> = bundle
-            ? new Map(
-                listed
-                  .filter((row) => typeof row.photo_path === "string" && row.photo_path)
-                  .map((row) => [String(row.id), String(row.photo_path)] as [string, string]),
-              )
-            : await loadBrowsePhotoMap(mediaClient, listedIds);
-          const photoLists = bundle
-            ? new Map(
-                listed
-                  .filter((row) => typeof row.photo_path === "string" && row.photo_path)
-                  .map((row) => [String(row.id), [String(row.photo_path)]] as [string, string[]]),
-              )
-            : await loadBrowsePhotoLists(mediaClient, listedIds);
-          if (bundle) {
-            const missing = listedIds.filter((id) => !photoMap.has(id));
-            if (missing.length) {
-              const extra = await loadBrowsePhotoMap(mediaClient, missing);
-              for (const [id, path] of extra) {
-                photoMap.set(id, path);
-                const current = photoLists.get(id) ?? [];
-                if (!current.includes(path)) photoLists.set(id, [path, ...current].slice(0, 3));
-              }
-            }
-          }
-          for (const [id, path] of photoMap) {
-            const current = photoLists.get(id) ?? [];
-            if (path && !current.includes(path)) photoLists.set(id, [path, ...current].slice(0, 3));
-          }
-          const reviewingIds = new Set(
-            listed.filter((row) => row.status === "pending_review").map((row) => String(row.id)),
-          );
-          for (const id of reviewingIds) {
-            const current = photoLists.get(id) ?? [];
-            if (current.length > 1) photoLists.set(id, current.slice(0, 1));
-          }
-          const profileFlags = async () => {
-            if (!listedIds.length) return [];
-            if (canCompareKundali) {
-              const rows = await mediaClient.from("profiles").select("id, hide_photo_until_accept, birth_time").in("id", listedIds);
-              if (!rows.error) return rows.data ?? [];
-            }
-            const rows = await mediaClient.from("profiles").select("id, hide_photo_until_accept").in("id", listedIds);
-            return rows.data ?? [];
-          };
-          const [flagRows, { data: tieRows }] = await Promise.all([
-            profileFlags(),
-            supabase
-              .from("interests")
-              .select("from_profile_id, to_profile_id, status")
-              .or(`from_profile_id.eq.${mineId},to_profile_id.eq.${mineId}`),
-          ]);
-          const photoLocked = new Map(
-            flagRows.map((row) => [String(row.id), row.hide_photo_until_accept !== false]),
-          );
-          const birthTimes = new Map(
-            flagRows.map((row) => [String(row.id), "birth_time" in row ? row.birth_time : null]),
-          );
-          const photoOpen = new Set<string>();
-          for (const tie of tieRows ?? []) {
-            const from = String(tie.from_profile_id ?? "");
-            const to = String(tie.to_profile_id ?? "");
-            const other = from === mineId ? to : from;
-            if (tie.status === "accepted" || (tie.status === "pending" && to === mineId)) photoOpen.add(other);
-          }
-          const now = Date.now();
-          const self = mine as Record<string, unknown>;
-          const mySelf = matchSelfFromProfile(self, {
-            religion: nestedName(self.religions),
-            community: myCommunity,
-          });
-          const priority = new Map<string, BrowsePriority>();
-          const myAge = yearsFromDob(String(self.date_of_birth ?? ""));
-          for (const row of listed) {
-            const community = nestedName(row.communities);
-            const theirSelf = matchSelfFromProfile(row, {
-              religion: nestedName(row.religions),
-              community,
-            });
-            const rowId = String(row.id);
-            const card = cardFromRow(
-              row,
-              photoMap,
-              photoLists,
-              now,
-              isSubscribedRow(row) || paidOwners.has(String(row.created_by)),
-              photoLocked.get(rowId) === true && !photoOpen.has(rowId),
-            );
-            // One overall match % per profile (both directions), identical in every category.
-            const mutual =
-              preferencePoints(self, theirSelf) + preferencePoints(row, mySelf);
-            card.matchPercent = Math.max(1, Math.min(100, Math.round((mutual / (2 * PREFERENCE_POINTS)) * 100)));
-            card.interestNote = interestNotes.get(rowId) ?? null;
-            catalog[card.id] = card;
-            const theirAge = yearsFromDob(String(row.date_of_birth ?? ""));
-            const km = kmApart(myPlace, { city: card.city, state: card.state });
-            priority.set(card.id, {
-              subscribed: isSubscribedRow(row) || paidOwners.has(String(row.created_by)),
-              complete: row.is_complete === true,
-              nearbyKm: km ?? UNKNOWN_NEARBY_KM,
-              activity: activityTier(row.last_seen_at, Boolean(row.hide_last_seen), now),
-              income: incomeRank(row.income_band),
-              ageGap: theirAge != null && myAge != null ? Math.abs(theirAge - myAge) : 99,
-            });
-            lists.custom.push({ id: card.id, score: null });
-            const samePlace = (a?: string | null, b?: string | null) =>
-              Boolean(a && b && a.trim().toLowerCase() === b.trim().toLowerCase());
-            const near =
-              (km != null && km <= 100) ||
-              (!myPlace.city && samePlace(myPlace.state, card.state)) ||
-              (!myPlace.city && !myPlace.state && samePlace(myCountry, card.current_country));
-            if (near) lists.nearby.push({ id: card.id, score: km != null && km <= 100 ? nearbyLabel(km) : myPlace.state ? "Same state" : "Same country" });
-            if (sameCommunity(myCommunity, community)) {
-              lists.community.push({ id: card.id, score: community ?? "Same community" });
-            }
-            (["fits", "prefers", "kundali"] as const).forEach((key) => {
-              if (key === "kundali" && !canCompareKundali) return;
-              const candidate = key === "kundali" ? { ...row, birth_time: birthTimes.get(rowId) } : row;
-              const rank = browseRank(key, self, candidate, mySelf, theirSelf);
-              if (!rank.pass) return;
-              lists[key].push({ id: card.id, score: rank.label });
-            });
-          }
-          lists.smart = mergeSmartPicks(lists.fits, lists.prefers);
-          (["smart", "kundali"] as BrowseView[]).forEach((key) => {
-            lists[key].sort((a, b) => Number.parseInt(b.score ?? "0", 10) - Number.parseInt(a.score ?? "0", 10));
-          });
-          lists.nearby.sort((a, b) => {
-            const ka = a.score === "Same city" ? 0 : Number.parseInt(a.score ?? "999", 10);
-            const kb = b.score === "Same city" ? 0 : Number.parseInt(b.score ?? "999", 10);
-            return ka - kb;
-          });
-          // Same priority order in every category; the list's own score/distance order breaks ties.
-          (Object.keys(lists) as BrowseView[]).forEach((key) => {
-            lists[key] = sortByPriority(lists[key], priority);
-          });
         }
       }
     }
   }
 
-  let ownerGate: string | null = null;
-  if (supabase && mine && typeof mine.id === "string") {
-    const { data: gate } = await supabase
-      .from("profiles")
-      .select("is_complete, phone_otp_verified_at")
-      .eq("id", String(mine.id))
-      .maybeSingle();
-    ownerGate = ownerGateLine({
-      mobile: !gate?.phone_otp_verified_at,
-      details: gate?.is_complete !== true,
-      held: mine.status === "on_hold",
-    });
-  }
+  const ownerGate = mine ? ownerGateLine({
+    mobile: !mine.phone_otp_verified_at,
+    details: mine.is_complete !== true,
+    held: mine.status === "on_hold",
+  }) : null;
   const faith = await faithPromise;
 
   return (
     <PageShell>
-      <SafetyFlash code={params.safety} />
+      <SafetyFlash code={one(params.safety)} />
       <BrowseClient
         lookingFor={lookingFor}
         notice={notice}
-        lookNote={lookNote}
+        noticeKind={noticeKind}
         ownerGate={ownerGate}
-        ownerHref={mine && typeof mine.id === "string" ? `/app/profiles/${String(mine.id)}` : "/app"}
+        ownerHref={mine && typeof mine.id === "string" ? `/app/profiles/${mine.id}` : "/app"}
         user={Boolean(user)}
-        error={error}
+        error={one(params.error)}
         initialView={view}
         initialFilters={filters}
         catalog={catalog}
         lists={lists}
         viewNotes={viewNotes}
+        serverResults={serverResults}
+        feedInfo={feedInfo}
         religions={[...new Set(faith.religions.map((row) => row.name).filter(Boolean))]}
         communities={[...new Set(faith.communities.map((row) => row.name).filter(Boolean))]}
         fullResults={showAll}
-        filterPage={params.filterPage === "1"}
+        filterPage={filterPage}
         fromProfile={
           mine
             ? {
-                country: ["India", asText(mine.current_country), asText(mine.native_country)].filter(
+                country: ["India", browseText(mine.current_country), browseText(mine.native_country)].filter(
                   (item): item is string => Boolean(item),
                 ),
-                state: [asText(mine.current_state), asText(mine.native_state)].filter(
+                state: [browseText(mine.current_state), browseText(mine.native_state)].filter(
                   (item): item is string => Boolean(item),
                 ),
-                city: [asText(mine.current_city), asText(mine.native_city)].filter(
+                city: [browseText(mine.current_city), browseText(mine.native_city)].filter(
                   (item): item is string => Boolean(item),
                 ),
-                religion: [nestedName(mine.religions)].filter((item): item is string => Boolean(item)),
-                community: [nestedName(mine.communities)].filter((item): item is string => Boolean(item)),
-                lifestyle: [asText(mine.diet)].filter((item): item is string => Boolean(item)),
-                education: [asText(mine.qualification)].filter((item): item is string => Boolean(item)),
-                income: [asText(mine.income_band)].filter((item): item is string => Boolean(item)),
+                religion: [browseName(mine.religions)].filter((item): item is string => Boolean(item)),
+                community: [browseName(mine.communities)].filter((item): item is string => Boolean(item)),
+                lifestyle: [browseText(mine.diet)].filter((item): item is string => Boolean(item)),
+                education: [browseText(mine.qualification)].filter((item): item is string => Boolean(item)),
+                income: [browseText(mine.income_band)].filter((item): item is string => Boolean(item)),
               }
             : undefined
         }
@@ -615,5 +194,3 @@ export async function BrowsePage({
     </PageShell>
   );
 }
-
-export default BrowsePage;

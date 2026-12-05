@@ -92,7 +92,6 @@ function CardPhoto({
   percent: number | null;
   featured: boolean;
 }) {
-  void priority;
   const album = browseCardAlbum(note);
   const [index, setIndex] = useState(0);
   useEffect(() => {
@@ -112,10 +111,10 @@ function CardPhoto({
         <span className="sx-photo-album">
           {/* Same plain image as Interests. The optimizer was leaving these cards blank. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img key={shown} src={shown} alt="" className="is-on" />
+          <img key={shown} src={shown} alt="" className="is-on" loading={priority ? "eager" : "lazy"} decoding="async" />
         </span>
       ) : note.photoHidden ? (
-        <span className="sx-photo-held"><i aria-hidden>✦</i>Profile photo is kept hidden</span>
+        <span className="sx-photo-held"><i aria-hidden>✦</i>{note.reviewing ? "Profile is under review" : "Profile photo is kept hidden"}</span>
       ) : (
         <span className="sx-initial">{note.name.slice(0, 1)}</span>
       )}

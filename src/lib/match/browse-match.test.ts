@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { browseRank, mergeSmartPicks, parseBrowseView, preferencePoints } from "./browse-match";
+import { browseRank, compareSmartEvidence, parseBrowseView, preferenceEvidence, smartPreferenceMatch } from "./browse-match";
 import type { MatchSelf } from "@/lib/profile/match-compare";
 
 const me: MatchSelf = {
@@ -61,35 +61,36 @@ describe("browse match views", () => {
     expect(parseBrowseView("custom")).toBe("custom");
   });
 
-  it("merges preference rows without duplicating a profile", () => {
-    const merged = mergeSmartPicks(
-      [
-        { id: "a", score: "15/15 of your preference" },
-        { id: "b", score: "10/15 of your preference" },
-      ],
-      [
-        { id: "a", score: "12/15 of their preference" },
-        { id: "c", score: "14/15 of their preference" },
-      ],
+  it("does not count missing, unrestricted or horoscope preferences as matches", () => {
+    expect(preferenceEvidence(myPrefs, them)).toEqual({ hit: 9, total: 9 });
+    expect(smartPreferenceMatch({ pref_horoscope: "Must match" }, {}, me, them))
+      .toMatchObject({ hit: 0, total: 0, percent: null, pass: false });
+  });
+
+  it("uses the legacy bag when a physical column is absent and ignores any choices case-insensitively", () => {
+    expect(preferenceEvidence({
+      pref_community_mode: '{"pref_tongues":["Kannada"]}',
+      pref_cities: ["ANY CITY"],
+      pref_employed: ["Any employment"],
+      pref_age_min: 25,
+    }, them)).toEqual({ hit: 1, total: 1 });
+  });
+
+  it("scores both directions against stated preferences and treats missing candidate values as misses", () => {
+    const strong = smartPreferenceMatch(myPrefs, { pref_cities: ["Bengaluru"] }, me, them);
+    const weak = smartPreferenceMatch(myPrefs, { pref_cities: ["Mysuru"] }, { ...me, currentCity: null }, them);
+    expect(strong).toMatchObject({ hit: 10, total: 10, percent: 100, pass: true });
+    expect(weak).toMatchObject({ hit: 9, total: 10, percent: 90, pass: true });
+    expect(compareSmartEvidence(strong, weak)).toBeLessThan(0);
+  });
+
+  it("explains Smart picks using the viewer’s matching choices", () => {
+    const mine = { pref_age_min: 25, pref_age_max: 35, pref_cities: ["Mysuru"] };
+    const their = { pref_diets: ["Vegetarian"] };
+    expect(smartPreferenceMatch(mine, their, me, them).label).toBe(
+      "Fits your age range and location preferences · 3 of 3 stated preferences matched",
     );
-    expect(merged.map((row) => row.id)).toEqual(["a", "b", "c"]);
-    expect(merged[0]?.score).toMatch(/15\/15 of your preference/);
-  });
-
-  it("counts partner-preference points out of 15", () => {
-    expect(preferencePoints(myPrefs, them)).toBeGreaterThanOrEqual(10);
-  });
-
-  it("passes matching profiles when they hit 10 of your preference", () => {
-    const rank = browseRank("fits", myPrefs, them as unknown as Record<string, unknown>, me, them);
-    expect(rank.pass).toBe(true);
-    expect(rank.label).toMatch(/of your preference/);
-  });
-
-  it("passes when you hit 10 of their preference", () => {
-    const rank = browseRank("prefers", me as unknown as Record<string, unknown>, myPrefs, me, them);
-    expect(rank.pass).toBe(true);
-    expect(rank.label).toMatch(/of their preference/);
+    expect(smartPreferenceMatch({}, their, me, them).label).toBe("1 of 1 stated preference matched");
   });
 
   it("passes kundali at 18 or above", () => {
@@ -106,5 +107,11 @@ describe("browse match views", () => {
       });
       expect(browseRank("kundali", partial, kundali, me, them).score).toBeNull();
     }
+  });
+
+  it("can rank a chart with the readiness flag without receiving the birth time", () => {
+    const chart = { ...kundali, birth_time: undefined };
+    expect(browseRank("kundali", kundali, { ...chart, has_birth_time: true }, me, them).pass).toBe(true);
+    expect(browseRank("kundali", kundali, { ...chart, has_birth_time: false }, me, them).score).toBeNull();
   });
 });

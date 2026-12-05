@@ -1,12 +1,8 @@
-import { compareKundaliProfiles } from "@/lib/match/kundali";
-import {
-  preferenceMatchCount,
-  preferenceSheetRows,
-  type MatchSelf,
-} from "@/lib/profile/match-compare";
+import { hasKundaliChart, hasKundaliDetails, kundaliInputFromProfile, kundaliScore } from "@/lib/match/kundali";
+import { asStringList, unpackHopeBag } from "@/lib/profile/multi-values";
+import { HOPE_ANY } from "@/lib/profile/options";
+import { listedFits, rangeFits, type MatchSelf } from "@/lib/profile/match-compare";
 
-export const PREFERENCE_POINTS = 15;
-export const PREFERENCE_MIN = 10;
 export const KUNDALI_MIN = 18;
 
 export const BROWSE_VIEWS = [
@@ -35,31 +31,105 @@ export function emptyBrowseBuckets<T>(): Record<BrowseView, T[]> {
   };
 }
 
-export function parseBrowseView(raw?: string | null): BrowseView {
+export function parseBrowseView(raw?: string | string[] | null): BrowseView {
+  if (Array.isArray(raw)) raw = raw[0];
   if (raw === "fits" || raw === "prefers") return "smart";
   if (raw && (BROWSE_VIEWS as readonly string[]).includes(raw)) return raw as BrowseView;
   return "smart";
 }
 
-/** One Discover row from “Today’s picks” + “They like you”. */
-export function mergeSmartPicks(fits: BrowseScoreRow[], prefers: BrowseScoreRow[]): BrowseScoreRow[] {
-  const map = new Map<string, BrowseScoreRow>();
-  for (const row of fits) map.set(row.id, row);
-  for (const row of prefers) {
-    const prev = map.get(row.id);
-    if (!prev) {
-      map.set(row.id, row);
-      continue;
-    }
-    const a = Number.parseInt(prev.score ?? "0", 10);
-    const b = Number.parseInt(row.score ?? "0", 10);
-    map.set(row.id, a >= b ? prev : row);
-  }
-  return [...map.values()];
+type PreferenceEvidence = { hit: number; total: number };
+
+const FACETS = [
+  ["maritalStatus", HOPE_ANY.marital, "pref_maritals", "pref_marital"],
+  ["diet", HOPE_ANY.diet, "pref_diets"],
+  ["motherTongue", HOPE_ANY.language, "pref_tongues"],
+  ["religionName", HOPE_ANY.religion, "pref_religions"],
+  ["communityName", HOPE_ANY.community, "pref_communities"],
+  ["currentCountry", HOPE_ANY.country, "pref_countries", "pref_country"],
+  ["currentState", HOPE_ANY.state, "pref_states", "pref_state"],
+  ["currentCity", HOPE_ANY.city, "pref_cities"],
+  ["qualification", HOPE_ANY.education, "pref_educations", "pref_education"],
+  ["occupation", HOPE_ANY.occupation, "pref_occupations", "pref_occupation"],
+  ["employedIn", HOPE_ANY.employed, "pref_employed"],
+  ["incomeBand", HOPE_ANY.income, "pref_incomes"],
+] as const;
+
+const FACET_LABELS: Record<(typeof FACETS)[number][0], string> = {
+  maritalStatus: "marital status", diet: "diet", motherTongue: "language",
+  religionName: "religion", communityName: "community", currentCountry: "location",
+  currentState: "location", currentCity: "location", qualification: "education",
+  occupation: "occupation", employedIn: "employment", incomeBand: "income range",
+};
+
+function rangeBound(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-export function preferencePoints(prefOwner: Record<string, unknown>, details: MatchSelf): number {
-  return preferenceMatchCount(preferenceSheetRows(prefOwner, details)).hit;
+/** Unset and unrestricted preferences are not evidence. Kundali is a separate rank. */
+export function preferenceEvidence(
+  owner: Record<string, unknown>, details: MatchSelf, onMatch?: (label: string) => void,
+): PreferenceEvidence {
+  const score = { hit: 0, total: 0 };
+  const legacyBag = unpackHopeBag(owner.pref_community_mode);
+  const add = (match: boolean, label: string) => {
+    score.total++;
+    if (match) {
+      score.hit++;
+      onMatch?.(label);
+    }
+  };
+  for (const [actual, minKey, maxKey, label] of [
+    [details.ageYears, "pref_age_min", "pref_age_max", "age range"],
+    [details.heightCm, "pref_height_min", "pref_height_max", "height range"],
+  ] as const) {
+    const min = rangeBound(owner[minKey]);
+    const max = rangeBound(owner[maxKey]);
+    if (min != null && max != null && min <= max) add(rangeFits(actual, min, max) === true, label);
+  }
+  for (const [key, any, primary, legacy] of FACETS) {
+    const saved = asStringList(owner[primary]);
+    const previous = legacy && !saved.length ? asStringList(owner[legacy]) : [];
+    const values = saved.length ? saved : previous.length ? previous : legacyBag[primary] ?? [];
+    if (!values.length || values.some((value) =>
+      ["any", any, key === "employedIn" ? "Any employment" : any].some((option) =>
+        value.localeCompare(option, "en", { sensitivity: "base" }) === 0,
+      )
+    )) continue;
+    add(listedFits(details[key], values, any), FACET_LABELS[key]);
+  }
+  return score;
+}
+
+function qualifies(score: PreferenceEvidence): boolean {
+  return score.total > 0 && score.hit * 3 >= score.total * 2;
+}
+
+export function smartPreferenceMatch(
+  mine: Record<string, unknown>,
+  their: Record<string, unknown>,
+  mySelf: MatchSelf,
+  theirSelf: MatchSelf,
+) {
+  const reasons = new Set<string>();
+  const yours = preferenceEvidence(mine, theirSelf, (label) => reasons.add(label));
+  const theirs = preferenceEvidence(their, mySelf);
+  const hit = yours.hit + theirs.hit;
+  const total = yours.total + theirs.total;
+  const count = `${hit} of ${total} stated ${total === 1 ? "preference" : "preferences"} matched`;
+  return {
+    hit, total,
+    pass: qualifies(yours) || qualifies(theirs),
+    percent: total ? Math.round((hit / total) * 100) : null,
+    label: reasons.size
+      ? `Fits your ${[...reasons].slice(0, 2).join(" and ")} preferences · ${count}`
+      : count,
+  };
+}
+
+/** Prefer a higher mutual match rate, then more matching evidence, before plan status. */
+export function compareSmartEvidence(a: PreferenceEvidence, b: PreferenceEvidence): number {
+  return b.hit * a.total - a.hit * b.total || b.hit - a.hit;
 }
 
 export function browseRank(
@@ -69,23 +139,20 @@ export function browseRank(
   mySelf: MatchSelf,
   theirSelf: MatchSelf,
 ): { pass: boolean; score: number | null; label: string } {
-  if (view === "fits") {
-    const score = preferencePoints(mine, theirSelf);
+  if (view === "fits" || view === "prefers") {
+    const evidence = view === "fits" ? preferenceEvidence(mine, theirSelf) : preferenceEvidence(their, mySelf);
     return {
-      pass: score >= PREFERENCE_MIN,
-      score,
-      label: `${score}/${PREFERENCE_POINTS} of your preference`,
+      pass: qualifies(evidence),
+      score: evidence.total ? evidence.hit : null,
+      label: `${evidence.hit} of ${evidence.total} stated preferences`,
     };
   }
-  if (view === "prefers") {
-    const score = preferencePoints(their, mySelf);
-    return {
-      pass: score >= PREFERENCE_MIN,
-      score,
-      label: `${score}/${PREFERENCE_POINTS} of their preference`,
-    };
+  const theirChartReady = "has_birth_time" in their
+    ? their.has_birth_time === true && hasKundaliChart(their)
+    : hasKundaliDetails(their);
+  if (!hasKundaliDetails(mine) || !theirChartReady) {
+    return { pass: false, score: null, label: "Kundali not available" };
   }
-  const score = compareKundaliProfiles(mine, their)?.total;
-  if (score == null) return { pass: false, score: null, label: "Kundali not available" };
-  return { pass: score >= KUNDALI_MIN, score, label: `Kundali ${score}/36` };
+  const score = kundaliScore(kundaliInputFromProfile(mine), kundaliInputFromProfile(their)).total;
+  return { pass: score >= KUNDALI_MIN, score, label: `Kundali ${score} of 36` };
 }

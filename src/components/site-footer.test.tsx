@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SiteFooter } from "./site-chrome";
+
+const auth = vi.hoisted(() => ({ getAuth: vi.fn(), ensureAppUser: vi.fn() }));
+vi.mock("@/lib/auth/session", () => auth);
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+async function renderFooter() {
+  render(await SiteFooter({ glass: true }));
+  return within(screen.getByRole("navigation", { name: "Footer" }));
+}
+
+describe("site footer", () => {
+  it("uses the real public destinations and names the guest plans sign-in", async () => {
+    auth.getAuth.mockResolvedValue({ user: null, supabase: {} });
+    const footer = await renderFooter();
+
+    expect(footer.getAllByRole("heading").map((heading) => heading.textContent)).toEqual([
+      "Explore", "Support", "Trust & Policies",
+    ]);
+    expect(footer.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Home", "/"],
+      ["Discover", "/browse"],
+      ["About", "/about"],
+      ["Sign in to view plans", "/login?next=/app/plans"],
+      ["FAQs", "/about?tab=faq"],
+      ["Contact support", "/about?tab=help"],
+      ["Your Requests", "/about?tab=requests"],
+      ["Community Rules & Safety", "/community-rules"],
+      ["Terms of Use", "/terms"],
+      ["Privacy Policy", "/privacy"],
+      ["Verification Standard", "/verification"],
+      ["Refund Policy", "/refunds"],
+    ]);
+    expect(screen.getByText("Account holders: 18+ · People featured in profiles: 21+")).toBeTruthy();
+    expect(auth.ensureAppUser).not.toHaveBeenCalled();
+  });
+
+  it.each(["member", "service", "admin"])("shows the intended account links for %s", async (role) => {
+    const user = { id: "local-user" };
+    const supabase = {};
+    auth.getAuth.mockResolvedValue({ user, supabase });
+    auth.ensureAppUser.mockResolvedValue({ id: user.id, role });
+    const footer = await renderFooter();
+
+    expect(footer.getByRole("link", { name: "Account" }).getAttribute("href")).toBe("/app/account");
+    expect(footer.getByRole("link", { name: "Plans" }).getAttribute("href")).toBe("/app/plans");
+    if (role === "member") {
+      expect(footer.getByRole("link", { name: "Inbox" }).getAttribute("href")).toBe("/app/chat");
+      expect(footer.getByRole("link", { name: "Your Requests" }).getAttribute("href")).toBe("/about?tab=requests");
+      expect(footer.queryByRole("link", { name: "Desk Tickets" })).toBeNull();
+    } else {
+      expect(footer.queryByRole("link", { name: "Inbox" })).toBeNull();
+      expect(footer.queryByRole("link", { name: "Your Requests" })).toBeNull();
+      expect(footer.queryByRole("link", { name: "Contact support" })).toBeNull();
+      expect(footer.getByRole("link", { name: "Desk Tickets" }).getAttribute("href")).toBe("/desk/tickets?status=all");
+    }
+    expect(auth.ensureAppUser).toHaveBeenCalledExactlyOnceWith(supabase, user);
+  });
+
+  it("does not show member-only links when a signed-in role cannot be resolved", async () => {
+    auth.getAuth.mockResolvedValue({ user: { id: "local-user" }, supabase: {} });
+    auth.ensureAppUser.mockResolvedValue(null);
+    const footer = await renderFooter();
+
+    expect(footer.queryByRole("link", { name: "Inbox" })).toBeNull();
+    expect(footer.queryByRole("link", { name: "Account" })).toBeNull();
+    expect(footer.getByRole("link", { name: "Your Requests" })).toBeTruthy();
+  });
+});

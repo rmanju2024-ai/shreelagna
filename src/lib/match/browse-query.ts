@@ -1,70 +1,112 @@
 import { pickPrimaryPhotoMap } from "@/lib/match/inbox-card";
+import { discoverPhotosVisible } from "@/lib/match/photo-privacy";
+import { type BrowseFilters } from "@/lib/match/browse-filters";
 
-/** Columns Search needs for cards + ranking — skip bios and unused joins. */
-export const BROWSE_PROFILE_COLUMNS = [
-  "id",
-  "created_by",
-  "created_at",
-  "is_complete",
-  "profile_type",
-  "status",
-  "subject_full_name",
-  "hide_last_seen",
-  "hide_photo_until_accept",
-  "last_seen_at",
-  "date_of_birth",
-  "height_cm",
-  "marital_status",
-  "diet",
-  "mother_tongue",
-  "qualification",
-  "occupation",
-  "employed_in",
-  "income_band",
-  "current_country",
-  "current_state",
-  "current_city",
-  "native_country",
-  "native_state",
-  "native_city",
-  "rashi",
-  "nakshatra",
-  "gana",
-  "yoni_animal",
-  "manglik",
-  "pref_age_min",
-  "pref_age_max",
-  "pref_height_min",
-  "pref_height_max",
-  "pref_maritals",
-  "pref_marital",
-  "pref_diets",
-  "pref_horoscope",
-  "pref_religions",
-  "pref_communities",
-  "pref_countries",
-  "pref_country",
-  "pref_states",
-  "pref_state",
-  "pref_cities",
-  "pref_educations",
-  "pref_education",
-  "pref_occupations",
-  "pref_occupation",
-  "pref_employed",
-  "pref_incomes",
-  "pref_community_mode",
-].join(", ") as string;
-
-export const BROWSE_PROFILE_SELECT: string = `${BROWSE_PROFILE_COLUMNS}, religions(name), communities(name)`;
 export const BROWSE_PROFILE_SELECT_STAR: string = "*, religions(name), communities(name)";
 export const LOOK_PROFILE_SELECT =
   "id, created_by, created_at, profile_type, status, is_complete, member_code, subject_full_name, surname, hide_last_seen, last_seen_at, date_of_birth, height_cm, marital_status, diet, qualification, occupation, income_band, employed_in, employer_name, current_country, current_state, current_city, native_state, native_country, birth_city, birth_time, college_name, hobbies, about, pref_notes, pref_age_min, pref_age_max, brothers_count, sisters_count, father_occupation, mother_occupation, family_status, family_location, physical_status, living_arrangement, community_id, prefer_not_community, subject_mobile, phone_otp_verified_at, religions(name), communities(name)";
-/** Home arrows show 10. View all uses the whole category, up to the search call's ceiling. */
-export const BROWSE_LIST_LIMIT = 100;
+
+export const DISCOVER_PAGE_SIZE = 10;
+export const DISCOVER_FEED_LIMIT = 10;
+export const DISCOVER_BATCH_SIZE = 100;
+
+export type DiscoverPageInfo = { total: number; page: number; pageSize: number };
+export type DiscoverFeedInfo = {
+  sampled: number;
+  counts?: Partial<Record<import("@/lib/match/browse-match").BrowseView, number>>;
+};
+export type DiscoverRow = Record<string, unknown> & { id: string; created_at: string };
+export type DiscoverRpc = (name: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
+
+function object(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+}
+
+function isDiscoverRow(value: unknown): value is DiscoverRow {
+  const row = object(value);
+  return typeof row?.id === "string" && typeof row.created_at === "string";
+}
+
+export function parseDiscoverPage(value: string | string[] | undefined): number {
+  const raw = Array.isArray(value) ? value[0] : value;
+  const number = raw && /^\d+$/.test(raw) ? Number(raw) : 1;
+  return Number.isSafeInteger(number) ? Math.min(2_147_483_647, Math.max(1, number)) : 1;
+}
+
+export function discoverPageInfo(total: number, requested: number): DiscoverPageInfo {
+  return {
+    total,
+    page: Math.min(requested, Math.max(1, Math.ceil(total / DISCOVER_PAGE_SIZE))),
+    pageSize: DISCOVER_PAGE_SIZE,
+  };
+}
+
+/** Custom search uses the database's exact filtered count and page. */
+export async function loadDiscoverCustom(
+  rpc: DiscoverRpc,
+  mine: string,
+  filters: BrowseFilters,
+  page: number,
+): Promise<{ rows: DiscoverRow[]; info: DiscoverPageInfo } | null> {
+  const { data, error } = await rpc("discover_page", {
+    p_mine: mine, p_filters: filters, p_page: page, p_limit: DISCOVER_PAGE_SIZE, p_exact: true,
+  });
+  const result = object(data);
+  const rows = result?.rows;
+  const total = result?.total;
+  if (error || !Array.isArray(rows) || !rows.every(isDiscoverRow)
+    || typeof total !== "number" || !Number.isSafeInteger(total) || total < 0) return null;
+  const info = discoverPageInfo(total, page);
+  if (result?.page !== info.page || rows.length !== Math.max(0, Math.min(info.pageSize, total - (info.page - 1) * info.pageSize))) {
+    return null;
+  }
+  return { rows, info };
+}
+
+/** One bounded sample for the feed; all eligible batches for app-ranked View all. */
+export async function loadDiscoverCandidates(
+  rpc: DiscoverRpc,
+  mine: string,
+  scanAll: boolean,
+  visit: (rows: DiscoverRow[]) => void,
+): Promise<boolean> {
+  let after: DiscoverRow | undefined;
+  do {
+    const { data, error } = await rpc("discover_page", {
+      p_mine: mine, p_limit: DISCOVER_BATCH_SIZE,
+      ...(after ? { p_after_created: after.created_at, p_after_id: after.id } : {}),
+    });
+    const rows = object(data)?.rows;
+    if (error || !Array.isArray(rows) || rows.length > DISCOVER_BATCH_SIZE || !rows.every(isDiscoverRow)) return false;
+    if (after && rows.some((row) => row.id === after?.id)) return false;
+    visit(rows);
+    if (!scanAll || rows.length < DISCOVER_BATCH_SIZE) return true;
+    after = rows.at(-1);
+  } while (after);
+  return false;
+}
+
+/** No fallback: missing privacy decisions or paths never unlock a Discover card. */
+export async function loadDiscoverPhotos(rpc: DiscoverRpc, mine: string, ids: string[]): Promise<Map<string, string[]>> {
+  const result = new Map<string, string[]>();
+  if (!ids.length) return result;
+  const { data, error } = await rpc("discover_photos", { p_mine: mine, p_ids: ids });
+  if (error || !Array.isArray(data)) return result;
+  const requested = new Set(ids);
+  for (const raw of data) {
+    const row = object(raw);
+    if (typeof row?.id !== "string" || !requested.has(row.id)) continue;
+    if (typeof row.accepted !== "boolean"
+      || !discoverPhotosVisible({ hideUntilAccept: row.hideUntilAccept, accepted: row.accepted })) continue;
+    if (!Array.isArray(row.paths) || !row.paths.every((path) => typeof path === "string" && path.trim())) continue;
+    result.set(row.id, [...new Set<string>(row.paths)].slice(0, 3));
+  }
+  return result;
+}
 
 type PhotoRow = { profile_id: string; storage_path: string | null; is_primary?: boolean | null; error?: unknown };
 
+/** Staff review only; never use this to load member-facing Discover media. */
 export async function loadBrowsePhotoMap(db: unknown, ids: string[]): Promise<Map<string, string>> {
   if (!ids.length) return new Map();
   const client = db as {
@@ -116,63 +158,4 @@ export async function loadBrowsePhotoMap(db: unknown, ids: string[]): Promise<Ma
     })),
     ...rest,
   ]);
-}
-
-const PHOTO_ALBUM_MAX = 3;
-
-/** Up to three approved photos per profile, primary first. Extra photos are optional. */
-export async function loadBrowsePhotoLists(db: unknown, ids: string[]): Promise<Map<string, string[]>> {
-  const lists = new Map<string, string[]>();
-  if (!ids.length) return lists;
-  type MediaQuery = {
-    from: (table: string) => {
-      select: (cols: string) => {
-        eq: (col: string, value: string) => {
-          eq: (col: string, value: string) => {
-            in: (
-              col: string,
-              values: string[],
-            ) => {
-              order: (
-                col: string,
-                opts: { ascending: boolean },
-              ) => Promise<{ data: PhotoRow[] | null; error: unknown }>;
-            };
-          };
-          in: (
-            col: string,
-            values: string[],
-          ) => {
-            order: (
-              col: string,
-              opts: { ascending: boolean },
-            ) => Promise<{ data: PhotoRow[] | null; error: unknown }>;
-          };
-        };
-      };
-    };
-  };
-  const client = db as MediaQuery;
-  const photos = (kind: "approved" | "any") => {
-    const base = client.from("media").select("profile_id, storage_path, is_primary").eq("kind", "photo");
-    return kind === "approved"
-      ? base.eq("status", "approved").in("profile_id", ids).order("is_primary", { ascending: false })
-      : base.in("profile_id", ids).order("is_primary", { ascending: false });
-  };
-  const approved = await photos("approved");
-  const rows = approved.error ? ((await photos("any")).data ?? []) : (approved.data ?? []);
-  for (const row of rows) {
-    const id = String(row.profile_id ?? "");
-    const path = typeof row.storage_path === "string" ? row.storage_path : "";
-    if (!id || !path) continue;
-    const list = lists.get(id) ?? [];
-    if (list.includes(path) || list.length >= PHOTO_ALBUM_MAX) {
-      lists.set(id, list);
-      continue;
-    }
-    if (row.is_primary) list.unshift(path);
-    else list.push(path);
-    lists.set(id, list.slice(0, PHOTO_ALBUM_MAX));
-  }
-  return lists;
 }

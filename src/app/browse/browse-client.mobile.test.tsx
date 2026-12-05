@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 import { BrowseClient, DISCOVER_PREVIEW_LIMIT, DISCOVER_ROW_WINDOW, discoverResultsHref, discoverRowStart } from "./browse-client";
 import { EMPTY_BROWSE_FILTERS } from "@/lib/match/browse-filters";
@@ -57,7 +57,10 @@ function show(extra: Partial<ComponentProps<typeof BrowseClient>> = {}) {
   );
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("discoverRowStart", () => {
   it("steps one card and stops at the last full window", () => {
@@ -96,7 +99,21 @@ describe("Discover feed", () => {
   it("prints each category title once", () => {
     show();
     expect(screen.getAllByText("Smart picks")).toHaveLength(1);
-    expect(screen.getAllByText("The introductions we’d put first")).toHaveLength(1);
+    expect(screen.getAllByText("Suggestions based on stated preferences")).toHaveLength(1);
+  });
+
+  it("renders all ten swipeable cards on mobile without claiming a sampled count is the total", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(max-width: 639px)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const { catalog, rows } = makeProfiles(12);
+    show({ catalog, lists: { ...emptyLists(), smart: rows }, feedInfo: { sampled: 100 } });
+    expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(10);
+    expect(screen.getByRole("link", { name: /name 9/i })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: /^View all profiles/ })[0].getAttribute("href")).toBe("/browse/results?view=smart");
+    expect(screen.queryByRole("link", { name: /view all 12/i })).toBeNull();
   });
 
   it("moves a category row one card with the arrows", () => {

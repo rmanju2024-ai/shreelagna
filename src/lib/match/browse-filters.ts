@@ -29,8 +29,11 @@ export const EMPTY_BROWSE_FILTERS: BrowseFilters = {
 };
 
 function asInt(value: unknown): number | null {
-  const n = typeof value === "number" ? value : Number.parseInt(String(value ?? ""), 10);
-  return Number.isFinite(n) ? n : null;
+  const raw = Array.isArray(value) ? value[0] : value;
+  const text = String(raw ?? "").trim();
+  if (!/^-?\d+$/.test(text)) return null;
+  const n = Number(text);
+  return Number.isInteger(n) && n >= -2_147_483_648 && n <= 2_147_483_647 ? n : null;
 }
 
 function asList(value: unknown): string[] {

@@ -7,7 +7,7 @@ import { requireDesk } from "@/lib/desk/access";
 import { cachedDeskTickets, cachedStaffRoster } from "@/lib/desk/cached";
 import { deskPage, deskRange } from "@/lib/desk/pager";
 import { staffOptionLabel } from "@/lib/desk/staff-options";
-import { fetchDeskTicket, fetchDeskTickets, fetchTicketNotes } from "@/lib/desk/ticket-rows";
+import { fetchDeskTicket, fetchDeskTickets, fetchTicketNotes, fetchTicketReplies } from "@/lib/desk/ticket-rows";
 
 export default async function DeskTicketsPage({
   searchParams,
@@ -23,23 +23,23 @@ export default async function DeskTicketsPage({
   const status = picked === "all" ? "" : ["new", "in_progress", "on_hold", "done"].includes(picked) ? picked : "new";
   const page = deskPage(rawPage);
   const { from, to } = deskRange(page);
-  const loaded = await cachedDeskTickets(from, to, status, oldest).catch(() => fetchDeskTickets(desk.supabase, from, to, status, oldest));
-  const roster = await cachedStaffRoster().catch(() => [] as { id: string; email?: string | null; display_name?: string | null }[]);
+  const [loaded, roster] = await Promise.all([
+    cachedDeskTickets(from, to, status, oldest)
+      .catch(() => fetchDeskTickets(desk.supabase, from, to, status, oldest)).catch(() => null),
+    cachedStaffRoster().catch(() => [] as { id: string; email?: string | null; display_name?: string | null }[]),
+  ]);
   const names = new Map(roster.map((row) => [row.id, staffOptionLabel(row)]));
-  const rows = loaded.rows.map((row) => ({
+  const rows = (loaded?.rows ?? []).map((row) => ({
     ...row,
     assigned_name: row.assigned_to ? names.get(String(row.assigned_to)) ?? "Staff" : null,
   }));
-  const count = loaded.count;
-  const extraP =
-    openId && !rows.some((row) => String(row.id) === openId)
-      ? fetchDeskTicket(desk.supabase, openId)
-      : Promise.resolve(null);
-  const notesP = fetchTicketNotes(
-    desk.supabase,
-    [...rows.map((row) => String(row.id)), openId ?? ""].filter(Boolean),
-  );
-  const [extra, notes] = await Promise.all([extraP, notesP]);
+  const count = loaded?.count ?? 0;
+  const inList = rows.find((row) => row.id === openId);
+  const [extra, notes, replies] = await Promise.all([
+    openId && !inList ? fetchDeskTicket(desk.supabase, openId).catch(() => null) : null,
+    openId ? fetchTicketNotes(desk.supabase, openId).catch(() => null) : [],
+    openId ? fetchTicketReplies(desk.supabase, openId).catch(() => null) : [],
+  ]);
   return (
     <section className="desk-panel">
       <DeskLane kind="cases" />
@@ -48,10 +48,10 @@ export default async function DeskTicketsPage({
           <p className="browse-kicker">Tickets</p>
           <h2>Requests</h2>
         </div>
-        <p>
+        {loaded ? <p>
           {count} {status === "new" ? "new" : status === "in_progress" ? "in progress" : status === "on_hold" ? "on hold" : status === "done" ? "closed" : ""}{" "}
           {count === 1 ? "ticket" : "tickets"}
-        </p>
+        </p> : null}
       </header>
       <form className="desk-id-search" action="/desk/tickets" method="get">
         <AutoSelect
@@ -76,12 +76,16 @@ export default async function DeskTicketsPage({
           ]}
         />
       </form>
-      {rows.length ? (
+      {!loaded ? <p className="desk-empty" role="status">Could not load the ticket list. Try refreshing.</p> : null}
+      {openId && !inList && !extra ? <p className="desk-empty" role="status">Could not open this ticket.</p> : null}
+      {rows.length || extra ? (
         <Suspense fallback={<p className="desk-empty">Opening tickets…</p>}>
           <TicketBoard
             tickets={rows}
-            extra={extra as (typeof rows)[number] | null}
+            extra={extra}
+            historyId={openId}
             notes={notes}
+            replies={replies}
             staff={roster.map((row) => ({ id: row.id, label: staffOptionLabel(row) }))}
             meLabel={desk.me ? staffOptionLabel(desk.me) : "Staff"}
             meId={desk.me?.id ?? null}
@@ -89,12 +93,12 @@ export default async function DeskTicketsPage({
             <DeskPager path="/desk/tickets" page={page} count={count} extra={{ status: status || "all", sort }} always />
           </TicketBoard>
         </Suspense>
-      ) : (
+      ) : loaded ? (
         <>
-          <p className="desk-empty">No contact tickets yet.</p>
-          <DeskPager path="/desk/tickets" page={page} count={count} extra={{ status: status || "all" }} always />
+          <p className="desk-empty">No contact tickets match this view.</p>
+          <DeskPager path="/desk/tickets" page={page} count={count} extra={{ status: status || "all", sort }} always />
         </>
-      )}
+      ) : null}
     </section>
   );
 }

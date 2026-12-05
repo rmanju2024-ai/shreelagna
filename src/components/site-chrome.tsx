@@ -7,6 +7,7 @@ import { BrandCrest } from "@/components/brand-crest";
 import { SiteName } from "@/components/site-name";
 import { LiveClock } from "@/components/live-clock";
 import { getAuth, ensureAppUser } from "@/lib/auth/session";
+import { isStaffRole } from "@/lib/desk/access";
 import { KalyanBanner } from "@/components/home/kalyan-banner";
 import { HeaderNav } from "@/components/site-nav";
 import { SceneLayer } from "@/components/scene-layer";
@@ -21,6 +22,13 @@ export const pageFull = pageInner;
 
 export async function readScene() {
   return parseScene((await cookies()).get(SCENE_COOKIE)?.value);
+}
+
+async function getChromeAccount() {
+  // Both helpers are request-cached, so the header, footer and route can share this lookup.
+  const { user, supabase } = await getAuth();
+  const me = user && supabase ? await ensureAppUser(supabase, user) : null;
+  return { user, supabase, me };
 }
 
 async function HeaderNavWithBadges({
@@ -55,18 +63,13 @@ async function HeaderNavWithBadges({
 }
 
 export async function SiteHeader({ overlay = false, glass = false }: { overlay?: boolean; glass?: boolean }) {
-  const { user, supabase } = await getAuth();
-  let staff = false;
-  let userId: string | null = null;
+  const { user, supabase, me } = await getChromeAccount();
+  const staff = isStaffRole(me?.role);
+  const userId = me?.id ?? null;
   let needsProfile = false;
-  if (user && supabase) {
-    const me = await ensureAppUser(supabase, user);
-    staff = me?.role === "service" || me?.role === "admin";
-    userId = me?.id ?? null;
-    if (me && !staff) {
-      const listed = await listOwnProfiles(supabase, me.id);
-      needsProfile = listed.length === 0;
-    }
+  if (supabase && me && !staff) {
+    const listed = await listOwnProfiles(supabase, me.id);
+    needsProfile = listed.length === 0;
   }
   const nav = (
     <HeaderNav overlay={overlay} user={Boolean(user)} staff={staff} needsProfile={needsProfile} chatUnread={0} alertUnread={0} likesPending={0} />
@@ -116,7 +119,10 @@ export function HeaderSkeleton({ overlay }: { overlay: boolean }) {
   );
 }
 
-export function SiteFooter({ glass = false }: { glass?: boolean }) {
+export async function SiteFooter({ glass = false }: { glass?: boolean }) {
+  const { user, me } = await getChromeAccount();
+  const staff = isStaffRole(me?.role);
+
   return (
     <footer
       className={`site-footer ${
@@ -134,30 +140,49 @@ export function SiteFooter({ glass = false }: { glass?: boolean }) {
           <p className="site-footer-tag">Love begins here</p>
         </div>
         <nav className="site-footer-cols" aria-label="Footer">
-          <div>
-            <p>House</p>
-            <Link href="/">Home</Link>
-            <Link href="/browse">Discover</Link>
-            <Link href="/app/chat">Inbox</Link>
-            <Link href="/app/account">Account</Link>
-            <Link href="/app/plans">Plans</Link>
+          <div className="site-footer-explore">
+            <h2>Explore</h2>
+            <ul>
+              <li><Link href="/">Home</Link></li>
+              {staff ? null : <li><Link href="/browse">Discover</Link></li>}
+              <li><Link href="/about">About</Link></li>
+              {me?.role === "member" ? <li><Link href="/app/chat" prefetch={false}>Inbox</Link></li> : null}
+              {me ? <li><Link href="/app/account" prefetch={false}>Account</Link></li> : null}
+              <li>
+                {user ? (
+                  <Link href="/app/plans" prefetch={false}>Plans</Link>
+                ) : (
+                  <Link href="/login?next=/app/plans" prefetch={false}>Sign in to view plans</Link>
+                )}
+              </li>
+            </ul>
           </div>
           <div>
-            <p>Help</p>
-            <Link href="/about?tab=faq">FAQs</Link>
-            <Link href="/about?tab=help">Write to us</Link>
-            <Link href="/about">About</Link>
+            <h2>Support</h2>
+            <ul>
+              <li><Link href="/about?tab=faq">FAQs</Link></li>
+              {staff ? (
+                <li><Link href="/desk/tickets?status=all" prefetch={false}>Desk Tickets</Link></li>
+              ) : (
+                <>
+                  <li><Link href="/about?tab=help">Contact support</Link></li>
+                  <li><Link href="/about?tab=requests" prefetch={false}>Your Requests</Link></li>
+                </>
+              )}
+            </ul>
           </div>
           <div>
-            <p>Policies</p>
-            <Link href="/terms">Terms</Link>
-            <Link href="/privacy">Privacy</Link>
-            <Link href="/community-rules">Community Rules</Link>
-            <Link href="/verification">Verification</Link>
-            <Link href="/refunds">Refunds</Link>
+            <h2>Trust &amp; Policies</h2>
+            <ul>
+              <li><Link href="/community-rules">Community Rules &amp; Safety</Link></li>
+              <li><Link href="/terms">Terms of Use</Link></li>
+              <li><Link href="/privacy">Privacy Policy</Link></li>
+              <li><Link href="/verification">Verification Standard</Link></li>
+              <li><Link href="/refunds">Refund Policy</Link></li>
+            </ul>
           </div>
         </nav>
-        <p className="site-footer-note">Adults only · Indian families</p>
+        <p className="site-footer-note">Account holders: 18+ · People featured in profiles: 21+</p>
       </div>
     </footer>
   );

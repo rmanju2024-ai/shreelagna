@@ -1,75 +1,61 @@
 import { houseRoleLabel } from "@/lib/desk/breakdown";
-import { requestCommentEntries, ticketStatusClass, ticketStatusLabel, type TicketNote } from "@/lib/desk/tickets";
+import { ticketStatusClass, ticketStatusLabel, type TicketNote, type TicketReply } from "@/lib/desk/tickets";
 import { formatIstDateTime } from "@/lib/time/ist";
 
-function noteInstant(note: TicketNote & { when_label?: string }) {
-  if (note.created_at) {
-    const at = Date.parse(note.created_at);
-    if (!Number.isNaN(at)) return at;
-  }
-  const label = String(note.when_label ?? "")
-    .replace("·", "")
-    .replace(/\bIST\b/, "GMT+0530")
-    .trim();
-  const at = Date.parse(label);
-  return Number.isNaN(at) ? 0 : at;
-}
-
 export function TicketNoteTrail({
-  id,
   notes,
   fallback,
 }: {
-  id: string;
-  notes: TicketNote[];
+  notes: TicketNote[] | null;
   fallback?: string | null;
 }) {
-  const fromNotes = notes.map((note) => note.body.trim());
-  const extras = requestCommentEntries(fallback)
-    .filter((entry) => entry.text && !fromNotes.some((body) => body.trim() === entry.text))
-    .map((entry, index) => {
-      const fromMember = entry.when.startsWith("Member");
-      const when = entry.when.replace(/^Member\s*·\s*/, "").trim();
-      return {
-        id: `resolution-${index}`,
-        ticket_id: id,
-        body: entry.text,
-        created_at: "",
-        actor_name: fromMember ? "Member" : "Staff",
-        actor_role: null,
-        ticket_status: null,
-        when_label: when,
-      } as TicketNote & { when_label?: string };
-    });
-  const trail = [...notes, ...extras].sort((a, b) => noteInstant(a) - noteInstant(b));
-
-  if (!trail.length) {
-    return <p className="desk-empty">No staff notes yet.</p>;
-  }
-
   return (
-    <ol className="desk-ticket-notes">
-      {trail.map((note) => (
-        <li key={note.id}>
-          <p className="desk-ticket-note-by">
-            <strong>{note.actor_name || "Staff"}</strong>
-            {note.actor_role ? <span>{houseRoleLabel(note.actor_role)}</span> : null}
-            {note.ticket_status ? (
-              <span className={`desk-pill ${ticketStatusClass(note.ticket_status)}`}>
-                {ticketStatusLabel(note.ticket_status)}
-              </span>
-            ) : null}
-          </p>
-          {note.created_at ? (
-            <time dateTime={note.created_at}>{formatIstDateTime(note.created_at)}</time>
-          ) : "when_label" in note && note.when_label ? (
-            <time>{String(note.when_label)}</time>
-          ) : (
-            <time>Earlier note</time>
-          )}
-          <p>{note.body}</p>
-        </li>
-      ))}
-    </ol>
+    <section aria-label="Private Desk notes">
+      <h3>Private Desk notes</h3>
+      {notes === null ? <p className="desk-empty" role="status">Could not load private notes.</p> : notes.length ? (
+        <ol className="desk-ticket-notes">
+          {notes.map((note) => (
+            <li key={note.id}>
+              <p className="desk-ticket-note-by">
+                <strong>{note.actor_name || "Unknown author"}</strong>
+                {note.actor_role ? <span>{houseRoleLabel(note.actor_role)}</span> : null}
+                {note.ticket_status ? (
+                  <span className={`desk-pill ${ticketStatusClass(note.ticket_status)}`}>
+                    {ticketStatusLabel(note.ticket_status)}
+                  </span>
+                ) : null}
+              </p>
+              <time dateTime={note.created_at}>{formatIstDateTime(note.created_at)}</time>
+              <p className="whitespace-pre-wrap">{note.body}</p>
+            </li>
+          ))}
+        </ol>
+      ) : <p className="desk-empty">No private notes yet.</p>}
+      {fallback ? (
+        <details>
+          <summary>Earlier history (Desk only)</summary>
+          <p className="whitespace-pre-wrap">{fallback}</p>
+        </details>
+      ) : null}
+    </section>
+  );
+}
+
+export function TicketReplyTrail({ replies }: { replies: TicketReply[] | null }) {
+  return (
+    <section aria-label="Member conversation">
+      <h3>Member conversation</h3>
+      {replies === null ? <p className="desk-empty" role="status">Could not load member replies.</p> : replies.length ? (
+        <ol className="desk-ticket-notes">
+          {replies.map((reply) => (
+            <li key={reply.id}>
+              <p className="desk-ticket-note-by"><strong>{reply.sender === "member" ? "Member" : "Staff"}</strong></p>
+              <time dateTime={reply.created_at}>{formatIstDateTime(reply.created_at)}</time>
+              <p className="whitespace-pre-wrap">{reply.body}</p>
+            </li>
+          ))}
+        </ol>
+      ) : <p className="desk-empty">No replies yet.</p>}
+    </section>
   );
 }

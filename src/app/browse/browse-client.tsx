@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, useSyncExternalStore, type ComponentProps } from "react";
 import { BrowseCard, type BrowseCardNote } from "@/app/browse/browse-card";
 import { BrowseFilterDesk } from "@/app/browse/browse-filter-desk";
 import { EMPTY_BROWSE_FILTERS, profileFitsBrowse, type BrowseFilters } from "@/lib/match/browse-filters";
 import { type BrowseScoreRow, type BrowseView } from "@/lib/match/browse-match";
+import type { DiscoverFeedInfo, DiscoverPageInfo } from "@/lib/match/browse-query";
 import { pageCount, pageItems } from "@/lib/match/inbox-card";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 import { NavGlyph } from "@/components/nav-icons";
@@ -24,14 +26,14 @@ const DEFAULT_VIEWS: ViewItem[] = [
     id: "smart",
     label: "Smart picks",
     short: "Smart",
-    hint: "The introductions we’d put first",
+    hint: "Suggestions based on stated preferences",
     empty: "No matching profiles here yet",
   },
   { id: "kundali", label: "Kundali match", short: "Kundali", hint: "18 or more of 36", empty: "No kundali matches here yet" },
 ];
 
 const EXTRA_VIEWS: ViewItem[] = [
-  { id: "nearby", label: "Nearby", short: "Nearby", hint: "Within 100 km", empty: "No profiles within 100 km yet" },
+  { id: "nearby", label: "Nearby", short: "Nearby", hint: "Within 100 km, or by region when your city isn’t set", empty: "No nearby profiles yet" },
   { id: "community", label: "Same community", short: "Same community", hint: "Your community", empty: "No one from your community yet" },
   { id: "custom", label: "Advanced filter", short: "Advanced filter", hint: "Age, city, community", empty: "No profiles match these choices" },
 ];
@@ -42,6 +44,22 @@ export const DISCOVER_PREVIEW_LIMIT = 10;
 export const DISCOVER_ROW_WINDOW = 4;
 export const DISCOVER_RESULTS_PAGE_SIZE = 10;
 export const ADVANCED_FILTER_HREF = "/browse/filter";
+export type DiscoverNotice = "sign_in" | "new_profile" | "choose_profile" | "restricted" | "retry";
+const SWIPE_LAYOUT = "(max-width: 639px)";
+
+function subscribeToSwipeLayout(onChange: () => void) {
+  const media = window.matchMedia?.(SWIPE_LAYOUT);
+  media?.addEventListener?.("change", onChange);
+  return () => media?.removeEventListener?.("change", onChange);
+}
+
+function swipeLayout() {
+  return window.matchMedia?.(SWIPE_LAYOUT)?.matches ?? false;
+}
+
+function desktopLayout() {
+  return false;
+}
 
 export function discoverRowStart(current: number, delta: number, count: number, visible = DISCOVER_ROW_WINDOW) {
   const max = Math.max(0, count - Math.max(1, visible));
@@ -67,15 +85,15 @@ function fitsCustom(note: BrowseCardNote, filters: BrowseFilters): boolean {
 }
 
 function emptyLine(view: BrowseView, houseCount: number, filtered: boolean): string {
-  if (houseCount === 0) return "No profiles are live yet.";
   if (view === "custom") {
     return filtered
       ? "No one matches these filters. Widen the age or the city."
       : "Choose filters, then tap Apply to see profiles.";
   }
-  if (view === "nearby") return "No one is within 100 km. Other profiles are still in Smart picks.";
-  if (view === "community") return "No one from your community is here. Other profiles are still in Smart picks.";
-  if (view === "kundali") return "No kundali match of 18 or more. Other profiles are still in Smart picks.";
+  if (houseCount === 0) return "No profiles to show in this category yet.";
+  if (view === "nearby") return "No nearby profiles here yet. Try Smart picks or change the location filter.";
+  if (view === "community") return "No profiles from your community here yet. Try Smart picks or Advanced filter.";
+  if (view === "kundali") return "No Kundali score of 18 or more here yet. Try another category.";
   return "No close match in Smart picks. Try Nearby or Advanced filter.";
 }
 function notesFor(catalog: Record<string, BrowseCardNote>, rows: BrowseScoreRow[] | undefined): BrowseCardNote[] {
@@ -98,6 +116,17 @@ export function discoverResultsHref(view: BrowseView, filters: BrowseFilters = E
     });
   }
   return `/browse/results?${params}`;
+}
+
+function filterHref(filters: BrowseFilters) {
+  const search = new URLSearchParams(discoverResultsHref("custom", filters).split("?")[1]);
+  search.delete("view");
+  return search.size ? `${ADVANCED_FILTER_HREF}?${search}` : ADVANCED_FILTER_HREF;
+}
+
+function ServerBrowseFilters(props: Omit<ComponentProps<typeof BrowseFilterDesk>, "onApply" | "onClear">) {
+  const router = useRouter();
+  return <BrowseFilterDesk {...props} onApply={(next) => router.push(discoverResultsHref("custom", next))} />;
 }
 
 const JOURNEY_LINKS = [
@@ -186,21 +215,25 @@ function CategoryRow({
   item,
   notes,
   count,
+  hasMore,
   gate,
   houseCount,
 }: {
   item: ViewItem;
   notes: BrowseCardNote[];
-  count: number;
+  count?: number;
+  hasMore: boolean;
   gate?: string;
   houseCount: number;
 }) {
   const [start, setStart] = useState(0);
+  const mobile = useSyncExternalStore(subscribeToSwipeLayout, swipeLayout, desktopLayout);
   const preview = notes.slice(0, DISCOVER_PREVIEW_LIMIT);
   const windowSize = Math.min(DISCOVER_ROW_WINDOW, Math.max(preview.length, 1));
-  const shown = preview.slice(start, start + windowSize);
-  const canPrev = start > 0;
-  const canNext = start + windowSize < preview.length;
+  const offset = mobile ? 0 : Math.min(start, Math.max(0, preview.length - windowSize));
+  const shown = mobile ? preview : preview.slice(offset, offset + windowSize);
+  const canPrev = offset > 0;
+  const canNext = offset + windowSize < preview.length;
   const move = (delta: number) => setStart((current) => discoverRowStart(current, delta, preview.length, windowSize));
   return (
     <section className="sx-feed-row" aria-labelledby={`discover-${item.id}`}>
@@ -221,9 +254,9 @@ function CategoryRow({
             ) : null}
           </div>
           <div className="sx-row-clip">
-            <ul className="sx-row" data-start={String(start)}>
+            <ul className="sx-row" data-start={String(offset)} aria-label={`${item.label} preview`}>
               {shown.map((note, index) => (
-                <BrowseCard key={`${item.id}-${note.id}`} note={note} priority={item.id === "smart" && start + index < 3} />
+                <BrowseCard key={`${item.id}-${note.id}`} note={note} priority={item.id === "smart" && offset + index < 3} />
               ))}
             </ul>
           </div>
@@ -240,13 +273,13 @@ function CategoryRow({
         </div>
       ) : (
         <div className="sx-empty is-compact">
-          <h3>{gate || emptyLine(item.id, houseCount, false)}</h3>
+          <h3>{gate || (hasMore && count == null ? "No profiles in this preview. View all to check the full list." : emptyLine(item.id, houseCount, false))}</h3>
         </div>
       )}
       <div className="sx-view-all-center">
-        {count > DISCOVER_ROW_WINDOW ? (
+        {hasMore ? (
           <a className="sx-view-all" href={discoverResultsHref(item.id)}>
-            View all {count} profiles <span aria-hidden>→</span>
+            View all{count == null ? "" : ` ${count}`} profiles <span aria-hidden>→</span>
           </a>
         ) : (
           <span className="sx-view-all-slot" aria-hidden />
@@ -259,7 +292,7 @@ function CategoryRow({
 export function BrowseClient({
   lookingFor,
   notice,
-  lookNote = null,
+  noticeKind,
   ownerGate = null,
   ownerHref = "/app",
   user,
@@ -273,11 +306,13 @@ export function BrowseClient({
   communities,
   fullResults = false,
   filterPage = false,
+  serverResults,
+  feedInfo,
   fromProfile,
 }: {
   lookingFor: string | null;
   notice: string | null;
-  lookNote?: string | null;
+  noticeKind?: DiscoverNotice;
   ownerGate?: string | null;
   ownerHref?: string;
   user: boolean;
@@ -291,6 +326,8 @@ export function BrowseClient({
   communities: string[];
   fullResults?: boolean;
   filterPage?: boolean;
+  serverResults?: DiscoverPageInfo;
+  feedInfo?: DiscoverFeedInfo;
   fromProfile?: {
     country?: string[];
     state?: string[];
@@ -306,9 +343,6 @@ export function BrowseClient({
     initialView === "custom" ? initialFilters : EMPTY_BROWSE_FILTERS,
   );
   const [page, setPage] = useState(1);
-  useEffect(() => {
-    setPage(1);
-  }, [initialView]);
   const [customApplied, setCustomApplied] = useState(
     initialView === "custom" && JSON.stringify(initialFilters) !== JSON.stringify(EMPTY_BROWSE_FILTERS),
   );
@@ -317,21 +351,30 @@ export function BrowseClient({
     const next = {} as Record<BrowseView, BrowseCardNote[]>;
     (Object.keys(lists) as BrowseView[]).forEach((key) => {
       const rows = notesFor(catalog, lists[key]);
-      next[key] = key === "custom" && customApplied ? rows.filter((note) => fitsCustom(note, filters)) : rows;
+      next[key] = !serverResults && key === "custom" && customApplied ? rows.filter((note) => fitsCustom(note, filters)) : rows;
     });
     return next;
-  }, [catalog, lists, filters, customApplied]);
+  }, [catalog, lists, filters, customApplied, serverResults]);
 
-  const houseCount = useMemo(() => notesFor(catalog, lists.custom).length, [catalog, lists]);
+  const houseCount = feedInfo?.sampled ?? notesFor(catalog, lists.custom).length;
   const listMode = fullResults || filterPage;
   const currentView = ALL_VIEWS.find((item) => item.id === initialView) ?? DEFAULT_VIEWS[0];
-  const ranked = currentView.id === "custom" && !customApplied ? [] : rankedByView[currentView.id] ?? [];
-  const pages = pageCount(ranked.length, DISCOVER_RESULTS_PAGE_SIZE);
-  const currentPage = Math.min(page, pages);
-  const shown = pageItems(ranked, currentPage, DISCOVER_RESULTS_PAGE_SIZE);
+  const ranked = !serverResults && currentView.id === "custom" && !customApplied ? [] : rankedByView[currentView.id] ?? [];
+  const resultCount = serverResults?.total ?? ranked.length;
+  const pages = pageCount(resultCount, serverResults?.pageSize ?? DISCOVER_RESULTS_PAGE_SIZE);
+  const currentPage = serverResults?.page ?? Math.min(page, pages);
+  const shown = serverResults ? ranked : pageItems(ranked, currentPage, DISCOVER_RESULTS_PAGE_SIZE);
+  const pageHref = (next: number) => `${discoverResultsHref(currentView.id, initialFilters)}&page=${next}`;
   const resultHref = discoverResultsHref(currentView.id, filters);
-  const totalShown = PREVIEW_VIEWS.reduce((sum, item) => sum + (rankedByView[item.id]?.length ?? 0), 0);
   const discoverHref = filterPage ? "/browse" : resultHref.replace("/browse/results", "/browse");
+  const stageHref = filterPage ? filterHref(initialFilters) : fullResults ? pageHref(currentPage) : "/browse";
+  const gate = noticeKind ?? (user ? "new_profile" : "sign_in");
+  const guidance = {
+    sign_in: { title: "Begin with a profile", href: `/login?next=${encodeURIComponent(stageHref)}`, label: "Sign in with Gmail" },
+    new_profile: { title: "Begin with a profile", href: "/app/profiles/new?from=discover", label: "Create a profile" },
+    choose_profile: { title: "Choose your profile", href: "/app", label: "Go to Home" },
+    restricted: { title: "Discover is unavailable for this profile", href: ownerHref, label: "View your profile" },
+  };
 
   return (
     <div className="sx-stage">
@@ -367,21 +410,22 @@ export function BrowseClient({
       <div className="sx-board">
         {notice ? (
           <div className={`${cardClass} browse-gate`}>
-            <p className="browse-kicker">Members only</p>
-            <h2>Begin with a profile</h2>
+            <p className="browse-kicker">{gate === "sign_in" ? "Members only" : "Discover"}</p>
+            <h2>{gate === "retry" ? "Couldn’t load matches" : guidance[gate].title}</h2>
             <p>{notice}</p>
             <div className="browse-panel-actions">
-              {user ? (
-                <Link href="/app/profiles/new" className={btnPrimary}>Create a profile</Link>
-              ) : (
-                <Link href="/login" className={btnPrimary}>Sign in with Gmail</Link>
-              )}
-              <Link href="/contact" className={btnGhost}>Write to us</Link>
+              {gate === "retry"
+                ? <a href={stageHref} className={btnPrimary}>Try again</a>
+                : <Link href={guidance[gate].href} className={btnPrimary}>{guidance[gate].label}</Link>}
+              <Link href="/about?tab=help" className={btnGhost}>Contact support</Link>
             </div>
           </div>
         ) : listMode ? (
           <section className="sx-results" aria-live="polite">
-            {filterPage ? (
+            {filterPage && serverResults ? (
+              <ServerBrowseFilters key={filterHref(initialFilters)} filters={initialFilters}
+                religions={religions} communities={communities} fromProfile={fromProfile} />
+            ) : filterPage ? (
               <BrowseFilterDesk
                 filters={filters}
                 religions={religions}
@@ -399,9 +443,12 @@ export function BrowseClient({
                 }}
               />
             ) : null}
-            <header className="sx-results-head">
-              <p>{ranked.length} {ranked.length === 1 ? "profile" : "profiles"} · {currentView.hint}</p>
-            </header>
+            {filterPage && serverResults ? null : (
+              <header className="sx-results-head">
+                <p>{resultCount} {resultCount === 1 ? "profile" : "profiles"} · {currentView.hint}</p>
+                {currentView.id === "custom" && !filterPage ? <Link className={btnGhost} href={filterHref(initialFilters)}>Edit filters</Link> : null}
+              </header>
+            )}
             {viewNotes?.[currentView.id] && shown.length ? <p className="sx-note">{viewNotes[currentView.id]}</p> : null}
             {shown.length ? (
               <ul className="sx-grid is-results-list">
@@ -411,19 +458,23 @@ export function BrowseClient({
               </ul>
             ) : (
               <div className="sx-empty">
-                <h3>{viewNotes?.[currentView.id] || emptyLine(currentView.id, houseCount, customApplied)}</h3>
+                <h3>{viewNotes?.[currentView.id] || emptyLine(currentView.id, houseCount, !filterPage || customApplied && !serverResults)}</h3>
               </div>
             )}
             {pages > 1 ? (
               <nav className="sx-pager" aria-label="Search pages">
                 {currentPage > 1 ? (
-                  <button type="button" className={btnGhost} onClick={() => setPage(currentPage - 1)}>Previous</button>
+                  serverResults
+                    ? <Link className={btnGhost} href={pageHref(currentPage - 1)}>Previous</Link>
+                    : <button type="button" className={btnGhost} onClick={() => setPage(currentPage - 1)}>Previous</button>
                 ) : (
                   <span />
                 )}
                 <p>Page {currentPage} of {pages}</p>
                 {currentPage < pages ? (
-                  <button type="button" className={btnGhost} onClick={() => setPage(currentPage + 1)}>Next</button>
+                  serverResults
+                    ? <Link className={btnGhost} href={pageHref(currentPage + 1)}>Next</Link>
+                    : <button type="button" className={btnGhost} onClick={() => setPage(currentPage + 1)}>Next</button>
                 ) : (
                   <span />
                 )}
@@ -432,16 +483,13 @@ export function BrowseClient({
           </section>
         ) : (
           <div className="sx-feed is-board">
-            {PREVIEW_VIEWS.map((item) => (
-              <CategoryRow
-                key={item.id}
-                item={item}
-                notes={rankedByView[item.id] ?? []}
-                count={rankedByView[item.id]?.length ?? 0}
-                gate={viewNotes?.[item.id]}
-                houseCount={houseCount}
-              />
-            ))}
+            {PREVIEW_VIEWS.map((item) => {
+              const notes = rankedByView[item.id] ?? [];
+              const count = feedInfo ? feedInfo.counts?.[item.id] : notes.length;
+              return <CategoryRow key={item.id} item={item} notes={notes} count={count}
+                hasMore={count == null ? !viewNotes?.[item.id] : count > DISCOVER_ROW_WINDOW}
+                gate={viewNotes?.[item.id]} houseCount={houseCount} />;
+            })}
           </div>
         )}
       </div>

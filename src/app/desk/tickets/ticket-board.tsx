@@ -1,37 +1,54 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { TicketNoteTrail } from "@/app/desk/tickets/ticket-status";
-import { TICKET_STATUSES, ticketEnquiryLabel, ticketStatusClass, ticketStatusLabel, type TicketNote } from "@/lib/desk/tickets";
+import { TicketNoteTrail, TicketReplyTrail } from "@/app/desk/tickets/ticket-status";
+import { useTicketDialog } from "@/lib/desk/ticket-dialog";
+import { TICKET_STATUSES, ticketEnquiryLabel, ticketStatusClass, ticketStatusLabel, type TicketNote, type TicketReply } from "@/lib/desk/tickets";
 import type { DeskTicketRow } from "@/lib/desk/ticket-rows";
 import { formatIstDateTime } from "@/lib/time/ist";
 import { btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
 import { AssignBar } from "@/app/desk/queue-tools";
 import { saveTicketWork } from "./actions";
 
+const subscribeToMount = () => () => {};
+const mountedClient = () => true;
+const mountedServer = () => false;
+
 function TicketWorkForm({
   ticket,
   notes,
+  replies,
 }: {
   ticket: DeskTicketRow;
-  notes: TicketNote[];
-  staff?: { id: string; label: string }[];
+  notes: TicketNote[] | null;
+  replies: TicketReply[] | null;
 }) {
   const router = useRouter();
-  const [status, setStatus] = useState(String(ticket.status ?? "new"));
+  const [statusDraft, setStatusDraft] = useState<string | null>(null);
   const [phase, setPhase] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const formRef = useRef<HTMLFormElement>(null);
+  const currentStatus = ticket.status ?? "new";
+  const status = statusDraft ?? currentStatus;
 
   async function saveNote() {
     const form = formRef.current;
     if (!form || phase === "saving") return;
+    const data = new FormData(form);
+    if (status === currentStatus) data.delete("status");
+    if (!data.has("status") && !String(data.get("note") ?? "").trim() && !String(data.get("reply") ?? "").trim()) return;
     setPhase("saving");
     try {
-      await saveTicketWork(new FormData(form));
-      const body = form.elements.namedItem("body");
-      if (body instanceof HTMLTextAreaElement) body.value = "";
+      if (!await saveTicketWork(data)) {
+        setPhase("failed");
+        return;
+      }
+      for (const field of ["note", "reply"]) {
+        const element = form.elements.namedItem(field);
+        if (element instanceof HTMLTextAreaElement) element.value = "";
+      }
+      setStatusDraft(null);
       setPhase("saved");
       router.refresh();
     } catch {
@@ -43,17 +60,15 @@ function TicketWorkForm({
     <form
       ref={formRef}
       className={`${cardClass} card-3d desk-case desk-ticket-work-form`}
+      onChange={() => { if (phase !== "saving") setPhase("idle"); }}
       onSubmit={(event) => {
         event.preventDefault();
         void saveNote();
       }}
     >
       <input type="hidden" name="id" value={String(ticket.id)} />
-      <TicketNoteTrail
-        id={String(ticket.id)}
-        notes={notes}
-        fallback={"resolution" in ticket ? String(ticket.resolution ?? "") : null}
-      />
+      <TicketReplyTrail replies={replies} />
+      <TicketNoteTrail notes={notes} fallback={ticket.resolution} />
       <label className="desk-ticket-note-label">
         Status
         <select
@@ -61,7 +76,8 @@ function TicketWorkForm({
           value={status}
           className={inputClass}
           aria-label="Ticket status"
-          onChange={(event) => setStatus(event.target.value)}
+          disabled={phase === "saving"}
+          onChange={(event) => setStatusDraft(event.target.value)}
         >
           {TICKET_STATUSES.map((item) => (
             <option key={item} value={item}>
@@ -70,25 +86,28 @@ function TicketWorkForm({
           ))}
         </select>
       </label>
-      {status === "done" ? null : (
+      {ticket.owner_verified ? (
         <label className="desk-ticket-note-label">
-          <span className="desk-ticket-new-note-label">
-            New note
-            <span className={`desk-pill ${ticketStatusClass(status)}`}>{ticketStatusLabel(status)}</span>
-          </span>
+          Reply to member (visible in Your requests)
           <textarea
-            name="body"
+            name="reply"
             className={inputClass}
             rows={4}
             maxLength={2000}
-            placeholder={`Note while ticket is ${ticketStatusLabel(status).toLowerCase()}…`}
+            readOnly={phase === "saving"}
           />
         </label>
+      ) : (
+        <p className="desk-empty">No verified member account is linked. Use the contact details to reply outside Desk.</p>
       )}
-      <button type="button" className={btnPrimary} disabled={phase === "saving"} aria-busy={phase === "saving"} onClick={() => void saveNote()}>
+      <label className="desk-ticket-note-label">
+        Private note (Desk only)
+        <textarea name="note" className={inputClass} rows={4} maxLength={2000} readOnly={phase === "saving"} />
+      </label>
+      <button type="submit" className={btnPrimary} disabled={phase === "saving"} aria-busy={phase === "saving"}>
         {phase === "saving" ? "Saving…" : phase === "saved" ? "Saved" : "Save"}
       </button>
-      {phase === "saving" ? <p className="desk-save-state" role="status">Saving the note.</p> : null}
+      {phase === "saving" ? <p className="desk-save-state" role="status">Saving ticket changes.</p> : null}
       {phase === "saved" ? <p className="desk-save-state" role="status">Saved.</p> : null}
       {phase === "failed" ? <p className="desk-save-state" role="status">Could not save. Try again.</p> : null}
     </form>
@@ -98,7 +117,9 @@ function TicketWorkForm({
 export function TicketBoard({
   tickets,
   extra,
+  historyId,
   notes,
+  replies,
   staff = [],
   meLabel = "Staff",
   meId = null,
@@ -106,7 +127,9 @@ export function TicketBoard({
 }: {
   tickets: DeskTicketRow[];
   extra?: DeskTicketRow | null;
-  notes: TicketNote[];
+  historyId?: string;
+  notes: TicketNote[] | null;
+  replies: TicketReply[] | null;
   staff?: { id: string; label: string }[];
   meLabel?: string;
   meId?: string | null;
@@ -115,7 +138,7 @@ export function TicketBoard({
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(subscribeToMount, mountedClient, mountedServer);
   const [handlers, setHandlers] = useState<Record<string, string>>({});
   function handlerName(row: { id?: string; assigned_to?: string | null; assigned_name?: string | null }) {
     const id = String(row.id ?? "");
@@ -128,11 +151,6 @@ export function TicketBoard({
       (extra && String(extra.id) === openId ? extra : null),
     [tickets, extra, openId],
   );
-  const trail = useMemo(
-    () => notes.filter((note) => note.ticket_id === openId),
-    [notes, openId],
-  );
-
   function close() {
     const q = new URLSearchParams(params.toString());
     q.delete("open");
@@ -146,33 +164,15 @@ export function TicketBoard({
     router.replace(`${path}?${q.toString()}`, { scroll: false });
   }
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!ticket) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        close();
-      }
-    };
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKey, true);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener("keydown", onKey, true);
-    };
-  }, [ticket, path, params]);
+  const dialogRef = useTicketDialog(mounted ? ticket?.id ?? null : null, close);
 
   const dialog =
     ticket && mounted
       ? createPortal(
           <div className="desk-ticket-layer" role="presentation" onClick={close}>
             <div
+              ref={dialogRef}
+              tabIndex={-1}
               className="desk-ticket-modal card-3d"
               role="dialog"
               aria-modal="true"
@@ -193,7 +193,7 @@ export function TicketBoard({
                   <span className={`desk-pill ${ticketStatusClass(String(ticket.status ?? ""))}`}>
                     {ticketStatusLabel(String(ticket.status ?? ""))}
                   </span>
-                  <button type="button" className="help-request-x" aria-label="Close" onClick={close}>
+                  <button type="button" className="help-request-x" aria-label="Close" data-dialog-close onClick={close}>
                     ×
                   </button>
                 </div>
@@ -256,7 +256,8 @@ export function TicketBoard({
                 <TicketWorkForm
                   key={String(ticket.id)}
                   ticket={ticket}
-                  notes={trail}
+                  notes={historyId === ticket.id ? notes : null}
+                  replies={historyId === ticket.id ? replies : null}
                 />
               </div>
             </div>
@@ -270,7 +271,7 @@ export function TicketBoard({
       <ul className="desk-ticket-list">
         {tickets.map((row) => (
           <li key={String(row.id)} className={`${cardClass} card-3d desk-ticket-row desk-case-line`}>
-            <button type="button" className="desk-ticket-hit" onClick={() => open(String(row.id))}>
+            <button type="button" className="desk-ticket-hit" aria-haspopup="dialog" onClick={() => open(String(row.id))}>
               <span className="desk-ticket-name">{String(row.name)}</span>
               <span className={`desk-pill ${ticketStatusClass(String(row.status ?? ""))}`}>
                 {ticketStatusLabel(String(row.status ?? ""))}
@@ -295,7 +296,7 @@ export function TicketBoard({
                 />
               )}
             </span>
-            <button type="button" className="desk-ticket-open" onClick={() => open(String(row.id))}>
+            <button type="button" className="desk-ticket-open" aria-haspopup="dialog" onClick={() => open(String(row.id))}>
               View
             </button>
           </li>

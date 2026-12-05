@@ -162,7 +162,7 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
       text: guide.text,
       actions: [
         { href: editHref, label: guide.section === "about" ? "Update introduction" : "Upload a new photo" },
-        { href: "/about?tab=requests", label: "Ask staff to look again" },
+        { href: "/about?tab=help&topic=profile", label: "Ask staff to look again" },
       ],
     });
   }
@@ -188,7 +188,7 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
       profileId: row.id,
       id: `hold-${row.id}`,
       text: "Your profile is on hold. Ask staff to look again.",
-      actions: [{ href: "/about?tab=requests", label: "Ask staff to look again" }],
+      actions: [{ href: "/about?tab=help&topic=profile", label: "Ask staff to look again" }],
     });
   }
   const workingRow = (lockRows.data ?? []).find((row) => String((row as { id: string }).id) === working) as

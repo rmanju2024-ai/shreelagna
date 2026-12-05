@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { loadBrowsePhotoLists, loadBrowsePhotoMap } from "./browse-query";
+import { describe, expect, it, vi } from "vitest";
+import { loadBrowsePhotoMap, loadDiscoverCandidates, loadDiscoverCustom, loadDiscoverPhotos, parseDiscoverPage } from "./browse-query";
+import { EMPTY_BROWSE_FILTERS } from "./browse-filters";
 
 function mediaDb(rows: Record<string, { path: string; primary?: boolean }[]>) {
   return {
@@ -61,16 +62,62 @@ describe("loadBrowsePhotoMap", () => {
   });
 });
 
-describe("loadBrowsePhotoLists", () => {
-  it("keeps primary first and at most three photos", async () => {
-    const lists = await loadBrowsePhotoLists(
-      mediaDb({
-        a: [{ path: "a1.jpg" }, { path: "a2.jpg", primary: true }, { path: "a3.jpg" }, { path: "a4.jpg" }],
-        b: [{ path: "b1.jpg" }],
-      }),
-      ["a", "b"],
+describe("Discover photos", () => {
+  it("uses only explicit opt-out or working-pair acceptance; missing flags or pending interest stay locked", async () => {
+    const rpc = vi.fn(async () => ({
+      data: [
+        { id: "open", hideUntilAccept: false, accepted: false, paths: ["1.jpg", "2.jpg", "2.jpg", "3.jpg", "4.jpg"] },
+        { id: "pending", hideUntilAccept: true, accepted: false, paths: [] },
+        { id: "accepted", hideUntilAccept: true, accepted: true, paths: ["shared.jpg"] },
+        { id: "missing", accepted: true, paths: [] },
+      ], error: null,
+    }));
+    await expect(loadDiscoverPhotos(rpc, "me", ["open", "pending", "accepted", "missing"])).resolves.toEqual(
+      new Map([["open", ["1.jpg", "2.jpg", "3.jpg"]], ["accepted", ["shared.jpg"]]]),
     );
-    expect(lists.get("a")).toEqual(["a2.jpg", "a1.jpg", "a3.jpg"]);
-    expect(lists.get("b")).toEqual(["b1.jpg"]);
+    expect(rpc).toHaveBeenCalledOnce();
+  });
+
+  it("does not fall back when the privacy query fails", async () => {
+    const rpc = vi.fn(async () => ({ data: null, error: "unavailable" }));
+    await expect(loadDiscoverPhotos(rpc, "me", ["a"])).resolves.toEqual(new Map());
+    expect(rpc).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Discover paging", () => {
+  const rows = Array.from({ length: 101 }, (_, index) => ({ id: `${index}`, created_at: "2020-01-01" }));
+
+  it("loads past 100 with a tied timestamp and full keyset cursor, but bounds preview to one batch", async () => {
+    const rpc = vi.fn().mockResolvedValueOnce({ data: { rows: rows.slice(0, 100) }, error: null })
+      .mockResolvedValueOnce({ data: { rows: rows.slice(100) }, error: null });
+    const visit = vi.fn();
+    expect(await loadDiscoverCandidates(rpc, "me", true, visit)).toBe(true);
+    expect(visit.mock.calls.flat(2)).toEqual(rows);
+    expect(rpc.mock.calls[1]).toEqual(["discover_page", {
+      p_mine: "me", p_limit: 100, p_after_created: "2020-01-01", p_after_id: "99",
+    }]);
+    rpc.mockClear().mockResolvedValueOnce({ data: { rows: rows.slice(0, 100) }, error: null });
+    expect(await loadDiscoverCandidates(rpc, "me", false, visit)).toBe(true);
+    expect(rpc).toHaveBeenCalledOnce();
+  });
+
+  it("does not treat a failed second batch as the full result", async () => {
+    const rpc = vi.fn().mockResolvedValueOnce({ data: { rows: rows.slice(0, 100) }, error: null })
+      .mockResolvedValueOnce({ data: null, error: "unavailable" });
+    expect(await loadDiscoverCandidates(rpc, "me", true, vi.fn())).toBe(false);
+  });
+
+  it("uses the database's exact custom count and clamped page", async () => {
+    const rpc = vi.fn(async () => ({ data: { rows: rows.slice(100), page: 11, total: 101 }, error: null }));
+    const filters = { ...EMPTY_BROWSE_FILTERS, city: ["Mysuru"] };
+    expect(await loadDiscoverCustom(rpc, "me", filters, 12)).toEqual({
+      rows: rows.slice(100), info: { total: 101, page: 11, pageSize: 10 },
+    });
+    expect(rpc).toHaveBeenCalledWith("discover_page", {
+      p_mine: "me", p_filters: filters, p_page: 12, p_limit: 10, p_exact: true,
+    });
+    expect(parseDiscoverPage("9999999999")).toBe(2_147_483_647);
+    expect(parseDiscoverPage("2z")).toBe(1);
   });
 });

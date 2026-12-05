@@ -7,21 +7,20 @@ import { parentSentence } from "@/lib/profile/parent-line";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { compareKundaliProfiles } from "@/lib/match/kundali";
 import { hiddenFromViewer } from "@/lib/match/hide-from";
-import { detailsVisible, photosVisible } from "@/lib/match/photo-privacy";
+import { detailsVisible, discoverPhotosVisible } from "@/lib/match/photo-privacy";
 import { workingProfileId } from "@/lib/profile/working-profile";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
 import { lastOnlineLine } from "@/lib/profile/last-seen";
 import {
   effectiveInterestStatus,
+  hasAcceptedInterest,
   interestThreadState,
-  openInterestBlocksSend,
   orderedProfilePair,
 } from "@/lib/match/interest-status";
 import { loadInterestQuota, loadWorkingMembership } from "@/lib/membership/load";
 import { canViewProfile, isListedProfileStatus, isPublicProfileStatus, type ProfileType } from "@/lib/profile/visibility";
 import { recordAndDeliverNotice } from "@/lib/notify/house-notice";
 import { createServiceClient } from "@/lib/supabase/server";
-import { after } from "next/server";
 import { redirect } from "next/navigation";
 import {
   ageFromDob,
@@ -451,6 +450,7 @@ export async function BrowseProfileView({
   let declineReason = "";
   let sentByMe = false;
   let accepted = false;
+  let photoAccepted = false;
   let interestId: string | null = null;
   let kundali: ReturnType<typeof compareKundaliProfiles> = null;
   let contact: ProfileData["contact"] = undefined;
@@ -459,13 +459,14 @@ export async function BrowseProfileView({
     loadWorkingMembership(db, me),
     db.from("app_users").select("id, role, welcome_started_at, welcome_days, email, email_otp_verified_at").eq("id", profile.created_by).maybeSingle(),
     own
-      ? Promise.resolve({ data: [] as Record<string, unknown>[] })
+      ? Promise.resolve({ data: [] as Record<string, unknown>[], error: null })
       : db.from("profiles").select("*, religions(name), communities(name)").eq("created_by", me.id),
     db.from("profile_verification_cases").select("document_type, status").eq("profile_id", id),
   ]);
   const access = workingMem.access;
   needPlan = !access.live;
   const owner = ownerRes.data;
+  if (!own && !isStaff && (!owner || myProfilesRes.error)) return <UnavailableBrowse />;
   const mineList = (myProfilesRes.data ?? []) as Record<string, unknown>[];
   if (!own && !isStaff && mineList.length === 0) redirect("/app/profiles/new");
   const workingId = workingProfileId(
@@ -488,7 +489,7 @@ export async function BrowseProfileView({
       db
         .from("interests")
         .select("id, from_profile_id, to_profile_id, status, created_at, decline_reason")
-        .or(`from_profile_id.eq.${id},to_profile_id.eq.${id}`),
+        .or(`and(from_profile_id.eq.${id},to_profile_id.in.(${myIds.join(",")})),and(to_profile_id.eq.${id},from_profile_id.in.(${myIds.join(",")}))`),
       loadInterestQuota(db, me, access, [String(mine.id)]),
       db
         .from("member_blocks")
@@ -511,7 +512,9 @@ export async function BrowseProfileView({
         .maybeSingle(),
       db.from("media").select("kind, status").eq("profile_id", String(mine.id)),
     ]);
-    if (blockRes.data?.length && !isStaff) return <UnavailableBrowse />;
+    if (!isStaff && (blockRes.error || !Array.isArray(blockRes.data) || blockRes.data.length)) {
+      return <UnavailableBrowse />;
+    }
     viewerType = asProfileType(mine.profile_type);
     viewerStatus = typeof mine.status === "string" ? mine.status : null;
     quotaLeft = quota.left;
@@ -538,6 +541,7 @@ export async function BrowseProfileView({
         (interestStatus === "pending" || interestStatus === "accepted"),
     );
     accepted = interestStatus === "accepted";
+    photoAccepted = !interestRes.error && hasAcceptedInterest(interestRes.data ?? [], String(mine.id), id);
     interestId = typeof link?.id === "string" ? link.id : null;
     const counted = quota.touchedIds.includes(id) || sentByMe;
     const dailyBlocked = quota.dailyLeft === 0 && quota.left !== 0;
@@ -611,17 +615,17 @@ export async function BrowseProfileView({
   const targetType = asProfileType(profile.profile_type);
   const thread = interestThreadState(interestStatus, sentByMe || Boolean(sent));
   const linkedByInterest = thread === "sent" || thread === "received" || thread === "accepted";
-  if (
-    !own &&
-    !isStaff &&
-    !linkedByInterest &&
-    mine &&
-    hiddenFromViewer(profile, {
-      community: nestedName(mine.communities),
-      city: typeof mine.current_city === "string" ? mine.current_city : null,
-    })
-  ) {
-    return <UnavailableBrowse />;
+  if (!own && !isStaff && mine) {
+    const community = nestedName(mine.communities);
+    if (
+      !Array.isArray(profile.hide_from_communities) ||
+      !Array.isArray(profile.hide_from_cities) ||
+      (mine.community_id != null && !community) ||
+      (!linkedByInterest && hiddenFromViewer(profile, {
+        community,
+        city: typeof mine.current_city === "string" ? mine.current_city : null,
+      }))
+    ) return <UnavailableBrowse />;
   }
   const myChatId = mine && String(mine.id) !== id ? String(mine.id) : null;
   if (myChatId && linkedByInterest) {
@@ -703,27 +707,31 @@ export async function BrowseProfileView({
     }
   }
 
-  const mediaRows = media.data ?? [];
-  const showAlbum = photosVisible({
+  const mediaRows = media.error ? [] : (media.data ?? []);
+  const mayReviewMedia = own || isStaff;
+  const showAlbum = discoverPhotosVisible({
     own,
     staff: isStaff,
-    hideUntilAccept: profile.hide_photo_until_accept as boolean | null | undefined,
-    accepted,
-    interestReceived: false,
+    hideUntilAccept: profile.hide_photo_until_accept,
+    accepted: photoAccepted,
   });
   const sortedPhotos = mediaRows
     .filter((m) => m.kind === "photo")
     .sort((a, b) => Number(Boolean((b as { is_primary?: boolean }).is_primary)) - Number(Boolean((a as { is_primary?: boolean }).is_primary)));
   const reviewingOther =
     !own && !isStaff && typeof profile.status === "string" && profile.status === "pending_review";
-  const photos = showAlbum && !reviewingOther ? sortedPhotos.filter((row) => row.status !== "rejected") : [];
-  const videos = showAlbum && !reviewingOther ? mediaRows.filter((m) => m.kind === "video") : [];
+  const photos = showAlbum && !reviewingOther
+    ? sortedPhotos.filter((row) => mayReviewMedia ? row.status !== "rejected" : row.status === "approved")
+    : [];
+  const videos = showAlbum && !reviewingOther
+    ? mediaRows.filter((row) => row.kind === "video" && (mayReviewMedia || row.status === "approved"))
+    : [];
   const videoHeld =
     !own &&
     !isStaff &&
     !showAlbum &&
     !reviewingOther &&
-    mediaRows.some((row) => row.kind === "video" && row.status !== "rejected");
+    mediaRows.some((row) => row.kind === "video" && row.status === "approved");
   const voices = reviewingOther ? [] : mediaRows.filter((m) => m.kind === "audio");
 
   const dobText = typeof profile.date_of_birth === "string" ? profile.date_of_birth : "";

@@ -43,15 +43,15 @@ describe("shared mobile CSS contract", () => {
     expect(css).toContain(".wc-pane .wa-stage::-webkit-scrollbar-thumb");
   });
 
-  it("keeps the footer compact and above the mobile navigation", () => {
-    expect(css).toContain(".site-footer-inner");
-    expect(css).toContain("min-height: 3.25rem");
-    expect(css).toContain("padding-bottom: calc(4.65rem + env(safe-area-inset-bottom))");
-    expect(css).toContain(".page-scene > .site-footer {");
-    expect(css).toContain("padding-bottom: 0");
-    expect(css).toContain(".page-scene-body");
-    expect(css).toMatch(/\.site-footer \{\s+display: none !important;/);
-    expect(css).not.toContain("footer { padding-bottom: 5.5rem; }");
+  it("keeps Support and Trust links wrapping above the dock and hides only desktop footer extras", () => {
+    const mobileFooter = css.match(/@media \(max-width: 820px\) \{[\s\S]*?\n\}/g)
+      ?.find((block) => block.includes(".site-footer-explore"));
+    expect(mobileFooter).toContain("padding-bottom: calc(4.65rem + env(safe-area-inset-bottom))");
+    expect(mobileFooter).toMatch(/\.site-footer-brand-block,\s*\.site-footer-explore \{\s*display: none;/);
+    expect(mobileFooter).toMatch(/\.site-footer-cols ul \{[^}]*flex-wrap: wrap;/);
+    expect(mobileFooter).toMatch(/\.site-footer-inner \{[^}]*minmax\(0, 1fr\)/);
+    expect(mobileFooter).toMatch(/\.site-footer-inner \{[^}]*env\(safe-area-inset-left\)[^}]*env\(safe-area-inset-right\)/);
+    expect(css).not.toMatch(/\.site-footer(?:-inner|-cols)? \{\s*display: none/);
   });
 
   it("overrides the legacy vertical Likes tabs with a horizontal strip", () => {

@@ -69,7 +69,7 @@ export default async function AccountHubPage() {
     db.from("profiles").select("id, subject_full_name, surname").eq("created_by", me.id),
     fetchPlans(db),
     unreadNoticeBadge(me.id).catch(() => ({ chatUnread: 0, alertUnread: 0, likesPending: 0 })),
-    loadMemberSupportRequests(db, { id: me.id || user.id, email: me.email ?? user.email }).catch(() => []),
+    isStaffRole(me.role) ? [] : loadMemberSupportRequests(supabase, false).catch(() => []),
   ]);
   const access = workingMem.access;
   const [pendingCode, quota] = await Promise.all([

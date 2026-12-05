@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { parseBrowseFilters, profileFitsBrowse } from "@/lib/match/browse-filters";
-import { browseRank, mergeSmartPicks, parseBrowseView } from "@/lib/match/browse-match";
+import { browseRank, parseBrowseView, smartPreferenceMatch } from "@/lib/match/browse-match";
 import {
   canSendInterest,
   effectiveInterestStatus,
@@ -129,13 +129,12 @@ describe("Discover filters and buckets", () => {
     expect(profileFitsBrowse(row, tight)).toBe(false);
   });
 
-  it("keeps one person in smart picks without cloning the id", () => {
-    const merged = mergeSmartPicks(
-      [{ id: "jayesh", score: "14/15 of your preference" }],
-      [{ id: "jayesh", score: "11/15 of their preference" }],
-    );
-    expect(merged).toHaveLength(1);
-    expect(merged[0]?.id).toBe("jayesh");
+  it("combines both directions into a single Smart picks score", () => {
+    const prefs = { pref_diets: ["Vegetarian"] };
+    const vegetarian = { ...blankSelf, diet: "Vegetarian" };
+    expect(smartPreferenceMatch(prefs, prefs, vegetarian, vegetarian)).toMatchObject({
+      hit: 2, total: 2, percent: 100, pass: true,
+    });
   });
 
   it("fails kundali when charts are empty", () => {

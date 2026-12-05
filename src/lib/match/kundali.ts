@@ -91,13 +91,16 @@ export function kundaliInputFromProfile(profile: Record<string, unknown> | null 
   };
 }
 
-export function hasKundaliDetails(profile: Record<string, unknown>): boolean {
+export function hasKundaliChart(profile: Record<string, unknown>): boolean {
   const { rashi, nakshatra } = kundaliInputFromProfile(profile);
+  return indexOf(RASHIS, rashi) >= 0 && indexOf(NAKSHATRAS, nakshatra) >= 0;
+}
+
+export function hasKundaliDetails(profile: Record<string, unknown>): boolean {
   return (
     typeof profile.birth_time === "string" &&
     /^(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(profile.birth_time.trim()) &&
-    indexOf(RASHIS, rashi) >= 0 &&
-    indexOf(NAKSHATRAS, nakshatra) >= 0
+    hasKundaliChart(profile)
   );
 }
 

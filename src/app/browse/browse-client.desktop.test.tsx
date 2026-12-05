@@ -128,7 +128,7 @@ describe("laptop Discover browsing", () => {
 
   it("lets a guest start from Discover without member rows", () => {
     show({ user: false, notice: "Sign in and create a profile to search." });
-    expect(screen.getByRole("link", { name: /sign in with gmail/i }).getAttribute("href")).toBe("/login");
+    expect(screen.getByRole("link", { name: /sign in with gmail/i }).getAttribute("href")).toBe("/login?next=%2Fbrowse");
     expect(screen.queryByRole("navigation", { name: "Your Discover journey" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Smart picks" })).toBeNull();
   });

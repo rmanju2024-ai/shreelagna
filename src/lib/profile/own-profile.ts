@@ -13,12 +13,17 @@ export type OwnProfileListRow = {
   created_at: string | null;
 };
 
-export async function listOwnProfiles(supabase: SupabaseClient, userId: string): Promise<OwnProfileListRow[]> {
-  const { data } = await supabase
+export async function listOwnProfiles(
+  supabase: SupabaseClient,
+  userId: string,
+  { throwOnError = false }: { throwOnError?: boolean } = {},
+): Promise<OwnProfileListRow[]> {
+  const { data, error } = await supabase
     .from("profiles")
     .select("id, subject_full_name, profile_type, member_code, status, current_city, current_state, current_country, created_at")
     .eq("created_by", userId)
     .order("created_at", { ascending: true });
+  if (error && throwOnError) throw error;
   return (data ?? []) as OwnProfileListRow[];
 }
 

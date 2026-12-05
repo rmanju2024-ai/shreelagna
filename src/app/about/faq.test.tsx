@@ -5,9 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FaqList } from "./faq";
 import { AboutHelpTabs } from "./tabs";
 
-vi.mock("@/app/login/google-button", () => ({ GoogleSignIn: () => null }));
 vi.mock("@/app/about/support-requests", () => ({ SupportRequests: () => null }));
-vi.mock("@/app/contact/contact-form", () => ({ ContactForm: () => null }));
+vi.mock("@/app/contact/actions", () => ({ submitContact: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(window.location.search),
@@ -56,5 +55,27 @@ describe("member FAQs", () => {
     // The App Router updates useSearchParams when native history changes.
     rerender(<AboutHelpTabs user={false} />);
     expect(screen.getByRole("tabpanel", { name: "FAQs" })).toBeTruthy();
+  });
+
+  it("supports arrow-key navigation between tabs", () => {
+    render(<AboutHelpTabs user={false} />);
+    const about = screen.getByRole("tab", { name: /About us/ });
+    about.focus();
+    fireEvent.keyDown(about, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: /Help & contact/ }));
+  });
+
+  it("returns visitors to their requests after Gmail sign-in", () => {
+    window.history.replaceState({}, "", "/about?tab=requests");
+    render(<AboutHelpTabs user={false} />);
+    const href = screen.getByRole("link", { name: "Continue with Gmail" }).getAttribute("href")!;
+    expect(new URL(href, window.location.origin).searchParams.get("next")).toBe("/about?tab=requests");
+  });
+
+  it("opens the profile review Help form and exposes request tracking next to it", () => {
+    window.history.replaceState({}, "", "/about?tab=help&topic=profile");
+    render(<AboutHelpTabs user />);
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: /What do you need/ }).value).toBe("profile");
+    expect(screen.getByRole("link", { name: "Track a request" }).getAttribute("href")).toBe("/about?tab=requests");
   });
 });

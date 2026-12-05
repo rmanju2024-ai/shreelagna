@@ -1,11 +1,11 @@
-import { readNoteBody, readNoteStatus, type TicketNote } from "@/lib/desk/tickets";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { readNoteBody, readNoteStatus, type TicketNote, type TicketReply } from "@/lib/desk/tickets";
 
-const LIST = "id, name, city, status, created_at, message, email, mobile, enquiry_type, resolution, assigned_to, due_at";
-const FULL =
-  "id, name, city, status, created_at, message, email, mobile, enquiry_type, resolution, assigned_to, due_at";
-const BASIC = "id, name, city, status, created_at, message, email, mobile, enquiry_type";
+const BASE = "id, name, city, status, created_at, message, email, mobile, enquiry_type";
+const LEGACY = `${BASE}, resolution, assigned_to, due_at`;
+const FULL = `${LEGACY}, owner_verified`;
 
-type Db = { from: (table: string) => any };
+type Db = Pick<SupabaseClient, "from">;
 
 export type DeskTicketRow = {
   id: string;
@@ -21,7 +21,12 @@ export type DeskTicketRow = {
   assigned_to?: string | null;
   due_at?: string | null;
   assigned_name?: string | null;
+  owner_verified?: boolean;
 };
+
+function missingColumn(error: { code?: string } | null) {
+  return error?.code === "42703" || error?.code === "PGRST204";
+}
 
 export async function fetchDeskTickets(
   supabase: Db,
@@ -30,48 +35,46 @@ export async function fetchDeskTickets(
   status = "",
   oldest = false,
 ): Promise<{ rows: DeskTicketRow[]; count: number }> {
-  const list = () => {
-    const query = supabase.from("tickets").select(LIST, { count: "exact" }).order("created_at", { ascending: oldest });
+  function list(cols: string) {
+    const query = supabase.from("tickets").select(cols, { count: "exact" })
+      .order("created_at", { ascending: oldest }).order("id", { ascending: oldest });
     if (status === "new") return query.or("status.eq.new,status.is.null");
     return status ? query.eq("status", status) : query;
-  };
-  const basic = () => {
-    const query = supabase.from("tickets").select(BASIC, { count: "exact" }).order("created_at", { ascending: oldest });
-    if (status === "new") return query.or("status.eq.new,status.is.null");
-    return status ? query.eq("status", status) : query;
-  };
-  const listed = await list().range(from, to);
-  if (listed.error) {
-    const retry = await basic().range(from, to);
-    return { rows: (retry.data ?? []) as DeskTicketRow[], count: retry.count ?? 0 };
   }
-  return { rows: (listed.data ?? []) as DeskTicketRow[], count: listed.count ?? 0 };
+  let listed = await list(FULL).range(from, to);
+  if (missingColumn(listed.error)) listed = await list(LEGACY).range(from, to);
+  if (missingColumn(listed.error)) listed = await list(BASE).range(from, to);
+  if (listed.error) throw new Error(listed.error.message);
+  return { rows: (listed.data ?? []) as unknown as DeskTicketRow[], count: listed.count ?? 0 };
 }
 
-export async function fetchDeskTicket(supabase: Db, id: string) {
-  const row = await supabase.from("tickets").select(FULL).eq("id", id).maybeSingle();
-  if (row.error) {
-    const retry = await supabase.from("tickets").select(BASIC).eq("id", id).maybeSingle();
-    return retry.data;
-  }
-  return row.data;
+export async function fetchDeskTicket(supabase: Db, id: string): Promise<DeskTicketRow | null> {
+  const get = (cols: string) => supabase.from("tickets").select(cols).eq("id", id).maybeSingle();
+  let row = await get(FULL);
+  if (missingColumn(row.error)) row = await get(LEGACY);
+  if (missingColumn(row.error)) row = await get(BASE);
+  if (row.error) throw new Error(row.error.message);
+  return (row.data as DeskTicketRow | null) ?? null;
 }
 
-export async function fetchTicketNotes(supabase: Db, ids: string[]) {
-  if (!ids.length) return [] as TicketNote[];
-  const selects = [
-    "id, ticket_id, body, created_at, created_by, ticket_status",
-    "id, ticket_id, body, created_at, created_by",
-    "id, ticket_id, body, created_at",
-  ];
-  let rows: TicketNote[] = [];
-  for (const cols of selects) {
-    const listed = await supabase.from("ticket_notes").select(cols).in("ticket_id", ids).order("created_at");
-    if (!listed.error) {
-      rows = (listed.data ?? []) as TicketNote[];
-      break;
-    }
+async function fetchHistory<T>(supabase: Db, table: string, columns: string, ticketId: string): Promise<T[]> {
+  const size = 200;
+  const rows: T[] = [];
+  for (let from = 0; ; from += size) {
+    const { data, error } = await supabase.from(table).select(columns).eq("ticket_id", ticketId)
+      .order("created_at").order("id").range(from, from + size - 1);
+    if (error) throw new Error(error.message);
+    rows.push(...((data ?? []) as T[]));
+    if ((data?.length ?? 0) < size) return rows;
   }
+}
+
+export async function fetchTicketReplies(supabase: Db, id: string) {
+  return fetchHistory<TicketReply>(supabase, "ticket_replies", "id, body, created_at, sender", id);
+}
+
+export async function fetchTicketNotes(supabase: Db, id: string) {
+  const rows = await fetchHistory<TicketNote>(supabase, "ticket_notes", "id, ticket_id, body, created_at, created_by, ticket_status", id);
   const actorIds = [
     ...new Set(
       rows

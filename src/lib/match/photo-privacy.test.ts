@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { detailsVisible, photosVisible } from "./photo-privacy";
+import { hasAcceptedInterest } from "./interest-status";
+import { detailsVisible, discoverPhotosVisible, photosVisible } from "./photo-privacy";
 
 describe("photo privacy", () => {
   it("hides photos until interest is accepted by default", () => {
@@ -17,5 +18,22 @@ describe("photo privacy", () => {
     expect(detailsVisible({ hideUntilAccept: true, accepted: true })).toBe(true);
     expect(detailsVisible({ own: true, hideUntilAccept: true })).toBe(true);
     expect(detailsVisible({ hideUntilAccept: false })).toBe(true);
+  });
+
+  it("requires a known flag and acceptance for the working pair in Discover", () => {
+    const ties = [
+      { from_profile_id: "target", to_profile_id: "working", status: "pending" },
+      { from_profile_id: "target", to_profile_id: "different", status: "accepted" },
+    ];
+    expect(discoverPhotosVisible({
+      hideUntilAccept: true, accepted: hasAcceptedInterest(ties, "working", "target"),
+    })).toBe(false);
+    expect(discoverPhotosVisible({
+      hideUntilAccept: undefined, accepted: hasAcceptedInterest(ties, "different", "target"),
+    })).toBe(false);
+    expect(discoverPhotosVisible({
+      hideUntilAccept: true, accepted: hasAcceptedInterest(ties, "different", "target"),
+    })).toBe(true);
+    expect(discoverPhotosVisible({ own: true, hideUntilAccept: undefined, accepted: false })).toBe(true);
   });
 });
