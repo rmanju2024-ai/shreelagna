@@ -9,7 +9,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("plays once, muted and inline without buttons, and keeps the still as a fallback", () => {
+it("loops muted and inline without buttons, and keeps the still as a fallback", () => {
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   const { container } = render(<HomeBannerArtwork />);
   const video = container.querySelector("video")!;
@@ -17,7 +17,7 @@ it("plays once, muted and inline without buttons, and keeps the still as a fallb
   expect(video.muted).toBe(true);
   expect(video.playsInline).toBe(true);
   expect(video.controls).toBe(false);
-  expect(video.loop).toBe(false);
+  expect(video.loop).toBe(true);
   expect(screen.queryByRole("button")).toBeNull();
   expect(container.querySelector("img")?.getAttribute("src")).toBe("/graphics/home-banner-still.webp");
   expect(video.style.opacity).toBe("0");

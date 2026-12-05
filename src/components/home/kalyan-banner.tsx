@@ -570,6 +570,7 @@ function HomeBannerVideo() {
       src="/banner.mp4"
       className="lotus-lake-video"
       autoPlay
+      loop
       muted
       playsInline
       preload="none"

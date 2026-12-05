@@ -1862,6 +1862,13 @@ body > .nav-menu {
   border-radius: 1.1rem;
   box-shadow: 0 18px 40px -10px rgb(63 14 13 / 35%);
 }
+.nav-sign-out-error {
+  margin: 0;
+  padding: 0.25rem 0.55rem 0.45rem;
+  color: #861d2d;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
 
 @media (max-width: 820px) {
   html, body {
@@ -3844,9 +3851,13 @@ button.field-help-btn,
   .home-landing > .home-split-copy, .home-landing > .home-split-art { grid-area: auto; }
   .home-landing > .home-split-copy { padding: .75rem; }
   .home-landing > .home-split-art {
-    width: min(100%, 18.5rem, max(11.5rem, 52svh));
+    width: min(100%, 16.5rem, max(11.5rem, 52svh));
     padding: 0.42rem;
     justify-self: center;
+  }
+  /* Fill the phone frame with the central scroll and lotus artwork. */
+  .home-landing .lotus-lake :is(.home-banner-still, .lotus-lake-video) {
+    object-fit: cover;
   }
   .home-landing .home-invite.is-guest { gap: .65rem; }
   .home-landing .proposal-scene { display: none; }

@@ -147,9 +147,10 @@ describe("shared mobile CSS contract", () => {
     expect(css).toContain(".home-language-still");
   });
 
-  it("uses a 9:10 Home video frame without cropping the original footage or still", () => {
+  it("uses a 9:10 Home video frame, filling it on phones and preserving the full desktop view", () => {
     expect(css).toMatch(/\.home-landing > \.home-split-art > \.lotus-lake\s*\{[^}]*aspect-ratio:\s*9\s*\/\s*10;/);
     expect(css).toMatch(/\.home-landing \.lotus-lake :is\(\.home-banner-still, \.lotus-lake-video\)\s*\{[^}]*object-fit:\s*contain;/);
+    expect(css).toMatch(/@media \(max-width: 860px\)\s*\{[^@]*?\.home-landing \.lotus-lake :is\(\.home-banner-still, \.lotus-lake-video\)\s*\{[^}]*object-fit:\s*cover;/);
   });
 
   it("keeps amend-profile tabs thumb-sized and scrollable on phones", () => {

@@ -177,7 +177,7 @@ function NavGroup({
       tabIndex={-1}
       style={menuStyle}
       onClickCapture={(event) => {
-        if ((event.target as Element).closest("a[href], button")) closeToTrigger();
+        if ((event.target as Element).closest("a[href], button:not([data-keep-menu-open])")) closeToTrigger();
       }}
       onKeyDown={(event) => {
         if (event.key === "Escape" || event.key === "Tab") {
