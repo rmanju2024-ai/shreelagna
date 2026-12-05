@@ -166,7 +166,7 @@ export default async function MemberVerificationPage({ searchParams }: { searchP
                 </form>
               ))}
             </div>
-          )}
+          ) : null}
 
           <Suspense fallback={<p className="verify-safe">Loading your requests…</p>}>
             <VerificationCases profileId={working.id} />
