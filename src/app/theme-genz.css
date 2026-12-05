@@ -3791,7 +3791,21 @@ button.field-help-btn,
   font-size: 0.82rem;
 }
 .home-landing > .home-split-copy { grid-area: 1 / 2; }
-.home-landing > .home-split-art { grid-area: 1 / 1; }
+.home-landing > .home-split-art {
+  grid-area: 1 / 1;
+  width: min(100%, 22.5rem);
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  padding: 0.7rem;
+}
+.home-landing > .home-split-art > .lotus-lake {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  aspect-ratio: 9 / 16; /* Matches the portrait video and still. */
+}
 .home-landing .home-invite.is-guest { width: min(100%, 30rem); }
 .home-landing-title {
   margin: 0;
@@ -3822,39 +3836,17 @@ button.field-help-btn,
   text-decoration: underline;
   text-underline-offset: .17em;
 }
-.home-banner-still { object-fit: cover; object-position: center; }
-.home-art-toggle, .home-art-status {
-  position: absolute;
-  z-index: 4;
-  bottom: .95rem;
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(100% - 2rem);
-  border: 1px solid #d5aa60;
-  border-radius: 999px;
-  background: #3f1715;
-  color: #fff8e7;
-  padding: .35rem .85rem;
-  font-size: .78rem;
-  font-weight: 700;
-}
-.home-art-toggle { min-height: 44px; cursor: pointer; }
-.home-art-status { bottom: 4rem; border-radius: .65rem; text-align: center; }
-@media (prefers-reduced-motion: reduce) {
-  .home-art-toggle { display: none; }
-  .home-landing .lotus-lake-video { transition: none; }
+.home-landing .lotus-lake :is(.home-banner-still, .lotus-lake-video) {
+  object-fit: contain;
+  object-position: center;
 }
 @media (max-width: 860px) {
   .home-landing > .home-split-copy, .home-landing > .home-split-art { grid-area: auto; }
   .home-landing > .home-split-copy { padding: .75rem; }
   .home-landing > .home-split-art {
-    width: min(calc(100% - 1.5rem), 24rem);
-    height: auto;
-    max-height: none;
-    aspect-ratio: 16 / 10;
+    width: min(100%, 18.5rem, max(11.5rem, 39svh));
+    padding: 0.42rem;
     justify-self: center;
-    margin-bottom: 1rem;
   }
   .home-landing .home-invite.is-guest { gap: .65rem; }
   .home-landing .proposal-scene { display: none; }

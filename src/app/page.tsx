@@ -28,6 +28,9 @@ export default async function HomePage({
   return (
     <PageShell bleed>
       <section className="home-split home-landing">
+        <div className="home-split-art">
+          <HomeBannerArtwork />
+        </div>
         <div className="home-split-copy">
           <div className={`home-invite${user ? "" : " is-guest"}`}>
             {user ? (
@@ -48,9 +51,6 @@ export default async function HomePage({
               </>
             )}
           </div>
-        </div>
-        <div className="home-split-art">
-          <HomeBannerArtwork />
         </div>
       </section>
 
