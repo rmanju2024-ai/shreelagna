@@ -47,10 +47,14 @@ async function VerificationCases({ profileId }: { profileId: string }) {
     .eq("profile_id", profileId)
     .order("created_at", { ascending: false })
     .limit(20);
-  const store = cases?.length ? await evidenceStore() : null;
+  const openCase =
+    (cases ?? []).find((item) => item.status === "in_review" || item.status === "appealed")
+    ?? (cases ?? []).find((item) => item.status === "requested");
+  const shown = openCase ? [openCase] : (cases ?? []).slice(0, 1);
+  const store = shown.length ? await evidenceStore() : null;
   const counts = store
     ? await Promise.all(
-        (cases ?? []).map(async (item) => {
+        shown.map(async (item) => {
           try {
             const listed = await store.storage.from(EVIDENCE_BUCKET).list(evidenceFolder(profileId, item.id));
             const count = (listed.data ?? []).filter((row) => row.name && row.name !== ".emptyFolderPlaceholder").length;
@@ -62,10 +66,6 @@ async function VerificationCases({ profileId }: { profileId: string }) {
       )
     : [];
   const fileCount = new Map(counts);
-  const openCase =
-    (cases ?? []).find((item) => item.status === "in_review" || item.status === "appealed")
-    ?? (cases ?? []).find((item) => item.status === "requested");
-  const shown = openCase ? [openCase] : (cases ?? []).slice(0, 1);
   return (
     <>
       <h2>Your requests</h2>

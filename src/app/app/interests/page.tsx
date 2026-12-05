@@ -192,6 +192,12 @@ export async function InterestsView({ only }: { only?: SectionId } = {}) {
     return displayFirstName(other?.subject_full_name ?? "Removed profile");
   }
 
+  const acceptedPartnerIds = new Set(
+    [...received, ...sent]
+      .filter((row) => rowStatus(row) === "accepted")
+      .map((row) => otherId(row)),
+  );
+
   function cardFor(
     profileId: string,
     extra: {
@@ -210,7 +216,8 @@ export async function InterestsView({ only }: { only?: SectionId } = {}) {
     const photoHeld =
       publicProfile &&
       other?.hide_photo_until_accept !== false &&
-      !extra.accepted;
+      !extra.accepted &&
+      !acceptedPartnerIds.has(profileId);
     const photo = publicProfile && !photoHeld ? publicMediaUrl(photoMap.get(profileId) ?? null) : null;
     const age = other?.date_of_birth ? yearsFromDob(other.date_of_birth) : null;
     const height = typeof other?.height_cm === "number" ? formatHeightImperial(other.height_cm) : null;
