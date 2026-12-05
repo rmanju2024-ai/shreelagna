@@ -82,6 +82,16 @@ describe("completeness", () => {
     expect(isProfileComplete(complete)).toBe(true);
   });
 
+  it("can go to review without birth time or city, but still needs a birth date and photo", () => {
+    const withoutKundali = { ...complete, birthTime: null, birthCity: null };
+    const score = completenessScore(withoutKundali);
+    expect(nextReviewStatus("draft", isProfileComplete(withoutKundali))).toBe("pending_review");
+    expect(score.pendingMandatory).toEqual([]);
+    expect(score.pendingRecommended.map(({ key }) => key)).toEqual(expect.arrayContaining(["birth_time", "birth_city"]));
+    expect(isProfileComplete({ ...withoutKundali, dateOfBirth: null })).toBe(false);
+    expect(isProfileComplete({ ...withoutKundali, hasApprovedPhoto: false })).toBe(false);
+  });
+
   it("treats formatted about text by visible length", () => {
     expect(isProfileComplete({ ...complete, about: `<b>${"A".repeat(80)}</b>` })).toBe(true);
     expect(isProfileComplete({ ...complete, about: `<b>${"A".repeat(40)}</b>` })).toBe(false);
@@ -142,7 +152,7 @@ describe("completeness", () => {
           qualification: "Graduate",
           occupation: "Software professional",
           about: "A".repeat(80),
-          subject_mobile: "9876543210",
+          subject_mobile: null,
           is_complete: true,
         },
         { hasApprovedPhoto: true, emailOtpVerified: true },

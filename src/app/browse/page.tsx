@@ -18,6 +18,7 @@ import { kmApart, nearbyLabel, sameCommunity } from "@/lib/geo/city-distance";
 import { inboxLastOnline, publicMediaUrl } from "@/lib/match/inbox-card";
 import { hiddenFromViewer } from "@/lib/match/hide-from";
 import { effectiveInterestStatus, isHistoryStatus } from "@/lib/match/interest-status";
+import { hasKundaliDetails } from "@/lib/match/kundali";
 import {
   BROWSE_LIST_LIMIT,
   BROWSE_PROFILE_SELECT,
@@ -223,7 +224,7 @@ export async function BrowsePage({
           };
         };
       };
-      const mineSlim = await db.from("profiles").select(BROWSE_PROFILE_SELECT).eq("id", mineId).maybeSingle();
+      const mineSlim = await db.from("profiles").select(`${BROWSE_PROFILE_SELECT}, birth_time`).eq("id", mineId).maybeSingle();
       mine =
         mineSlim.data ??
         (await db.from("profiles").select(BROWSE_PROFILE_SELECT_STAR).eq("id", mineId).maybeSingle())
@@ -307,6 +308,10 @@ export async function BrowsePage({
           const myPlace = { city: asText(mine.current_city), state: asText(mine.current_state) };
           const myCountry = asText(mine.current_country);
           const myCommunity = nestedName(mine.communities);
+          const canCompareKundali = hasKundaliDetails(mine);
+          if (!canCompareKundali) {
+            viewNotes.kundali = "Kundali not available. Add your birth time, Rashi and Nakshatra to see Kundali matches.";
+          }
           if (!myPlace.city && !myPlace.state && !myCountry) {
             viewNotes.nearby = "Add your current city on the profile to see profiles within 100 km.";
           }
@@ -446,15 +451,27 @@ export async function BrowsePage({
             const current = photoLists.get(id) ?? [];
             if (current.length > 1) photoLists.set(id, current.slice(0, 1));
           }
-          const [{ data: lockRows }, { data: tieRows }] = await Promise.all([
-            mediaClient.from("profiles").select("id, hide_photo_until_accept").in("id", listedIds),
+          const profileFlags = async () => {
+            if (!listedIds.length) return [];
+            if (canCompareKundali) {
+              const rows = await mediaClient.from("profiles").select("id, hide_photo_until_accept, birth_time").in("id", listedIds);
+              if (!rows.error) return rows.data ?? [];
+            }
+            const rows = await mediaClient.from("profiles").select("id, hide_photo_until_accept").in("id", listedIds);
+            return rows.data ?? [];
+          };
+          const [flagRows, { data: tieRows }] = await Promise.all([
+            profileFlags(),
             supabase
               .from("interests")
               .select("from_profile_id, to_profile_id, status")
               .or(`from_profile_id.eq.${mineId},to_profile_id.eq.${mineId}`),
           ]);
           const photoLocked = new Map(
-            (lockRows ?? []).map((row) => [String(row.id), (row as { hide_photo_until_accept?: boolean | null }).hide_photo_until_accept !== false]),
+            flagRows.map((row) => [String(row.id), row.hide_photo_until_accept !== false]),
+          );
+          const birthTimes = new Map(
+            flagRows.map((row) => [String(row.id), "birth_time" in row ? row.birth_time : null]),
           );
           const photoOpen = new Set<string>();
           for (const tie of tieRows ?? []) {
@@ -514,7 +531,9 @@ export async function BrowsePage({
               lists.community.push({ id: card.id, score: community ?? "Same community" });
             }
             (["fits", "prefers", "kundali"] as const).forEach((key) => {
-              const rank = browseRank(key, self, row, mySelf, theirSelf);
+              if (key === "kundali" && !canCompareKundali) return;
+              const candidate = key === "kundali" ? { ...row, birth_time: birthTimes.get(rowId) } : row;
+              const rank = browseRank(key, self, candidate, mySelf, theirSelf);
               if (!rank.pass) return;
               lists[key].push({ id: card.id, score: rank.label });
             });

@@ -1,4 +1,4 @@
-import { kundaliInputFromProfile, kundaliScore } from "@/lib/match/kundali";
+import { compareKundaliProfiles } from "@/lib/match/kundali";
 import {
   preferenceMatchCount,
   preferenceSheetRows,
@@ -62,17 +62,13 @@ export function preferencePoints(prefOwner: Record<string, unknown>, details: Ma
   return preferenceMatchCount(preferenceSheetRows(prefOwner, details)).hit;
 }
 
-export function kundaliPoints(a: Record<string, unknown>, b: Record<string, unknown>): number {
-  return kundaliScore(kundaliInputFromProfile(a), kundaliInputFromProfile(b)).total;
-}
-
 export function browseRank(
   view: BrowseRankView,
   mine: Record<string, unknown>,
   their: Record<string, unknown>,
   mySelf: MatchSelf,
   theirSelf: MatchSelf,
-): { pass: boolean; score: number; label: string } {
+): { pass: boolean; score: number | null; label: string } {
   if (view === "fits") {
     const score = preferencePoints(mine, theirSelf);
     return {
@@ -89,6 +85,7 @@ export function browseRank(
       label: `${score}/${PREFERENCE_POINTS} of their preference`,
     };
   }
-  const score = kundaliPoints(mine, their);
+  const score = compareKundaliProfiles(mine, their)?.total;
+  if (score == null) return { pass: false, score: null, label: "Kundali not available" };
   return { pass: score >= KUNDALI_MIN, score, label: `Kundali ${score}/36` };
 }

@@ -3,6 +3,7 @@ import {
   creatorRolesForForm,
   parentLine,
   postedAsLabel,
+  profileCreatorInfo,
   profileKindLabel,
   siblingLine,
   toDbCreatorRelationship,
@@ -31,6 +32,22 @@ describe("postedAsLabel", () => {
   it("names who created the portrait", () => {
     expect(postedAsLabel("self", "vara")).toBe("Created by Self");
     expect(postedAsLabel("parent")).toBe("Created by Family");
+  });
+});
+
+describe("profileCreatorInfo", () => {
+  it("labels self-created and family-managed profiles from the saved relationship", () => {
+    expect(profileCreatorInfo("self")).toEqual({ label: "Self", familyManaged: false });
+    expect(profileCreatorInfo("parent")).toEqual({ label: "Parent", familyManaged: true });
+    expect(profileCreatorInfo("sibling")).toEqual({ label: "Sibling", familyManaged: true });
+    expect(profileCreatorInfo("relative")).toEqual({ label: "Relative", familyManaged: true });
+  });
+
+  it("handles older non-family roles and does not guess when the relationship is unknown", () => {
+    expect(profileCreatorInfo("friend")).toEqual({ label: "Friend", familyManaged: false });
+    expect(profileCreatorInfo("staff")).toEqual({ label: "MarriageConnect team", familyManaged: false });
+    expect(profileCreatorInfo(null)).toEqual({ label: "Not specified", familyManaged: false });
+    expect(profileCreatorInfo("unrecognized")).toEqual(profileCreatorInfo(null));
   });
 });
 

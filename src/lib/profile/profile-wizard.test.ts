@@ -29,11 +29,11 @@ describe("guided profile creation contract", () => {
     expect(form).toContain("reportValidity");
   });
 
-  it("explains draft restrictions and recovery", () => {
+  it("explains how a saved profile advances to review and interests", () => {
     expect(form).toContain('name="save_intent" value="draft"');
-    expect(form).toContain("you cannot send an interest");
-    expect(form).toContain("Every required field must be filled");
-    expect(form).toContain("Staff then review the profile");
+    expect(form).toContain("add a profile photo");
+    expect(form).toContain("reviews the completed profile within two to three days");
+    expect(form).toContain("Once approved, you can start sending interests.");
   });
 
   it("uses a horizontally scrollable stepper on phones", () => {

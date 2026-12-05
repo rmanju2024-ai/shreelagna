@@ -375,32 +375,36 @@ describe("parseProfileForm", () => {
     expect(parsed.ok).toBe(false);
   });
 
-  it("requires time of birth on the faith section", () => {
+  it("allows unknown birth time and city on a full profile save", () => {
+    const parsed = parseProfileForm({ ...base, birth_time: "", birth_city: "" }, lists);
+    expect(parsed.ok).toBe(true);
+  });
+
+  it("lets a member clear optional birth details in the faith section", () => {
     const parsed = parseProfileForm(
       {
         religion_id: base.religion_id,
         date_of_birth: base.date_of_birth,
         birth_time: "",
-        birth_city: "Chennai",
-      },
-      lists,
-      "faith",
-    );
-    expect(parsed.ok).toBe(false);
-  });
-
-  it("requires city of birth on the faith section", () => {
-    const parsed = parseProfileForm(
-      {
-        religion_id: base.religion_id,
-        date_of_birth: base.date_of_birth,
-        birth_time: "06:30",
         birth_city: "",
       },
       lists,
       "faith",
     );
-    expect(parsed.ok).toBe(false);
+    expect(parsed.ok).toBe(true);
+  });
+
+  it("validates a birth time if one is provided", () => {
+    const parsed = parseProfileForm(
+      {
+        religion_id: base.religion_id,
+        date_of_birth: base.date_of_birth,
+        birth_time: "25:30",
+      },
+      lists,
+      "faith",
+    );
+    expect(parsed).toEqual({ ok: false, error: "Choose a valid time of birth or leave it blank." });
   });
 
   it("allows an empty about so video or voice can be the introduction", () => {

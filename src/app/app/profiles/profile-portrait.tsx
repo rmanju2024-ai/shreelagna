@@ -213,15 +213,14 @@ export function ProfilePortrait({
       ],
     },
     {
-      title: "Astronomy",
+      title: "Kundali",
       items: [
         { k: "Date of birth", v: formatBirthDate(profile.date_of_birth) ?? "—", required: true },
         {
           k: "Time of birth",
-          required: true,
           v: formatBirthTime(typeof profile.birth_time === "string" ? profile.birth_time : "") ?? "—",
         },
-        { k: "City of birth", v: text("birth_city"), required: true },
+        { k: "City of birth", v: text("birth_city") },
         { k: "Rashi", v: text("rashi") },
         { k: "Lagna", v: text("lagna") },
         { k: "Nakshatra", v: text("nakshatra") },

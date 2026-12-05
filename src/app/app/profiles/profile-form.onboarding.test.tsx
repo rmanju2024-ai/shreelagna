@@ -1,0 +1,55 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { emptyFormLists } from "@/lib/profile/form-lists";
+import { ProfileForm } from "./profile-form";
+
+vi.mock("@/app/app/profiles/actions", () => ({ saveProfile: vi.fn() }));
+vi.mock("@/app/app/profiles/mobile-otp-field", () => ({ MobileOtpField: () => null }));
+
+afterEach(cleanup);
+
+const props = { lists: emptyFormLists(), religions: [], communities: [] };
+
+describe("profile onboarding", { timeout: 20_000 }, () => {
+  it("introduces photo review and places the required birth date in Basics", () => {
+    const { container } = render(<ProfileForm {...props} />);
+    expect(screen.getByText(/our team usually reviews it within two to three days/i)).toBeTruthy();
+    const birthDates = container.querySelectorAll('input[name="date_of_birth"]');
+    expect(birthDates).toHaveLength(1);
+    expect(birthDates[0].closest(".wizard-panel")?.getAttribute("data-step")).toBe("1");
+    const kundali = container.querySelector('[name="birth_city"]')?.closest("details");
+    expect(kundali?.open).toBe(false);
+    expect(kundali?.querySelector("[required]")).toBeNull();
+  });
+
+  it("asks the family manager for permission before the first save", () => {
+    const { container } = render(<ProfileForm {...props} />);
+    const findConsent = () => container.querySelector<HTMLInputElement>('[name="family_consent"]');
+    expect(findConsent()).toBeNull();
+    const familyChoice = screen.getByText("Family", { selector: "strong" }).closest("label");
+    fireEvent.click(familyChoice!.querySelector('input[type="radio"]')!);
+    const checkbox = findConsent()!;
+    expect(checkbox.required).toBe(true);
+    expect(checkbox.checked).toBe(false);
+    fireEvent.click(checkbox);
+    expect(checkbox.form && new FormData(checkbox.form).get("family_consent")).toBe("confirmed");
+  });
+
+  it("lets a saved draft continue without repeating the attestation", () => {
+    const { container } = render(<ProfileForm {...props} values={{ id: "profile", creator_relationship: "parent" }} startStep={5} />);
+    expect(container.querySelector('[name="family_consent"]')).toBeNull();
+    expect(screen.getByText("Set partner preferences").closest("details")?.open).toBe(false);
+    expect(screen.getByText("Save profile", { selector: "button" })).toBeTruthy();
+  });
+
+  it("preserves previously saved Kundali fields when the disclosure stays closed", () => {
+    const { container } = render(<ProfileForm {...props} startStep={3} values={{
+      id: "saved-draft", birth_time: "06:30", birth_city: "Mysuru",
+    }} />);
+    const form = container.querySelector("form")!;
+    expect(new FormData(form).get("birth_time")).toBe("06:30");
+    expect(new FormData(form).get("birth_city")).toBe("Mysuru");
+  });
+});

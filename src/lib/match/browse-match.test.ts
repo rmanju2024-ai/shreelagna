@@ -41,6 +41,7 @@ const myPrefs = {
 };
 
 const kundali = {
+  birth_time: "06:30",
   rashi: "Simha (Leo)",
   nakshatra: "Magha",
   gana: "Rakshas",
@@ -96,5 +97,14 @@ describe("browse match views", () => {
     expect(rank.score).toBeGreaterThanOrEqual(18);
     expect(rank.pass).toBe(true);
     expect(rank.label).toMatch(/Kundali/);
+  });
+
+  it("does not score an unknown birth time or a missing chart on either side", () => {
+    for (const partial of [{ ...kundali, birth_time: null }, { ...kundali, nakshatra: "Dont Know" }]) {
+      expect(browseRank("kundali", kundali, partial, me, them)).toEqual({
+        pass: false, score: null, label: "Kundali not available",
+      });
+      expect(browseRank("kundali", partial, kundali, me, them).score).toBeNull();
+    }
   });
 });

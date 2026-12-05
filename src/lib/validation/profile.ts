@@ -201,6 +201,8 @@ export function parseProfileForm(
       subject_mobile: "Enter a 10 to 15 digit mobile number.",
       about: `Write between ${ABOUT_MIN} and ${ABOUT_MAX} characters in the about section.`,
       date_of_birth: "Choose a full date of birth.",
+      birth_time: "Choose a valid time of birth or leave it blank.",
+      birth_city: "Keep the city of birth within 80 characters or leave it blank.",
       subject_full_name: "Enter the full name.",
       surname: "Enter gharane or surname.",
       height_cm: "Pick height from the list.",
@@ -302,17 +304,7 @@ export function parseProfileForm(
     if (!isAdult(d.date_of_birth)) {
       return { ok: false, error: "The bride or groom must be 21 or older." };
     }
-    if (!d.birth_time) {
-      return { ok: false, error: "Choose a time of birth." };
-    }
-    const time = d.birth_time.slice(0, 5);
-    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
-      return { ok: false, error: "Choose a time of birth." };
-    }
-    parsed.data.birth_time = time;
-    if (!d.birth_city?.trim()) {
-      return { ok: false, error: "Enter the city of birth." };
-    }
+    if (d.birth_time) parsed.data.birth_time = d.birth_time.slice(0, 5);
     if (!d.religion_id) {
       return { ok: false, error: "Pick a religion from the list." };
     }

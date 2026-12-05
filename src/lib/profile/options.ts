@@ -459,6 +459,19 @@ export function postedAsLabel(rel: string | null | undefined, _profileType?: str
   return "Created by Family";
 }
 
+/** Use only the declared relationship, never the creator’s account information. */
+export function profileCreatorInfo(relationship: unknown) {
+  const role = CREATOR_ROLES.find(({ value }) => value === relationship);
+  return {
+    label: relationship === "staff"
+      ? "MarriageConnect team"
+      : relationship === "sibling" ? "Sibling" : role?.label ?? "Not specified",
+    familyManaged: relationship === "relative" || PUBLIC_CREATOR_ROLE_VALUES.some(
+      (value) => value !== "self" && value === relationship,
+    ) || relationship === "sibling",
+  };
+}
+
 export function parentLine(name?: unknown, work?: unknown, empty = ""): string {
   const n = typeof name === "string" ? name.trim() : "";
   const w = typeof work === "string" ? work.trim() : "";

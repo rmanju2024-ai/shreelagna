@@ -282,8 +282,8 @@ export function completenessChecks(p: CompletenessInput): CompletenessItem[] {
     });
   }
   items.push(
-    { key: "birth_city", label: "City of birth", section: "faith", mandatory: true, filled: hasText(p.birthCity) },
-    { key: "birth_time", label: "Time of birth", section: "faith", mandatory: true, filled: hasText(p.birthTime) },
+    { key: "birth_city", label: "City of birth", section: "faith", mandatory: false, filled: hasText(p.birthCity) },
+    { key: "birth_time", label: "Time of birth", section: "faith", mandatory: false, filled: hasText(p.birthTime) },
     {
       key: "college",
       label: "College or university",

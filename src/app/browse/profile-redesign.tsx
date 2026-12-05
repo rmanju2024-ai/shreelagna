@@ -76,6 +76,7 @@ export type ProfileData = {
   id: string;
   name: string;
   surname?: string;
+  creator: { label: string; familyManaged: boolean };
   age: number | null;
   place: string;
   lastSeen: string | null;
@@ -98,6 +99,7 @@ export type ProfileData = {
   fitScore?: { hit: number; total: number } | null;
   kundali?: { total?: number; max?: number; label?: string } | null;
   kundaliHeld?: boolean;
+  kundaliUnavailable?: boolean;
   shortlisted: boolean;
   own: boolean;
   listingStatus?: string | null;
@@ -691,13 +693,17 @@ export function ProfileRedesign(props: ProfileData) {
               </span>
             ) : null}
           </h1>
+          <p className="pv-meta">
+            <span>Created by: <strong>{props.creator.label}</strong></span>
+            {props.creator.familyManaged ? <span>Family may reply</span> : null}
+          </p>
           {props.own ? <ListingStatus status={props.listingStatus} needMobile={props.needMobile} /> : null}
           {props.lastSeen ? (
             <p className="pv-meta">
               <span className="pv-live">{props.lastSeen}</span>
             </p>
           ) : null}
-          {(props.kundali?.total != null || props.kundaliHeld || (props.fitScore && props.fitScore.total > 0)) && !gate ? (
+          {(props.kundali?.total != null || props.kundaliHeld || props.kundaliUnavailable || (props.fitScore && props.fitScore.total > 0)) && !gate ? (
             <p className="pv-scores">
               {props.kundali?.total != null ? (
                 <span className="pv-match-chip">
@@ -708,6 +714,8 @@ export function ProfileRedesign(props: ProfileData) {
                 <span className="pv-match-chip pv-match-chip-lock">
                   Kundali <LockedChip />
                 </span>
+              ) : props.kundaliUnavailable ? (
+                <span className="pv-match-chip">Kundali not available</span>
               ) : null}
               {props.fitScore && props.fitScore.total > 0 ? (
                 <span className="pv-match-chip is-fit">

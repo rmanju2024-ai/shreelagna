@@ -2,10 +2,10 @@ import { ProfileRedesign, type ProfileData } from "@/app/browse/profile-redesign
 import { isStaffProfilePreview, profileLeaveTarget } from "@/lib/ui/dismiss";
 import { profileViewedCopy } from "@/lib/match/alert-copy";
 import { canAlertProfileView, contactMayRelease, parseContactReleaseMode } from "@/lib/match/profile-settings";
-import { displayFirstName } from "@/lib/profile/options";
+import { displayFirstName, profileCreatorInfo } from "@/lib/profile/options";
 import { parentSentence } from "@/lib/profile/parent-line";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { kundaliScore } from "@/lib/match/kundali";
+import { compareKundaliProfiles } from "@/lib/match/kundali";
 import { hiddenFromViewer } from "@/lib/match/hide-from";
 import { detailsVisible, photosVisible } from "@/lib/match/photo-privacy";
 import { workingProfileId } from "@/lib/profile/working-profile";
@@ -452,7 +452,7 @@ export async function BrowseProfileView({
   let sentByMe = false;
   let accepted = false;
   let interestId: string | null = null;
-  let kundali: ReturnType<typeof kundaliScore> | null = null;
+  let kundali: ReturnType<typeof compareKundaliProfiles> = null;
   let contact: ProfileData["contact"] = undefined;
   let shortlisted = false;
   const [workingMem, ownerRes, myProfilesRes, verifyCasesRes] = await Promise.all([
@@ -546,22 +546,7 @@ export async function BrowseProfileView({
     const phoneVerified = Boolean(mine.phone_otp_verified_at);
     needMobile = complete && live && !phoneVerified && !isStaff;
     canSend = Boolean(complete && live && phoneVerified && !needPlan && (quota.canSend || counted));
-    kundali = kundaliScore(
-      {
-        rashi: typeof mine.rashi === "string" ? mine.rashi : null,
-        nakshatra: typeof mine.nakshatra === "string" ? mine.nakshatra : null,
-        gana: typeof mine.gana === "string" ? mine.gana : null,
-        yoni: typeof mine.yoni_animal === "string" ? mine.yoni_animal : null,
-        manglik: typeof mine.manglik === "string" ? mine.manglik : null,
-      },
-      {
-        rashi: typeof profile.rashi === "string" ? profile.rashi : null,
-        nakshatra: typeof profile.nakshatra === "string" ? profile.nakshatra : null,
-        gana: typeof profile.gana === "string" ? profile.gana : null,
-        yoni: typeof profile.yoni_animal === "string" ? profile.yoni_animal : null,
-        manglik: typeof profile.manglik === "string" ? profile.manglik : null,
-      },
-    );
+    kundali = compareKundaliProfiles(mine, profile);
 
     const mode = parseContactReleaseMode(profile.contact_release_mode);
     const viewed = viewedRes.data;
@@ -1095,6 +1080,7 @@ export async function BrowseProfileView({
     closeLabel: leave.label,
     name: headline.name,
     surname: headline.surname,
+    creator: profileCreatorInfo(profile.creator_relationship),
     age,
     place,
     lastSeen: isStaff ? lastSeen : own || profile.hide_last_seen ? null : lastSeen,
@@ -1117,6 +1103,7 @@ export async function BrowseProfileView({
     user,
     kundali: staffPreview || !showFullDetails ? null : kundali,
     kundaliHeld: !staffPreview && !showFullDetails && kundali?.total != null,
+    kundaliUnavailable: Boolean(!own && !isStaff && mine && showFullDetails && !kundali),
     interestId: staffPreview ? null : interestId,
     thread: staffPreview ? "none" : thread,
     outcome:

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { saveProfile } from "@/app/app/profiles/actions";
 import { BirthDatePicker, BirthTimePicker } from "@/app/app/profiles/birth-date-picker";
 import {
@@ -39,7 +39,7 @@ export type { ProfileFormValues };
 const WIZARD_STEPS = [
   { id: 1, short: "Start", title: "Basics", hint: "Who, identity and contact", mark: "Name" },
   { id: 2, short: "Life", title: "Life today", hint: "Home, work and lifestyle", mark: "Occupation" },
-  { id: 3, short: "Faith", title: "Faith", hint: "Birth and horoscope", mark: "Religion" },
+  { id: 3, short: "Faith", title: "Faith", hint: "Faith and optional Kundali details", mark: "Religion" },
   { id: 4, short: "Story", title: "Your story", hint: "About and family", mark: "About" },
   { id: 5, short: "Match", title: "Preferences", hint: "What you are looking for", mark: "Partner" },
 ] as const;
@@ -48,6 +48,18 @@ const PARENT_PROFESSION_OPTIONS = PARENT_PROFESSIONS.map((item) => ({
   value: item,
   label: choiceLabel(item),
 }));
+
+function OptionalSetupDetails({ wizard, label, children }: { wizard: boolean; label: string; children: ReactNode }) {
+  if (!wizard) return children;
+  return (
+    <details className="mt-4 rounded-xl border border-[var(--gold)]/35 px-4 py-3">
+      <summary className="cursor-pointer font-semibold">
+        {label} <span className="font-normal text-[var(--muted)]">· optional</span>
+      </summary>
+      {children}
+    </details>
+  );
+}
 
 export function ProfileForm({
   values,
@@ -154,6 +166,12 @@ export function ProfileForm({
     (!omitAbout || id !== "about") && (!activeSection || activeSection === id);
   const wizard = mode === "create" && !section && !studio;
   const paged = wizard;
+  const needsFamilyConsent = wizard && !values?.id && !self;
+  const birthDate = (
+    <Field label="Date of birth" required className="sm:col-span-2">
+      <BirthDatePicker name="date_of_birth" defaultValue={values?.date_of_birth ?? ""} />
+    </Field>
+  );
   const [wizardStep, setWizardStep] = useState(Math.min(5, Math.max(1, startStep)));
   useEffect(() => {
     setWizardStep(Math.min(5, Math.max(1, startStep)));
@@ -176,17 +194,16 @@ export function ProfileForm({
       onSubmit={(event) => {
         if (!paged) return;
         const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
-        if (submitter?.value === "step" || submitter?.value === "draft") {
-          event.currentTarget
-            .querySelectorAll<HTMLElement>(".wizard-panel:not(.is-current) [required]")
-            .forEach((field) => field.removeAttribute("required"));
-        }
-        if (submitter?.value === "draft" || submitter?.value === "step") return;
-        const invalid = event.currentTarget.querySelector<HTMLElement>(":invalid");
+        const keepingDraft = submitter?.value === "draft" || submitter?.value === "step";
+        const invalid = keepingDraft
+          ? event.currentTarget.querySelector<HTMLElement>('[name="family_consent"]:invalid')
+          : event.currentTarget.querySelector<HTMLElement>(":invalid");
         if (!invalid) return;
         event.preventDefault();
         const targetStep = Number(invalid.closest<HTMLElement>(".wizard-panel")?.dataset.step ?? 1);
-        if (wizard) setWizardStep(targetStep);
+        const disclosure = invalid.closest("details");
+        if (disclosure) disclosure.open = true;
+        setWizardStep(targetStep);
         window.setTimeout(() => {
           invalid.focus({ preventScroll: true });
           invalid.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -224,9 +241,7 @@ export function ProfileForm({
             <div>
               <p>Guided profile setup</p>
               <h2>Tell your story, one easy step at a time</h2>
-              <small>
-                Fill what you know now. Optional details can be improved later from Profile.
-              </small>
+              <small>Start with the essentials. You can add optional details later from your profile.</small>
             </div>
           </div>
           <nav className="profile-wizard-steps" aria-label="Profile creation progress">
@@ -254,6 +269,11 @@ export function ProfileForm({
               {WIZARD_STEPS[wizardStep - 1].hint}. Fields marked <strong>*</strong> help unlock your profile.
             </p>
           </div>
+          {wizardStep === 1 ? (
+            <p className="mt-3 text-sm text-[var(--muted)]">
+              After setup, add a profile photo. Once your profile is complete, our team usually reviews it within two to three days. You can send interests after approval.
+            </p>
+          ) : null}
         </div>
       ) : null}
 
@@ -316,6 +336,12 @@ export function ProfileForm({
             ))}
           </div>
         ) : null}
+        {needsFamilyConsent ? (
+          <label className="mt-5 flex items-start gap-3 text-sm">
+            <input className="mt-0.5 size-4 shrink-0" type="checkbox" name="family_consent" value="confirmed" required />
+            <span>I have the adult bride or groom’s permission to share their details and manage this profile on their behalf.</span>
+          </label>
+        ) : null}
       </section>
       ) : null}
 
@@ -361,6 +387,7 @@ export function ProfileForm({
         </div>
         )}
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
+          {wizard ? birthDate : null}
           <Field label={self ? "Your full name" : "Their full name"} required className="sm:col-span-2">
             <input
               name="subject_full_name"
@@ -754,35 +781,11 @@ export function ProfileForm({
       {show("faith") ? (
       <section className={panelClass(3)} data-step="3">
         <p className="form-3d-kicker">{mode === "edit" ? "Faith" : "Religion"}</p>
-        <h2 className="form-3d-title">Religion and astronomy</h2>
+        <h2 className="form-3d-title">Faith and Kundali</h2>
         <div className="gold-ornament" />
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
-          <div className="field-3d sm:col-span-2">
-            <span className="field-3d-label">
-              Date of birth
-              <span className="field-star" aria-hidden>
-                *
-              </span>
-            </span>
-            <BirthDatePicker
-              name="date_of_birth"
-              defaultValue={values?.date_of_birth ?? ""}
-            />
-          </div>
-          <Field label="Time of birth" required>
-            <BirthTimePicker name="birth_time" defaultValue={values?.birth_time ?? ""} />
-          </Field>
-          <Field label="City of birth" required>
-            <input
-              name="birth_city"
-              required
-              maxLength={80}
-              placeholder="City where they were born"
-              defaultValue={values?.birth_city ?? ""}
-              className={inputClass}
-            />
-          </Field>
-          <Field label="Religion">
+          {wizard ? null : birthDate}
+          <Field label="Religion" required>
             <Select3d
               name="religion_id"
               required
@@ -849,6 +852,22 @@ export function ProfileForm({
                 </option>
               ))}
             </Select3d>
+          </Field>
+        </div>
+        <OptionalSetupDetails wizard={wizard} label="Kundali details">
+          <p className="mt-2 text-sm text-[var(--muted)]">Leave anything you don’t know blank. You can add it later. Without a birth time and enough chart details, Kundali matching shows as unavailable.</p>
+          <div className="mt-4 grid gap-5 sm:grid-cols-2">
+          <Field label="Time of birth">
+            <BirthTimePicker name="birth_time" defaultValue={values?.birth_time ?? ""} />
+          </Field>
+          <Field label="City of birth">
+            <input
+              name="birth_city"
+              maxLength={80}
+              placeholder="City where they were born"
+              defaultValue={values?.birth_city ?? ""}
+              className={inputClass}
+            />
           </Field>
           <Field label="Rashi" help="Moon sign. Anyone may choose Not applicable or Dont Know.">
             <Select3d
@@ -958,7 +977,8 @@ export function ProfileForm({
               ))}
             </Select3d>
           </Field>
-        </div>
+          </div>
+        </OptionalSetupDetails>
       </section>
       ) : null}
 
@@ -995,6 +1015,7 @@ export function ProfileForm({
         <p className="form-3d-kicker">Family</p>
         <h2 className="form-3d-title">Family background</h2>
         <div className="gold-ornament" />
+        <OptionalSetupDetails wizard={wizard} label="Family details">
         <p className="mt-3 text-sm text-[var(--muted)]">
           Say as much as you wish — brothers, sisters, what parents do, and where the family lives.
         </p>
@@ -1106,6 +1127,7 @@ export function ProfileForm({
             />
           </div>
         </div>
+        </OptionalSetupDetails>
       </section>
       ) : null}
 
@@ -1115,9 +1137,11 @@ export function ProfileForm({
         <h2 className="form-3d-title">Partner preference</h2>
         <div className="gold-ornament" />
         <p className="mt-3 text-sm text-[var(--muted)]">
-          These are partner expectations — age, height, faith, home, education, work, diet.
-          Open each list and tick only what matters.
+          {wizard
+            ? "Keep the defaults and save now, or choose what matters to you. You can change this later."
+            : "Set the preferences that matter to you."}
         </p>
+        <OptionalSetupDetails wizard={wizard} label="Set partner preferences">
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
           <Field label="Age from">
             <Select3d
@@ -1313,6 +1337,7 @@ export function ProfileForm({
             selected={hopeValues(values, "pref_diets")}
           />
         </div>
+        </OptionalSetupDetails>
       </section>
       ) : null}
 
@@ -1323,13 +1348,11 @@ export function ProfileForm({
         <div className="profile-readiness">
           <span aria-hidden>💡</span>
           <div>
-            <h3>After you save</h3>
+            <h3>What happens next</h3>
             <ul>
-              <li>Every required field must be filled, including a photograph.</li>
-              <li>Staff then review the profile, the photo, and any video or voice note.</li>
-              <li>This usually takes two to three days.</li>
-              <li>Until that approval, you cannot send an interest.</li>
-              <li>Until that approval, you cannot see anyone’s mobile number or email.</li>
+              <li>Finish any remaining essentials and add a profile photo.</li>
+              <li>Our team usually reviews the completed profile within two to three days.</li>
+              <li>Once approved, you can start sending interests.</li>
             </ul>
           </div>
         </div>
@@ -1354,7 +1377,7 @@ export function ProfileForm({
               Save draft
             </button>
           ) : null}
-          <SaveButton />
+          <SaveButton label={wizard ? "Save profile" : undefined} />
         </div>
       ) : null}
     </form>

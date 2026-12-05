@@ -344,6 +344,10 @@ export async function saveProfile(formData: FormData) {
   }
 
   const editingId = bounceId || parsed.data.id || null;
+  const familyCreation = !editingId && (parsed.data.creator_relationship ?? "self") !== "self";
+  if (familyCreation && formData.get("family_consent") !== "confirmed") {
+    redirect(`/app/profiles/new?error=${encodeURIComponent("Confirm the adult bride or groom’s permission before saving their profile.")}`);
+  }
   const memberCode = String(formData.get("member_code") ?? "").trim();
   let houseEdit = false;
   let target: {
@@ -518,6 +522,7 @@ export async function saveProfile(formData: FormData) {
       action: "profile.create",
       entityType: "profile",
       entityId: profileId,
+      ...(familyCreation ? { metadata: { family_consent_attested: true } } : {}),
     });
   }
 

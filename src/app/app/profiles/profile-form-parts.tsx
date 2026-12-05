@@ -123,11 +123,11 @@ export function PlaceBlock({
   );
 }
 
-export function SaveButton() {
+export function SaveButton({ label = "Save" }: { label?: string }) {
   const { pending } = useFormStatus();
   return (
     <button type="submit" className={btnHero} disabled={pending}>
-      {pending ? "Saving…" : "Save"}
+      {pending ? "Saving…" : label}
     </button>
   );
 }

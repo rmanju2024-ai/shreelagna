@@ -91,6 +91,21 @@ export function kundaliInputFromProfile(profile: Record<string, unknown> | null 
   };
 }
 
+export function hasKundaliDetails(profile: Record<string, unknown>): boolean {
+  const { rashi, nakshatra } = kundaliInputFromProfile(profile);
+  return (
+    typeof profile.birth_time === "string" &&
+    /^(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(profile.birth_time.trim()) &&
+    indexOf(RASHIS, rashi) >= 0 &&
+    indexOf(NAKSHATRAS, nakshatra) >= 0
+  );
+}
+
+export function compareKundaliProfiles(a: Record<string, unknown>, b: Record<string, unknown>): KundaliScore | null {
+  if (!hasKundaliDetails(a) || !hasKundaliDetails(b)) return null;
+  return kundaliScore(kundaliInputFromProfile(a), kundaliInputFromProfile(b));
+}
+
 export function kundaliScore(a: KundaliInput, b: KundaliInput): KundaliScore {
   const parts: KundaliPart[] = [
     { k: "Gana", score: ganaScore(a.gana, b.gana), max: 6 },
