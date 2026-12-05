@@ -47,6 +47,23 @@ describe("shared mobile CSS contract", () => {
     expect(css).toMatch(/a\.account-hub-owner \{ min-height: 44px;/);
   });
 
+  it("keeps My Profile actions, listing status, and verification on separate phone rows", () => {
+    const ownHeader = ".pv-shell .pv-hero.is-own";
+    const mobile = searchCss.match(/@media \(max-width: 720px\) \{[\s\S]*?\n\}/g)
+      ?.find((block) => block.includes(`${ownHeader} .pv-top-actions.is-own-tools`)) ?? "";
+    expect(mobile).toMatch(/\.pv-top-actions\.is-own-tools \{[^}]*grid-row: 3;[^}]*justify-self: stretch;/);
+    expect(mobile).toContain(`${ownHeader} .pv-listing { grid-row: 4; }`);
+    expect(mobile).toContain(`${ownHeader} .pv-verify-block { grid-row: 5; }`);
+    expect(mobile).toMatch(/\.pv-privacy \{[^}]*min-height: 2\.75rem;/);
+    // At equal specificity the phone placements must come after the desktop rows.
+    const mobileStart = searchCss.indexOf(mobile);
+    for (const selector of [".pv-listing", ".pv-verify-block"]) {
+      const rule = `${ownHeader} ${selector} {`;
+      expect(searchCss.indexOf(rule)).toBeLessThan(mobileStart);
+      expect(searchCss.lastIndexOf(rule)).toBe(mobileStart + mobile.indexOf(rule));
+    }
+  });
+
   it("fits Help tabs on phones and keeps the request dialog above the dock", () => {
     expect(css).toMatch(/@media \(max-width: 640px\) \{\s*\.about-tabs-bar \{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
     expect(css).toMatch(/@media \(max-width: 820px\), \(max-height: 540px\) \{\s*\.help-request-layer \{[^}]*env\(safe-area-inset-bottom\)[^}]*\}\s*\.help-request-modal \{[^}]*max-height: min\(100%, 42rem\)/);
@@ -147,10 +164,9 @@ describe("shared mobile CSS contract", () => {
     expect(css).toContain(".home-language-still");
   });
 
-  it("uses a 9:10 Home video frame, filling it on phones and preserving the full desktop view", () => {
+  it("uses the same filled 9:10 Home video frame on desktop and phones", () => {
     expect(css).toMatch(/\.home-landing > \.home-split-art > \.lotus-lake\s*\{[^}]*aspect-ratio:\s*9\s*\/\s*10;/);
-    expect(css).toMatch(/\.home-landing \.lotus-lake :is\(\.home-banner-still, \.lotus-lake-video\)\s*\{[^}]*object-fit:\s*contain;/);
-    expect(css).toMatch(/@media \(max-width: 860px\)\s*\{[^@]*?\.home-landing \.lotus-lake :is\(\.home-banner-still, \.lotus-lake-video\)\s*\{[^}]*object-fit:\s*cover;/);
+    expect(css).toMatch(/\.home-landing \.lotus-lake :is\(\.home-banner-still, \.lotus-lake-video\)\s*\{[^}]*object-fit:\s*cover;[^}]*object-position:\s*center;[^}]*\}\s*@media \(max-width: 860px\)/);
   });
 
   it("keeps amend-profile tabs thumb-sized and scrollable on phones", () => {

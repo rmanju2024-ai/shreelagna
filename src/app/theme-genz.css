@@ -3843,8 +3843,9 @@ button.field-help-btn,
   text-decoration: underline;
   text-underline-offset: .17em;
 }
+/* Fill the 9:10 frame with the central scroll and lotus artwork. */
 .home-landing .lotus-lake :is(.home-banner-still, .lotus-lake-video) {
-  object-fit: contain;
+  object-fit: cover;
   object-position: center;
 }
 @media (max-width: 860px) {
@@ -3854,10 +3855,6 @@ button.field-help-btn,
     width: min(100%, 16.5rem, max(11.5rem, 52svh));
     padding: 0.42rem;
     justify-self: center;
-  }
-  /* Fill the phone frame with the central scroll and lotus artwork. */
-  .home-landing .lotus-lake :is(.home-banner-still, .lotus-lake-video) {
-    object-fit: cover;
   }
   .home-landing .home-invite.is-guest { gap: .65rem; }
   .home-landing .proposal-scene { display: none; }

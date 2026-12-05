@@ -50,6 +50,37 @@ describe("Settings form", () => {
     expect(mocks.save).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["Hide from these communities", "Jain", "hide_from_communities", ["Brahmin", "Lingayat"]],
+    ["Hide from these cities", "Mumbai", "hide_from_cities", ["Former city", "Delhi"]],
+  ] as const)("closes %s with Done without submitting the form", (label, choice, field, previous) => {
+    renderSettings();
+    const form = screen.getByRole<HTMLFormElement>("form", { name: "Profile settings" });
+    const summary = screen.getByText(label).closest("summary")!;
+    const picker = summary.closest("details")!;
+    picker.open = true;
+    const search = within(picker).getByRole<HTMLInputElement>("searchbox");
+    fireEvent.change(search, { target: { value: choice } });
+    fireEvent.click(within(picker).getByRole("checkbox", { name: choice }));
+
+    fireEvent.click(within(picker).getByRole("button", { name: "Done" }));
+    expect(picker.open).toBe(false);
+    expect(document.activeElement).toBe(summary);
+    expect(within(summary).getByText("3 selected")).toBeTruthy();
+    expect(within(summary).getByText(choice)).toBeTruthy();
+    expect(new FormData(form).getAll(field)).toEqual([...previous, choice]);
+    expect(mocks.save).not.toHaveBeenCalled();
+
+    picker.open = true;
+    expect(search.value).toBe("");
+    fireEvent.click(within(picker).getByRole("button", { name: "Clear choices" }));
+    fireEvent.click(within(picker).getByRole("button", { name: "Done" }));
+    expect(picker.open).toBe(false);
+    expect(within(summary).getByText("0 selected")).toBeTruthy();
+    expect(new FormData(form).getAll(field)).toEqual([]);
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+
   it("uses a labelled native select and lets members uncheck a city no longer in the catalog", async () => {
     let finish!: (result: SettingsSaveResult) => void;
     mocks.save.mockImplementation(() => new Promise<SettingsSaveResult>((resolve) => { finish = resolve; }));
