@@ -97,9 +97,69 @@ export async function InterestsView({ only, feedback }: {
 
   const working = await requireWorkingProfile(supabase, me);
   const myId = working.id;
+  after(() => expireStaleInterests(working.id));
+
+  return (
+    <PageShell>
+      <div className="inbox-unified">
+        <Suspense fallback={<InboxSwitcherNav active="likes" />}>
+          <InboxSwitcher active="likes" />
+        </Suspense>
+      </div>
+      <div className="sx-stage">
+        <header className="sx-hero is-inbox is-house">
+          <div className="sx-hero-copy">
+            <p className="sx-eyebrow">Inbox</p>
+            <h1>{only ? SECTIONS.find((item) => item.id === only)?.label ?? "Interests" : "Interests"}</h1>
+            {only ? <Link href="/app/interests" className="sx-back-to-discover">← Back to Interests</Link> : null}
+          </div>
+        </header>
+        <Suspense fallback={null}>
+          <ProfileFinishBanner />
+        </Suspense>
+        {feedback ? (
+          <p className={`browse-flash${feedback.warn ? " is-warn" : ""}`} role={feedback.warn ? "alert" : "status"}>
+            {feedback.message}{" "}
+            {feedback.profileLink ? <Link href={`/app/profiles/${myId}`}>Open profile</Link> : null}
+          </p>
+        ) : null}
+        <LikesSeen />
+        <Suspense fallback={<InterestsBoardSkeleton />}>
+          <InterestsBoardSection
+            only={only}
+            meId={me.id}
+            myId={myId}
+            holdLocked={working.listed.find((row) => row.id === myId)?.status === "on_hold"}
+          />
+        </Suspense>
+      </div>
+    </PageShell>
+  );
+}
+
+function InterestsBoardSkeleton() {
+  return (
+    <div className="sx-feed" aria-busy="true" aria-label="Loading interests">
+      <div className="sx-empty is-compact"><h3>Loading interests…</h3></div>
+    </div>
+  );
+}
+
+async function InterestsBoardSection({
+  only,
+  meId,
+  myId,
+  holdLocked,
+}: {
+  only?: SectionId;
+  meId: string;
+  myId: string;
+  holdLocked: boolean;
+}) {
+  const { supabase, user } = await getAuth();
+  if (!supabase || !user) redirect("/login?next=/app/interests");
   const db = supabase;
   const mediaClient = createServiceClient() ?? db;
-  after(() => expireStaleInterests(working.id));
 
   const loadInterests = (direction: "to_profile_id" | "from_profile_id") =>
     collectInterestRows<InterestRow>(async (from, to) => {
@@ -108,7 +168,7 @@ export async function InterestsView({ only, feedback }: {
       const base = "id, created_at, from_profile_id, to_profile_id, status, responded_at";
       const rich = await read(`${base}, decline_reason`);
       return rich.error && isMissingColumnError(rich.error, "decline_reason") ? read(base) : rich;
-    });
+    }, 100, 200);
 
   const [rec, sen, archivedQuery, viewsResult, visitsResult, blocks] = await Promise.all([
     loadInterests("to_profile_id"),
@@ -116,14 +176,14 @@ export async function InterestsView({ only, feedback }: {
     collectInterestRows((from, to) => db
       .from("interest_archive")
       .select("id, interest_id, from_profile_id, to_profile_id, from_user_id, to_user_id, from_name, to_name, created_at, closed_at")
-      .or(archiveInterestScope(me.id, myId))
-      .order("closed_at", { ascending: false }).order("id").range(from, to)),
+      .or(archiveInterestScope(meId, myId))
+      .order("closed_at", { ascending: false }).order("id").range(from, to), 100, 80),
     collectInterestRows((from, to) => db
       .from("profile_views").select("viewer_profile_id, viewed_at").eq("viewed_profile_id", myId)
-      .order("viewed_at", { ascending: false }).order("viewer_profile_id").range(from, to)),
+      .order("viewed_at", { ascending: false }).order("viewer_profile_id").range(from, to), 100, 80),
     collectInterestRows((from, to) => db
       .from("profile_views").select("viewed_profile_id, viewed_at").eq("viewer_profile_id", myId)
-      .order("viewed_at", { ascending: false }).order("viewed_profile_id").range(from, to)),
+      .order("viewed_at", { ascending: false }).order("viewed_profile_id").range(from, to), 100, 80),
     loadInterestBlocks(mediaClient, myId),
   ]);
   const canShow = (id: string) => !blocks.error && id !== myId && !blocks.blocked.has(id);
@@ -165,18 +225,19 @@ export async function InterestsView({ only, feedback }: {
   );
   const photoPrivacy = (id: string) => interestPhotoVisibility(profileMap.get(id), acceptedPartnerIds.has(id));
   const photoIds = otherIds.filter((id) => photoPrivacy(id).visible);
-  const photos = await collectInterestBatches(photoIds, (batch) =>
-    collectInterestRows<PrimaryPhotoRow>(async (from, to) => {
-      const read = <Columns extends string,>(columns: Columns) =>
-        mediaClient.from("media").select(columns).eq("kind", "photo").eq("status", "approved")
-          .in("profile_id", batch).order("created_at").order("id").range(from, to);
-      const rich = await read("profile_id, storage_path, is_primary");
-      if (rich.error && isMissingColumnError(rich.error, "is_primary")) {
-        return read("profile_id, storage_path");
-      }
-      return rich;
-    }),
-  );
+  const photos = await collectInterestBatches(photoIds, async (batch) => {
+    const read = <Columns extends string,>(columns: Columns, primaryOnly: boolean) => {
+      const query = mediaClient.from("media").select(columns).eq("kind", "photo").eq("status", "approved")
+        .in("profile_id", batch).order("created_at").order("id").limit(batch.length * 3);
+      return primaryOnly ? query.eq("is_primary", true) : query;
+    };
+    const rich = await read("profile_id, storage_path, is_primary", true);
+    if (rich.error && isMissingColumnError(rich.error, "is_primary")) {
+      return read("profile_id, storage_path", false);
+    }
+    if (!rich.error && (rich.data?.length ?? 0) > 0) return rich;
+    return read("profile_id, storage_path, is_primary", false);
+  });
   const photoLists = interestPhotoAlbums(photos.data);
 
   function cardFor(
@@ -231,13 +292,13 @@ export async function InterestsView({ only, feedback }: {
   const liveIds = new Set(live.map((row) => row.id));
   const archivedIds = new Set<string>();
   const archivedHistory = archivedQuery.data.flatMap((row) => {
-    const other = archiveCounterpart(row, me.id, myId);
+    const other = archiveCounterpart(row, meId, myId);
     if (!other || blocks.error || (other.id && !canShow(other.id))) return [];
     const id = row.interest_id ?? row.id;
     if (liveIds.has(id) || archivedIds.has(id)) return [];
     archivedIds.add(id);
     const at = row.closed_at || row.created_at;
-    const sentByMe = row.from_profile_id === myId && row.from_user_id === me.id;
+    const sentByMe = row.from_profile_id === myId && row.from_user_id === meId;
     return [{
       at,
       id,
@@ -274,78 +335,56 @@ export async function InterestsView({ only, feedback }: {
   const incompleteLoad = [rec, sen, archivedQuery, viewsResult, visitsResult, profiles, photos, blocks].some((result) => result.error);
 
   return (
-    <PageShell>
-      <div className="inbox-unified">
-        <Suspense fallback={<InboxSwitcherNav active="likes" />}>
-          <InboxSwitcher active="likes" />
-        </Suspense>
-      </div>
-      <div className="sx-stage">
-        <header className="sx-hero is-inbox is-house">
-          <div className="sx-hero-copy">
-            <p className="sx-eyebrow">Inbox</p>
-            <h1>{only ? SECTIONS.find((item) => item.id === only)?.label ?? "Interests" : "Interests"}</h1>
-            {only ? <Link href="/app/interests" className="sx-back-to-discover">← Back to Interests</Link> : null}
-          </div>
-        </header>
-        <ProfileFinishBanner />
-        {feedback ? (
-          <p className={`browse-flash${feedback.warn ? " is-warn" : ""}`} role={feedback.warn ? "alert" : "status"}>
-            {feedback.message}{" "}
-            {feedback.profileLink ? <Link href={`/app/profiles/${myId}`}>Open profile</Link> : null}
-          </p>
-        ) : null}
-        {incompleteLoad ? (
-          <p className="browse-flash is-warn" role="status">Some interests couldn’t be loaded. Refresh to try again.</p>
-        ) : null}
-        <LikesSeen />
-        <InboxBoard
-          key={myId}
-          holdLocked={working.listed.find((row) => row.id === myId)?.status === "on_hold"}
-          holdProfileHref={`/app/profiles/${myId}`}
-          only={only}
-          received={inbox.map((i) =>
-            cardFor(i.from_profile_id, {
-              id: i.id,
-              when: formatInboxWhen(i.created_at),
-              whenLabel: "Received",
+    <>
+      {incompleteLoad ? (
+        <p className="browse-flash is-warn" role="status">Some interests couldn’t be loaded. Refresh to try again.</p>
+      ) : null}
+      <InboxBoard
+        key={myId}
+        holdLocked={holdLocked}
+        holdProfileHref={`/app/profiles/${myId}`}
+        only={only}
+        received={inbox.map((i) =>
+          cardFor(i.from_profile_id, {
+            id: i.id,
+            when: formatInboxWhen(i.created_at),
+            whenLabel: "Received",
+          }),
+        )}
+        sent={sentOpen.map((i) =>
+          cardFor(otherId(i), {
+            id: i.id,
+            when: formatInboxWhen(i.created_at),
+            whenLabel: "Sent",
+          }),
+        )}
+        accepted={accepted.map(({ row, at }) =>
+          cardFor(otherId(row), {
+            id: row.id,
+            when: formatInboxWhen(at),
+            whenLabel: "Accepted",
+          }),
+        )}
+        history={history.map(({ card }) => card)}
+        viewed={views
+          .filter((v) => isListedProfileStatus(profileMap.get(v.viewer_profile_id)?.status))
+          .map((v) =>
+            cardFor(v.viewer_profile_id, {
+              id: v.viewer_profile_id,
+              when: formatInboxWhen(v.viewed_at),
+              whenLabel: "Viewed you",
             }),
           )}
-          sent={sentOpen.map((i) =>
-            cardFor(otherId(i), {
-              id: i.id,
-              when: formatInboxWhen(i.created_at),
-              whenLabel: "Sent",
+        visited={visits
+          .filter((v) => isListedProfileStatus(profileMap.get(v.viewed_profile_id)?.status))
+          .map((v) =>
+            cardFor(v.viewed_profile_id, {
+              id: v.viewed_profile_id,
+              when: formatInboxWhen(v.viewed_at),
+              whenLabel: "You viewed",
             }),
           )}
-          accepted={accepted.map(({ row, at }) =>
-            cardFor(otherId(row), {
-              id: row.id,
-              when: formatInboxWhen(at),
-              whenLabel: "Accepted",
-            }),
-          )}
-          history={history.map(({ card }) => card)}
-          viewed={views
-            .filter((v) => isListedProfileStatus(profileMap.get(v.viewer_profile_id)?.status))
-            .map((v) =>
-              cardFor(v.viewer_profile_id, {
-                id: v.viewer_profile_id,
-                when: formatInboxWhen(v.viewed_at),
-                whenLabel: "Viewed you",
-              }),
-            )}
-          visited={visits
-            .filter((v) => isListedProfileStatus(profileMap.get(v.viewed_profile_id)?.status))
-            .map((v) =>
-              cardFor(v.viewed_profile_id, {
-                id: v.viewed_profile_id,
-                when: formatInboxWhen(v.viewed_at),
-                whenLabel: "You viewed",
-              }),
-            )}
-        />
-      </div>
-    </PageShell>
+      />
+    </>
   );
 }

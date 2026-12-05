@@ -22,6 +22,17 @@ describe("member Interests data", () => {
     expect(partial).toEqual({ data: [1, 2], error });
   });
 
+  it("stops after the requested max", async () => {
+    const reads: number[] = [];
+    const result = await collectInterestRows(async (from, to) => {
+      reads.push(to - from + 1);
+      return { data: Array.from({ length: to - from + 1 }, (_, i) => from + i), error: null };
+    }, 50, 80);
+    expect(result).toEqual({ data: Array.from({ length: 80 }, (_, i) => i), error: null });
+    expect(reads[0]).toBe(50);
+    expect(reads.at(-1)).toBeLessThanOrEqual(50);
+  });
+
   it("batches counterpart lookups without dropping ids", async () => {
     const ids = Array.from({ length: 120 }, (_, i) => `profile-${i}`);
     const read = vi.fn(async (batch: string[]) => ({ data: batch, error: null }));

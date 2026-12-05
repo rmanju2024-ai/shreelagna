@@ -1,6 +1,4 @@
 import { Suspense } from "react";
-
-export const dynamic = "force-dynamic";
 import { redirectHouseFromMemberSurface } from "@/lib/profile/member-surface";
 import { ProfileFinishBanner } from "@/components/profile-finish-banner";
 import { ChatSidebar, ChatSidebarSkeleton } from "@/app/app/chat/chat-sidebar";
@@ -16,7 +14,9 @@ export default async function ChatLayout({ children }: { children: React.ReactNo
         <Suspense fallback={<InboxSwitcherNav active="chats" />}>
           <InboxSwitcher active="chats" />
         </Suspense>
-        <ProfileFinishBanner />
+        <Suspense fallback={null}>
+          <ProfileFinishBanner />
+        </Suspense>
         <ChatFrame>
           <Suspense fallback={<ChatSidebarSkeleton />}>
             <ChatSidebar />

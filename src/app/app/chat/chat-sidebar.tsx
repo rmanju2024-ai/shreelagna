@@ -44,7 +44,8 @@ const loadChatData = cache(async () => {
     supabase
       .from("interests")
       .select("from_profile_id, to_profile_id, status, created_at")
-      .or(`from_profile_id.eq.${working.id},to_profile_id.eq.${working.id}`),
+      .or(`from_profile_id.eq.${working.id},to_profile_id.eq.${working.id}`)
+      .in("status", ["pending", "accepted"]),
   ]);
   const acceptedThreads = ((threadResult.data ?? []) as PreviewThread[])
     .filter((thread) => pairCanChat(interestResult.data ?? [], thread.profile_a, thread.profile_b))
@@ -120,10 +121,13 @@ const loadChatData = cache(async () => {
   }).map((thread) => thread.id);
   const unreadMap = new Map<string, number>();
   const batchSize = 200;
+  const maxUnreadPages = 2;
   let includeDeleted = false;
   let unreadQueryFailed = false;
   let afterId: string | null = null;
-  while (unreadThreadIds.length > 0) {
+  let unreadPages = 0;
+  while (unreadThreadIds.length > 0 && unreadPages < maxUnreadPages) {
+    unreadPages += 1;
     const unreads = () => {
       const query = media.from("messages").select("id, thread_id, sender_profile_id")
         .in("thread_id", unreadThreadIds).neq("sender_profile_id", working.id)

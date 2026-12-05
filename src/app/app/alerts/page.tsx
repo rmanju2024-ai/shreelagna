@@ -13,9 +13,13 @@ export default async function AlertsPage() {
         <Suspense fallback={<InboxSwitcherNav active="alerts" />}>
           <InboxSwitcher active="alerts" />
         </Suspense>
-        <ProfileFinishBanner />
+        <Suspense fallback={null}>
+          <ProfileFinishBanner />
+        </Suspense>
         <section className="inbox-alerts-panel" aria-label="Alerts">
-          <AlertsFeed />
+          <Suspense fallback={<p className="sx-empty is-compact" aria-busy="true">Loading alerts…</p>}>
+            <AlertsFeed />
+          </Suspense>
         </section>
       </div>
     </PageShell>

@@ -26,7 +26,7 @@ export function InboxTab({
     );
   }
   return (
-    <Link href={href} prefetch={false} aria-current={active ? "page" : undefined} className={className} scroll={false}>
+    <Link href={href} prefetch aria-current={active ? "page" : undefined} className={className} scroll={false}>
       {children}
     </Link>
   );

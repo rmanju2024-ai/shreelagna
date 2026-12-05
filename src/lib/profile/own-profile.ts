@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { cache } from "react";
 import { isMissingColumnError } from "@/lib/profile/db-errors";
 
 export type OwnProfileListRow = {
@@ -13,7 +14,7 @@ export type OwnProfileListRow = {
   created_at: string | null;
 };
 
-export async function listOwnProfiles(
+async function listOwnProfilesUncached(
   supabase: SupabaseClient,
   userId: string,
   { throwOnError = false }: { throwOnError?: boolean } = {},
@@ -26,6 +27,9 @@ export async function listOwnProfiles(
   if (error && throwOnError) throw error;
   return (data ?? []) as OwnProfileListRow[];
 }
+
+/** One shared lookup per request for header, working profile, and finish banner. */
+export const listOwnProfiles = cache(listOwnProfilesUncached);
 
 export async function findOwnProfile(supabase: SupabaseClient, userId: string) {
   const full = await supabase

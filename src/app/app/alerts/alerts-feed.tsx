@@ -40,7 +40,8 @@ export async function AlertsFeed() {
   const since = new Date();
   since.setMonth(since.getMonth() - 6);
   const noticeSelect = "id, kind, title, body, href, created_at, read_at, match_profile_id";
-  const batchSize = 250;
+  const batchSize = 100;
+  const maxNoticePages = 2;
   const loadHistoryPage = (from: number, legacy: boolean) => {
     const query = media.from("notices").select(noticeSelect)
       .eq("user_id", me.id).neq("kind", "chat").gte("created_at", since.toISOString());
@@ -51,7 +52,7 @@ export async function AlertsFeed() {
   const noticeRows = new Map<string, NoticeRow>();
   let legacy = false;
   let loadFailed = false;
-  for (let from = 0; ; from += batchSize) {
+  for (let pageIndex = 0, from = 0; pageIndex < maxNoticePages; pageIndex += 1, from += batchSize) {
     let result = await loadHistoryPage(from, legacy);
     if (from === 0 && isMissingColumnError(result.error, "for_profile_id")) {
       legacy = true;

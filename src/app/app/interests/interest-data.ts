@@ -10,14 +10,18 @@ type QueryResult<T> = { data: T[] | null; error: QueryError | null };
 export async function collectInterestRows<T>(
   read: (from: number, to: number) => PromiseLike<QueryResult<T>>,
   size = 200,
+  max = Number.POSITIVE_INFINITY,
 ) {
   const rows: T[] = [];
-  for (let from = 0; ; from += size) {
-    const { data, error } = await read(from, from + size - 1);
+  const page = Math.max(1, Math.min(size, max === Number.POSITIVE_INFINITY ? size : max));
+  for (let from = 0; rows.length < max; from += page) {
+    const to = Math.min(from + page - 1, from + (max - rows.length) - 1);
+    const { data, error } = await read(from, to);
     if (error) return { data: rows, error };
     rows.push(...(data ?? []));
-    if ((data?.length ?? 0) < size) return { data: rows, error: null };
+    if ((data?.length ?? 0) < page || rows.length >= max) return { data: rows.slice(0, max), error: null };
   }
+  return { data: rows.slice(0, max), error: null };
 }
 
 // UUIDs go into a URL-encoded PostgREST filter, so keep each batch comfortably below URL limits.
@@ -26,10 +30,13 @@ export async function collectInterestBatches<T>(
   read: (batch: string[]) => PromiseLike<QueryResult<T>>,
   size = 50,
 ) {
+  if (!ids.length) return { data: [] as T[], error: null };
+  const chunks: string[][] = [];
+  for (let from = 0; from < ids.length; from += size) chunks.push(ids.slice(from, from + size));
+  const results = await Promise.all(chunks.map((batch) => read(batch)));
   const rows: T[] = [];
   let firstError: QueryError | null = null;
-  for (let from = 0; from < ids.length; from += size) {
-    const { data, error } = await read(ids.slice(from, from + size));
+  for (const { data, error } of results) {
     rows.push(...(data ?? []));
     firstError ??= error;
   }
