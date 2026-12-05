@@ -487,7 +487,7 @@ export async function saveProfile(formData: FormData) {
     }
   } else {
     if (isStaffRole(me.role)) {
-      redirect("/app/profiles/new?error=" + encodeURIComponent("A staff or admin login cannot create a profile. Use a separate member Gmail."));
+      redirect("/app/profiles/new?error=" + encodeURIComponent("A staff or admin login cannot create a profile. Use a separate member Google account."));
     }
     const { allocateMemberCode } = await import("@/lib/profile/member-code");
     const inserted = await insertOwnProfile(

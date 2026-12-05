@@ -33,6 +33,7 @@ describe("site footer", () => {
       ["FAQs", "/about?tab=faq"],
       ["Contact support", "/about?tab=help"],
       ["Your Requests", "/about?tab=requests"],
+      ["rmanju2024@gmail.com", "mailto:rmanju2024@gmail.com"],
       ["Community Rules & Safety", "/community-rules"],
       ["Terms of Use", "/terms"],
       ["Privacy Policy", "/privacy"],
@@ -40,6 +41,10 @@ describe("site footer", () => {
       ["Refund Policy", "/refunds"],
     ]);
     expect(screen.getByText("Account holders: 18+ · People featured in profiles: 21+")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "UDYAM-KR-03-0776717" }).getAttribute("href")).toBe(
+      "https://udyamregistration.gov.in",
+    );
+    expect(screen.getByText(/MarriageConnect Matrimonial Service/)).toBeTruthy();
     expect(auth.ensureAppUser).not.toHaveBeenCalled();
   });
 

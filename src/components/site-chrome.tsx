@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand-mark";
-import { SITE_BRAND } from "@/lib/brand";
+import { SITE_BRAND, SUPPORT_EMAIL } from "@/lib/brand";
 import { BrandCrest } from "@/components/brand-crest";
 import { SiteName } from "@/components/site-name";
 import { LiveClock } from "@/components/live-clock";
@@ -169,6 +169,9 @@ export async function SiteFooter({ glass = false }: { glass?: boolean }) {
                   <li><Link href="/about?tab=requests" prefetch={false}>Your Requests</Link></li>
                 </>
               )}
+              <li>
+                <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+              </li>
             </ul>
           </div>
           <div>
@@ -183,6 +186,17 @@ export async function SiteFooter({ glass = false }: { glass?: boolean }) {
           </div>
         </nav>
         <p className="site-footer-note">Account holders: 18+ · People featured in profiles: 21+</p>
+        <p className="site-footer-note">
+          MarriageConnect Matrimonial Service · Udyam{" "}
+          <a
+            href="https://udyamregistration.gov.in"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            UDYAM-KR-03-0776717
+          </a>
+          {" "}· Micro · Bengaluru, Karnataka
+        </p>
       </div>
     </footer>
   );

@@ -23,11 +23,11 @@ function GoogleMark() {
 }
 
 export function GoogleSignIn({
-  label = "Continue with Gmail",
+  label = "Continue with Google",
   tone = "maroon",
   size = "md",
   next = "/",
-  mark = "gmail",
+  mark = "google",
 }: {
   label?: string;
   tone?: "maroon" | "ivory";

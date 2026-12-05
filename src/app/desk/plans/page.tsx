@@ -234,7 +234,7 @@ export default async function DeskPlansPage({
                 </header>
                 <dl className="desk-client-facts">
                   <div>
-                    <dt>Gmail</dt>
+                    <dt>Google account</dt>
                     <dd>{row.person?.email || "—"}</dd>
                   </div>
                   <div>

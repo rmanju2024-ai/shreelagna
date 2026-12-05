@@ -15,7 +15,7 @@ export async function appointStaff(_state: StaffRoleResult | null, formData: For
   const desk = await requireDesk("/desk/staff");
   if (!desk.allowed || !desk.admin) return { message: "Only an admin can appoint staff." };
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!email) return { message: "Enter the member’s Gmail address." };
+  if (!email) return { message: "Enter the member’s Google account email." };
   const db = createServiceClient() ?? desk.supabase;
   const { data: row, error } = await db.from("app_users").update({ role: "service" }).eq("email", email)
     .eq("role", "member").select("id, email").maybeSingle();

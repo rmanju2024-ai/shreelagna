@@ -172,7 +172,7 @@ describe("Discover results", () => {
   it("shows the member and error gates", () => {
     show({ notice: "Create a profile first, then search.", user: false });
     expect(screen.getByRole("heading", { name: /begin with a profile/i })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /sign in with gmail/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /sign in with google/i })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Smart picks" })).toBeNull();
 
     cleanup();

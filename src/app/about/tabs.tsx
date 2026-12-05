@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SUPPORT_EMAIL } from "@/lib/brand";
 import { useRouter, useSearchParams } from "next/navigation";
 import { GoogleSignIn } from "@/app/login/google-button";
 import { FaqList } from "@/app/about/faq";
@@ -79,8 +80,9 @@ function AboutContent({ user }: { user: boolean }) {
       <div className="public-card-grid">
         {[
           ["Built for Indian families", "Create your own matrimonial profile, or help a family member create theirs with their permission. The person featured must be 21 or older."],
-          ["From profile to introduction", "Sign in with Gmail, complete the profile and add a photo. Once it’s live, use Discover to find matches. With an active plan, you can chat after sending an interest, even while it’s pending."],
+          ["From profile to introduction", "Sign in with Google, complete the profile and add a photo. Once it’s live, use Discover to find matches. With an active plan, you can chat after sending an interest, even while it’s pending."],
           ["Share at your own pace", "Use Privacy controls to manage photo visibility and contact sharing. Identity verification is optional and is not a background check."],
+          ["Registered enterprise", "MarriageConnect Matrimonial Service is registered under Udyam as a Micro services enterprise in Bengaluru, Karnataka (UDYAM-KR-03-0776717)."],
         ].map(([t, d]) => (
           <article key={t} className={`${cardClass} public-story-card`}>
             <h2 className="font-[family-name:var(--font-display)]">{t}</h2>
@@ -91,7 +93,7 @@ function AboutContent({ user }: { user: boolean }) {
 
       {user ? null : (
         <div className="public-cta">
-          <GoogleSignIn label="Continue with Gmail" tone="ivory" next="/app" />
+          <GoogleSignIn label="Continue with Google" tone="ivory" mark="google" next="/app" />
         </div>
       )}
     </>
@@ -120,7 +122,7 @@ function RequestsContent({
           <h2>Your requests</h2>
           <p>Sign in to track requests sent from your account. Guest requests are handled using the contact details provided.</p>
           <div className="public-cta">
-            <GoogleSignIn label="Continue with Gmail" tone="ivory" next={tabHref("requests")} />
+            <GoogleSignIn label="Continue with Google" tone="ivory" mark="google" next={tabHref("requests")} />
           </div>
         </section>
       )}
@@ -152,6 +154,8 @@ function HelpContent({ user, desk, topic }: { user: boolean; desk: boolean; topi
         <Link href="/privacy">Privacy Policy</Link>{" · "}
         <Link href="/terms">Terms</Link>{" · "}
         <Link href="/community-rules">Community Rules &amp; Safety</Link>
+        {" · "}
+        <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
       </p>
     </div>
   );

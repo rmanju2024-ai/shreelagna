@@ -366,7 +366,7 @@ export function BrowseClient({
   const stageHref = filterPage ? filterHref(initialFilters) : fullResults ? pageHref(currentPage) : "/browse";
   const gate = noticeKind ?? (user ? "new_profile" : "sign_in");
   const guidance = {
-    sign_in: { title: "Begin with a profile", href: `/login?next=${encodeURIComponent(stageHref)}`, label: "Sign in with Gmail" },
+    sign_in: { title: "Begin with a profile", href: `/login?next=${encodeURIComponent(stageHref)}`, label: "Sign in with Google" },
     new_profile: { title: "Begin with a profile", href: "/app/profiles/new?from=discover", label: "Create a profile" },
     choose_profile: { title: "Choose your profile", href: "/app", label: "Go to Home" },
     restricted: { title: "Discover is unavailable for this profile", href: ownerHref, label: "View your profile" },

@@ -3,6 +3,8 @@ export const SITE_TLD = ".in";
 export const SITE_BRAND = `${SITE_NAME}${SITE_TLD}`;
 export const SITE_TAGLINE = "Love begins here";
 export const SITE_PROMISE = "A kind place to begin a marriage.";
+/** Temporary public support inbox — replace with care@marriageconnect.in when ready. */
+export const SUPPORT_EMAIL = "rmanju2024@gmail.com";
 
 export function watermarkLine(name?: string | null): string {
   const who = (name ?? "").trim();

@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 
 const PING_EVERY_MS = 2 * 60 * 1000;
 
-/** Keep Gmail cookies in sync, and stamp last seen while a member is on the house. */
+/** Keep Google session cookies in sync, and stamp last seen while a member is on the house. */
 export function SyncSession({ guest }: { guest: boolean }) {
   const router = useRouter();
   const tried = useRef(false);

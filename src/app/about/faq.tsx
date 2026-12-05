@@ -13,7 +13,7 @@ const topics: { title: string; answers: Answer[] }[] = [
     answers: [
       {
         q: "Can I create a profile for someone in my family?",
-        a: "Yes, with their permission. The person featured must be 21 or older. Other members can see the relationship you selected, such as Self or Parent. One Gmail account can manage up to three profiles; switch between them on Home.",
+        a: "Yes, with their permission. The person featured must be 21 or older. Other members can see the relationship you selected, such as Self or Parent. One Google account can manage up to three profiles; switch between them on Home.",
         link: { href: "/app", label: "Go to Home" },
       },
       {
@@ -22,7 +22,7 @@ const topics: { title: string; answers: Answer[] }[] = [
       },
       {
         q: "Do I need WhatsApp to sign in?",
-        a: "No. Sign in with Gmail. WhatsApp is used to send a code to confirm your mobile; the code is not sent by SMS. If you cannot receive it, contact Help.",
+        a: "No. Sign in with a Google account. WhatsApp is used to send a code to confirm your mobile; the code is not sent by SMS. If you cannot receive it, contact Help.",
         link: { href: "/about?tab=help", label: "Get help with mobile confirmation" },
       },
     ],

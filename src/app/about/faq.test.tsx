@@ -68,10 +68,10 @@ describe("member FAQs", () => {
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: /Help & contact/ }));
   });
 
-  it("returns visitors to their requests after Gmail sign-in", () => {
+  it("returns visitors to their requests after Google sign-in", () => {
     window.history.replaceState({}, "", "/about?tab=requests");
     render(<AboutHelpTabs user={false} />);
-    const href = screen.getByRole("link", { name: "Continue with Gmail" }).getAttribute("href")!;
+    const href = screen.getByRole("link", { name: "Continue with Google" }).getAttribute("href")!;
     expect(new URL(href, window.location.origin).searchParams.get("next")).toBe("/about?tab=requests");
   });
 

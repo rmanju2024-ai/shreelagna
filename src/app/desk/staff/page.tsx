@@ -40,12 +40,12 @@ export default async function DeskStaffPage() {
       </header>
       <StaffRoleForm action={appointStaff} appoint>
         <label className="desk-ticket-note-label">
-          Member Gmail
+          Member Google account
           <input name="email" type="email" required className={inputClass} placeholder="name@gmail.com" />
         </label>
       </StaffRoleForm>
       <p className="browse-saved-note">
-        Staff get the service desk. Admin stays admin. Remove staff to send them back to member — the Gmail is not deleted.
+        Staff get the service desk. Admin stays admin. Remove staff to send them back to member — the Google account is not deleted.
       </p>
       {rows === null ? <p className="desk-empty" role="status">Could not load the roster. Refresh to try again.</p> : <>
       <h3 className="desk-section-title">Staff</h3>

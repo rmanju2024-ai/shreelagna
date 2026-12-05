@@ -81,7 +81,7 @@ export default async function HomePage({
             {[
               ["01", "Share your story", "A few photos, and a little about you."],
               ["02", "Find a match", "Values, community, and Kundali."],
-              ["03", "Send interest", "Reach out first. Chat when both agree."],
+              ["03", "Send interest", "Reach out first. With a plan, you can chat right away."],
             ].map(([n, title, text]) => (
               <li key={n}>
                 <b>{n}</b>

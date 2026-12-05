@@ -487,7 +487,7 @@ export function ProfileForm({
           </Field>
           <Field
             label="Email ID"
-            help="This is the Gmail you signed in with. It cannot be changed here."
+            help="This is the Google account you signed in with. It cannot be changed here."
           >
             <input
               type="email"

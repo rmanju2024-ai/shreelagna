@@ -255,7 +255,7 @@ export async function MemberDossier({
           </dd>
         </div>
         <div>
-          <dt>Gmail</dt>
+          <dt>Google account</dt>
           <dd>{owner.data?.email || "—"}</dd>
         </div>
         <div>

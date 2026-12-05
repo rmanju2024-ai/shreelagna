@@ -14,7 +14,7 @@ export default async function DeskLayout({ children }: { children: React.ReactNo
           <PageHero
             kicker="Private workspace"
             title="Staff access needed"
-            sub="This desk is reserved for family operators. Ask an admin to add the service role to your Gmail."
+            sub="This desk is reserved for family operators. Ask an admin to add the service role to your Google account."
             motto={false}
           />
           <div className="gz-empty-state">

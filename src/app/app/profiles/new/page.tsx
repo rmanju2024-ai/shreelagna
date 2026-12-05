@@ -54,7 +54,7 @@ export default async function NewProfilePage({
             <section className="house-hold" aria-label="Desk logins do not create a profile">
               <p className="house-hold-kicker">{isAdminRole(me.role) ? "Admin" : "Staff"}</p>
               <h2>{isAdminRole(me.role) ? "Admin login" : "Staff login"}</h2>
-              <p>No profile on this Gmail.</p>
+              <p>No profile on this Google account.</p>
             </section>
           ) : listed.length === 0 ? (
             <FirstProfileGate from={firstProfileFrom(from)} />

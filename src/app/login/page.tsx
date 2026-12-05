@@ -30,17 +30,17 @@ export default async function LoginPage({
             <ProposalScene />
             <BrandMotto />
             <h2 className="font-[family-name:var(--font-display)] text-2xl">Sign in</h2>
-            <p className="text-sm leading-relaxed text-[var(--muted)]">Use the Gmail you registered with.</p>
+            <p className="text-sm leading-relaxed text-[var(--muted)]">Use the Google account you registered with.</p>
             {error ? (
               <p className="rounded-md border border-red-200 bg-white px-3 py-2 text-sm text-red-800">
                 {error === "config"
                   ? "Sign-in is not ready on this site yet. Please try again shortly."
                   : error === "google"
-                    ? "Google could not be opened. Please try Continue with Gmail again."
-                    : "Sign-in did not finish. Please try Gmail again."}
+                    ? "Google could not be opened. Please try Continue with Google again."
+                    : "Sign-in did not finish. Please try Google again."}
               </p>
             ) : null}
-            <GoogleSignIn label="Continue with Gmail" tone="ivory" next={dest} />
+            <GoogleSignIn label="Continue with Google" tone="ivory" mark="google" next={dest} />
           </div>
         </section>
       </div>

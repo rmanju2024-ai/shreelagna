@@ -148,7 +148,7 @@ export function ProfilePortrait({
                   k: "Email ID",
                   required: true,
                   v: contact.revealed ? contact.email : "Hidden",
-                  extra: contact.revealed ? <VerifyFlag on label="Gmail sign-in" /> : null,
+                  extra: contact.revealed ? <VerifyFlag on label="Google sign-in" /> : null,
                 },
               ]
             : []
@@ -176,7 +176,7 @@ export function ProfilePortrait({
                 k: "Email ID",
                 required: true,
                 v: loginEmail?.trim() || "—",
-                extra: <VerifyFlag on={Boolean(loginEmail?.trim())} label="Gmail sign-in" />,
+                extra: <VerifyFlag on={Boolean(loginEmail?.trim())} label="Google sign-in" />,
               },
             ]),
       ],
