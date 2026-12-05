@@ -1582,6 +1582,34 @@ table { max-width: 100%; }
   font-size: 1.35rem;
   color: #6f1d1b;
 }
+.faq-topic { display: grid; gap: 0.45rem; margin-top: 0.5rem; }
+.faq-topic > h3 {
+  margin: 0;
+  font-family: var(--font-display), ui-serif, serif;
+  font-size: 1.1rem;
+  color: #6f1d1b;
+}
+.faq-safety {
+  padding: 0.75rem 1rem;
+  border: 1px solid rgb(184 137 76 / 35%);
+  border-inline-start: 3px solid #b8894c;
+  border-radius: 0.85rem;
+  background: #fffaf2;
+}
+.faq-safety p, .faq-footer {
+  margin: 0;
+  color: #5c4030;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.faq-safety p { margin-bottom: 0.35rem; }
+.faq-safety > a { font-size: 0.92rem; }
+.faq-block a {
+  color: #6f1d1b;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
 .faq-list { display: grid; gap: 0.45rem; }
 .faq-item {
   border: 1px solid rgb(184 137 76 / 35%);

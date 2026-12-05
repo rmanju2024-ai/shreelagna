@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { submitContact } from "./actions";
 import { Select3d } from "@/components/select3d";
@@ -68,10 +69,13 @@ export function ContactForm() {
         <input name="company" tabIndex={-1} autoComplete="off" />
       </div>
       <p className="help-genz-privacy">
-        🔒 We use these details only to reply about MarriageConnect.
+        🔒 We use these details only to reply about MarriageConnect. Please leave out OTPs, passwords, bank details and identity documents.
       </p>
       {state?.ok ? (
-        <p className="help-genz-success">Received. You can follow this request on this page when you are signed in.</p>
+        <p className="help-genz-success">
+          Message received. If you sent it while signed in, you can follow it under{" "}
+          <Link href="/about?tab=requests" className="underline">Your requests</Link>.
+        </p>
       ) : null}
       {state?.error ? <p className="help-genz-error">{state.error}</p> : null}
       <button

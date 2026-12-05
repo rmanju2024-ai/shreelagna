@@ -67,7 +67,6 @@ export default async function AboutPage({
             meId={me?.id ?? null}
             status={status}
             requests={requests}
-            requestsLoaded={tab === "requests"}
           />
         </Suspense>
       </div>
