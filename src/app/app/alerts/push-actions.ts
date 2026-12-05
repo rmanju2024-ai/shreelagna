@@ -1,12 +1,12 @@
 "use server";
 
 import { ensureAppUser } from "@/lib/auth/session";
-import { vapidPublicKey } from "@/lib/notify/web-push";
+import { vapidConfigured, vapidPublicKey } from "@/lib/notify/web-push";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { readSessionFromCookies } from "@/lib/supabase/user-rest";
 
 export async function getPushClientConfig(): Promise<{ publicKey: string }> {
-  return { publicKey: vapidPublicKey() };
+  return { publicKey: vapidConfigured() ? vapidPublicKey() : "" };
 }
 
 export type PushActionResult = { ok: true } | { ok: false; error: string };
@@ -24,6 +24,17 @@ async function memberDb() {
   const me = await ensureAppUser(supabase, user);
   if (!me) return { error: "Sign in again." };
   return { db: supabase, me };
+}
+
+export async function getPushSubscriptionStatus(endpoint: string): Promise<
+  { ok: true; registered: boolean } | { ok: false; error: string }
+> {
+  const auth = await memberDb();
+  if ("error" in auth) return { ok: false, error: String(auth.error ?? "Sign in again.") };
+  const { data, error } = await auth.db.from("push_subscriptions").select("id")
+    .eq("user_id", auth.me.id).eq("endpoint", endpoint).maybeSingle();
+  if (error) return { ok: false, error: "Could not check device alerts. Try again." };
+  return { ok: true, registered: Boolean(data) };
 }
 
 export async function savePushSubscription(input: PushKeys): Promise<PushActionResult> {
@@ -59,6 +70,6 @@ export async function dropPushSubscription(endpointRaw: string): Promise<PushAct
   const endpoint = String(endpointRaw ?? "").trim();
   if (!endpoint) return { ok: true };
   const db = createServiceClient() ?? auth.db;
-  await db.from("push_subscriptions").delete().eq("user_id", auth.me.id).eq("endpoint", endpoint);
-  return { ok: true };
+  const { error } = await db.from("push_subscriptions").delete().eq("user_id", auth.me.id).eq("endpoint", endpoint);
+  return error ? { ok: false, error: "Could not turn off device alerts. Try again." } : { ok: true };
 }

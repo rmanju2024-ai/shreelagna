@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync(resolve(process.cwd(), "src/app/theme-genz.css"), "utf8");
+const searchCss = readFileSync(resolve(process.cwd(), "src/app/search-modern.css"), "utf8");
 
 describe("shared mobile CSS contract", () => {
   it("uses the project phone breakpoint and safe-area bottom navigation", () => {
@@ -38,6 +39,21 @@ describe("shared mobile CSS contract", () => {
     expect(narrow).toMatch(/\.account-hub-row\.has-badge \{[^}]*minmax\(0, 1fr\)/);
     expect(narrow).toMatch(/\.account-hub-row-copy small \{[^}]*display: block;[^}]*overflow: visible;/);
     expect(css).toMatch(/a\.account-hub-owner \{ min-height: 44px;/);
+  });
+
+  it("fits Help tabs on phones and keeps the request dialog above the dock", () => {
+    expect(css).toMatch(/@media \(max-width: 640px\) \{\s*\.about-tabs-bar \{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
+    expect(css).toMatch(/@media \(max-width: 820px\), \(max-height: 540px\) \{\s*\.help-request-layer \{[^}]*env\(safe-area-inset-bottom\)[^}]*\}\s*\.help-request-modal \{[^}]*max-height: min\(100%, 42rem\)/);
+    expect(css).toMatch(/\.help-request-modal \{[^}]*overflow: auto;/);
+    const dialogZ = Number(css.match(/\.help-request-layer \{ z-index: (\d+); \}/)?.[1]);
+    const dockZ = Number(css.match(/body > \.site-nav\.is-mobile-dock \{[^}]*z-index: (\d+)/)?.[1]);
+    expect(dialogZ).toBeGreaterThan(dockZ);
+    expect(css).toMatch(/\.help-request-x \{[^}]*width: 44px; height: 44px;/);
+  });
+
+  it("allows verification instructions and progress to shrink on the narrowest screens", () => {
+    expect(searchCss).toMatch(/\.verify-how\{[^}]*minmax\(min\(100%,11rem\),1fr\)/);
+    expect(searchCss).toMatch(/@media \(max-width: 400px\) \{\s*\.verify-panel \{[^}]*overflow-wrap: anywhere;[^}]*\}[^@]*?\.verify-steps \{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
   });
 
   it("stacks chat and preserves a visible composer", () => {

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { dropPushSubscription, getPushClientConfig, savePushSubscription } from "@/app/app/alerts/push-actions";
+import { useEffect, useState } from "react";
+import { dropPushSubscription, getPushClientConfig, getPushSubscriptionStatus, savePushSubscription } from "@/app/app/alerts/push-actions";
 import { useInstallApp } from "@/components/install-app";
 
 function vapidBytes(publicKey: string): Uint8Array {
@@ -13,88 +13,109 @@ function vapidBytes(publicKey: string): Uint8Array {
 }
 
 function permissionState(): NotificationPermission | "unsupported" {
-  if (typeof window === "undefined" || !("Notification" in window) || !("serviceWorker" in navigator)) {
+  if (!("Notification" in window) || !navigator.serviceWorker || !("PushManager" in window)) {
     return "unsupported";
   }
   return Notification.permission;
 }
 
-const SETUP_HINT = "Push alerts are not set up on this site yet. Add the VAPID public and private keys, then reload.";
+const SETUP_HINT = "Push alerts are not set up on this site yet. Your in-app Alerts still work.";
+type DeviceState = {
+  publicKey: string;
+  permission: ReturnType<typeof permissionState>;
+  activeEndpoint: string | null;
+};
+
+async function localSubscription() {
+  const registration = await navigator.serviceWorker.getRegistration("/");
+  return registration?.pushManager.getSubscription();
+}
+
+async function readDevice(): Promise<DeviceState> {
+  const permission = permissionState();
+  const [{ publicKey }, subscription] = await Promise.all([
+    getPushClientConfig(),
+    permission === "granted" ? localSubscription() : null,
+  ]);
+  if (!subscription) return { publicKey, permission, activeEndpoint: null };
+  const status = await getPushSubscriptionStatus(subscription.endpoint);
+  if (!status.ok) throw new Error(status.error);
+  return { publicKey, permission, activeEndpoint: status.registered ? subscription.endpoint : null };
+}
 
 export function PushAlertsControl() {
   const install = useInstallApp();
-  const [publicKey, setPublicKey] = useState("");
-  const [ready, setReady] = useState(false);
-  const [status, setStatus] = useState<NotificationPermission | "unsupported" | "saving">("unsupported");
+  const [device, setDevice] = useState<DeviceState | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [note, setNote] = useState("");
   const iosNeedsHome = Boolean(install?.ios && !install.standalone);
 
   useEffect(() => {
-    setStatus(permissionState());
-    void getPushClientConfig()
-      .then((cfg) => {
-        setPublicKey(cfg.publicKey);
-        setReady(true);
-      })
-      .catch(() => setReady(true));
+    let active = true;
+    void readDevice().then((result) => {
+      if (active) setDevice(result);
+    }).catch(() => {
+      if (active) setNote("Could not check device alerts. Try again.");
+    }).finally(() => {
+      if (active) setChecking(false);
+    });
+    return () => { active = false; };
   }, []);
 
-  const label = useMemo(() => {
-    if (!ready) return "Checking this device…";
-    if (!publicKey) return SETUP_HINT;
-    if (iosNeedsHome) return "On iPhone, Add to Home Screen first, then open MarriageConnect.in from the icon.";
-    if (status === "granted") return "Device alerts are on.";
-    if (status === "denied") return "Notifications are blocked in the browser. Allow them for this site, then try again.";
-    if (status === "unsupported") return "This browser cannot receive device alerts.";
-    return "Get a banner when someone views, shortlists, or sends interest.";
-  }, [iosNeedsHome, publicKey, ready, status]);
+  const on = Boolean(device?.activeEndpoint);
+  const label = checking ? "Checking this device…"
+    : !device ? "Device alert status is unavailable."
+    : !device.publicKey ? SETUP_HINT
+    : iosNeedsHome ? "On iPhone, Add to Home Screen first, then open MarriageConnect.in from the icon."
+    : on ? "Device alerts are on."
+    : device.permission === "denied" ? "Notifications are blocked. Allow them in your browser settings."
+    : device.permission === "unsupported" ? "This browser cannot receive device alerts."
+    : "Get a banner when someone views, shortlists, or sends interest.";
+
+  async function retryCheck() {
+    setChecking(true);
+    setNote("");
+    try {
+      setDevice(await readDevice());
+    } catch {
+      setNote("Could not check device alerts. Try again.");
+    } finally {
+      setChecking(false);
+    }
+  }
 
   async function enable() {
+    if (!device?.publicKey || saving) return;
     setNote("");
-    let key = publicKey;
-    if (!key) {
-      const cfg = await getPushClientConfig().catch(() => ({ publicKey: "" }));
-      key = cfg.publicKey;
-      setPublicKey(key);
-      setReady(true);
-    }
-    if (!key) {
-      setNote(SETUP_HINT);
-      return;
-    }
-    if (iosNeedsHome) {
-      await install?.install();
-      return;
-    }
-    if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
-      setStatus("unsupported");
-      setNote("This browser cannot receive Web Push. Use Chrome or Edge on HTTPS, or the installed app on iPhone.");
-      return;
-    }
-    setStatus("saving");
+    setSaving(true);
     try {
-      const permission = await Notification.requestPermission();
-      if (permission !== "granted") {
-        setStatus(permission);
-        setNote(permission === "denied" ? "Permission was declined in the browser." : "Permission was not granted.");
+      if (iosNeedsHome) {
+        await install?.install();
         return;
       }
-      const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
-      await navigator.serviceWorker.ready;
+      const current = permissionState();
+      const permission = current === "default" ? await Notification.requestPermission() : current;
+      setDevice({ ...device, permission });
+      if (permission !== "granted") {
+        if (permission === "default") setNote("Permission was not granted.");
+        return;
+      }
+      await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      const registration = await navigator.serviceWorker.ready;
       const existing = await registration.pushManager.getSubscription();
       const subscription =
         existing ??
         (await registration.pushManager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: vapidBytes(key) as BufferSource,
+          applicationServerKey: vapidBytes(device.publicKey) as BufferSource,
         }));
       const json = subscription.toJSON();
       const endpoint = json.endpoint ?? subscription.endpoint;
       const p256dh = json.keys?.p256dh;
       const auth = json.keys?.auth;
       if (!endpoint || !p256dh || !auth) {
-        setStatus("default");
-        setNote("The browser did not return push keys.");
+        setNote("This browser could not set up device alerts. Try again.");
         return;
       }
       const saved = await savePushSubscription({
@@ -104,35 +125,42 @@ export function PushAlertsControl() {
         userAgent: navigator.userAgent,
       });
       if (!saved.ok) {
-        setStatus("default");
         setNote(saved.error);
         return;
       }
-      setStatus("granted");
-      setNote("Alerts are on for this device.");
-    } catch (error) {
-      setStatus(permissionState() === "unsupported" ? "unsupported" : "default");
-      setNote(error instanceof Error ? error.message : "Could not turn on alerts.");
+      setDevice({ ...device, permission, activeEndpoint: endpoint });
+    } catch {
+      setNote("Could not turn on device alerts. Try again.");
+    } finally {
+      setSaving(false);
     }
   }
 
   async function disable() {
+    if (!device?.activeEndpoint || saving) return;
     setNote("");
+    setSaving(true);
     try {
-      const registration = await navigator.serviceWorker.getRegistration("/");
-      const subscription = await registration?.pushManager.getSubscription();
-      if (subscription) {
-        await dropPushSubscription(subscription.endpoint);
-        await subscription.unsubscribe();
+      const dropped = await dropPushSubscription(device.activeEndpoint);
+      if (!dropped.ok) {
+        setNote(dropped.error);
+        return;
       }
-      setStatus("default");
+      setDevice({ ...device, activeEndpoint: null });
       setNote("Device alerts are off.");
+      try {
+        const subscription = await localSubscription();
+        if (subscription?.endpoint === device.activeEndpoint && !await subscription.unsubscribe()) throw new Error();
+      } catch {
+        setNote("Device alerts are off for this account, but your browser could not remove its subscription.");
+      }
     } catch {
-      setNote("Could not turn off alerts.");
+      setNote("Could not turn off device alerts. Try again.");
+    } finally {
+      setSaving(false);
     }
   }
 
-  const on = status === "granted";
   return (
     <div className="set-row push-alerts-card" role="region" aria-label="Device alerts">
       <p>
@@ -145,10 +173,11 @@ export function PushAlertsControl() {
         role="switch"
         aria-checked={on}
         aria-label="Device alerts"
-        disabled={status === "saving" || status === "unsupported"}
+        disabled={checking || saving || !device || (!on && (!device.publicKey || (!iosNeedsHome && device.permission === "unsupported")))}
         onClick={() => void (on ? disable() : enable())}
       />
-      {note ? <p className="push-alerts-note">{note}</p> : null}
+      {note ? <p className="push-alerts-note" role="status">{note}</p> : null}
+      {!device && !checking ? <button type="button" onClick={() => void retryCheck()}>Retry</button> : null}
     </div>
   );
 }

@@ -64,7 +64,7 @@ function TabBar({
           <span className="about-tab-full">{t.full}</span>
           <span className="about-tab-short">{t.short}</span>
           {t.id === "requests" && requestCount > 0 ? (
-            <b className="about-tab-count" aria-hidden>{requestCount}</b>
+            <b className="about-tab-count" aria-hidden>{requestCount > 999 ? "999+" : requestCount}</b>
           ) : null}
         </button>
       ))}
