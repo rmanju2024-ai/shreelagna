@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PROFILE_SETTINGS_COLUMNS, readProfileSettings, type SettingsSaveResult } from "@/lib/match/profile-settings";
 import { SettingsForm } from "./settings-form";
@@ -18,14 +18,38 @@ function renderSettings(available = [...PROFILE_SETTINGS_COLUMNS]) {
   return render(<SettingsForm
     profileId="mine"
     pauseStatus="active"
-    values={readProfileSettings({ status: "active", hide_from_cities: ["Former city", "Delhi"] })}
+    values={readProfileSettings({ status: "active", hide_from_cities: ["Former city", "Delhi"], hide_from_communities: ["Brahmin", "Lingayat"] })}
     available={available}
-    communities={["Brahmin"]}
+    communities={["Brahmin", "Jain", "Lingayat"]}
     cities={["Delhi", "Mumbai"]}
   />);
 }
 
 describe("Settings form", () => {
+  it("shows all chosen names in both collapsed pickers and updates them as choices change", () => {
+    renderSettings();
+    const communities = screen.getByText("Hide from these communities").closest("summary")!;
+    const cities = screen.getByText("Hide from these cities").closest("summary")!;
+    expect(communities.closest("details")!.open).toBe(false);
+    expect(cities.closest("details")!.open).toBe(false);
+    for (const [summary, names] of [[communities, ["Brahmin", "Lingayat"]], [cities, ["Former city", "Delhi"]]] as const) {
+      expect(within(summary).getByText("2 selected")).toBeTruthy();
+      for (const name of names) expect(within(summary).getByText(name)).toBeTruthy();
+    }
+
+    const communityPicker = communities.closest("details")!;
+    communityPicker.open = true;
+    fireEvent.click(within(communityPicker).getByRole("checkbox", { name: "Jain" }));
+    fireEvent.click(within(communityPicker).getByRole("checkbox", { name: "Brahmin" }));
+    expect(within(communities).getByText("Jain")).toBeTruthy();
+    expect(within(communities).queryByText("Brahmin")).toBeNull();
+    fireEvent.click(within(communityPicker).getByRole("button", { name: "Clear choices" }));
+    expect(within(communities).getByText("0 selected")).toBeTruthy();
+    expect(within(communities).queryByText("Jain")).toBeNull();
+    expect(within(cities).getByText("2 selected")).toBeTruthy();
+    expect(mocks.save).not.toHaveBeenCalled();
+  });
+
   it("uses a labelled native select and lets members uncheck a city no longer in the catalog", async () => {
     let finish!: (result: SettingsSaveResult) => void;
     mocks.save.mockImplementation(() => new Promise<SettingsSaveResult>((resolve) => { finish = resolve; }));

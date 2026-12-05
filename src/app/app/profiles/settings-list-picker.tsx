@@ -33,9 +33,14 @@ export function SettingsListPicker({
     <div className="hope-picker field-3d">
       {picked.map((value) => <input key={value} type="hidden" name={name} value={value} />)}
       <details>
-        <summary className="hope-picker-trigger" aria-describedby={`${id}-help`}>
+        <summary className="hope-picker-trigger settings-picker-trigger" aria-describedby={`${id}-help`}>
           <span className="min-w-0 font-semibold">{label}</span>
           <span className="hope-picker-action shrink-0">{picked.length} selected</span>
+          {picked.length > 0 && (
+            <span className="hope-chips">
+              {picked.map((value) => <em key={value}>{value}</em>)}
+            </span>
+          )}
         </summary>
         <div className="hope-dialog mt-2">
           <input

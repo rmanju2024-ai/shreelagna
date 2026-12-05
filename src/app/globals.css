@@ -5357,6 +5357,22 @@ a.card-premium:hover,
   font-size: 0.82rem;
 }
 
+.settings-picker-trigger {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.4rem 0.75rem;
+}
+
+.settings-picker-trigger .hope-chips {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.settings-picker-trigger .hope-chips em {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .hope-picker-row {
   display: grid;
   gap: 0.45rem;
