@@ -3804,7 +3804,7 @@ button.field-help-btn,
   position: relative;
   inset: auto;
   width: 100%;
-  aspect-ratio: 9 / 16; /* Matches the portrait video and still. */
+  aspect-ratio: 9 / 10;
 }
 .home-landing .home-invite.is-guest { width: min(100%, 30rem); }
 .home-landing-title {
@@ -3844,7 +3844,7 @@ button.field-help-btn,
   .home-landing > .home-split-copy, .home-landing > .home-split-art { grid-area: auto; }
   .home-landing > .home-split-copy { padding: .75rem; }
   .home-landing > .home-split-art {
-    width: min(100%, 18.5rem, max(11.5rem, 39svh));
+    width: min(100%, 18.5rem, max(11.5rem, 52svh));
     padding: 0.42rem;
     justify-self: center;
   }

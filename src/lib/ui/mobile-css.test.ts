@@ -147,6 +147,11 @@ describe("shared mobile CSS contract", () => {
     expect(css).toContain(".home-language-still");
   });
 
+  it("uses a 9:10 Home video frame without cropping the original footage or still", () => {
+    expect(css).toMatch(/\.home-landing > \.home-split-art > \.lotus-lake\s*\{[^}]*aspect-ratio:\s*9\s*\/\s*10;/);
+    expect(css).toMatch(/\.home-landing \.lotus-lake :is\(\.home-banner-still, \.lotus-lake-video\)\s*\{[^}]*object-fit:\s*contain;/);
+  });
+
   it("keeps amend-profile tabs thumb-sized and scrollable on phones", () => {
     expect(css).toContain(".profile-wizard-steps.profile-studio-tabs");
     expect(css).toContain("scroll-snap-type: x mandatory");
