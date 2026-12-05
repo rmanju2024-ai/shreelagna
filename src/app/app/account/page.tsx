@@ -16,9 +16,11 @@ import { isStaffRole } from "@/lib/desk/access";
 import { redirect } from "next/navigation";
 
 function AccountHubHead({
+  live,
   planMarks,
   ownerName,
 }: {
+  live: boolean;
   planMarks: PlanMark[];
   ownerName: string | null;
 }) {
@@ -40,7 +42,7 @@ function AccountHubHead({
       </div>
       {planMarks.length ? (
         <Link href="/app/plans" className="account-pulse-plan">
-          <p className="browse-kicker">Current plan</p>
+          <p className="browse-kicker">{live ? "Current plan" : "Membership"}</p>
           <ul>
             {planMarks.map((mark) => (
               <li key={mark.id} className={`is-${mark.tone}${mark.id === "days" ? " is-days" : ""}`}>
@@ -49,7 +51,7 @@ function AccountHubHead({
               </li>
             ))}
           </ul>
-          <small>Profiles used = unique profiles you viewed or sent interest to.</small>
+          <small>{live ? "Profiles used = unique profiles you viewed or sent interest to." : "View plans"}</small>
         </Link>
       ) : null}
     </header>
@@ -72,7 +74,7 @@ export default async function AccountHubPage() {
   const access = workingMem.access;
   const [pendingCode, quota] = await Promise.all([
     fetchPendingPlanCode(db, me.id, workingMem.profileId),
-    loadInterestQuota(db, me, access, workingMem.profileId ? [workingMem.profileId] : [], plans),
+    access.live ? loadInterestQuota(db, me, access, workingMem.profileId ? [workingMem.profileId] : [], plans) : null,
   ]);
   const ownerName = accountOwnerName(mineRows.data ?? [], me.active_profile_id, me.display_name);
   const inboxCounts: Record<string, number> = {
@@ -83,13 +85,13 @@ export default async function AccountHubPage() {
   const planMarks = planHeaderMarks({
     access,
     pendingName: pending?.name ?? null,
-    used: quota.used,
-    limit: quota.limit,
+    used: quota?.used ?? 0,
+    limit: quota?.limit ?? null,
   });
   return (
     <PageShell>
       <main className="account-hub sx-stage">
-        <AccountHubHead planMarks={planMarks} ownerName={isStaffRole(me.role) ? null : ownerName} />
+        <AccountHubHead live={access.live} planMarks={planMarks} ownerName={isStaffRole(me.role) ? null : ownerName} />
         {isStaffRole(me.role) ? null : (
         <div className="account-hub-board">
           {ACCOUNT_GROUPS.map((group) => (
