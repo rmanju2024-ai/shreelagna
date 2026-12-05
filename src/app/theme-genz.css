@@ -6358,7 +6358,7 @@ html[data-scene="rain"] .home-greeting-role {
   .desk-review-likes-board { -webkit-overflow-scrolling: touch; }
 }
 
-/* Closed history cards: same gray, untappable treatment on laptop, Android, and iOS. */
+/* Closed history cards stay untappable, while the status and reason stay readable. */
 .sx-feed .sx-row .sx-card.inbox-profile.is-closed,
 .sx-grid .sx-card.inbox-profile.is-closed,
 .inbox-profile.is-closed,
@@ -6366,17 +6366,29 @@ html[data-scene="rain"] .home-greeting-role {
 .inbox-profile.is-closed .sx-card-link {
   pointer-events: none !important;
   cursor: default !important;
-  filter: grayscale(1);
-  opacity: 0.62;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   transform: none !important;
+}
+.inbox-profile.is-closed .sx-photo,
+.inbox-profile.is-closed .sx-photo img,
+.inbox-profile.is-closed .sx-initial,
+.inbox-profile.is-closed .sx-photo-held {
+  filter: grayscale(1);
+  opacity: 0.72;
 }
 .inbox-profile.is-closed .sx-card-link:hover,
 .inbox-profile.is-closed .sx-photo img {
   transform: none !important;
   box-shadow: none !important;
-  filter: none;
+}
+.inbox-profile.is-closed .sx-event {
+  opacity: 1;
+}
+.inbox-profile.is-closed .inbox-reason {
+  color: #5c1816;
+  font-style: normal;
+  font-weight: 650;
 }
 
 /* One header on every page: Home, Discover, Inbox, Account, Desk, and the rest. */

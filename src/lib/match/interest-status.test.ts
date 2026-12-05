@@ -3,6 +3,7 @@ import {
   effectiveInterestStatus,
   formatInboxWhen,
   INTEREST_EXPIRE_DAYS,
+  interestHistoryReason,
   interestStatusLabel,
   interestThreadState,
   isHistoryStatus,
@@ -33,6 +34,17 @@ describe("interest status", () => {
     expect(isHistoryStatus("pending")).toBe(false);
     expect(interestStatusLabel("expired")).toBe("Expired");
     expect(interestStatusLabel("deleted")).toBe("Deleted");
+  });
+
+  it("explains why a note moved to History", () => {
+    expect(interestHistoryReason("expired", { sentByMe: true })).toBe(`No reply within ${INTEREST_EXPIRE_DAYS} days.`);
+    expect(interestHistoryReason("expired", { sentByMe: false })).toBe(`No reply within ${INTEREST_EXPIRE_DAYS} days.`);
+    expect(interestHistoryReason("declined", { sentByMe: true })).toBe("They declined your interest.");
+    expect(interestHistoryReason("declined", { sentByMe: true, declineReason: "Not a match" })).toBe("They declined: Not a match");
+    expect(interestHistoryReason("declined", { sentByMe: false, declineReason: "Too far" })).toBe("You declined: Too far");
+    expect(interestHistoryReason("declined", { sentByMe: false })).toBe("You declined this interest.");
+    expect(interestHistoryReason("deleted", { sentByMe: true })).toBe("This interest was closed.");
+    expect(interestHistoryReason("pending", { sentByMe: true })).toBeNull();
   });
 
   it("hides send once a thread exists", () => {

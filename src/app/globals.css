@@ -8500,9 +8500,22 @@ a.inbox-name.inbox-open:focus-visible {
 .inbox-card.inbox-profile.is-closed,
 .inbox-card-face.is-closed {
   cursor: default;
-  filter: grayscale(1);
-  opacity: 0.62;
   pointer-events: none;
+}
+.inbox-card.inbox-profile.is-closed .sx-photo,
+.inbox-card-face.is-closed .sx-photo {
+  filter: grayscale(1);
+  opacity: 0.72;
+}
+.inbox-card.inbox-profile.is-closed .sx-event,
+.inbox-card-face.is-closed .sx-event {
+  opacity: 1;
+}
+.inbox-card.inbox-profile.is-closed .inbox-reason,
+.inbox-card-face.is-closed .inbox-reason {
+  color: #5c1816;
+  font-style: normal;
+  font-weight: 650;
 }
 
 .inbox-card-link,

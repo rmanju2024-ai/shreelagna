@@ -34,6 +34,19 @@ export function interestStatusLabel(status: InterestStatus): string {
   return "Pending";
 }
 
+/** Plain-language why a closed interest appears under History. */
+export function interestHistoryReason(
+  status: InterestStatus,
+  opts: { sentByMe: boolean; declineReason?: string | null },
+): string | null {
+  if (status === "expired") return `No reply within ${INTEREST_EXPIRE_DAYS} days.`;
+  if (status === "deleted") return "This interest was closed.";
+  if (status !== "declined") return null;
+  const note = trimDeclineReason(opts.declineReason);
+  if (opts.sentByMe) return note ? `They declined: ${note}` : "They declined your interest.";
+  return note ? `You declined: ${note}` : "You declined this interest.";
+}
+
 export function isHistoryStatus(status: InterestStatus): boolean {
   return status === "declined" || status === "expired" || status === "deleted";
 }

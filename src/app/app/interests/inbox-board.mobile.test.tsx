@@ -148,11 +148,21 @@ describe("Likes sections", () => {
       received={[]}
       sent={[]}
       accepted={[]}
-      history={[{ ...note("closed"), status: "Declined", reason: "Not the right match" }]}
+      history={[{ ...note("closed"), status: "Declined", reason: "They declined: Not the right match" }]}
     />);
     expect(screen.getByText("Declined · today").classList.contains("sx-event")).toBe(true);
-    expect(screen.getByText("Not the right match")).toBeTruthy();
+    expect(screen.getByText("They declined: Not the right match").classList.contains("inbox-reason")).toBe(true);
     expect(screen.queryByRole("link", { name: "Name closed" })).toBeNull();
+  });
+
+  it.each([
+    ["Expired", "No reply within 50 days."],
+    ["Deleted", "This interest was closed."],
+    ["Declined", "You declined this interest."],
+  ] as const)("keeps the %s History reason readable on the card", (status, reason) => {
+    render(<InboxBoard only="history" received={[]} sent={[]} accepted={[]} history={[{ ...note(status), status, reason }]} />);
+    expect(screen.getByText(status + " · today").classList.contains("sx-event")).toBe(true);
+    expect(screen.getByText(reason).classList.contains("inbox-reason")).toBe(true);
   });
 
   it("does not render a held photo even if the card has photo URLs", () => {

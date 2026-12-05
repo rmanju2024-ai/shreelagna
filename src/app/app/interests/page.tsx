@@ -9,6 +9,7 @@ import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import {
   effectiveInterestStatus,
   formatInboxWhen,
+  interestHistoryReason,
   interestStatusLabel,
   isHistoryStatus,
   type InterestStatus,
@@ -236,6 +237,7 @@ export async function InterestsView({ only, feedback }: {
     if (liveIds.has(id) || archivedIds.has(id)) return [];
     archivedIds.add(id);
     const at = row.closed_at || row.created_at;
+    const sentByMe = row.from_profile_id === myId && row.from_user_id === me.id;
     return [{
       at,
       id,
@@ -244,6 +246,7 @@ export async function InterestsView({ only, feedback }: {
         name: displayFirstName(other.name || "Removed profile"),
         when: formatInboxWhen(at),
         status: interestStatusLabel("deleted"),
+        reason: interestHistoryReason("deleted", { sentByMe }),
       },
     }];
   });
@@ -251,6 +254,7 @@ export async function InterestsView({ only, feedback }: {
     ...liveHistory.map((row) => {
       const at = row.responded_at ?? row.created_at;
       const status = rowStatus(row);
+      const sentByMe = row.from_profile_id === myId;
       return {
         at,
         id: row.id,
@@ -258,7 +262,10 @@ export async function InterestsView({ only, feedback }: {
           id: row.id,
           when: formatInboxWhen(at),
           status: interestStatusLabel(status),
-          reason: status === "declined" ? row.decline_reason : null,
+          reason: interestHistoryReason(status, {
+            sentByMe,
+            declineReason: row.decline_reason,
+          }),
         }),
       };
     }),
