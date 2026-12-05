@@ -8,7 +8,7 @@ import { deleteChatMessage, deleteChatThread, editChatMessage, sendPeekChat } fr
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import { chatBodyLine } from "@/lib/match/chat-ui";
 import { formatIstTime, parseInstant } from "@/lib/time/ist";
-import { buildSalonRows, messageMatchesQuery, type SalonMsg } from "@/lib/match/salon-thread";
+import { buildSalonRows, firstUnreadIndex, messageMatchesQuery, type SalonMsg } from "@/lib/match/salon-thread";
 
 type Msg = SalonMsg;
 
@@ -29,6 +29,8 @@ export function ThreadView({
   readOnly = false,
   readOnlyNote,
   backHref = "/app/chat",
+  canDeleteThread = !readOnly,
+  messagesUnavailable = false,
 }: {
   threadId: string;
   myProfileId: string;
@@ -46,11 +48,14 @@ export function ThreadView({
   readOnly?: boolean;
   readOnlyNote?: ReactNode | null;
   backHref?: string;
+  canDeleteThread?: boolean;
+  messagesUnavailable?: boolean;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState<Msg[]>([]);
   const [draft, setDraft] = useState("");
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [menuId, setMenuId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [goneIds, setGoneIds] = useState<string[]>([]);
@@ -58,22 +63,39 @@ export function ThreadView({
   const [query, setQuery] = useState("");
   const [headMenu, setHeadMenu] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deletingThread, setDeletingThread] = useState(false);
+  const [threadError, setThreadError] = useState(false);
+  const [openedUnreadId] = useState(() => (readOnly ? undefined : messages[firstUnreadIndex(messages, myProfileId)]?.id));
+  const [previousMessages, setPreviousMessages] = useState(messages);
   const [, startTransition] = useTransition();
-  const endRef = useRef<HTMLLIElement | null>(null);
+  const unreadRef = useRef<HTMLLIElement | null>(null);
+  const lastScrolledLength = useRef<number | null>(null);
+  const followEnd = useRef(true);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const boxRef = useRef<HTMLTextAreaElement | null>(null);
   const sendLockRef = useRef(false);
+  const threadDeleteLockRef = useRef(false);
+  const nextTempId = useRef(0);
   const holdRef = useRef<number | null>(null);
+  const draftBeforeEdit = useRef("");
 
-  const shown = useMemo(() => {
-    const open = pending.filter(
-      (row) => !messages.some((m) => m.sender_profile_id === row.sender_profile_id && m.body === row.body),
-    );
-    return [...messages, ...open];
-  }, [messages, pending]);
+  // Drop confirmed local rows once the next server snapshot includes their IDs.
+  if (previousMessages !== messages) {
+    setPreviousMessages(messages);
+    setPending((current) => current.filter((row) => !messages.some((message) => message.id === row.id)));
+  }
+  const shown = useMemo(
+    () => [...messages, ...pending.filter((row) => !messages.some((message) => message.id === row.id))],
+    [messages, pending],
+  );
 
-  const rows = useMemo(() => buildSalonRows(shown, myProfileId, peerName), [shown, myProfileId, peerName]);
+  const rows = useMemo(
+    () => buildSalonRows(shown, myProfileId, peerName, undefined, openedUnreadId),
+    [shown, myProfileId, peerName, openedUnreadId],
+  );
   const q = query.trim();
+  const canChangeMessages = !readOnly && !frozen;
+  const canUseMenu = Boolean(peerHref || canDeleteThread);
 
   useEffect(() => {
     const root = document.querySelector<HTMLElement>(".inbox-unified");
@@ -104,9 +126,14 @@ export function ThreadView({
 
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage) return;
-    stage.scrollTop = stage.scrollHeight;
-  }, [shown.length]);
+    if (!stage || lastScrolledLength.current === shown.length) return;
+    if (lastScrolledLength.current === null && unreadRef.current && openedUnreadId) {
+      stage.scrollTop += unreadRef.current.getBoundingClientRect().top - stage.getBoundingClientRect().top - 12;
+    } else if (followEnd.current) {
+      stage.scrollTop = stage.scrollHeight;
+    }
+    lastScrolledLength.current = shown.length;
+  }, [openedUnreadId, shown.length]);
 
   useEffect(() => {
     const el = boxRef.current;
@@ -127,61 +154,75 @@ export function ThreadView({
     return () => document.removeEventListener("pointerdown", close);
   }, [menuId, headMenu]);
 
+  useEffect(() => () => {
+    if (holdRef.current !== null) window.clearTimeout(holdRef.current);
+  }, []);
+
+  function cancelEdit() {
+    setEditingId(null);
+    setDraft(draftBeforeEdit.current);
+    setError(null);
+  }
+
   function send() {
-    if (sendLockRef.current) return;
+    if (!canSend || !canChangeMessages || sendLockRef.current || threadDeleteLockRef.current) return;
     const body = draft.trim();
     if (!body) return;
     sendLockRef.current = true;
+    setSubmitting(true);
+    setError(null);
     const data = new FormData();
     data.set("thread_id", threadId);
     data.set("body", body);
     if (editingId) {
       data.set("message_id", editingId);
-      setDraft("");
-      setEditingId(null);
       setMenuId(null);
       boxRef.current?.focus();
       startTransition(async () => {
         const result = await editChatMessage(data).catch(() => null);
         sendLockRef.current = false;
+        setSubmitting(false);
         if (!result || !result.ok) {
-          setDraft(body);
-          setEditingId(editingId);
-          setFailed(true);
+          setError("Couldn’t save the edit. Try again.");
+          return;
         }
+        cancelEdit();
+        router.refresh();
       });
       return;
     }
     const temp: Msg = {
-      id: `tmp-${Date.now()}`,
+      id: `tmp-${++nextTempId.current}`,
       sender_profile_id: myProfileId,
       body,
       created_at: new Date().toISOString(),
       pending: true,
     };
+    followEnd.current = true;
     setPending((prev) => [...prev, temp]);
-    setDraft("");
-    setFailed(false);
     boxRef.current?.focus();
-    void sendPeekChat(data)
-      .catch(() => null)
-      .then((result) => {
-        sendLockRef.current = false;
-        if (!result || !result.ok) {
-          setPending((prev) => prev.filter((row) => row.id !== temp.id));
-          setDraft(body);
-          setFailed(true);
-          return;
-        }
-        setPending((prev) => prev.map((row) => (row.id === temp.id ? { ...row, pending: false } : row)));
-        router.refresh();
-      });
+    startTransition(async () => {
+      const result = await sendPeekChat(data).catch(() => null);
+      sendLockRef.current = false;
+      setSubmitting(false);
+      if (!result || !result.ok) {
+        setPending((prev) => prev.filter((row) => row.id !== temp.id));
+        setError("Couldn’t send the message. Try again.");
+        return;
+      }
+      setDraft("");
+      setPending((prev) => prev.map((row) => (row.id === temp.id ? result.message : row)));
+      router.refresh();
+    });
   }
 
   function beginEdit(msg: Msg) {
+    if (!canSend || sendLockRef.current || goneIds.includes(msg.id)) return;
+    if (!editingId) draftBeforeEdit.current = draft;
     setMenuId(null);
     setEditingId(msg.id);
     setDraft(msg.body);
+    setError(null);
     boxRef.current?.focus();
   }
 
@@ -191,20 +232,45 @@ export function ThreadView({
   }
 
   function startHold(msg: Msg, mine: boolean, gone: boolean) {
-    if (readOnly || !mine || gone || msg.pending) return;
+    if (!canChangeMessages || !mine || gone || msg.pending) return;
     clearHold();
     holdRef.current = window.setTimeout(() => setMenuId(msg.id), 420);
   }
 
   function remove(msg: Msg) {
+    if (!canChangeMessages || sendLockRef.current || threadDeleteLockRef.current) return;
     setMenuId(null);
+    setError(null);
     setGoneIds((prev) => (prev.includes(msg.id) ? prev : [...prev, msg.id]));
     const data = new FormData();
     data.set("thread_id", threadId);
     data.set("message_id", msg.id);
     startTransition(async () => {
-      await deleteChatMessage(data).catch(() => null);
+      const result = await deleteChatMessage(data).catch(() => null);
+      if (!result?.ok) {
+        setGoneIds((prev) => prev.filter((id) => id !== msg.id));
+        setError("Couldn’t delete the message. Try again.");
+        return;
+      }
+      setPending((prev) => prev.filter((row) => row.id !== msg.id));
+      router.refresh();
     });
+  }
+
+  async function removeThread(data: FormData) {
+    if (!canDeleteThread || threadDeleteLockRef.current || sendLockRef.current) return;
+    threadDeleteLockRef.current = true;
+    setDeletingThread(true);
+    setThreadError(false);
+    const result = await deleteChatThread(data).catch(() => null);
+    if (!result?.ok) {
+      threadDeleteLockRef.current = false;
+      setDeletingThread(false);
+      setThreadError(true);
+      return;
+    }
+    setConfirmDelete(false);
+    router.replace(backHref);
   }
 
   const person = (
@@ -239,7 +305,10 @@ export function ThreadView({
             className="salon-search-toggle"
             aria-label="Search in this chat"
             aria-expanded={searchOpen}
-            onClick={() => setSearchOpen((open) => !open)}
+            onClick={() => {
+              if (searchOpen) setQuery("");
+              setSearchOpen(!searchOpen);
+            }}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
               <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.6" />
@@ -247,23 +316,28 @@ export function ThreadView({
             </svg>
             <span>Search in this chat</span>
           </button>
-          <button
-            type="button"
-            className="salon-icon"
-            aria-label="Chat menu"
-            aria-expanded={headMenu}
-            onClick={() => {
-              setConfirmDelete(false);
-              setHeadMenu((open) => !open);
-            }}
-          >
-            ⋯
-          </button>
+          {canUseMenu ? (
+            <button
+              type="button"
+              className="salon-icon"
+              aria-label="Chat menu"
+              aria-expanded={headMenu}
+              onClick={() => setHeadMenu((open) => !open)}
+            >
+              ⋯
+            </button>
+          ) : null}
           {searchOpen ? (
             <input
               className="salon-search-box"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  setQuery("");
+                  setSearchOpen(false);
+                }
+              }}
               placeholder="Search this chat"
               aria-label="Search this chat"
               autoFocus
@@ -276,41 +350,57 @@ export function ThreadView({
                   View profile
                 </Link>
               ) : null}
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setHeadMenu(false);
-                  setConfirmDelete(true);
-                }}
-              >
-                Delete this chat
-              </button>
+              {canDeleteThread ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={submitting || deletingThread}
+                  onClick={() => {
+                    setHeadMenu(false);
+                    setThreadError(false);
+                    setConfirmDelete(true);
+                  }}
+                >
+                  Delete this chat
+                </button>
+              ) : null}
             </div>
           ) : null}
         </div>
       </header>
-      {confirmDelete
+      {confirmDelete && canDeleteThread
         ? createPortal(
-            <div className="salon-delete-layer" role="presentation" onClick={() => setConfirmDelete(false)}>
+            <div className="salon-delete-layer" role="presentation" onClick={() => {
+              if (!threadDeleteLockRef.current) setConfirmDelete(false);
+            }}>
               <form
-                action={deleteChatThread}
+                action={removeThread}
                 className="salon-delete-dialog"
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="salon-delete-title"
                 onClick={(event) => event.stopPropagation()}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape" && !threadDeleteLockRef.current) setConfirmDelete(false);
+                }}
               >
                 <input type="hidden" name="thread_id" value={threadId} />
                 <p className="salon-delete-kicker">Chats</p>
                 <h2 id="salon-delete-title">Delete this conversation?</h2>
                 <p>Every message with {peerName || "this family"} will be removed. This cannot be brought back.</p>
+                {threadError ? <p role="alert">Couldn’t delete the conversation. Try again.</p> : null}
                 <div className="salon-delete-actions">
-                  <button type="button" className="salon-delete-keep" onClick={() => setConfirmDelete(false)}>
+                  <button
+                    type="button"
+                    className="salon-delete-keep"
+                    disabled={deletingThread}
+                    onClick={() => setConfirmDelete(false)}
+                    autoFocus
+                  >
                     Keep chat
                   </button>
-                  <button type="submit" className="salon-delete-go">
-                    Delete conversation
+                  <button type="submit" className="salon-delete-go" disabled={deletingThread}>
+                    {deletingThread ? "Deleting…" : "Delete conversation"}
                   </button>
                 </div>
               </form>
@@ -330,9 +420,16 @@ export function ThreadView({
           </Link>
         </div>
       ) : null}
-      <div className="salon-stage wa-stage" ref={stageRef}>
+      <div
+        className="salon-stage wa-stage"
+        ref={stageRef}
+        onScroll={(event) => {
+          const stage = event.currentTarget;
+          followEnd.current = stage.scrollHeight - stage.scrollTop - stage.clientHeight < 60;
+        }}
+      >
         <ul className="salon-stream">
-          {rows.map((row, index) => {
+          {rows.map((row) => {
             if (row.kind === "day") {
               return (
                 <li key={row.key} className="salon-day">
@@ -342,7 +439,7 @@ export function ThreadView({
             }
             if (row.kind === "unread") {
               return (
-                <li key="unread" className="salon-unread">
+                <li key="unread" ref={unreadRef} className="salon-unread">
                   New messages
                 </li>
               );
@@ -352,10 +449,10 @@ export function ThreadView({
             const hit = q && !gone && messageMatchesQuery(msg.body, q);
             const dim = q && !hit;
             const at = parseInstant(msg.created_at);
+            const canUseMessageOptions = row.mine && canChangeMessages && !msg.pending && !gone;
             return (
               <li
                 key={msg.id}
-                ref={index === rows.length - 1 ? endRef : undefined}
                 className={`salon-row ${row.mine ? "is-mine" : "is-theirs"}${row.tight ? " is-tight" : ""}${gone ? " is-deleted" : ""}${menuId === msg.id ? " is-open" : ""}${hit ? " is-hit" : ""}`}
                 style={dim ? { opacity: 0.35 } : undefined}
                 onPointerDown={() => startHold(msg, row.mine, gone)}
@@ -363,13 +460,13 @@ export function ThreadView({
                 onPointerCancel={clearHold}
                 onPointerLeave={clearHold}
                 onContextMenu={(event) => {
-                  if (readOnly || !row.mine || gone || msg.pending) return;
+                  if (!canUseMessageOptions) return;
                   event.preventDefault();
                   setMenuId(msg.id);
                 }}
               >
                 <div className="salon-slip">
-                  {row.mine && !readOnly && !msg.pending && !gone ? (
+                  {canUseMessageOptions ? (
                     <div className="salon-msg-tools">
                       <button
                         type="button"
@@ -382,13 +479,16 @@ export function ThreadView({
                       </button>
                       {menuId === msg.id ? (
                         <div className="salon-msg-menu" role="menu">
-                          <button type="button" role="menuitem" className="salon-menu-item" onClick={() => beginEdit(msg)}>
-                            Edit
-                          </button>
+                          {canSend ? (
+                            <button type="button" role="menuitem" className="salon-menu-item" disabled={submitting} onClick={() => beginEdit(msg)}>
+                              Edit
+                            </button>
+                          ) : null}
                           <button
                             type="button"
                             role="menuitem"
                             className="salon-menu-item is-danger"
+                            disabled={submitting}
                             onClick={() => remove(msg)}
                           >
                             Delete
@@ -418,22 +518,24 @@ export function ThreadView({
       {readOnly && readOnlyNote !== null ? (
         <p className="salon-readonly">{readOnlyNote ?? "Read only · staff review · nobody is notified"}</p>
       ) : null}
-      {readOnly || frozen ? null : (
-      <form
+      {messagesUnavailable ? (
+        <p className="salon-closed" role="status">Couldn’t load the messages. We’ll try again shortly.</p>
+      ) : null}
+      {error ? <p className="salon-closed" role="alert">{error}</p> : null}
+      {readOnly || frozen || messagesUnavailable ? null : (
+        <form
           className="salon-composer"
           onSubmit={(event) => {
             event.preventDefault();
-            if (canSend && !readOnly) send();
+            send();
           }}
         >
           {editingId ? (
             <button
               type="button"
               className="salon-edit-cancel"
-              onClick={() => {
-                setEditingId(null);
-                setDraft("");
-              }}
+              disabled={submitting}
+              onClick={cancelEdit}
             >
               Cancel edit
             </button>
@@ -468,39 +570,32 @@ export function ThreadView({
                 }
               }, 250);
             }}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => {
+              if (!sendLockRef.current) setDraft(event.target.value);
+            }}
             onKeyDown={(event) => {
-              if (event.key === "Escape" && editingId) {
-                setEditingId(null);
-                setDraft("");
+              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+              if (event.key === "Escape" && editingId && !sendLockRef.current) {
+                cancelEdit();
                 return;
               }
               if (event.key === "Enter" && !event.shiftKey) {
                 event.preventDefault();
-                if (canSend) send();
+                send();
               }
             }}
             maxLength={4000}
             rows={1}
-            disabled={!canSend || readOnly}
-            placeholder={
-              readOnly
-                ? "Finish your profile to send"
-                : !canSend
-                ? "A live plan is needed to write"
-                : editingId
-                  ? "Edit your note"
-                  : failed
-                    ? "Not sent — try again"
-                    : "Write a message…"
-            }
+            disabled={!canSend}
+            readOnly={submitting}
+            placeholder={!canSend ? "A live plan is needed to write" : editingId ? "Edit your note" : "Write a message…"}
             aria-label={editingId ? "Edit your note" : "Write a message…"}
           />
           <button
             type="submit"
             className="salon-send"
             aria-label={editingId ? "Save edit" : "Send"}
-            disabled={!canSend || !draft.trim()}
+            disabled={!canSend || submitting || !draft.trim()}
             onPointerDown={(event) => event.preventDefault()}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>

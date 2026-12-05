@@ -1,9 +1,11 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { profileViewedCopy } from "@/lib/match/alert-copy";
 import { canAlertProfileView } from "@/lib/match/profile-settings";
 import { displayFirstName } from "@/lib/profile/options";
 import { deliverHouseNotice } from "@/lib/notify/deliver";
 
 type NoticeClient = { from: (table: string) => unknown };
+type QueryClient = Pick<SupabaseClient, "from">;
 
 export async function recordCollapsibleNotice(
   supabase: NoticeClient,
@@ -18,7 +20,7 @@ export async function recordCollapsibleNotice(
     mobileHint?: string | null;
   },
 ): Promise<{ created: boolean }> {
-  const client = supabase as { from: (table: string) => any };
+  const client = supabase as QueryClient;
   const matchId = input.matchProfileId ?? null;
   const forId = input.forProfileId ?? null;
   let existing: { id: string } | null = null;
@@ -39,6 +41,7 @@ export async function recordCollapsibleNotice(
         .eq("user_id", input.userId)
         .eq("kind", input.kind)
         .eq("match_profile_id", matchId)
+        .is("for_profile_id", null)
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -84,12 +87,14 @@ export async function recordCollapsibleNotice(
   });
   if (inserted && typeof inserted === "object" && "error" in inserted && inserted.error) {
     if (input.kind === "profile_view" && matchId) {
-      const prior = await client
+      let existingView = client
         .from("notices")
         .select("id")
         .eq("user_id", input.userId)
         .eq("kind", input.kind)
-        .eq("match_profile_id", matchId)
+        .eq("match_profile_id", matchId);
+      existingView = forId ? existingView.eq("for_profile_id", forId) : existingView.is("for_profile_id", null);
+      const prior = await existingView
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -143,7 +148,7 @@ export async function recordStaffReviewNotice(
   supabase: NoticeClient,
   input: { userId: string; profileId: string; body: string },
 ): Promise<void> {
-  const client = supabase as { from: (table: string) => any };
+  const client = supabase as QueryClient;
   const body = input.body.trim();
   if (!body) return;
   const latest = await client
@@ -168,10 +173,10 @@ export async function recordStaffReviewNotice(
 }
 
 /** Fill a missing view alert. Do not move an older visitor to the top. */
-export async function syncProfileViewNotices(supabase: NoticeClient, userId: string, profileId: string): Promise<void> {
-  const client = supabase as { from: (table: string) => any };
+export async function syncProfileViewNotices(supabase: NoticeClient, userId: string, profileId: string): Promise<boolean> {
+  const client = supabase as QueryClient;
   const { data: ownProfile } = await client.from("profiles").select("notify_profile_views").eq("id", profileId).maybeSingle();
-  if (!canAlertProfileView(ownProfile)) return;
+  if (!canAlertProfileView(ownProfile)) return false;
   const { data: views } = await client
     .from("profile_views")
     .select("viewer_profile_id, viewed_at")
@@ -185,7 +190,7 @@ export async function syncProfileViewNotices(supabase: NoticeClient, userId: str
         .filter((id) => id.length > 0 && id !== profileId),
     ),
   ];
-  if (!viewerIds.length) return;
+  if (!viewerIds.length) return false;
   const [{ data: viewers }, { data: already }] = await Promise.all([
     client.from("profiles").select("id, subject_full_name").in("id", viewerIds),
     client
@@ -204,7 +209,7 @@ export async function syncProfileViewNotices(supabase: NoticeClient, userId: str
     ]),
   );
   const missing = viewerIds.filter((viewerId) => !known.has(viewerId));
-  await Promise.all(
+  const results = await Promise.all(
     missing.map((viewerId) => {
       const copy = profileViewedCopy(viewerName.get(viewerId) || "Someone");
       return recordCollapsibleNotice(supabase, {
@@ -218,6 +223,7 @@ export async function syncProfileViewNotices(supabase: NoticeClient, userId: str
       });
     }),
   );
+  return results.some(({ created }) => created);
 }
 
 export function noticeProfileListed(status: string | null | undefined): boolean {

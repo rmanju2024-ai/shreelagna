@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hasAcceptedInterest } from "./interest-status";
-import { detailsVisible, discoverPhotosVisible, photosVisible } from "./photo-privacy";
+import { detailsVisible, discoverPhotosVisible, inboxPhotoVisible, photosVisible } from "./photo-privacy";
 
 describe("photo privacy", () => {
   it("hides photos until interest is accepted by default", () => {
@@ -35,5 +35,16 @@ describe("photo privacy", () => {
       hideUntilAccept: true, accepted: hasAcceptedInterest(ties, "different", "target"),
     })).toBe(true);
     expect(discoverPhotosVisible({ own: true, hideUntilAccept: undefined, accepted: false })).toBe(true);
+  });
+
+  it("uses the same avatar protection for Inbox previews and open chats", () => {
+    const active = { status: "active", hideUntilAccept: true, accepted: false };
+    expect(inboxPhotoVisible(active)).toBe(false);
+    expect(inboxPhotoVisible({ ...active, accepted: true })).toBe(true);
+    expect(inboxPhotoVisible({ ...active, hideUntilAccept: false })).toBe(true);
+    expect(inboxPhotoVisible({ ...active, hideUntilAccept: null, accepted: true })).toBe(false);
+    expect(inboxPhotoVisible({ ...active, status: "pending_review", hideUntilAccept: false })).toBe(false);
+    expect(inboxPhotoVisible({ ...active, accepted: true, blocked: true })).toBe(false);
+    expect(inboxPhotoVisible({ ...active, status: "draft", own: true })).toBe(true);
   });
 });

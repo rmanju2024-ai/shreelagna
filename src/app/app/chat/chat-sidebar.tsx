@@ -4,10 +4,12 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { ChatThreadList } from "@/app/app/chat/chat-thread-list";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { chatStamp, incomingUnread, latestByThread, pickFirstChat, previewText, unreadLabel } from "@/lib/match/chat-ui";
+import { chatBodyLine, chatStamp, incomingUnread, pickFirstChat, previewText, unreadLabel } from "@/lib/match/chat-ui";
 import { pickPrimaryPhotoMap, publicMediaUrl } from "@/lib/match/inbox-card";
-import { pairCanChat } from "@/lib/match/interest-status";
+import { hasAcceptedInterest, pairCanChat } from "@/lib/match/interest-status";
+import { inboxPhotoVisible } from "@/lib/match/photo-privacy";
 import { displayFirstName } from "@/lib/profile/options";
+import { isMissingColumnError } from "@/lib/profile/db-errors";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { createServiceClient } from "@/lib/supabase/server";
 
@@ -20,45 +22,48 @@ const loadChatData = cache(async () => {
 
   const working = await requireWorkingProfile(supabase, me);
   const ids = [working.id];
-  const [{ data: threads }, { data: chatRows }] = await Promise.all([
-    ids.length
-      ? supabase
-          .from("threads")
-          .select("id, profile_a, profile_b, created_at")
-          .or(`profile_a.in.(${ids.join(",")}),profile_b.in.(${ids.join(",")})`)
-          .order("created_at", { ascending: false })
-      : Promise.resolve({ data: [] as { id: string; profile_a: string; profile_b: string; created_at: string }[] }),
-    ids.length
-      ? supabase
-          .from("interests")
-          .select("from_profile_id, to_profile_id, status, created_at")
-          .or(`from_profile_id.in.(${ids.join(",")}),to_profile_id.in.(${ids.join(",")})`)
-      : Promise.resolve({ data: [] as { from_profile_id: string; to_profile_id: string; status: string; created_at: string }[] }),
+  type Preview = { body: string; created_at: string; deleted_at?: string | null };
+  type PreviewThread = { id: string; profile_a: string; profile_b: string; created_at: string; messages: Preview[] };
+  const [threadResult, interestResult] = await Promise.all([
+    supabase
+      .from("threads")
+      .select("id, profile_a, profile_b, created_at, messages(body, created_at, deleted_at)")
+      .or(`profile_a.eq.${working.id},profile_b.eq.${working.id}`)
+      .order("created_at", { ascending: false, referencedTable: "messages" })
+      .order("id", { ascending: false, referencedTable: "messages" })
+      .limit(1, { referencedTable: "messages" })
+      .then((first) => isMissingColumnError(first.error, "deleted_at")
+        ? supabase
+            .from("threads")
+            .select("id, profile_a, profile_b, created_at, messages(body, created_at)")
+            .or(`profile_a.eq.${working.id},profile_b.eq.${working.id}`)
+            .order("created_at", { ascending: false, referencedTable: "messages" })
+            .order("id", { ascending: false, referencedTable: "messages" })
+            .limit(1, { referencedTable: "messages" })
+        : first),
+    supabase
+      .from("interests")
+      .select("from_profile_id, to_profile_id, status, created_at")
+      .or(`from_profile_id.eq.${working.id},to_profile_id.eq.${working.id}`),
   ]);
-  const acceptedThreads = (threads ?? []).filter((thread) => pairCanChat(chatRows ?? [], thread.profile_a, thread.profile_b));
+  const acceptedThreads = ((threadResult.data ?? []) as PreviewThread[])
+    .filter((thread) => pairCanChat(interestResult.data ?? [], thread.profile_a, thread.profile_b))
+    .sort((a, b) => Date.parse(b.messages[0]?.created_at ?? b.created_at) - Date.parse(a.messages[0]?.created_at ?? a.created_at));
   const otherIds = [...new Set(acceptedThreads.map((t) => (ids.includes(t.profile_a) ? t.profile_b : t.profile_a)))];
   const media = createServiceClient() ?? supabase;
+  const loadNames = async () => {
+    if (!otherIds.length) return {
+      data: [] as { id: string; subject_full_name: string | null; status: string; hide_photo_until_accept: boolean | null }[], error: null,
+    };
+    const columns = "id, subject_full_name, status";
+    const result = await supabase.from("profiles").select(`${columns}, hide_photo_until_accept`).in("id", otherIds);
+    if (!isMissingColumnError(result.error, "hide_photo_until_accept")) return result;
+    const legacy = await supabase.from("profiles").select(columns).in("id", otherIds);
+    return { ...legacy, data: legacy.data?.map((row) => ({ ...row, hide_photo_until_accept: null })) };
+  };
 
-  const [{ data: names }, { data: msgs }, { data: unreadMsgs }, { data: chatNotes }, photoRows, blocked, staffBlocked] = await Promise.all([
-    otherIds.length
-      ? supabase.from("profiles").select("id, subject_full_name, status").in("id", otherIds)
-      : Promise.resolve({ data: [] as { id: string; subject_full_name: string | null; status: string }[] }),
-    acceptedThreads.length
-      ? supabase
-          .from("messages")
-          .select("thread_id, body, created_at")
-          .in("thread_id", acceptedThreads.map((thread) => thread.id))
-          .order("created_at", { ascending: false })
-          .limit(120)
-      : Promise.resolve({ data: [] as { thread_id: string; body: string; created_at: string }[] }),
-    acceptedThreads.length
-      ? media
-          .from("messages")
-          .select("thread_id, sender_profile_id")
-          .in("thread_id", acceptedThreads.map((thread) => thread.id))
-          .is("read_at", null)
-          .limit(200)
-      : Promise.resolve({ data: [] as { thread_id: string; sender_profile_id: string }[] }),
+  const [namesResult, { data: chatNotes }, photoRows, blocked, staffBlocked] = await Promise.all([
+    loadNames(),
     media
       .from("notices")
       .select("href")
@@ -83,13 +88,13 @@ const loadChatData = cache(async () => {
     loadBlockedProfileIds(media, ids),
     loadStaffBlockedProfileIds(media, ids),
   ]);
-  const nameMap = new Map((names ?? []).map((n) => [n.id, n]));
+  const nameMap = new Map((namesResult.data ?? []).map((n) => [n.id, n]));
   // A hidden/deleted match cannot be opened, so it must not remain as a
   // conversation or produce an unread-message badge.
   const openThreads = acceptedThreads.filter((thread) => {
     const other = ids.includes(thread.profile_a) ? thread.profile_b : thread.profile_a;
-    const status = nameMap.get(other)?.status;
-    return status === "active" || blocked.has(other);
+    const profile = nameMap.get(other);
+    return profile?.status === "active" || Boolean(profile && blocked.has(other) && !staffBlocked.has(other));
   });
   const visibleThreadIds = new Set(openThreads.map((thread) => thread.id));
   const closedChatHrefs = acceptedThreads
@@ -98,7 +103,7 @@ const loadChatData = cache(async () => {
   // Retire the actual unread records as well. This prevents the global header
   // badge from resurfacing if its independent badge query runs before this
   // sidebar is rendered on a future request.
-  if (closedChatHrefs.length) {
+  if (!namesResult.error && closedChatHrefs.length) {
     after(async () => {
       await supabase
         .from("notices")
@@ -109,32 +114,75 @@ const loadChatData = cache(async () => {
         .in("href", closedChatHrefs);
     });
   }
-  const lastMap = latestByThread(msgs ?? []);
-  const unreadMap = incomingUnread(unreadMsgs ?? [], ids, visibleThreadIds);
-  for (const note of chatNotes ?? []) {
-    const threadId = String(note.href ?? "").match(/^\/app\/chat\/([^/]+)/)?.[1];
-    if (threadId && visibleThreadIds.has(threadId) && !unreadMap.has(threadId)) unreadMap.set(threadId, 1);
+  const unreadThreadIds = openThreads.filter((thread) => {
+    const other = ids.includes(thread.profile_a) ? thread.profile_b : thread.profile_a;
+    return !blocked.has(other);
+  }).map((thread) => thread.id);
+  const unreadMap = new Map<string, number>();
+  const batchSize = 200;
+  let includeDeleted = false;
+  let unreadQueryFailed = false;
+  let afterId: string | null = null;
+  while (unreadThreadIds.length > 0) {
+    const unreads = () => {
+      const query = media.from("messages").select("id, thread_id, sender_profile_id")
+        .in("thread_id", unreadThreadIds).neq("sender_profile_id", working.id)
+        .is("read_at", null).order("id").limit(batchSize);
+      return afterId === null ? query : query.gt("id", afterId);
+    };
+    let result = await (includeDeleted ? unreads() : unreads().is("deleted_at", null));
+    if (isMissingColumnError(result.error, "deleted_at")) {
+      includeDeleted = true;
+      result = await unreads();
+    }
+    if (result.error) {
+      unreadQueryFailed = true;
+      break;
+    }
+    const page = result.data ?? [];
+    for (const [id, count] of incomingUnread(page, ids)) {
+      unreadMap.set(id, (unreadMap.get(id) ?? 0) + count);
+    }
+    if (page.length < batchSize) break;
+    afterId = String(page[page.length - 1].id);
   }
-  const photoMap = pickPrimaryPhotoMap(photoRows as never);
-  return { ids, openThreads, nameMap, lastMap, unreadMap, photoMap, blocked, staffBlocked };
+  // Only legacy/failed message queries need notices as a fallback. A deleted
+  // or already-read message can still have an old unread notice.
+  if (unreadQueryFailed) {
+    const allowed = new Set(unreadThreadIds);
+    for (const note of chatNotes ?? []) {
+      const threadId = String(note.href ?? "").match(/^\/app\/chat\/([^/]+)$/)?.[1];
+      if (threadId && allowed.has(threadId) && !unreadMap.has(threadId)) unreadMap.set(threadId, 1);
+    }
+  }
+  const accepted = new Set(otherIds.filter((id) => hasAcceptedInterest(interestResult.data ?? [], working.id, id)));
+  const photoMap = pickPrimaryPhotoMap(photoRows.filter((row) => {
+    const profile = nameMap.get(row.profile_id);
+    return inboxPhotoVisible({
+      status: profile?.status, hideUntilAccept: profile?.hide_photo_until_accept,
+      accepted: accepted.has(row.profile_id), blocked: blocked.has(row.profile_id),
+    });
+  }));
+  const unavailable = Boolean(threadResult.error || interestResult.error || namesResult.error);
+  return { ids, openThreads, nameMap, unreadMap, photoMap, blocked, staffBlocked, unavailable };
 });
 
 /** Left column of the chat screen: every accepted conversation, newest first. */
 export async function ChatSidebar({ activeId }: { activeId?: string; autoOpen?: boolean }) {
-  const { ids, openThreads, nameMap, lastMap, unreadMap, photoMap, blocked, staffBlocked } = await loadChatData();
+  const { ids, openThreads, nameMap, unreadMap, photoMap, blocked, staffBlocked, unavailable } = await loadChatData();
   void activeId;
   const threads = openThreads.map((thread) => {
     const other = ids.includes(thread.profile_a) ? thread.profile_b : thread.profile_a;
     const row = nameMap.get(other);
     const name = displayFirstName(row?.subject_full_name ?? "Match");
-    const last = lastMap.get(thread.id);
+    const last = thread.messages[0];
     const readOnly = blocked.has(other) && !staffBlocked.has(other);
     return {
       id: thread.id,
       name,
       photo: publicMediaUrl(photoMap.get(other)),
       stamp: chatStamp(last?.created_at || thread.created_at),
-      preview: previewText(last?.body),
+      preview: previewText(last && chatBodyLine(last.body, last.deleted_at)),
       unread: readOnly ? "" : unreadLabel(unreadMap.get(thread.id) ?? 0),
       readOnly,
     };
@@ -148,7 +196,11 @@ export async function ChatSidebar({ activeId }: { activeId?: string; autoOpen?: 
           {openThreads.length} {openThreads.length === 1 ? "match" : "matches"}
         </p>
       </header>
-      {threads.length ? <ChatThreadList threads={threads} /> : <p className="wa-empty">No accepted chats yet.</p>}
+      {threads.length ? <ChatThreadList threads={threads} /> : (
+        <p className="wa-empty" role={unavailable ? "status" : undefined}>
+          {unavailable ? "Couldn’t load your chats. Try refreshing." : "No accepted chats yet."}
+        </p>
+      )}
     </aside>
   );
 }

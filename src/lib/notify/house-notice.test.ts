@@ -23,6 +23,9 @@ describe("house notice", () => {
                     return {
                       eq() {
                         return {
+                      is() {
+                        return this;
+                      },
                           order() {
                             return {
                               limit() {
@@ -65,10 +68,10 @@ describe("house notice", () => {
     expect(inserted).toHaveLength(1);
   });
 
-  it("writes a view alert before the list is drawn, and skips it when the switch is off", async () => {
+  it("fills a missing view alert and skips it when the switch is off", async () => {
     const inserted: Record<string, unknown>[] = [];
     const db = viewDb({ notify: true, inserted });
-    await syncProfileViewNotices(db, "owner-1", "bride-1");
+    expect(await syncProfileViewNotices(db, "owner-1", "bride-1")).toBe(true);
     expect(inserted).toEqual([
       expect.objectContaining({
         user_id: "owner-1",
@@ -87,10 +90,18 @@ describe("house notice", () => {
     await syncProfileViewNotices(viewDb({ notify: false, inserted: quiet }), "owner-1", "bride-1");
     expect(quiet).toHaveLength(0);
   });
+
+  it("does not reuse another profile's alert when the same person views both profiles", async () => {
+    const inserted: Record<string, unknown>[] = [];
+    const db = viewDb({ notify: true, inserted });
+    await syncProfileViewNotices(db, "owner-1", "bride-1");
+    await syncProfileViewNotices(db, "owner-1", "bride-2");
+    expect(inserted.map((row) => row.for_profile_id)).toEqual(["bride-1", "bride-2"]);
+  });
 });
 
 function viewDb({ notify, inserted }: { notify: boolean; inserted: Record<string, unknown>[] }) {
-  const notices: { id: string; match_profile_id?: string | null }[] = [];
+  const notices: { id: string; match_profile_id?: string | null; for_profile_id?: string | null }[] = [];
   return {
     from(table: string) {
       const filters: Record<string, unknown> = {};
@@ -99,6 +110,10 @@ function viewDb({ notify, inserted }: { notify: boolean; inserted: Record<string
           return chain;
         },
         eq(column: string, value: unknown) {
+          filters[column] = value;
+          return chain;
+        },
+        is(column: string, value: unknown) {
           filters[column] = value;
           return chain;
         },
@@ -114,7 +129,8 @@ function viewDb({ notify, inserted }: { notify: boolean; inserted: Record<string
         async maybeSingle() {
           if (table === "profiles") return { data: { notify_profile_views: notify } };
           if (table === "notices") {
-            const found = notices.find((row) => row.match_profile_id === filters.match_profile_id) ?? null;
+            const found = notices.find((row) => row.match_profile_id === filters.match_profile_id &&
+              (!("for_profile_id" in filters) || row.for_profile_id === filters.for_profile_id)) ?? null;
             return { data: found };
           }
           return { data: null };
@@ -135,7 +151,11 @@ function viewDb({ notify, inserted }: { notify: boolean; inserted: Record<string
         ...chain,
         async insert(row: Record<string, unknown>) {
           inserted.push(row);
-          notices.push({ id: `n${notices.length + 1}`, match_profile_id: row.match_profile_id as string });
+          notices.push({
+            id: `n${notices.length + 1}`,
+            match_profile_id: row.match_profile_id as string,
+            for_profile_id: row.for_profile_id as string,
+          });
           return {};
         },
         update() {

@@ -9,15 +9,22 @@ export function LiveRefresh({
   tables,
   filter,
   interval = 0,
+  refreshAfterRead = false,
 }: {
   table?: string;
   tables?: string[];
   filter?: string;
   interval?: number;
+  refreshAfterRead?: boolean;
 }) {
   const router = useRouter();
   const names = tables ?? (table ? [table] : []);
   const watch = names.join(",");
+  useEffect(() => {
+    // The persistent Inbox controls may have rendered before the thread's
+    // receipt was saved. Reconcile them once after a successful read.
+    if (refreshAfterRead) router.refresh();
+  }, [router, refreshAfterRead]);
   useEffect(() => {
     let cleanup = () => {};
     let timer: number | undefined;

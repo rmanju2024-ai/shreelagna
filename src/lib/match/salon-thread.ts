@@ -46,7 +46,7 @@ export function chatPresenceLine(online: boolean, lastSeen: string | null, now =
 }
 
 export function firstUnreadIndex(messages: SalonMsg[], myProfileId: string): number {
-  return messages.findIndex((msg) => msg.sender_profile_id !== myProfileId && !msg.read_at && !msg.pending);
+  return messages.findIndex((msg) => msg.sender_profile_id !== myProfileId && !msg.read_at && !msg.pending && !msg.deleted_at);
 }
 
 export function buildSalonRows(
@@ -54,9 +54,11 @@ export function buildSalonRows(
   myProfileId: string,
   peerName: string,
   now = Date.now(),
+  openedUnreadId?: string,
 ): SalonRow[] {
   const rows: SalonRow[] = [];
-  const unreadAt = firstUnreadIndex(messages, myProfileId);
+  const openedAt = openedUnreadId ? messages.findIndex((msg) => msg.id === openedUnreadId && !msg.deleted_at) : -1;
+  const unreadAt = openedAt >= 0 ? openedAt : firstUnreadIndex(messages, myProfileId);
   let lastDayKey = "";
 
   messages.forEach((msg, index) => {

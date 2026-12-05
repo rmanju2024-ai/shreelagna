@@ -31,6 +31,11 @@ const TABS: { id: InboxTab; href: string; label: string; countKey: "chatUnread" 
   { id: "alerts", href: "/app/alerts", label: "Alerts", countKey: "alertUnread" },
 ];
 
+function countText(id: InboxTab, count: number) {
+  const noun = id === "chats" ? "unread conversation" : id === "likes" ? "pending interest" : "unread alert";
+  return `, ${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
 export function InboxSwitcherNav({
   active,
   counts = { chatUnread: 0, alertUnread: 0, likesPending: 0 },
@@ -44,13 +49,21 @@ export function InboxSwitcherNav({
     <div className="inbox-switcher-wrap">
       <nav className="inbox-switcher" aria-label="Inbox sections">
         {TABS.map((tab) => {
-          const mark = unreadLabel(counts[tab.countKey]);
+          const count = counts[tab.countKey];
+          const mark = unreadLabel(count);
           const href = hrefFor ? hrefFor(tab.id) : tab.href;
+          const selected = tab.id === active;
           return (
-            <InboxTab key={tab.id} href={href} className={`is-${tab.id}${tab.id === active ? " is-on" : ""}`}>
+            <InboxTab key={tab.id} href={href} active={selected} samePathLinks={Boolean(hrefFor)}
+              className={`is-${tab.id}${selected ? " is-on" : ""}`}>
               <TabIcon id={tab.id} />
-              <span>{tab.label}</span>
-              {mark ? <b className="inbox-switcher-badge">{mark}</b> : null}
+              <span className="inbox-switcher-label">{tab.label}</span>
+              {mark ? (
+                <>
+                  <b className="inbox-switcher-badge" aria-hidden="true">{mark}</b>
+                  <span className="sr-only">{countText(tab.id, count)}</span>
+                </>
+              ) : null}
             </InboxTab>
           );
         })}

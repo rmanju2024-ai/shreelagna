@@ -416,6 +416,28 @@ main { animation: gz-rise 0.35s ease both; }
   background: linear-gradient(180deg, #3d9a62 0%, #1f6b3d 52%, #0e3d22 100%);
   box-shadow: inset 0 1px 0 rgb(210 255 220 / 45%), inset 0 -3px 0 #0a2e18, 0 6px 0 #0a2e18;
 }
+@media (max-width: 430px) {
+  .inbox-unified .inbox-switcher > :is(a, span[aria-current="page"]) {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    grid-template-areas: "icon badge" "title title";
+    gap: 0.15rem 0.3rem;
+    justify-items: center;
+    align-content: center;
+    min-height: 3.35rem;
+    padding: 0.28rem 0.14rem;
+  }
+  .inbox-unified .inbox-switcher > :is(a, span[aria-current="page"]) > svg { grid-area: icon; }
+  .inbox-unified .inbox-switcher > :is(a, span[aria-current="page"]):not(:has(.inbox-switcher-badge)) > svg {
+    grid-column: 1 / -1;
+  }
+  .inbox-unified .inbox-switcher-label {
+    grid-area: title;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .inbox-unified .inbox-switcher-badge { grid-area: badge; line-height: 1; }
+}
 .sx-feed.inbox-modern.is-board {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-rows: auto;

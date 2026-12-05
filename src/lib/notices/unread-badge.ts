@@ -3,50 +3,58 @@ import { headers } from "next/headers";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { isListedProfileStatus } from "@/lib/profile/visibility";
 import { collapseNotices, noticesForActiveProfiles, noticesForWorkingProfile } from "@/lib/match/collapse-notices";
-import { syncProfileViewNotices } from "@/lib/notify/house-notice";
 import { getAuth } from "@/lib/auth/session";
 import { workingProfileId } from "@/lib/profile/working-profile";
 import { createServiceClient } from "@/lib/supabase/server";
 
-/** Opening Alerts marks every alert read before the badge or the list is drawn. */
-export const prepareAlertsView = cache(async function prepareAlertsView(userId: string) {
-  const requestHeaders = await headers();
-  const prefetch = requestHeaders.get("next-router-prefetch") === "1" || requestHeaders.get("purpose") === "prefetch";
-  if (prefetch || !userId) return;
-  const path = requestHeaders.get("x-mc-path") ?? "";
-  if (path !== "/app/alerts" && !path.startsWith("/app/alerts/")) return;
-  const db = createServiceClient() ?? (await getAuth()).supabase;
-  if (!db) return;
-  const [ownResult, meResult] = await Promise.all([
-    db.from("profiles").select("id").eq("created_by", userId),
-    db.from("app_users").select("active_profile_id").eq("id", userId).maybeSingle(),
-  ]);
-  const ownIds = (ownResult.data ?? []).map((profile) => profile.id);
-  const workingId = workingProfileId(meResult.data?.active_profile_id, ownIds);
-  if (workingId) await syncProfileViewNotices(db, userId, workingId);
-  await db.from("notices").update({ read_at: new Date().toISOString() }).eq("user_id", userId).neq("kind", "chat").is("read_at", null);
-});
-
 /** Marks one open chat seen. A background prefetch must not clear the unread number. */
-export const markOpenChatSeen = cache(async function markOpenChatSeen(profileId: string, userId: string, threadId?: string) {
+export const markOpenChatSeen = cache(async function markOpenChatSeen(
+  profileId: string,
+  userId: string,
+  threadId?: string,
+  openedAt?: string,
+) {
   const requestHeaders = await headers();
-  const prefetch = requestHeaders.get("next-router-prefetch") === "1" || requestHeaders.get("purpose") === "prefetch";
-  if (prefetch) return;
+  const prefetch = requestHeaders.get("next-router-prefetch") === "1"
+    || requestHeaders.has("next-router-segment-prefetch")
+    || /\bprefetch\b/.test(`${requestHeaders.get("purpose")} ${requestHeaders.get("sec-purpose")}`);
+  if (prefetch) return false;
   const path = requestHeaders.get("x-mc-path") ?? "";
   const openId = threadId || path.match(/^\/app\/chat\/([^/]+)/)?.[1];
   const db = createServiceClient() ?? (await getAuth()).supabase;
-  if (!openId || !profileId || !db) return;
+  if (!openId || !profileId || !db) return false;
   const seenAt = new Date().toISOString();
-  await db.from("messages").update({ read_at: seenAt }).eq("thread_id", openId).neq("sender_profile_id", profileId).is("read_at", null);
-  await db.from("notices").update({ read_at: seenAt }).eq("user_id", userId).eq("kind", "chat").eq("href", `/app/chat/${openId}`).is("read_at", null);
+  const through = openedAt ?? seenAt;
+  const messages = await db.from("messages").update({ read_at: seenAt }, { count: "exact" })
+    .eq("thread_id", openId).neq("sender_profile_id", profileId).is("read_at", null).lte("created_at", through);
+  if (messages.error) return false;
+  const notices = await db.from("notices").update({ read_at: seenAt }, { count: "exact" })
+    .eq("user_id", userId).eq("kind", "chat").eq("href", `/app/chat/${openId}`).is("read_at", null).lte("created_at", through);
+  return Boolean(messages.count || notices.count);
 });
 
 /** Header badge counts. Deduped per request so Inbox and the dock share one fetch. */
 export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: string) {
-  await prepareAlertsView(userId);
-  const { supabase } = await getAuth();
+  const { supabase, user } = await getAuth();
+  const empty = { chatUnread: 0, alertUnread: 0, likesPending: 0 };
+  if (!supabase || user?.id !== userId) return empty;
+  const { data, error } = await supabase.rpc("inbox_activity_counts");
+  if (!error) {
+    const count = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
+    return {
+      chatUnread: count(data?.chatUnread),
+      alertUnread: count(data?.alertUnread),
+      likesPending: count(data?.likesPending),
+    };
+  }
+  // Keep the existing badges usable if the application briefly rolls out
+  // before the migration reaches the database/API schema cache.
+  if (error.code !== "PGRST202" && error.code !== "42883") return empty;
+  return legacyUnreadBadge(userId, supabase);
+});
+
+async function legacyUnreadBadge(userId: string, supabase: NonNullable<Awaited<ReturnType<typeof getAuth>>["supabase"]>) {
   const db = createServiceClient() ?? supabase;
-  if (!db) return { chatUnread: 0, alertUnread: 0, likesPending: 0 };
 
   const [ownResult, meResult] = await Promise.all([
     db.from("profiles").select("id").eq("created_by", userId),
@@ -120,4 +128,4 @@ export const unreadNoticeBadge = cache(async function unreadNoticeBadge(userId: 
     alertUnread: open.filter((row) => row.kind !== "chat").length,
     likesPending: Math.max(likeResult.count ?? 0, likesFromNotices),
   };
-});
+}

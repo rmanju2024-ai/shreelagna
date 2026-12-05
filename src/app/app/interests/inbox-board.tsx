@@ -3,10 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
+import { createPortal, useFormStatus } from "react-dom";
 import { DISCOVER_ROW_WINDOW, discoverRowStart } from "@/app/browse/browse-client";
 import { respondInterest } from "@/app/app/match/actions";
+import { DECLINE_REASON_MAX } from "@/lib/match/interest-status";
+import { SECTIONS, type SectionId } from "@/lib/match/likes-sections";
 import { pageCount, pageItems, PROFILE_PAGE_SIZE } from "@/lib/match/inbox-card";
 import { PROFILE_FINISH_LINE } from "@/components/owner-gate";
 import { btnGhost, btnPrimary } from "@/lib/ui/classes";
@@ -50,6 +52,7 @@ export type InboxNote = {
   when: string;
   whenLabel?: string;
   profileId?: string;
+  profileInReview?: boolean;
   href?: string;
   status?: string;
   photoUrl?: string | null;
@@ -69,7 +72,6 @@ export type InboxNote = {
 
 export type InboxView = InboxNote;
 
-import { SECTIONS, type SectionId } from "@/lib/match/likes-sections";
 export const LIKES_PREVIEW_LIMIT = 5;
 
 export function InboxBoard({
@@ -106,23 +108,15 @@ export function InboxBoard({
   const actions: Partial<Record<SectionId, (note: InboxNote) => ReactNode>> = readOnly
     ? {}
     : {
-    received: (note) => (
-      <>
-        <form action={respondInterest} onSubmit={(event) => {
-          if (!holdLocked) return;
-          event.preventDefault();
-          setHoldOpen(true);
-        }}>
-          <input type="hidden" name="interest_id" value={note.id} />
-          <input type="hidden" name="decision" value="accepted" />
-          <button type="submit" className={btnPrimary}>
-            Accept
-          </button>
-        </form>
-        <DeclineForm interestId={note.id} holdLocked={holdLocked} onHold={() => setHoldOpen(true)} />
-      </>
+    received: (note) => note.profileInReview ? <p className="sx-note">You can respond once this profile is live again.</p> : (
+      <ResponseForms
+        interestId={note.id}
+        section={only === "received" ? "received" : "board"}
+        holdLocked={holdLocked}
+        onHold={() => setHoldOpen(true)}
+      />
     ),
-    accepted: (note) => (
+    accepted: (note) => note.profileInReview ? <p className="sx-note">Chat will be available when this profile is live again.</p> : (
       <Link
         href={note.profileId ? `/app/chat?with=${note.profileId}` : "/app/chat"}
         className={`${btnPrimary} inbox-chat-btn`}
@@ -138,7 +132,7 @@ export function InboxBoard({
       return (
         <>
         <article className="sx-board inbox-modern">
-          <NoteList empty={section.empty} notes={notes[only]} actions={actions[only]} openFrom={openFrom} deskBaseHref={deskBaseHref} />
+          <NoteList key={only} empty={section.empty} notes={notes[only]} actions={actions[only]} openFrom={openFrom} deskBaseHref={deskBaseHref} />
         </article>
         <HoldDialog open={holdOpen} href={holdProfileHref} onClose={() => setHoldOpen(false)} />
         </>
@@ -180,13 +174,28 @@ export function InboxBoard({
 }
 
 function HoldDialog({ open, href, onClose }: { open: boolean; href: string; onClose: () => void }) {
-  const [host, setHost] = useState<HTMLElement | null>(null);
-  useEffect(() => setHost(document.body), []);
-  if (!open || !host) return null;
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement;
+    closeButton.current?.focus();
+    return () => {
+      if (previous instanceof HTMLElement) previous.focus();
+    };
+  }, [open]);
+  if (!open) return null;
   return createPortal(
-    <div className="hold-dialog" role="dialog" aria-modal="true" aria-labelledby="hold-dialog-title">
+    <div
+      className="hold-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="hold-dialog-title"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") onClose();
+      }}
+    >
       <div className="hold-dialog-card">
-        <button type="button" className="hold-dialog-x" onClick={onClose} aria-label="Close">
+        <button ref={closeButton} type="button" className="hold-dialog-x" onClick={onClose} aria-label="Close">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
             <path d="M6 6 L18 18 M18 6 L6 18" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
           </svg>
@@ -197,7 +206,7 @@ function HoldDialog({ open, href, onClose }: { open: boolean; href: string; onCl
         <Link href={href} className={`${btnPrimary} hold-dialog-go`}>Open profile</Link>
       </div>
     </div>,
-    host,
+    document.body,
   );
 }
 
@@ -219,9 +228,11 @@ function LikesSection({
   const [start, setStart] = useState(0);
   const count = notes.length;
   const windowSize = Math.min(DISCOVER_ROW_WINDOW, Math.max(count, 1));
-  const shown = notes.slice(start, start + windowSize);
-  const canPrev = start > 0;
-  const canNext = start + windowSize < count;
+  const current = discoverRowStart(start, 0, count, windowSize);
+  if (current !== start) setStart(current);
+  const shown = notes.slice(current, current + windowSize);
+  const canPrev = current > 0;
+  const canNext = current + windowSize < count;
   const move = (delta: number) => setStart((current) => discoverRowStart(current, delta, count, windowSize));
   const id = `likes-${section.id}`;
   return (
@@ -254,7 +265,7 @@ function LikesSection({
             ) : null}
           </div>
           <div className="sx-row-clip">
-            <ul className="sx-row" data-start={String(start)}>
+            <ul className="sx-row" data-start={String(current)}>
               {shown.map((note) => (
                 <PreviewCard key={note.id} note={note} actions={actions} openFrom={openFrom} deskBaseHref={deskBaseHref} />
               ))}
@@ -327,80 +338,72 @@ function PreviewCard({
   );
 }
 
-function OpenLink({
-  href,
-  className,
-  children,
-  kind,
+function ResponseForms({
+  interestId,
+  section,
+  holdLocked,
+  onHold,
 }: {
-  href: string;
-  className: string;
-  children: ReactNode;
-  kind: "photo" | "name";
+  interestId: string;
+  section: "board" | "received";
+  holdLocked: boolean;
+  onHold: () => void;
 }) {
-  const [hot, setHot] = useState(false);
-  const style =
-    kind === "name"
-      ? {
-          cursor: "pointer" as const,
-          color: hot ? "#6f1d1b" : "#1a100c",
-          textDecorationLine: hot ? "underline" : "none",
-          textUnderlineOffset: "0.2em",
-          textDecorationThickness: "2px",
-        }
-      : {
-          cursor: "pointer" as const,
-          boxShadow: hot ? "0 0 0 3px #b8894c, 0 8px 16px rgba(111, 29, 27, 0.2)" : undefined,
-          borderColor: hot ? "#b8894c" : undefined,
-          filter: hot ? "brightness(1.05)" : undefined,
-        };
-  return (
-    <a
-      href={href}
-      className={className}
-      style={style}
-      onMouseEnter={() => setHot(true)}
-      onMouseLeave={() => setHot(false)}
-    >
-      {children}
-    </a>
-  );
-}
-
-function DeclineForm({ interestId, holdLocked, onHold }: { interestId: string; holdLocked?: boolean; onHold?: () => void }) {
   const [open, setOpen] = useState(false);
-  if (!open) {
-    return (
-      <button type="button" className={btnGhost} onClick={() => (holdLocked ? onHold?.() : setOpen(true))}>
-        Decline
-      </button>
-    );
+  const reason = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (open) reason.current?.focus();
+  }, [open]);
+
+  function checkHold(event: FormEvent<HTMLFormElement>) {
+    if (!holdLocked) return;
+    event.preventDefault();
+    onHold();
   }
+
   return (
-    <form action={respondInterest} className="inbox-decline">
-      <input type="hidden" name="interest_id" value={interestId} />
-      <input type="hidden" name="decision" value="declined" />
-      <textarea name="reason" maxLength={280} rows={2} placeholder="Optional reason for them" />
-      <div className="inbox-decline-actions">
-        <button type="submit" className={btnGhost}>
-          Confirm decline
+    <>
+      <form action={respondInterest} onSubmit={checkHold}>
+        <input type="hidden" name="interest_id" value={interestId} />
+        <input type="hidden" name="decision" value="accepted" />
+        <input type="hidden" name="inbox_section" value={section} />
+        <ResponseButton label="Accept" pendingLabel="Accepting…" className={btnPrimary} />
+      </form>
+      {open ? (
+        <form action={respondInterest} className="inbox-decline" onSubmit={checkHold}>
+          <input type="hidden" name="interest_id" value={interestId} />
+          <input type="hidden" name="decision" value="declined" />
+          <input type="hidden" name="inbox_section" value={section} />
+          <textarea
+            ref={reason}
+            name="reason"
+            aria-label="Optional reason for them"
+            maxLength={DECLINE_REASON_MAX}
+            rows={2}
+            placeholder="Optional reason for them"
+          />
+          <div className="inbox-decline-actions">
+            <ResponseButton label="Confirm decline" pendingLabel="Declining…" className={btnGhost} />
+            <ResponseCancel onClick={() => setOpen(false)} />
+          </div>
+        </form>
+      ) : (
+        <button type="button" className={btnGhost} onClick={() => (holdLocked ? onHold() : setOpen(true))}>
+          Decline
         </button>
-        <button type="button" className={btnGhost} onClick={() => setOpen(false)}>
-          Cancel
-        </button>
-      </div>
-    </form>
+      )}
+    </>
   );
 }
 
-function cardChips(note: InboxNote): string[] {
-  return [
-    [note.age, note.height].filter(Boolean).join(" · "),
-    [note.religion, note.community].filter(Boolean).join(" · "),
-    [note.city, note.state].filter(Boolean).join(", "),
-    note.education ?? "",
-    note.occupation ?? "",
-  ].filter(Boolean);
+function ResponseButton({ label, pendingLabel, className }: { label: string; pendingLabel: string; className: string }) {
+  const { pending } = useFormStatus();
+  return <button type="submit" className={className} disabled={pending}>{pending ? pendingLabel : label}</button>;
+}
+
+function ResponseCancel({ onClick }: { onClick: () => void }) {
+  const { pending } = useFormStatus();
+  return <button type="button" className={btnGhost} onClick={onClick} disabled={pending}>Cancel</button>;
 }
 
 function CardFace({
@@ -418,15 +421,19 @@ function CardFace({
   const facts = [note.age, note.height].filter(Boolean).join(" · ");
   const place = [note.city, note.state].filter(Boolean).join(", ");
   const tags = [[note.religion, note.community].filter(Boolean).join(" · "), note.education ?? "", note.occupation ?? ""].filter(Boolean);
-  const album = [...new Set((note.photoUrls?.length ? note.photoUrls : note.photoUrl ? [note.photoUrl] : []).filter(Boolean))];
+  const album = note.photoHidden ? [] : [...new Set((note.photoUrls?.length ? note.photoUrls : note.photoUrl ? [note.photoUrl] : []).filter(Boolean))];
   const [shot, setShot] = useState(0);
   useEffect(() => {
     if (album.length < 2) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => setShot((current) => (current + 1) % album.length), 10_000);
     return () => window.clearInterval(timer);
   }, [album.length]);
-  const shown = album[shot] ?? album[0];
+  const activeShot = album.length ? shot % album.length : 0;
+  const shown = album[activeShot];
+  const closed = isClosedHistory(note);
+  const memberHistory = closed && openFrom === "likes" && !deskBaseHref;
+  const event = [memberHistory ? note.status : note.whenLabel, note.when].filter(Boolean).join(" · ");
   const inner = (
     <>
       {album.length ? (
@@ -459,13 +466,13 @@ function CardFace({
       ) : note.photoHidden ? (
         <span className="sx-photo-held"><i aria-hidden>✦</i>Profile photo is kept hidden</span>
       ) : (
-        <span className="sx-initial">{(note.name || "?").slice(0, 1)}</span>
+        <span className="sx-initial" aria-hidden>{(note.name || "?").slice(0, 1)}</span>
       )}
-      {note.status && !isClosedHistory(note) ? <b className="sx-badge">{note.status}</b> : null}
+      {note.status && !closed ? <b className="sx-badge">{note.status}</b> : null}
       {album.length > 1 ? (
         <span className="sx-photo-dots" aria-hidden>
           {album.map((src, i) => (
-            <i key={src} className={i === shot ? "is-on" : undefined} />
+            <i key={src} className={i === activeShot ? "is-on" : undefined} />
           ))}
         </span>
       ) : null}
@@ -476,7 +483,7 @@ function CardFace({
     </>
   );
   return (
-    <div className={`sx-card-link inbox-card-face${isClosedHistory(note) ? " is-closed" : ""}`}>
+    <div className={`sx-card-link inbox-card-face${closed ? " is-closed" : ""}`}>
       {href ? (
         <a href={href} className="sx-photo inbox-photo inbox-open">
           {inner}
@@ -493,15 +500,13 @@ function CardFace({
             ))}
           </ul>
         ) : null}
-        {isClosedHistory(note) ? (
+        {closed && !memberHistory ? (
           <p className="sx-interest-tip">
             {[note.status, note.when, note.reason].filter(Boolean).join(" · ")}
           </p>
         ) : null}
-        {note.reason && !isClosedHistory(note) ? <p className="inbox-reason">{note.reason}</p> : null}
-        {note.when ? (
-          <p className="sx-event">{note.whenLabel ? `${note.whenLabel} · ` : ""}{note.when}</p>
-        ) : null}
+        {event ? <p className="sx-event">{event}</p> : null}
+        {note.reason && (!closed || memberHistory) ? <p className="inbox-reason">{note.reason}</p> : null}
         {actions ? <div className="inbox-actions sx-actions">{actions}</div> : null}
       </div>
     </div>
@@ -523,9 +528,10 @@ function NoteList({
 }) {
   const router = useRouter();
   const [page, setPage] = useState(1);
-  if (!notes.length) return <p className="inbox-empty">{empty}</p>;
   const pages = pageCount(notes.length);
   const current = Math.min(page, pages);
+  if (current !== page) setPage(current);
+  if (!notes.length) return <p className="inbox-empty">{empty}</p>;
   const shown = pageItems(notes, current);
 
   function openProfile(event: MouseEvent, href?: string) {
@@ -556,7 +562,7 @@ function NoteList({
           <button type="button" className={btnGhost} disabled={current <= 1} onClick={() => setPage(current - 1)}>
             Previous
           </button>
-          <p>
+          <p aria-live="polite">
             Page {current} of {pages}
             <span className="inbox-pager-size"> · {PROFILE_PAGE_SIZE} per page</span>
           </p>

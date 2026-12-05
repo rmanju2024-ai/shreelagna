@@ -44,7 +44,9 @@ export function ChatThreadList({
     <ul className="wc-list">
       {threads.map((thread) => {
         const href = threadHref(thread.id);
-        const on = hrefFor ? thread.id === activeId : path === href;
+        const isOverlay = Boolean(hrefFor || hrefBase);
+        const on = isOverlay ? thread.id === activeId : path === href;
+        const unread = thread.readOnly || (on && !isOverlay) ? "" : thread.unread;
         return (
           <li key={thread.id}>
             <Link
@@ -63,10 +65,14 @@ export function ChatThreadList({
                   </span>
                 </span>
                 <span className="wc-row-bottom">
-                  <span className={`wa-preview${thread.unread ? " is-new" : ""}`}>
+                  <span className={`wa-preview${unread ? " is-new" : ""}`}>
                     {thread.readOnly ? "Read only" : thread.preview}
                   </span>
-                  {thread.unread && !thread.readOnly ? <span className="wa-unread">{thread.unread}</span> : null}
+                  {unread ? (
+                    <span className="wa-unread" aria-label={`${unread} unread ${unread === "1" ? "message" : "messages"}`}>
+                      {unread}
+                    </span>
+                  ) : null}
                 </span>
               </span>
             </Link>

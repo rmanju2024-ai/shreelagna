@@ -26,6 +26,23 @@ export function discoverPhotosVisible(input: {
   });
 }
 
+/** An Inbox avatar must not reveal a photo the member can't see on the profile. */
+export function inboxPhotoVisible({
+  status,
+  hideUntilAccept,
+  accepted,
+  blocked = false,
+  own = false,
+}: {
+  status: string | null | undefined;
+  hideUntilAccept: unknown;
+  accepted: boolean;
+  blocked?: boolean;
+  own?: boolean;
+}): boolean {
+  return !blocked && (own || (status === "active" && discoverPhotosVisible({ hideUntilAccept, accepted })));
+}
+
 /** Full bio, family, kundali and partner preference — not the name, age, city intro. */
 export function detailsVisible(input: {
   own?: boolean;

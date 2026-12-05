@@ -4,6 +4,8 @@ import { ThreadView } from "@/app/app/chat/[id]/thread-view";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
 import { isOnlineNow } from "@/lib/profile/last-seen";
+import { isMissingColumnError } from "@/lib/profile/db-errors";
+import { inboxPhotoVisible } from "@/lib/match/photo-privacy";
 import { chatPresenceLine } from "@/lib/match/salon-thread";
 import { hasAcceptedInterest, pairCanChat } from "@/lib/match/interest-status";
 import { loadMembership } from "@/lib/membership/load";
@@ -42,8 +44,8 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
   if (!mine || (!canSearchFamilies(mine.status) && !held)) notFound();
 
   const otherId = mine.id === thread.profile_a ? thread.profile_b : thread.profile_a;
-  await markOpenChatSeen(mine.id, me.id, id);
-  const [{ data: interestRows }, myAccess, { data: other }, { data: messages }, { data: photos }] =
+  const openedAt = new Date().toISOString();
+  const [{ data: interestRows }, myAccess, { data: other }, messageResult, { data: photos }] =
     await Promise.all([
       supabase
         .from("interests")
@@ -53,24 +55,28 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
         )
         .limit(8),
       loadMembership(db, me, { id: mine.id }),
-      supabase
-        .from("profiles")
-        .select("id, subject_full_name, status, last_seen_at, hide_last_seen")
-        .eq("id", otherId)
-        .maybeSingle(),
+      (async () => {
+        const columns = "id, subject_full_name, status, last_seen_at, hide_last_seen";
+        const result = await supabase.from("profiles").select(`${columns}, hide_photo_until_accept`).eq("id", otherId).maybeSingle();
+        if (!isMissingColumnError(result.error, "hide_photo_until_accept")) return result;
+        const legacy = await supabase.from("profiles").select(columns).eq("id", otherId).maybeSingle();
+        return { ...legacy, data: legacy.data && { ...legacy.data, hide_photo_until_accept: null } };
+      })(),
       supabase
         .from("messages")
         .select("id, sender_profile_id, body, created_at, read_at, edited_at, deleted_at")
         .eq("thread_id", id)
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(100)
         .then((first) =>
-          first.error
+          isMissingColumnError(first.error, "deleted_at") || isMissingColumnError(first.error, "edited_at")
             ? supabase
                 .from("messages")
                 .select("id, sender_profile_id, body, created_at, read_at")
                 .eq("thread_id", id)
                 .order("created_at", { ascending: false })
+                .order("id", { ascending: false })
                 .limit(100)
             : first,
         ),
@@ -93,17 +99,25 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
   const chatLive = myAccess.live || acceptedPair;
   const otherOpen = Boolean(other && (other.status === "active" || readOnlyBlock));
   if (!otherOpen) notFound();
+  // Use the pre-receipt snapshot for the new-messages divider. Only an
+  // accessible, successfully loaded thread may clear a member's unread state.
+  const updatedRead = !readOnlyBlock && !messageResult.error
+    ? await markOpenChatSeen(mine.id, me.id, id, openedAt) : false;
   const name =
     (other?.subject_full_name ?? "").replace(/\s+/g, " ").trim() || displayFirstName(other?.subject_full_name ?? "Match");
   const cover = (photos ?? []).find((row) => row.is_primary) ?? photos?.[0];
-  const photo = publicMediaUrl(cover?.storage_path);
+  const photo = inboxPhotoVisible({
+    status: other?.status, hideUntilAccept: other?.hide_photo_until_accept,
+    accepted: acceptedPair, blocked: blocked.has(otherId),
+  }) ? publicMediaUrl(cover?.storage_path) : null;
   const quiet = staffHold || Boolean(thread.frozen);
   const online = quiet || other?.hide_last_seen ? false : isOnlineNow(other?.last_seen_at);
   const presence = quiet || other?.hide_last_seen ? "" : chatPresenceLine(online, other?.last_seen_at ?? null);
   return (
     <>
-      <LiveRefresh table="messages" filter={`thread_id=eq.${id}`} interval={6000} />
+      <LiveRefresh table="messages" filter={`thread_id=eq.${id}`} interval={6000} refreshAfterRead={updatedRead} />
       <ThreadView
+        key={id}
         threadId={id}
         myProfileId={mine.id}
         peerName={name}
@@ -113,19 +127,21 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
         online={online}
         needPlan={!thread.frozen && !staffHold && !chatLive}
         planLapsed={myAccess.lapsed && !acceptedPair}
-        messages={[...(messages ?? [])].reverse().map((msg) => {
+        messages={[...(messageResult.data ?? [])].reverse().map((msg) => {
           const row = msg as typeof msg & { edited_at?: string | null; deleted_at?: string | null };
           return {
             id: String(row.id),
             sender_profile_id: row.sender_profile_id,
-            body: row.body,
+            body: row.deleted_at ? "" : row.body,
             created_at: row.created_at,
             read_at: row.read_at,
             edited_at: typeof row.edited_at === "string" ? row.edited_at : null,
             deleted_at: typeof row.deleted_at === "string" ? row.deleted_at : null,
           };
         })}
-        canSend={!thread.frozen && !staffHold && chatLive && !readOnlyBlock}
+        canSend={!messageResult.error && !thread.frozen && !staffHold && chatLive && !readOnlyBlock}
+        messagesUnavailable={Boolean(messageResult.error)}
+        canDeleteThread
         readOnly={readOnlyBlock}
         readOnlyNote={held ? null : blocked.has(otherId) && !staffHold ? "This chat is read only." : undefined}
         frozen={Boolean(thread.frozen) || staffHold}
