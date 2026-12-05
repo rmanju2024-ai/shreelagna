@@ -60,7 +60,7 @@ function openSettings({ local = true, registered = false }: { local?: boolean; r
   mocks.config.mockResolvedValue({ publicKey: "a2V5" });
   mocks.status.mockResolvedValue({ ok: true, registered });
   render(<InstallAppRoot><PushAlertsControl /></InstallAppRoot>);
-  return { unsubscribe, pushManager, requestPermission, control: screen.getByRole("switch", { name: "Device alerts" }) };
+  return { unsubscribe, pushManager, requestPermission, control: screen.getByRole<HTMLInputElement>("switch", { name: "Device alerts" }) };
 }
 
 describe("Turn on alerts", () => {
@@ -72,23 +72,33 @@ describe("Turn on alerts", () => {
     );
     expect(screen.getByRole("region", { name: /device alerts/i })).toBeTruthy();
     expect((await screen.findAllByText(/push alerts are not set up/i)).length).toBeGreaterThan(0);
+    expect(screen.getByRole<HTMLInputElement>("switch", { name: "Device alerts" }).disabled).toBe(true);
   });
 
   it("does not mistake browser permission for a subscription", async () => {
     const { control } = openSettings({ local: false });
     await screen.findByText(/Get a banner/);
-    expect(control.getAttribute("aria-checked")).toBe("false");
+    expect(control.checked).toBe(false);
     expect(mocks.status).not.toHaveBeenCalled();
   });
 
-  it("can re-enable an existing browser subscription that is not saved for this account", async () => {
+  it("can re-enable an existing subscription by tapping the settings row", async () => {
+    let finish!: (value: { ok: true }) => void;
+    mocks.save.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
     const { control, pushManager, requestPermission } = openSettings();
     await screen.findByText(/Get a banner/);
     expect(mocks.status).toHaveBeenCalledExactlyOnceWith(endpoint);
-    expect(control.getAttribute("aria-checked")).toBe("false");
-    fireEvent.click(control);
-    await waitFor(() => expect(control.getAttribute("aria-checked")).toBe("true"));
-    expect(mocks.save).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ endpoint }));
+    expect(control.type).toBe("checkbox");
+    expect(control.name).toBe(""); // Device alerts are independent of the settings form.
+    expect(control.checked).toBe(false);
+    expect(control.closest("label")?.classList.contains("set-row")).toBe(true);
+    fireEvent.click(screen.getByText("Device alerts", { selector: "b" }));
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ endpoint })));
+    expect(control.checked).toBe(false);
+    expect(control.disabled).toBe(true);
+    finish({ ok: true });
+    expect(await screen.findByRole("switch", { name: "Device alerts", checked: true })).toBe(control);
+    expect(control.disabled).toBe(false);
     expect(pushManager.subscribe).not.toHaveBeenCalled();
     expect(requestPermission).not.toHaveBeenCalled();
   });
@@ -99,11 +109,11 @@ describe("Turn on alerts", () => {
     await screen.findByText("Device alerts are on.");
     fireEvent.click(control);
     await screen.findByText("Could not turn off device alerts. Try again.");
-    expect(control.getAttribute("aria-checked")).toBe("true");
+    expect(control.checked).toBe(true);
     expect(unsubscribe).not.toHaveBeenCalled();
     fireEvent.click(control);
     await screen.findByText("Device alerts are off.");
-    expect(control.getAttribute("aria-checked")).toBe("false");
+    expect(control.checked).toBe(false);
     expect(unsubscribe).toHaveBeenCalledOnce();
   });
 
@@ -113,6 +123,6 @@ describe("Turn on alerts", () => {
     await screen.findByText("Device alerts are on.");
     fireEvent.click(control);
     await screen.findByText(/off for this account, but your browser/);
-    expect(control.getAttribute("aria-checked")).toBe("false");
+    expect(control.checked).toBe(false);
   });
 });

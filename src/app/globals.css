@@ -12649,31 +12649,8 @@ button.set-switch[aria-checked="true"]::after,
 .install-progress b { font-size: 0.92rem; }
 .install-progress span { font-size: 0.78rem; color: #7d6b63; }
 
-.push-alerts-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.7rem;
-  margin: 0 0 0.3rem;
-  cursor: default;
-}
-.push-alerts-card p {
-  margin: 0;
-  min-width: 0;
-}
-.push-alerts-card b {
-  display: block;
-  font-size: 1.02rem;
-}
-.push-alerts-card small {
-  display: block;
-  margin-top: 0.2rem;
-  font-size: inherit;
-  color: var(--muted);
-  line-height: 1.4;
-}
 .push-alerts-note {
-  grid-column: 1 / -1;
-  margin: 0;
+  margin: 0.25rem 0.65rem 0.5rem;
   font-size: 0.78rem;
   color: #7c2d12;
 }

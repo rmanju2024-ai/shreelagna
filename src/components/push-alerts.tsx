@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { dropPushSubscription, getPushClientConfig, getPushSubscriptionStatus, savePushSubscription } from "@/app/app/alerts/push-actions";
 import { useInstallApp } from "@/components/install-app";
 
@@ -44,6 +44,7 @@ async function readDevice(): Promise<DeviceState> {
 }
 
 export function PushAlertsControl() {
+  const id = useId();
   const install = useInstallApp();
   const [device, setDevice] = useState<DeviceState | null>(null);
   const [checking, setChecking] = useState(true);
@@ -162,20 +163,23 @@ export function PushAlertsControl() {
   }
 
   return (
-    <div className="set-row push-alerts-card" role="region" aria-label="Device alerts">
-      <p>
-        <b>Device alerts</b>
-        <small>{label}</small>
-      </p>
-      <button
-        type="button"
-        className="set-switch"
-        role="switch"
-        aria-checked={on}
-        aria-label="Device alerts"
-        disabled={checking || saving || !device || (!on && (!device.publicKey || (!iosNeedsHome && device.permission === "unsupported")))}
-        onClick={() => void (on ? disable() : enable())}
-      />
+    <div role="region" aria-labelledby={`${id}-title`}>
+      <label className="set-row">
+        <span>
+          <b id={`${id}-title`}>Device alerts</b>
+          <small id={`${id}-hint`}>{label}</small>
+        </span>
+        <input
+          type="checkbox"
+          className="set-switch"
+          role="switch"
+          checked={on}
+          aria-labelledby={`${id}-title`}
+          aria-describedby={`${id}-hint`}
+          disabled={checking || saving || !device || (!on && (!device.publicKey || (!iosNeedsHome && device.permission === "unsupported")))}
+          onChange={() => void (on ? disable() : enable())}
+        />
+      </label>
       {note ? <p className="push-alerts-note" role="status">{note}</p> : null}
       {!device && !checking ? <button type="button" onClick={() => void retryCheck()}>Retry</button> : null}
     </div>
