@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
 /* ═══════════════════════════════════════════════════════════════
@@ -543,6 +544,67 @@ function CornerOrnament({ pos }: { pos: Corner }) {
       <circle cx="5"  cy="18" r="1.5" fill="#d4a843" opacity=".45" />
       <circle cx="18" cy="5"  r="1.5" fill="#d4a843" opacity=".45" />
     </svg>
+  );
+}
+
+/** Home paints the artwork without requesting video until the visitor chooses it. */
+export function HomeBannerArtwork() {
+  const [motionRequested, setMotionRequested] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+  const video = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    function stopForReducedMotion() {
+      if (!preference.matches) return;
+      setMotionRequested(false);
+      setPlaying(false);
+    }
+    preference.addEventListener("change", stopForReducedMotion);
+    return () => preference.removeEventListener("change", stopForReducedMotion);
+  }, []);
+
+  const fail = () => {
+    setMotionRequested(false);
+    setPlaying(false);
+    setUnavailable(true);
+  };
+  useEffect(() => {
+    if (!motionRequested) return;
+    let active = true;
+    void video.current?.play().catch(() => {
+      if (!active) return;
+      setMotionRequested(false);
+      setPlaying(false);
+      setUnavailable(true);
+    });
+    return () => { active = false; };
+  }, [motionRequested]);
+
+  return (
+    <>
+      <div className="lotus-lake is-hero" aria-hidden="true">
+        <Image src="/graphics/home-banner-still.webp" alt="" fill unoptimized className="home-banner-still" />
+        {motionRequested ? (
+          <video ref={video} src="/banner.mp4" className="lotus-lake-video" muted playsInline loop
+            style={{ opacity: playing ? 1 : 0 }} onPlaying={() => setPlaying(true)} onError={fail} />
+        ) : null}
+      </div>
+      <CornerOrnament pos="tl" />
+      <CornerOrnament pos="tr" />
+      <CornerOrnament pos="bl" />
+      <CornerOrnament pos="br" />
+      <button type="button" className="home-art-toggle" onClick={() => {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        setPlaying(false);
+        setUnavailable(false);
+        setMotionRequested((requested) => !requested);
+      }}>
+        {motionRequested ? "Stop animation" : "Play animation"}
+      </button>
+      {unavailable ? <span className="home-art-status" role="status">Animation unavailable. The artwork is still here.</span> : null}
+    </>
   );
 }
 

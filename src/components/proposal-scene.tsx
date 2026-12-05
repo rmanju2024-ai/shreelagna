@@ -1,12 +1,15 @@
+import Image from "next/image";
+
 /** Imaginary proposal for the sign-in card. Not a photograph of a real couple. */
-export function ProposalScene() {
+export function ProposalScene({ decorative = false }: { decorative?: boolean }) {
   return (
-    <img
+    <Image
       className="proposal-scene"
-      src="/graphics/proposal-rose.png"
-      alt="A couple offering each other a rose"
-      width={640}
-      height={640}
+      src="/graphics/proposal-rose.webp"
+      alt={decorative ? "" : "A couple offering each other a rose"}
+      width={560}
+      height={560}
+      unoptimized
     />
   );
 }

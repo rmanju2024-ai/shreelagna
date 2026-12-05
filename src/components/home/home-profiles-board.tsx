@@ -13,12 +13,21 @@ import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { workingProfileId } from "@/lib/profile/working-profile";
 import { memberHoldGuide } from "@/lib/desk/media-review";
 import { recordCollapsibleNotice, recordStaffReviewNotice } from "@/lib/notify/house-notice";
-import { clearExpertNote } from "@/app/app/profiles/clear-note";
+import { DismissHomeNotice, type HomeNoticeTarget } from "@/components/home/dismiss-home-notice";
 import { NoteWatch } from "@/components/home/note-watch";
 import { formatIstDate } from "@/lib/time/ist";
 import { createServiceClient } from "@/lib/supabase/server";
 import { after } from "next/server";
 import { btnHero, btnHeroGhost, btnGhost, btnPrimary } from "@/lib/ui/classes";
+
+type HomePoint = {
+  profileId: string;
+  id: string;
+  text: string;
+  mark?: string;
+  dismiss?: HomeNoticeTarget;
+  actions: { href: string; label: string }[];
+};
 
 function listingTitle(status: string | null | undefined) {
   switch (status) {
@@ -68,7 +77,7 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
   const { supabase, user } = await getAuth();
   if (!supabase || !user) return null;
   const me = await ensureAppUser(supabase, user);
-  if (!me) return null;
+  if (!me) throw new Error("Could not load the Home account");
 
   const house = isStaffRole(me.role);
   if (house) {
@@ -84,7 +93,7 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
       </div>
     );
   }
-  const listed = await listOwnProfiles(supabase, me.id);
+  const listed = await listOwnProfiles(supabase, me.id, { throwOnError: true });
   const ids = listed.map((row) => row.id);
   const working = workingProfileId(me.active_profile_id, ids);
   const needPick = listed.length > 1 && !working;
@@ -128,7 +137,7 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
     if (!path) continue;
     if ((row as { is_primary?: boolean }).is_primary || !photoOf.has(id)) photoOf.set(id, path);
   }
-  const holdPoints: { profileId: string; id: string; text: string; mark?: string; actions: { href: string; label: string }[] }[] = [];
+  const holdPoints: HomePoint[] = [];
   const seenHold = new Set<string>();
   const laterNotices: (() => Promise<unknown>)[] = [];
   for (const item of rejectedMedia.data ?? []) {
@@ -173,8 +182,9 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
     const note = (reviewNotes.data ?? []).find((item) => String((item as { id: string }).id) === row.id) as
       | { trust_review_note?: string | null }
       | undefined;
-    const comment = note?.trust_review_note?.trim();
-    if (comment && !seenHold.has(`note:${row.id}`)) {
+    const rawComment = note?.trust_review_note;
+    const comment = rawComment?.trim();
+    if (rawComment && comment && !seenHold.has(`note:${row.id}`)) {
       seenHold.add(`note:${row.id}`);
       const profileId = row.id;
       laterNotices.push(() => recordStaffReviewNotice(db, { userId: me.id, profileId, body: comment }));
@@ -183,6 +193,7 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
         id: `note-${row.id}`,
         text: comment,
         mark: "Expert's note",
+        dismiss: { kind: "expert", id: row.id, note: rawComment },
         actions: [],
       });
     }
@@ -206,6 +217,7 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
       id: `renewal-${reminder.id}`,
       text: reminder.body,
       mark: "Renewal reminder",
+      dismiss: { kind: "renewal", id: reminder.id },
       actions: [profileId === working
         ? { href: "/app/plans", label: "View plans" }
         : { href: `/app/profiles/${profileId}`, label: "Open profile" }],
@@ -216,13 +228,14 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
   const finishText = [detailsMissing ? "Finish the required details." : "", phoneMissing ? "Confirm your mobile number." : ""]
     .filter(Boolean)
     .join(" ");
-  const notes = [
-    finishText
-      ? { profileId: working as string, id: "finish", text: finishText, actions: [] as { href: string; label: string }[] }
-      : null,
-    ...holdPoints,
-  ].filter((point): point is { profileId: string; id: string; text: string; mark?: string; actions: { href: string; label: string }[] } => Boolean(point));
-  const importantGroups: { profileId: string; code: string; points: { id: string; text: string; mark?: string; actions: { href: string; label: string }[] }[] }[] = [];
+  const notes: HomePoint[] = [...holdPoints];
+  if (working && finishText) notes.unshift({
+    profileId: working,
+    id: "finish",
+    text: finishText,
+    actions: [{ href: `/app/profiles/${working}`, label: "Finish now" }],
+  });
+  const importantGroups: { profileId: string; code: string; points: HomePoint[] }[] = [];
   for (const note of notes) {
     let group = importantGroups.find((item) => item.profileId === note.profileId);
     if (!group) {
@@ -231,14 +244,13 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
       group = { profileId: note.profileId, code, points: [] };
       importantGroups.push(group);
     }
-    group.points.push({ id: note.id, text: note.text, mark: note.mark, actions: note.actions });
+    group.points.push(note);
   }
   if (laterNotices.length) {
     after(async () => {
       for (const write of laterNotices) await write();
     });
   }
-  const finishHref = working ? `/app/profiles/${working}` : "/app/profiles/new";
   return (
     <div className="home-family">
       <NoteWatch
@@ -263,12 +275,7 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
                     <li key={point.id}>
                       {point.mark ? <strong className="home-expert-note">{point.mark}</strong> : null}{" "}
                       {point.text}
-                      {point.mark ? (
-                        <form action={clearExpertNote} className="home-expert-ok">
-                          <input type="hidden" name="id" value={group.profileId} />
-                          <button type="submit">Okay</button>
-                        </form>
-                      ) : null}
+                      {point.dismiss ? <DismissHomeNotice target={point.dismiss} /> : null}
                       {point.actions.length ? (
                         <span className="home-important-acts">
                           {point.actions.map((action) => (
@@ -283,7 +290,6 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
                 </ul>
               </div>
             ))}
-            <Link href={finishHref}>Finish now</Link>
           </section>
         ) : null}
       <ul className={`home-family-grid${solo ? " is-solo" : ""}`}>

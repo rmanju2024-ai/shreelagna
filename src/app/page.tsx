@@ -1,15 +1,21 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { GoogleSignIn } from "@/app/login/google-button";
-import { KalyanBanner } from "@/components/home/kalyan-banner";
+import { HomeBannerArtwork } from "@/components/home/kalyan-banner";
 import { HomeProfilesBoard } from "@/components/home/home-profiles-board";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { pageInner } from "@/components/site-chrome";
 import { getAuth } from "@/lib/auth/session";
+import { SITE_BRAND } from "@/lib/brand";
 import { BrandMotto } from "@/components/brand-motto";
 import { ProposalScene } from "@/components/proposal-scene";
 import { btnHeroGhost } from "@/lib/ui/classes";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: { absolute: `Indian Matrimony for Individuals & Families | ${SITE_BRAND}` },
+  description: "Find a marriage match for yourself or a family member on MarriageConnect.in. Discover profiles, control who sees your photos, and connect through mutual interest.",
+};
 
 export default async function HomePage({
   searchParams,
@@ -21,24 +27,30 @@ export default async function HomePage({
 
   return (
     <PageShell bleed>
-      <section className="home-split">
-        <div className="home-split-art">
-          <KalyanBanner intensity="hero" />
-        </div>
+      <section className="home-split home-landing">
         <div className="home-split-copy">
           <div className={`home-invite${user ? "" : " is-guest"}`}>
             {user ? (
               <HomeProfilesBoard pick={pick === "1"} />
             ) : (
               <>
-                <ProposalScene />
-                <BrandMotto as="h1" />
+                <BrandMotto />
+                <h1 className="home-landing-title">Find a marriage match</h1>
+                <p className="home-invite-line">Create a profile for yourself or a family member, with their consent.</p>
                 <div className="home-invite-actions">
-                  <GoogleSignIn label="Continue with Gmail" tone="ivory" />
+                  <GoogleSignIn label="Continue with Google" mark="google" />
                 </div>
+                <ul className="home-landing-trust" aria-label="Privacy and verification">
+                  <li><Link href="/privacy">Photo visibility controls</Link></li>
+                  <li><Link href="/verification">Identity review</Link></li>
+                </ul>
+                <ProposalScene decorative />
               </>
             )}
           </div>
+        </div>
+        <div className="home-split-art">
+          <HomeBannerArtwork />
         </div>
       </section>
 
@@ -86,6 +98,7 @@ export default async function HomePage({
           <h2 className="font-[family-name:var(--font-display)]">Begin when you are ready</h2>
           <p>A simple, careful start.</p>
           <div className="home-welcome-buttons">
+            {!user ? <GoogleSignIn label="Continue with Google" tone="ivory" mark="google" /> : null}
             <Link href="/about" className={btnHeroGhost}>About us</Link>
           </div>
         </div>
