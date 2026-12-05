@@ -6,13 +6,21 @@ import { btnPrimary, inputClass } from "@/lib/ui/classes";
 
 const initial: MarriageResult = { ok: false, error: "" };
 
-export function MarriageFixedForm({ profileId, already }: { profileId: string; already: boolean }) {
+export function MarriageFixedForm({ profileId, status }: { profileId: string; status: string | null }) {
   const [state, action, pending] = useActionState(markMarriageFixed, initial);
-  if (already || state.ok) {
+  if (status === "banned") {
     return (
       <section className="settings-marriage">
         <h3>Marriage fixed</h3>
-        <p>This profile has left Discover. We are keeping it so we can greet you.</p>
+        <p>This profile is closed and cannot be marked as marriage fixed.</p>
+      </section>
+    );
+  }
+  if (status === "married" || state.ok) {
+    return (
+      <section className="settings-marriage">
+        <h3>Marriage fixed</h3>
+        <p role="status">This profile has left Discover. It stays on your account.</p>
       </section>
     );
   }
@@ -22,7 +30,7 @@ export function MarriageFixedForm({ profileId, already }: { profileId: string; a
       <p>
         Mark this profile when you are engaged or married. It will leave Discover and stay on your account.
       </p>
-      <form action={action} className="settings-marriage-form">
+      <form action={action} className="settings-marriage-form min-w-0">
         <input type="hidden" name="profile_id" value={profileId} />
         <label>
           Where did you meet
@@ -38,7 +46,7 @@ export function MarriageFixedForm({ profileId, already }: { profileId: string; a
         <label>
           Other member ID (optional)
           <input name="partner_code" className={inputClass} placeholder="Only if they are on Marriage Connect" autoComplete="off" />
-          <small>Adding it also removes their profile from Discover. Only add it if you accepted each other&apos;s interest and they agree.</small>
+          <small>Only add their ID if you have an accepted interest and they agree. This will not change their listing; they can mark their own marriage as fixed.</small>
         </label>
         <label>
           A note for us
@@ -47,7 +55,7 @@ export function MarriageFixedForm({ profileId, already }: { profileId: string; a
         <button type="submit" className={btnPrimary} disabled={pending}>
           {pending ? "Saving…" : "Mark marriage fixed"}
         </button>
-        {state.error ? <p className="browse-flash is-warn">{state.error}</p> : null}
+        {state.error ? <p className="browse-flash is-warn" role="alert">{state.error}</p> : null}
       </form>
     </section>
   );

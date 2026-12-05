@@ -5,8 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HeaderNav } from "./site-nav";
 import { InstallAppRoot } from "./install-app";
 
+const navigation = vi.hoisted(() => ({ pathname: "/browse" }));
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/browse",
+  usePathname: () => navigation.pathname,
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -21,6 +22,7 @@ vi.mock("@/components/sign-out-button", () => ({
 afterEach(cleanup);
 
 beforeEach(() => {
+  navigation.pathname = "/browse";
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
     value: vi.fn().mockImplementation((query: string) => ({
@@ -64,6 +66,21 @@ describe("laptop primary navigation", () => {
     expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login");
     expect(screen.queryByRole("link", { name: /Inbox/ })).toBeNull();
     expect(screen.queryByRole("link", { name: "Account" })).toBeNull();
+  });
+
+  it("keeps Account and support reachable before the first profile is created", () => {
+    render(<HeaderNav overlay={false} user staff={false} needsProfile />);
+    expect(screen.getByRole("link", { name: "Account" }).getAttribute("href")).toBe("/app/account");
+    expect(screen.getByRole("link", { name: "Discover" }).getAttribute("href")).toBe("/app/profiles/new?from=discover");
+    expect(screen.getByRole("link", { name: "Inbox" }).getAttribute("href")).toBe("/app/profiles/new?from=inbox");
+  });
+
+  it("highlights Account on a child page while keeping the hub link available", () => {
+    navigation.pathname = "/app/settings/closing";
+    render(<HeaderNav overlay={false} user staff={false} />);
+    const account = screen.getByRole("link", { name: "Account" });
+    expect(account.classList.contains("is-on")).toBe(true);
+    expect(account.getAttribute("href")).toBe("/app/account");
   });
 
   it("opens More as a desktop flyout with About and Sign out", () => {

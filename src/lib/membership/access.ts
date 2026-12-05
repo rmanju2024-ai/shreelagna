@@ -71,7 +71,8 @@ export function resolveMembership(input: {
     };
   }
 
-  const giftUntil = welcomeUntil(input.welcomeStartedAt, input.welcomeDays ?? WELCOME_DAYS, now);
+  const welcomeStart = parseInstant(input.welcomeStartedAt);
+  const giftUntil = welcomeStart ? welcomeUntil(welcomeStart, input.welcomeDays ?? WELCOME_DAYS) : null;
   if (giftUntil && giftUntil.getTime() > now.getTime()) {
     return {
       kind: "welcome",
@@ -84,14 +85,15 @@ export function resolveMembership(input: {
     };
   }
 
-  const hadPaid = Boolean(input.paid?.plan_code || input.paid?.ends_at);
-  const welcomeEnded = Boolean(input.welcomeStartedAt && giftUntil && giftUntil.getTime() <= now.getTime());
+  // Pending, declined, and add-on requests never held a paid licence.
+  const hadPaid = Boolean(paidUntil && (input.paid?.status === "active" || input.paid?.status === "cancelled"));
+  const welcomeEnded = Boolean(giftUntil && giftUntil.getTime() <= now.getTime());
   return {
     kind: "none",
     live: false,
     lapsed: hadPaid || welcomeEnded,
     label: hadPaid || welcomeEnded ? "Licence ended" : "Plan needed",
-    until: hadPaid ? paidUntil : giftUntil,
+    until: hadPaid ? (input.paid?.status === "active" ? paidUntil : null) : giftUntil,
     daysLeft: 0,
     planCode: hadPaid ? input.paid?.plan_code ?? null : null,
   };

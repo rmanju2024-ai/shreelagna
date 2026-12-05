@@ -53,10 +53,19 @@ describe("ProfileDeleteControl", () => {
 
   it("closes on Escape without deleting", () => {
     render(<ProfileDeleteControl profileId="profile-1" staff compact />);
-    fireEvent.click(screen.getByRole("button", { name: "Delete profile" }));
+    const trigger = screen.getByRole("button", { name: "Delete profile" });
+    fireEvent.click(trigger);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Keep profile" }));
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(screen.getByRole("textbox"));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "delete" } });
     fireEvent.keyDown(document, { key: "Escape" });
 
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
     expect(router.replace).not.toHaveBeenCalled();
+    fireEvent.click(trigger);
+    expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("");
+    expect((screen.getByRole("button", { name: "Delete permanently" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

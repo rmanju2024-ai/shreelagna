@@ -4,9 +4,9 @@ import { SettingsForm } from "@/app/app/profiles/settings-form";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ScenePicker } from "@/components/scene-picker";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { CITIES_BY_STATE } from "@/lib/profile/cities-by-state";
-import { loadFaithCatalog } from "@/lib/profile/load-form-lists";
-import { readProfileSettings } from "@/lib/match/profile-settings";
+import { loadFaithCatalog, loadFormLists } from "@/lib/profile/load-form-lists";
+import { canPauseProfile, PROFILE_SETTINGS_COLUMNS, readProfileSettings } from "@/lib/match/profile-settings";
+import { loadSettingsProfile } from "@/lib/match/settings-profile";
 import { displayFirstName } from "@/lib/profile/options";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { parseScene, SCENE_COOKIE } from "@/lib/ui/scenes";
@@ -24,40 +24,19 @@ export default async function SettingsPage({
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
 
-  const [working, scene, faith] = await Promise.all([
-    requireWorkingProfile(supabase, me),
+  const working = await requireWorkingProfile(supabase, me);
+  const [{ profile, error: loadError }, scene, faith, lists] = await Promise.all([
+    loadSettingsProfile(supabase, me.id, working.id),
     cookies().then((jar) => parseScene(jar.get(SCENE_COOKIE)?.value)),
     loadFaithCatalog(),
+    loadFormLists(),
   ]);
-  const communities = [...new Set(faith.communities.map((row) => row.name).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const cities = [...new Set(Object.values(CITIES_BY_STATE).flat())].sort((a, b) => a.localeCompare(b));
-  const settingsColumns =
-    "id, status, hide_last_seen, hide_photo_until_accept, hide_details_until_accept, contact_release_mode, notify_profile_views, notify_interest, hide_from_communities, hide_from_cities";
-  const loaded = await supabase
-    .from("profiles")
-    .select(settingsColumns)
-    .eq("id", working.id)
-    .eq("created_by", me.id)
-    .maybeSingle();
-  const profile = loaded.error
-    ? (
-        await supabase
-          .from("profiles")
-          .select(
-            "id, status, hide_last_seen, hide_photo_until_accept, hide_details_until_accept, contact_release_mode, notify_profile_views, notify_interest",
-          )
-          .eq("id", working.id)
-          .eq("created_by", me.id)
-          .maybeSingle()
-      ).data
-    : loaded.data;
-  if (!profile) redirect("/app");
+  if (!profile && !loadError) redirect("/app");
 
   const listed = working.listed.find((row) => row.id === working.id);
   const profileLabel =
-    displayFirstName(listed?.subject_full_name ?? "This profile") +
+    (listed?.subject_full_name?.trim() ? displayFirstName(listed.subject_full_name) : "this profile") +
     (listed?.member_code ? ` · ${listed.member_code}` : "");
-  const canPause = profile.status === "active" || profile.status === "hidden";
 
   return (
     <PageShell>
@@ -70,14 +49,22 @@ export default async function SettingsPage({
           </p>
         ) : null}
         <ScenePicker initial={scene} />
-        <SettingsForm
-          profileId={profile.id}
-          profileLabel={profileLabel}
-          canPause={canPause}
-          values={readProfileSettings(profile)}
-          communities={communities}
-          cities={cities}
-        />
+        {profile ? (
+          <SettingsForm
+            key={profile.id}
+            profileId={profile.id}
+            profileLabel={profileLabel}
+            pauseStatus={canPauseProfile(profile.status) ? profile.status : null}
+            values={readProfileSettings(profile)}
+            available={PROFILE_SETTINGS_COLUMNS.filter((column) => Object.hasOwn(profile, column))}
+            communities={[...new Set(faith.communities.map((row) => row.name).filter(Boolean))]}
+            cities={[...new Set(lists.cities.map((city) => city.name).filter(Boolean))]}
+          />
+        ) : (
+          <p className="browse-flash is-warn" role="alert">
+            Profile settings could not be loaded. Reload Settings to try again.
+          </p>
+        )}
       </div>
     </PageShell>
   );

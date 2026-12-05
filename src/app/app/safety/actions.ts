@@ -1,29 +1,30 @@
 "use server";
 
-import { ensureAppUser } from "@/lib/auth/session";
-import { isMissingColumnError } from "@/lib/profile/db-errors";
+import { ensureAppUser, getAuth } from "@/lib/auth/session";
+import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { writeAudit } from "@/lib/desk/audit";
-import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { isLegacyMemberBlocks } from "./member-blocks";
 
 const CATEGORIES = new Set(["fake_profile", "harassment", "money_request", "inappropriate_content", "marital_status", "other"]);
 
 async function member() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=/app/safety");
+  const { supabase, user } = await getAuth();
+  if (!supabase || !user) redirect("/login?next=/app/safety");
   const me = await ensureAppUser(supabase, user);
-  if (!me?.active_profile_id) redirect("/app");
-  return { db: createServiceClient() ?? supabase, me };
+  if (!me) redirect("/login?error=account");
+  const { id } = await requireWorkingProfile(supabase, me);
+  return { db: createServiceClient() ?? supabase, me, id };
 }
 
 export async function blockProfile(formData: FormData) {
-  const { db, me } = await member();
+  const { db, me, id } = await member();
   const targetId = String(formData.get("profile_id") ?? "");
-  if (!targetId || targetId === me.active_profile_id) redirect("/browse");
+  if (!targetId || targetId === id) redirect("/browse");
   const { error } = await db.from("member_blocks").upsert(
-    { blocker_profile_id: me.active_profile_id, blocked_profile_id: targetId },
+    { blocker_profile_id: id, blocked_profile_id: targetId },
     { onConflict: "blocker_profile_id,blocked_profile_id", ignoreDuplicates: true },
   );
   if (error) return { ok: false as const, error: "Could not block this profile just now. Please try again." };
@@ -33,32 +34,33 @@ export async function blockProfile(formData: FormData) {
     action: "safety.block",
     entityType: "profile",
     entityId: targetId,
-    metadata: { from: me.active_profile_id, to: targetId },
+    metadata: { from: id, to: targetId },
   });
   revalidatePath("/browse");
   revalidatePath("/app/interests");
   revalidatePath("/app/chat");
+  revalidatePath("/app/blocked");
+  revalidatePath("/app/shortlist");
   revalidatePath(`/browse/${targetId}`);
   return { ok: true as const };
 }
 
-export async function reportProfile(formData: FormData) {
-  const { db, me } = await member();
-  const targetId = String(formData.get("profile_id") ?? "");
+export async function reportProfile(targetId: string, formData: FormData) {
+  const { db, me, id } = await member();
   const category = String(formData.get("category") ?? "");
   const details = String(formData.get("details") ?? "").trim().slice(0, 2000);
-  const returnTo = String(formData.get("return_to") ?? "/browse");
-  if (!targetId || targetId === me.active_profile_id || !CATEGORIES.has(category)) {
-    redirect(`${returnTo}?safety=report_error`);
+  const failure = targetId ? `/browse/${encodeURIComponent(targetId)}/report?safety=report_error` : "/app/safety?safety=report_error";
+  if (!targetId || targetId === id || !CATEGORIES.has(category)) {
+    redirect(failure);
   }
   const { error } = await db.from("safety_reports").insert({
-    reporter_profile_id: me.active_profile_id,
+    reporter_profile_id: id,
     reported_profile_id: targetId,
     category,
     details: details || null,
   });
-  if (error && !error.message.toLowerCase().includes("duplicate")) {
-    redirect(`${returnTo}?safety=report_error`);
+  if (error && error.code !== "23505") {
+    redirect(failure);
   }
   await writeAudit({
     actorUserId: me.id,
@@ -66,43 +68,43 @@ export async function reportProfile(formData: FormData) {
     action: "safety.report",
     entityType: "profile",
     entityId: targetId,
-    metadata: { from: me.active_profile_id, to: targetId, category },
+    metadata: { from: id, to: targetId, category },
   });
   revalidatePath("/app/safety");
-  redirect(`${returnTo}?safety=reported`);
+  redirect("/app/safety?safety=reported");
 }
 
-export async function unblockProfile(formData: FormData) {
-  const { db, me } = await member();
-  const targetId = String(formData.get("profile_id") ?? "");
-  const returnTo = String(formData.get("return_to") ?? "/app/blocked");
-  if (!targetId) redirect("/app/blocked");
-  const removed = await db
+export async function unblockProfile(ownerId: string, targetId: string) {
+  const { supabase, user } = await getAuth();
+  if (!supabase || !user) redirect("/login?next=/app/blocked");
+  const me = await ensureAppUser(supabase, user);
+  if (!me) redirect("/login?error=account");
+  const { id } = await requireWorkingProfile(supabase, me);
+  if (id !== ownerId || !targetId) redirect("/app/blocked?safety=unblock_error");
+
+  const remove = () => supabase
     .from("member_blocks")
     .delete()
-    .eq("blocker_profile_id", me.active_profile_id)
-    .eq("blocked_profile_id", targetId)
-    .eq("by_staff", false);
-  const error = removed.error && isMissingColumnError(removed.error, "by_staff")
-    ? (
-        await db
-          .from("member_blocks")
-          .delete()
-          .eq("blocker_profile_id", me.active_profile_id)
-          .eq("blocked_profile_id", targetId)
-      ).error
-    : removed.error;
-  if (!error) {
+    .eq("blocker_profile_id", id)
+    .eq("blocked_profile_id", targetId);
+  const filtered = await remove().eq("by_staff", false).select("blocked_profile_id");
+  const removed = isLegacyMemberBlocks(filtered.error) ? await remove().select("blocked_profile_id") : filtered;
+  if (removed.error) redirect("/app/blocked?safety=unblock_error");
+  if (removed.data?.length) {
     await writeAudit({
       actorUserId: me.id,
       actorRole: me.role,
       action: "safety.unblock",
       entityType: "profile",
       entityId: targetId,
-      metadata: { from: me.active_profile_id, to: targetId },
+      metadata: { from: id, to: targetId },
     });
   }
   revalidatePath("/app/blocked");
   revalidatePath("/browse");
-  redirect(`${returnTo}${returnTo.includes("?") ? "&" : "?"}safety=${error ? "unblock_error" : "unblocked"}`);
+  revalidatePath(`/browse/${targetId}`);
+  revalidatePath("/app/shortlist");
+  revalidatePath("/app/interests");
+  revalidatePath("/app/chat");
+  redirect("/app/blocked?safety=unblocked");
 }

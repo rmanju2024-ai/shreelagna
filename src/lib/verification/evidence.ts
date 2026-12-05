@@ -9,18 +9,29 @@ export function evidenceDeleteAfter(from = new Date()) {
   return from.toISOString();
 }
 
+export async function readEvidenceNames(
+  store: NonNullable<Awaited<ReturnType<typeof evidenceStore>>>,
+  folder: string,
+) {
+  const { data, error } = await store.storage.from(EVIDENCE_BUCKET).list(folder, { limit: 100 });
+  if (error || !data) return { names: null, error };
+  return {
+    names: data.map((file) => file.name).filter((name) => name && name !== ".emptyFolderPlaceholder"),
+    error: null,
+  };
+}
+
 async function removeFolder(
   store: NonNullable<Awaited<ReturnType<typeof evidenceStore>>>,
   profileId: string,
   caseId: string,
 ) {
   const folder = evidenceFolder(profileId, caseId);
-  const listed = await store.storage.from(EVIDENCE_BUCKET).list(folder);
-  const paths = (listed.data ?? [])
-    .map((file) => file.name)
-    .filter((name) => name && name !== ".emptyFolderPlaceholder")
-    .map((name) => `${folder}/${name}`);
-  if (paths.length) await store.storage.from(EVIDENCE_BUCKET).remove(paths);
+  const { names } = await readEvidenceNames(store, folder);
+  if (!names) return false;
+  if (!names.length) return true;
+  const { error } = await store.storage.from(EVIDENCE_BUCKET).remove(names.map((name) => `${folder}/${name}`));
+  return !error;
 }
 
 export async function deleteCaseEvidence(
@@ -28,7 +39,7 @@ export async function deleteCaseEvidence(
   profileId: string,
   caseId: string,
 ) {
-  await removeFolder(store, profileId, caseId);
+  return removeFolder(store, profileId, caseId);
 }
 
 /** Private bucket: nothing here is ever public; the desk reads files through short-lived signed links. */

@@ -1,16 +1,16 @@
 import { unblockProfile } from "@/app/app/safety/actions";
+import { isLegacyMemberBlocks } from "@/app/app/safety/member-blocks";
+import { collectInterestBatches, collectInterestRows } from "@/app/app/interests/interest-data";
+import { ListActionButton } from "@/app/app/shortlist/list-action-button";
 import { SafetyFlash } from "@/app/browse/safety-flash";
+import { BackToAccount } from "@/components/back-to-account";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { publicMediaUrl } from "@/lib/match/inbox-card";
-import { yearsFromDob } from "@/lib/profile/completeness";
-import { displayFirstName, maritalLabel } from "@/lib/profile/options";
-import { isMissingColumnError } from "@/lib/profile/db-errors";
+import { displayFirstName } from "@/lib/profile/options";
 import { createServiceClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
-import { profileOpenHref } from "@/lib/ui/dismiss";
 
 export default async function BlockedProfilesPage({ searchParams }: { searchParams: Promise<{ safety?: string }> }) {
   const { safety } = await searchParams;
@@ -20,94 +20,60 @@ export default async function BlockedProfilesPage({ searchParams }: { searchPara
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
   const db = createServiceClient() ?? supabase;
-  const listed = await db
+  const list = (from: number, to: number) => supabase
     .from("member_blocks")
-    .select("blocked_profile_id, created_at")
+    .select("blocked_profile_id")
     .eq("blocker_profile_id", working.id)
-    .eq("by_staff", false)
-    .order("created_at", { ascending: false });
-  const blocks = listed.error && isMissingColumnError(listed.error, "by_staff")
-    ? (
-        await db
-          .from("member_blocks")
-          .select("blocked_profile_id, created_at")
-          .eq("blocker_profile_id", working.id)
-          .order("created_at", { ascending: false })
-      ).data
-    : listed.data;
-  const ids = (blocks ?? []).map((row) => row.blocked_profile_id as string);
-  const [{ data: profiles }, { data: photos }] = ids.length
-    ? await Promise.all([
-        db.from("profiles").select(
-          "id, subject_full_name, status, current_city, current_state, current_country, occupation, date_of_birth, height_cm, qualification, mother_tongue, marital_status, employed_in",
-        ).in("id", ids),
-        db.from("media").select("profile_id, storage_path, is_primary").in("profile_id", ids).eq("kind", "photo").order("created_at"),
-      ])
-    : [{ data: [] }, { data: [] }];
-  // A block disappears with its profile, so only profiles that still exist are listed.
-  const byId = new Map((profiles ?? []).map((row) => [row.id as string, row]));
-  const photoOf = new Map<string, string>();
-  for (const row of photos ?? []) {
-    const key = row.profile_id as string;
-    if (!photoOf.has(key) || row.is_primary) photoOf.set(key, row.storage_path as string);
-  }
-  const rows = ids.filter((id) => byId.has(id));
+    .order("created_at", { ascending: false }).order("blocked_profile_id").range(from, to);
+  const filtered = await collectInterestRows((from, to) => list(from, to).eq("by_staff", false));
+  const blocks = isLegacyMemberBlocks(filtered.error) ? await collectInterestRows(list) : filtered;
+  const ids = blocks.data.map((row) => row.blocked_profile_id as string);
+  const profiles = await collectInterestBatches(ids, (batch) =>
+    db.from("profiles").select("id, subject_full_name").in("id", batch));
+  const names = new Map(profiles.data.map((row) => [row.id, displayFirstName(row.subject_full_name ?? "Member")]));
+  const failed = Boolean(blocks.error || profiles.error);
 
   return (
     <PageShell>
-      <main className="sx-stage">
+      <BackToAccount />
+      <div className="sx-stage">
         <header className="page-head-panel">
           <p className="browse-kicker">Trust &amp; safety</p>
           <h1>Blocked profiles</h1>
-          <p className="set-lead">Blocked members cannot see you and you cannot see them. Only you can unblock them.</p>
+          <p className="set-lead">You and the members you blocked cannot open each other&apos;s profiles. You can manage the blocks you placed here.</p>
         </header>
         <SafetyFlash code={safety} />
-        {rows.length ? (
+        {failed ? (
+          <p className="safety-flash is-warn" role="status">
+            Some blocked profile information could not load. <Link href="/app/blocked">Try again</Link>
+          </p>
+        ) : null}
+        {ids.length ? (
           <ul className="list-cards is-hub">
-            {rows.map((id) => {
-              const p = byId.get(id)!;
-              const photo = publicMediaUrl(photoOf.get(id));
-              const name = displayFirstName(String(p.subject_full_name ?? "Member"));
-              const age = typeof p.date_of_birth === "string" ? yearsFromDob(p.date_of_birth) : null;
-              const place = [p.current_city, p.current_state, p.current_country].filter(Boolean).join(", ");
-              const marital = maritalLabel(typeof p.marital_status === "string" ? p.marital_status : "") || "";
-              const lineOne = [age != null ? `${age} yrs` : null, p.height_cm ? `${p.height_cm} cm` : null, place || null, marital || null]
-                .filter(Boolean)
-                .join(" · ");
-              const lineTwo = [p.occupation, p.qualification, p.employed_in, p.mother_tongue]
-                .filter((bit) => typeof bit === "string" && bit.trim())
-                .join(" · ");
+            {ids.map((id) => {
+              const name = names.get(id) || "Member";
               return (
                 <li key={id} className="list-card">
-                  <Link href={profileOpenHref(id, "blocked")} className="list-card-main">
-                    <span className="list-card-photo">
-                      {photo ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={photo} alt="" />
-                      ) : (
-                        <b>{name.slice(0, 1)}</b>
-                      )}
+                  <div className="list-card-main">
+                    <span className="list-card-photo" aria-hidden="true">
+                      <b>{name.slice(0, 1)}</b>
                     </span>
                     <span className="list-card-copy">
                       <strong>{name}</strong>
-                      {p.status === "on_hold" ? <small>Listing on hold.</small> : null}
-                      {lineOne ? <small>{lineOne}</small> : null}
-                      {lineTwo ? <small>{lineTwo}</small> : null}
+                      <small>Profile blocked</small>
                     </span>
-                  </Link>
-                  <form action={unblockProfile}>
-                    <input type="hidden" name="profile_id" value={id} />
-                    <input type="hidden" name="return_to" value="/app/blocked" />
-                    <button type="submit" className="list-card-btn">Unblock</button>
+                  </div>
+                  <form action={unblockProfile.bind(null, working.id, id)}>
+                    <ListActionButton label="Unblock" busy="Unblocking…" name={`Unblock ${name}`} />
                   </form>
                 </li>
               );
             })}
           </ul>
-        ) : (
-          <p className="gz-state-card">You have not blocked anyone.</p>
+        ) : failed ? null : (
+          <p className="gz-state-card">You have not blocked anyone. Learn how to block or report a member in the <Link href="/app/safety">Safety centre</Link>.</p>
         )}
-      </main>
+      </div>
     </PageShell>
   );
 }

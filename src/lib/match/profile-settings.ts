@@ -2,6 +2,22 @@ import { asStringList } from "@/lib/profile/multi-values";
 
 export type ContactReleaseMode = "sent_interest" | "accepted_interest" | "never";
 
+export const PROFILE_SETTINGS_COLUMNS = [
+  "hide_last_seen",
+  "hide_photo_until_accept",
+  "hide_details_until_accept",
+  "contact_release_mode",
+  "notify_profile_views",
+  "hide_from_communities",
+  "hide_from_cities",
+] as const;
+
+export type ProfileSettingsColumn = (typeof PROFILE_SETTINGS_COLUMNS)[number];
+export type PauseStatus = "active" | "hidden";
+export type SettingsSaveResult =
+  | { kind: "saved"; status: string }
+  | { kind: "error"; message: string };
+
 export type ProfileSettings = {
   hideLastSeen: boolean;
   hidePhotoUntilAccept: boolean;
@@ -17,8 +33,11 @@ export type ProfileSettings = {
 };
 
 export function parseContactReleaseMode(value: unknown): ContactReleaseMode {
-  if (value === "accepted_interest" || value === "never" || value === "sent_interest") return value;
-  return "sent_interest";
+  return isContactReleaseMode(value) ? value : "sent_interest";
+}
+
+function isContactReleaseMode(value: unknown): value is ContactReleaseMode {
+  return value === "accepted_interest" || value === "never" || value === "sent_interest";
 }
 
 /** Whether this viewer may see the other family's mobile and email. */
@@ -67,29 +86,42 @@ export function canAlertProfileView(profile: { notify_profile_views?: unknown } 
   return flagOn(profile?.notify_profile_views, true);
 }
 
-function postedList(form: { getAll: (name: string) => FormDataEntryValue[] }, name: string): string[] {
-  return [...new Set(form.getAll(name).map(String).map((item) => item.trim()).filter(Boolean))];
+function postedList(form: FormData, name: string): string[] {
+  return [...new Set(form.getAll(name).filter((item) => typeof item === "string").map((item) => item.trim()).filter(Boolean))];
 }
 
 /** What Save settings writes. Interest has no switch: it always reaches Alerts. */
 export function settingsPayloadFromForm(
-  form: { get: (name: string) => FormDataEntryValue | null; getAll: (name: string) => FormDataEntryValue[] },
-  status: string,
-): Record<string, unknown> {
-  const paused = form.get("pause_profile") === "on";
-  const payload: Record<string, unknown> = {
-    hide_last_seen: form.get("hide_last_seen") === "on",
-    hide_photo_until_accept: form.get("hide_photo_until_accept") === "on",
-    hide_details_until_accept: form.get("hide_details_until_accept") === "on",
-    contact_release_mode: parseContactReleaseMode(form.get("contact_release_mode")),
-    notify_profile_views: form.get("notify_profile_views") === "on",
-    hide_from_communities: postedList(form, "hide_from_communities"),
-    hide_from_cities: postedList(form, "hide_from_cities"),
-  };
-  // Pause is the only settings choice that may change listing status, and only between live and paused.
-  // In review, on hold, draft, marriage fixed, and closed stay with staff.
-  if ((status === "active" || status === "hidden") && (paused || status === "hidden")) {
-    payload.status = paused ? "hidden" : "active";
+  form: FormData,
+  profile: Record<string, unknown>,
+  privacyOnly = false,
+): Partial<Record<ProfileSettingsColumn, boolean | string | string[]>> | null {
+  const payload: Partial<Record<ProfileSettingsColumn, boolean | string | string[]>> = {};
+  const columns = privacyOnly ? (["hide_last_seen", "hide_photo_until_accept"] as const) : PROFILE_SETTINGS_COLUMNS;
+  for (const column of columns) {
+    if (!Object.hasOwn(profile, column)) continue;
+    if (column === "contact_release_mode") {
+      const mode = form.get(column);
+      if (!isContactReleaseMode(mode)) return null;
+      payload[column] = mode;
+    } else if (column === "hide_from_communities" || column === "hide_from_cities") {
+      payload[column] = postedList(form, column);
+    } else {
+      payload[column] = form.get(column) === "on";
+    }
   }
   return payload;
+}
+
+export function canPauseProfile(status: unknown): status is PauseStatus {
+  return status === "active" || status === "hidden";
+}
+
+/** Unchanged or absent pause controls must not overwrite a newer listing status. */
+export function settingsPauseChange(form: FormData, currentStatus: string): PauseStatus | "conflict" | null {
+  const original = form.get("pause_status");
+  if (!canPauseProfile(original)) return null;
+  const requested = form.get("pause_profile") === "on" ? "hidden" : "active";
+  if (requested === original || requested === currentStatus) return null;
+  return currentStatus === original ? requested : "conflict";
 }

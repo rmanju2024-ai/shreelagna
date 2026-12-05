@@ -6678,6 +6678,23 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
   display: inline-flex !important;
   align-self: start !important;
   justify-self: start !important;
+  min-width: 0;
+  max-width: 100%;
+  text-decoration: none;
+}
+.app-main .account-hub-owner strong,
+.app-main .account-pulse-plan li strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-main .account-hub-profile-arrow {
+  color: #6f1d1b;
+  font-style: normal;
+  font-weight: 800;
+}
+.app-main a.account-hub-owner:focus-visible {
+  outline: 2px solid #6f1d1b;
+  outline-offset: 2px;
 }
 .app-main .account-hub-head .account-pulse-plan {
   grid-area: plan !important;
@@ -6718,14 +6735,32 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
   .app-main .account-hub-owner {
     align-self: start !important;
     max-width: 100% !important;
-    flex-wrap: wrap !important;
   }
+  .app-main a.account-hub-owner { min-height: 44px; }
   .app-main .account-hub-head .account-pulse-plan {
     justify-self: stretch !important;
     width: 100% !important;
     min-width: 0 !important;
     max-width: none !important;
     box-sizing: border-box !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .account-hub .account-hub-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.45rem;
+    padding-inline: 0.4rem;
+  }
+  .account-hub .account-hub-row.has-badge {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+  .account-hub .account-hub-row-copy {
+    overflow-wrap: anywhere;
+  }
+  .account-hub .account-hub-row-copy small {
+    display: block;
+    overflow: visible;
   }
 }
 

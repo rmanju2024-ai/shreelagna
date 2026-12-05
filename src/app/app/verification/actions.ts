@@ -2,83 +2,88 @@
 
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { writeAudit } from "@/lib/desk/audit";
+import { deleteCaseEvidence } from "@/lib/verification/evidence";
 import {
-  EVIDENCE_BUCKET,
-  EVIDENCE_MAX_FILES,
-  evidenceExtension,
-  evidenceFileProblem,
-  deleteCaseEvidence,
-  evidenceFolder,
-  evidenceStore,
-} from "@/lib/verification/evidence";
-import { storageFailureCode } from "@/lib/verification/evidence-rules";
+  isOpenVerification,
+  OPEN_VERIFICATION_STATUSES,
+  readMemberVerification,
+  type REVIEW_NOTICES,
+} from "@/lib/verification/member-cases";
 import { createServiceClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-import { redirect, unstable_rethrow } from "next/navigation";
+import { redirect } from "next/navigation";
 
-const IN_PROGRESS = ["requested", "in_review", "appealed"] as const;
+function feedback(code: keyof typeof REVIEW_NOTICES): never {
+  redirect(`/app/verification?review=${code}#verification-feedback`);
+}
+
+async function memberSession() {
+  const { supabase, user } = await getAuth();
+  if (!supabase || !user) feedback("auth");
+  const me = await ensureAppUser(supabase, user);
+  if (!me) feedback("auth");
+  return { supabase, me };
+}
 
 async function ownCase(caseId: string) {
-  const { supabase, user } = await getAuth();
-  if (!supabase || !user || !caseId) return null;
-  const me = await ensureAppUser(supabase, user);
-  if (!me) return null;
-  const db = createServiceClient() ?? supabase;
-  const { data: item } = await db
+  if (!caseId) feedback("stale");
+  const { supabase, me } = await memberSession();
+  const { data: item, error } = await supabase
     .from("profile_verification_cases")
     .select("id, profile_id, status, document_type")
     .eq("id", caseId)
     .eq("requested_by", me.id)
     .maybeSingle();
-  if (!item) return null;
-  return { me, db, item };
+  if (error) feedback("failed");
+  if (!item) feedback("stale");
+  const db = createServiceClient();
+  if (!db) feedback("failed");
+  return { me, db, supabase, item };
+}
+
+function refreshVerification() {
+  revalidatePath("/app/verification");
+  revalidatePath("/desk/verification");
 }
 
 export async function requestVerification(formData: FormData) {
-  const type = String(formData.get("document_type") ?? "");
-  if (type !== "identity") return;
-  const { supabase, user } = await getAuth();
-  if (!supabase || !user) return;
-  const me = await ensureAppUser(supabase, user);
-  if (!me) return;
+  const { supabase, me } = await memberSession();
   const posted = String(formData.get("profile_id") ?? "");
   const profileId = posted || me.active_profile_id || "";
-  if (!profileId) return;
-  const { data: own } = await supabase.from("profiles").select("id").eq("id", profileId).eq("created_by", me.id).maybeSingle();
-  if (!own) return;
-  const { data: open } = await supabase
+  if (!profileId) feedback("stale");
+  const state = await readMemberVerification(supabase, profileId, me.id);
+  if (!state) feedback("failed");
+  if (state.hasOpenCase) feedback("busy");
+  if (!state.canRequest) feedback("stale");
+  const { data: item, error } = await supabase
     .from("profile_verification_cases")
+    .insert({ profile_id: profileId, requested_by: me.id, document_type: "identity" })
     .select("id")
-    .eq("profile_id", profileId)
-    .eq("document_type", type)
-    .in("status", [...IN_PROGRESS])
-    .limit(1);
-  if (open?.length) return;
-  await supabase.from("profile_verification_cases").insert({ profile_id: profileId, requested_by: me.id, document_type: type });
+    .single();
+  if (error?.code === "23505") feedback("busy");
+  if (error || !item) feedback("failed");
   await writeAudit({
     actorUserId: me.id,
     actorRole: me.role,
     action: "verification.request",
     entityType: "verification_case",
-    entityId: profileId,
-    metadata: { documentType: type },
+    entityId: item.id,
+    metadata: { documentType: "identity" },
   });
-  revalidatePath("/app/verification");
+  refreshVerification();
+  feedback("requested");
 }
 
 export async function appealVerification(formData: FormData) {
   const caseId = String(formData.get("case_id") ?? "");
   const note = String(formData.get("note") ?? "").trim().slice(0, 300);
   const owned = await ownCase(caseId);
-  if (!owned || owned.item.status !== "rejected") return;
-  const { data: busy } = await owned.db
-    .from("profile_verification_cases")
-    .select("id")
-    .eq("profile_id", owned.item.profile_id)
-    .in("status", [...IN_PROGRESS])
-    .limit(1);
-  if (busy?.length) return;
-  await owned.db
+  if (owned.item.status !== "rejected" || owned.item.document_type !== "identity") feedback("stale");
+  const state = await readMemberVerification(owned.supabase, owned.item.profile_id, owned.me.id);
+  if (!state) feedback("failed");
+  if (state.hasOpenCase) feedback("busy");
+  if (!state.canAppeal || state.shown?.id !== owned.item.id) feedback("stale");
+  const { data: item, error } = await owned.db
     .from("profile_verification_cases")
     .update({
       status: "appealed",
@@ -86,7 +91,13 @@ export async function appealVerification(formData: FormData) {
       updated_at: new Date().toISOString(),
     })
     .eq("id", owned.item.id)
-    .eq("status", "rejected");
+    .eq("requested_by", owned.me.id)
+    .eq("status", "rejected")
+    .select("id")
+    .maybeSingle();
+  if (error?.code === "23505") feedback("busy");
+  if (error) feedback("failed");
+  if (!item) feedback("stale");
   await writeAudit({
     actorUserId: owned.me.id,
     actorRole: owned.me.role,
@@ -94,22 +105,25 @@ export async function appealVerification(formData: FormData) {
     entityType: "verification_case",
     entityId: owned.item.id,
   });
-  revalidatePath("/app/verification");
-  revalidatePath("/desk/verification");
+  refreshVerification();
+  feedback("appealed");
 }
 
 export async function withdrawVerification(formData: FormData) {
   const caseId = String(formData.get("case_id") ?? "");
   const owned = await ownCase(caseId);
-  if (!owned || !IN_PROGRESS.includes(owned.item.status as (typeof IN_PROGRESS)[number])) return;
-  const { error } = await owned.db
+  if (!isOpenVerification(owned.item.status)) feedback("stale");
+  const { data: item, error } = await owned.db
     .from("profile_verification_cases")
     .update({ status: "withdrawn", updated_at: new Date().toISOString() })
     .eq("id", owned.item.id)
-    .in("status", [...IN_PROGRESS]);
-  if (error) return;
-  const store = await evidenceStore();
-  if (store) await deleteCaseEvidence(store, owned.item.profile_id, owned.item.id);
+    .eq("requested_by", owned.me.id)
+    .in("status", OPEN_VERIFICATION_STATUSES)
+    .select("id")
+    .maybeSingle();
+  if (error) feedback("failed");
+  if (!item) feedback("stale");
+  const cleaned = await deleteCaseEvidence(owned.db, owned.item.profile_id, item.id).catch(() => false);
   await writeAudit({
     actorUserId: owned.me.id,
     actorRole: owned.me.role,
@@ -117,72 +131,6 @@ export async function withdrawVerification(formData: FormData) {
     entityType: "verification_case",
     entityId: owned.item.id,
   });
-  revalidatePath("/app/verification");
-  revalidatePath("/desk/verification");
-}
-
-export async function uploadVerificationEvidence(formData: FormData, options?: { redirect?: boolean }) {
-  const shouldRedirect = options?.redirect !== false;
-  const back = (code: string) => {
-    if (!shouldRedirect) return code;
-    redirect(`/app/verification?upload=${code}`);
-  };
-  try {
-    const caseId = String(formData.get("case_id") ?? "");
-    const file = formData.get("file");
-    if (!caseId || !file || typeof file !== "object" || !("arrayBuffer" in file) || !file.size) return back("missing");
-    const problem = evidenceFileProblem(file);
-    if (problem) return back(problem);
-    const extension = evidenceExtension(file);
-    if (!extension) return back("type");
-    const { supabase, user } = await getAuth();
-    if (!supabase || !user) return back("auth");
-    const me = await ensureAppUser(supabase, user);
-    if (!me) return back("auth");
-    const { data: item } = await supabase
-      .from("profile_verification_cases")
-      .select("id, profile_id, status")
-      .eq("id", caseId)
-      .eq("requested_by", me.id)
-      .maybeSingle();
-    if (!item || !["requested", "in_review", "appealed"].includes(item.status)) return back("closed");
-    const store = await evidenceStore();
-    if (!store) return back("unavailable");
-    const folder = evidenceFolder(item.profile_id, item.id);
-    const existing = await store.storage.from(EVIDENCE_BUCKET).list(folder);
-    if (existing.error) return back(storageFailureCode(existing.error.message));
-    const already = (existing.data ?? []).filter((row) => row.name && row.name !== ".emptyFolderPlaceholder").length;
-    if (already >= EVIDENCE_MAX_FILES) return back("limit");
-    const path = `${folder}/${Date.now()}.${extension}`;
-    const body = Buffer.from(await file.arrayBuffer());
-    const contentType =
-      extension === "pdf"
-        ? "application/pdf"
-        : extension === "png"
-          ? "image/png"
-          : extension === "heic"
-            ? "image/heic"
-            : extension === "heif"
-              ? "image/heif"
-              : "image/jpeg";
-    const { error } = await store.storage.from(EVIDENCE_BUCKET).upload(path, body, {
-      contentType,
-      upsert: false,
-    });
-    if (error) return back(storageFailureCode(error.message));
-    await store.from("profile_verification_cases").update({ status: "in_review", updated_at: new Date().toISOString() }).eq("id", item.id).eq("status", "requested");
-    await writeAudit({
-      actorUserId: me.id,
-      actorRole: me.role,
-      action: "verification.evidence.upload",
-      entityType: "verification_case",
-      entityId: item.id,
-      metadata: { status: "in_review" },
-    });
-    revalidatePath("/app/verification");
-    return back("ok");
-  } catch (error) {
-    unstable_rethrow(error);
-    return back("storage");
-  }
+  refreshVerification();
+  feedback(cleaned ? "withdrawn" : "cleanup");
 }

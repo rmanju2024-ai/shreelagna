@@ -1,0 +1,70 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { PROFILE_SETTINGS_COLUMNS, readProfileSettings, type SettingsSaveResult } from "@/lib/match/profile-settings";
+import { SettingsForm } from "./settings-form";
+
+const mocks = vi.hoisted(() => ({ save: vi.fn() }));
+vi.mock("@/app/app/match/actions", () => ({ saveProfileSettings: mocks.save }));
+vi.mock("@/components/push-alerts", () => ({ PushAlertsControl: () => null }));
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+function renderSettings(available = [...PROFILE_SETTINGS_COLUMNS]) {
+  return render(<SettingsForm
+    profileId="mine"
+    pauseStatus="active"
+    values={readProfileSettings({ status: "active", hide_from_cities: ["Former city", "Delhi"] })}
+    available={available}
+    communities={["Brahmin"]}
+    cities={["Delhi", "Mumbai"]}
+  />);
+}
+
+describe("Settings form", () => {
+  it("uses a labelled native select and lets members uncheck a city no longer in the catalog", async () => {
+    let finish!: (result: SettingsSaveResult) => void;
+    mocks.save.mockImplementation(() => new Promise<SettingsSaveResult>((resolve) => { finish = resolve; }));
+    renderSettings();
+    const form = screen.getByRole<HTMLFormElement>("form", { name: "Profile settings" });
+    const contact = screen.getByRole<HTMLSelectElement>("combobox", { name: "Contact release" });
+    expect(contact.tagName).toBe("SELECT");
+    fireEvent.change(contact, { target: { value: "never" } });
+    const hideLastSeen = screen.getByRole<HTMLInputElement>("switch", { name: "Hide last seen" });
+    fireEvent.click(hideLastSeen);
+    const city = screen.getByText("Hide from these cities").closest("details")!;
+    city.open = true;
+    const citySearch = screen.getByRole("searchbox", { name: /Hide from these cities/ });
+    fireEvent.change(citySearch, { target: { value: "former" } });
+    expect(fireEvent.keyDown(citySearch, { key: "Enter" })).toBe(false);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Former city" }));
+    expect(new FormData(form).getAll("hide_from_cities")).toEqual(["Delhi"]);
+
+    fireEvent.submit(form);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Saving…" }).disabled).toBe(true);
+    await act(async () => finish({ kind: "error", message: "Please try again." }));
+    expect(screen.getByRole("alert").textContent).toBe("Please try again.");
+    expect(contact.value).toBe("never");
+    expect(hideLastSeen.checked).toBe(true);
+    expect(new FormData(form).getAll("hide_from_cities")).toEqual(["Delhi"]);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save settings" }).disabled).toBe(false);
+
+    mocks.save.mockResolvedValue({ kind: "saved", status: "active" });
+    fireEvent.submit(form);
+    expect(await screen.findByText("Settings saved.")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(mocks.save.mock.calls[1][1].get("contact_release_mode")).toBe("never");
+  });
+
+  it("does not show fields the underlying schema cannot save", () => {
+    renderSettings(["hide_last_seen"]);
+    expect(screen.getByRole("switch", { name: "Hide last seen" })).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Contact release" })).toBeNull();
+    expect(screen.queryByText("Hide from these cities")).toBeNull();
+    expect(screen.getByText(/Only profile settings available/)).toBeTruthy();
+  });
+});

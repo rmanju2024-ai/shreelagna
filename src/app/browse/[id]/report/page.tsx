@@ -3,6 +3,7 @@ import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { displayFirstName } from "@/lib/profile/options";
 import { BackLink } from "@/components/back-link";
+import { SafetyFlash } from "@/app/browse/safety-flash";
 import { redirect } from "next/navigation";
 
 const REASONS = [
@@ -14,8 +15,12 @@ const REASONS = [
   { id: "other", icon: "💬", label: "Something else" },
 ];
 
-export default async function ReportProfilePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ReportProfilePage({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ safety?: string }>;
+}) {
   const { id } = await params;
+  const { safety } = await searchParams;
   const { supabase, user } = await getAuth();
   if (!supabase || !user) redirect(`/login?next=/browse/${id}/report`);
   const me = await ensureAppUser(supabase, user);
@@ -32,9 +37,8 @@ export default async function ReportProfilePage({ params }: { params: Promise<{ 
           <p className="report-kicker">Confidential · only our safety team sees this</p>
           <h1>Report {name}</h1>
           <p className="report-sub">Tell us what felt off. {name} is never told who reported.</p>
-          <form action={reportProfile} className="report-form">
-            <input type="hidden" name="profile_id" value={id} />
-            <input type="hidden" name="return_to" value={back} />
+          <SafetyFlash code={safety === "report_error" ? safety : undefined} />
+          <form action={reportProfile.bind(null, id)} className="report-form">
             <fieldset>
               <legend>What happened?</legend>
               <div className="report-reasons">

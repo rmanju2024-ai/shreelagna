@@ -32,6 +32,14 @@ describe("shared mobile CSS contract", () => {
     expect(css).toContain("overflow-y: auto !important");
   });
 
+  it("keeps Account Hub descriptions readable alongside the request badge on small phones", () => {
+    const narrow = css.match(/@media \(max-width: 480px\) \{[\s\S]*?\n\}/g)
+      ?.find((block) => block.includes(".account-hub-row"));
+    expect(narrow).toMatch(/\.account-hub-row\.has-badge \{[^}]*minmax\(0, 1fr\)/);
+    expect(narrow).toMatch(/\.account-hub-row-copy small \{[^}]*display: block;[^}]*overflow: visible;/);
+    expect(css).toMatch(/a\.account-hub-owner \{ min-height: 44px;/);
+  });
+
   it("stacks chat and preserves a visible composer", () => {
     expect(css).toContain(".wc-shell.has-thread .wc-side { display: none; }");
     expect(css).toContain(".wc-pane .wa-composer");

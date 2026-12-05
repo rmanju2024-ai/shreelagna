@@ -16,26 +16,31 @@ export async function markMarriageFixed(_prev: MarriageResult, formData: FormDat
   const source = String(formData.get("source") ?? "").trim().slice(0, 80);
   const code = String(formData.get("partner_code") ?? "").trim().toUpperCase();
   const db = createServiceClient() ?? supabase;
-  const { data: mine } = await db.from("profiles").select("id, status, created_by").eq("id", id).eq("created_by", me.id).maybeSingle();
+  const { data: mine, error: profileError } = await supabase.from("profiles").select("id, status").eq("id", id).eq("created_by", me.id).maybeSingle();
+  if (profileError) return { ok: false, error: "Could not load this profile. Try again." };
   if (!mine) return { ok: false, error: "This profile is not yours." };
   if (mine.status === "banned") return { ok: false, error: "This profile is already closed." };
+  if (mine.status === "married") return { ok: true };
 
   let partnerId: string | null = null;
   if (code) {
-    const { data: partner } = await db.from("profiles").select("id, status").eq("member_code", code).maybeSingle();
-    if (!partner || partner.id === id) return { ok: false, error: "That member ID was not found." };
-    const { data: link } = await db
+    const invalidPartner = { ok: false, error: "Use the member ID of a profile you have an accepted interest with." } as const;
+    const { data: partner, error: partnerError } = await db.from("profiles").select("id").eq("member_code", code).maybeSingle();
+    if (partnerError) return { ok: false, error: "Could not check the other member ID. Try again." };
+    if (!partner || partner.id === id) return invalidPartner;
+    const { data: link, error: interestError } = await db
       .from("interests")
       .select("id, status")
       .or(`and(from_profile_id.eq.${id},to_profile_id.eq.${partner.id}),and(from_profile_id.eq.${partner.id},to_profile_id.eq.${id})`)
       .eq("status", "accepted")
       .limit(1);
-    if (!link?.length) return { ok: false, error: "Tag a member ID only after you have both accepted." };
+    if (interestError) return { ok: false, error: "Could not check the accepted interest. Try again." };
+    if (!link?.length) return invalidPartner;
     partnerId = String(partner.id);
   }
 
   const now = new Date().toISOString();
-  const saved = await db
+  const saved = await supabase
     .from("profiles")
     .update({
       status: "married",
@@ -44,17 +49,19 @@ export async function markMarriageFixed(_prev: MarriageResult, formData: FormDat
       marriage_partner_id: partnerId,
       marriage_fixed_at: now,
     })
-    .eq("id", id);
-  if (saved.error) return { ok: false, error: "Could not save this. Try again." };
-  if (partnerId) {
-    await db
-      .from("profiles")
-      .update({ status: "married", marriage_partner_id: id, marriage_fixed_at: now })
-      .eq("id", partnerId)
-      .neq("status", "banned");
-  }
+    .eq("id", id)
+    .eq("created_by", me.id)
+    .eq("status", mine.status)
+    .select("id")
+    .maybeSingle();
+  if (saved.error || !saved.data) return { ok: false, error: "Could not save this. Try again." };
+  revalidatePath("/app/settings/closing");
   revalidatePath("/app/settings");
+  revalidatePath("/app");
+  revalidatePath("/app/account");
+  revalidatePath("/app/shortlist");
   revalidatePath("/browse");
+  revalidatePath(`/browse/${id}`);
   revalidatePath("/");
   return { ok: true };
 }

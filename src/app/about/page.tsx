@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { BackToAccount } from "@/components/back-to-account";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { PageHero } from "@/components/page-hero";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
@@ -15,17 +16,21 @@ export const metadata: Metadata = {
 export default async function AboutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string | string[] }>;
 }) {
   const [{ supabase, user }, { tab }] = await Promise.all([getAuth(), searchParams]);
   const me = supabase && user ? await ensureAppUser(supabase, user) : null;
   const desk = isStaffRole(me?.role);
-  const requests = tab === "requests" && user && supabase && !desk
-    ? await loadMemberSupportRequests(supabase).catch(() => null)
+  const activeTab = Array.isArray(tab) ? tab[0] : tab;
+  const requests = user && supabase && !desk
+    ? await loadMemberSupportRequests(supabase, activeTab === "requests").catch(() => null)
     : [];
 
   return (
     <PageShell>
+      {user && !desk && (activeTab === "help" || activeTab === "requests" || activeTab === "faq")
+        ? <BackToAccount />
+        : null}
       <div className="sx-stage public-stage">
         <PageHero
           kicker="MarriageConnect"

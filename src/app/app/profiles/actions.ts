@@ -584,11 +584,13 @@ export async function deleteOwnProfile(
   _previousState: { ok: boolean; error?: string },
   formData: FormData,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { supabase, me } = await requireMember();
+  const { supabase, me, usingService } = await requireMember();
+  if (me.role === "admin") return { ok: false, error: "This profile cannot be deleted here." };
   const profileId = String(formData.get("profile_id") ?? "");
   if (!hasDeleteConfirmation(formData.get("confirmation"))) {
     return { ok: false, error: 'Type DELETE to confirm.' };
   }
+  if (!usingService) return { ok: false, error: "This profile could not be deleted just now. Please try again." };
   const { data: profile } = await supabase
     .from("profiles")
     .select("id, created_by")
@@ -607,19 +609,10 @@ export async function deleteOwnProfile(
     const { error: storageError } = await supabase.storage.from("profile-media").remove(paths);
     if (storageError) return { ok: false, error: "Profile media could not be removed. Please try again." };
   }
-  const db = createServiceClient() ?? supabase;
-  const { data: threads } = await db
-    .from("threads")
-    .select("id")
-    .or(`profile_a.eq.${profileId},profile_b.eq.${profileId}`);
-  const threadIds = (threads ?? []).map((row) => String(row.id));
-  if (threadIds.length) {
-    await db.from("messages").delete().in("thread_id", threadIds);
-    await db.from("threads").delete().in("id", threadIds);
-  }
-  await db.from("interests").delete().or(`from_profile_id.eq.${profileId},to_profile_id.eq.${profileId}`);
-  const { error } = await db.from("profiles").delete().eq("id", profileId);
-  if (error) return { ok: false, error: "This profile could not be deleted just now. Please try again." };
+  // Let the profile deletion archive interests and cascade dependent rows atomically.
+  const { data: deleted, error } = await supabase.from("profiles").delete()
+    .eq("id", profileId).eq("created_by", me.id).select("id").maybeSingle();
+  if (error || !deleted) return { ok: false, error: "This profile could not be deleted just now. Please try again." };
   await writeAudit({
     actorUserId: me.id,
     actorRole: me.role,
@@ -628,6 +621,10 @@ export async function deleteOwnProfile(
     entityId: profileId,
   });
   revalidatePath("/app");
+  revalidatePath("/app/account");
+  revalidatePath("/app/settings/closing");
+  revalidatePath("/app/interests");
+  revalidatePath("/app/chat");
   revalidatePath("/browse");
   return { ok: true };
 }

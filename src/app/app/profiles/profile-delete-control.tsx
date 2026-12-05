@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { deleteOwnProfile } from "@/app/app/profiles/actions";
@@ -24,12 +24,12 @@ export function ProfileDeleteControl({
   const action = staff ? deleteDeskProfile : deleteOwnProfile;
   const [state, formAction, pending] = useActionState(action, initial);
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
   const [confirmation, setConfirmation] = useState("");
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const [submitted, setSubmitted] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
 
   useEffect(() => {
     if (!state.ok) return;
@@ -37,39 +37,52 @@ export function ProfileDeleteControl({
     router.refresh();
   }, [router, staff, state.ok]);
 
-  useEffect(() => {
-    if (!open) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !pending) setOpen(false);
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [open, pending]);
-
-  function close() {
+  const close = useCallback(() => {
     if (!pending) {
       setOpen(false);
       setConfirmation("");
+      setSubmitted(false);
+      trigger.current?.focus();
     }
-  }
+  }, [pending]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") close();
+      if (event.key !== "Tab" || !dialogRef.current) return;
+      const focusable = dialogRef.current.querySelectorAll<HTMLElement>("input:not([type=hidden]):not(:disabled), button:not(:disabled)");
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (!dialogRef.current.contains(document.activeElement) ||
+        (event.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [close, open]);
 
   const dialog = open ? (
     <div className="profile-delete-layer" role="presentation" onMouseDown={close}>
       <div
-        className="profile-delete-dialog card-3d"
+        ref={dialogRef}
+        className="profile-delete-dialog card-3d max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="delete-profile-title"
-        aria-describedby="delete-profile-description"
+        aria-labelledby={titleId}
+        aria-describedby={descriptionId}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <span className="profile-delete-dialog-icon" aria-hidden>!</span>
         <p className="browse-kicker">Permanent action</p>
-        <h2 id="delete-profile-title">Delete this profile?</h2>
-        <p id="delete-profile-description">
-          This permanently removes the profile, photos, introductions, chats, interests, and related records. It cannot be undone.
+        <h2 id={titleId}>Delete this profile?</h2>
+        <p id={descriptionId}>
+          This permanently removes the profile, photos, introductions, and chats. Other members may still see a closed entry for past interests. This cannot be undone.
         </p>
-        <form action={formAction} className="profile-delete-dialog-form">
+        <form action={formAction} onSubmit={() => setSubmitted(true)} className="profile-delete-dialog-form">
           <input type="hidden" name="profile_id" value={profileId} />
           <label>
             Type <b>{DELETE_PROFILE_WORD}</b> to continue
@@ -77,13 +90,13 @@ export function ProfileDeleteControl({
               name="confirmation"
               value={confirmation}
               autoComplete="off"
-              autoFocus
+              spellCheck={false}
               onChange={(event) => setConfirmation(event.target.value)}
             />
           </label>
-          {!state.ok && state.error ? <p className="profile-delete-error" role="alert">{state.error}</p> : null}
+          {submitted && !pending && !state.ok && state.error ? <p className="profile-delete-error" role="alert">{state.error}</p> : null}
           <div className="profile-delete-dialog-actions">
-            <button type="button" className={btnGhost} disabled={pending} onClick={close}>
+            <button type="button" className={btnGhost} disabled={pending} onClick={close} autoFocus>
               Keep profile
             </button>
             <button
@@ -104,6 +117,7 @@ export function ProfileDeleteControl({
       <div className={`profile-delete-control${compact ? " is-compact" : ""}`}>
       {!compact ? <p>Remove this matrimonial profile permanently. This cannot be undone.</p> : null}
       <button
+        ref={trigger}
         className={btnGhost}
         type="button"
         onClick={() => setOpen(true)}
@@ -111,7 +125,7 @@ export function ProfileDeleteControl({
         Delete profile
       </button>
       </div>
-      {mounted && dialog ? createPortal(dialog, document.body) : dialog}
+      {dialog ? createPortal(dialog, document.body) : null}
     </>
   );
 }

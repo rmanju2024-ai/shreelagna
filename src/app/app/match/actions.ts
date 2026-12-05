@@ -5,7 +5,8 @@ import { writeAudit } from "@/lib/desk/audit";
 import { recordAndDeliverNotice } from "@/lib/notify/house-notice";
 import { missingPayloadColumn, isMissingColumnError } from "@/lib/profile/db-errors";
 import { chatReceivedCopy, interestAcceptedCopy, interestAcceptedOwnCopy, interestDeclinedCopy } from "@/lib/match/alert-copy";
-import { settingsPayloadFromForm } from "@/lib/match/profile-settings";
+import { settingsPauseChange, settingsPayloadFromForm, type SettingsSaveResult } from "@/lib/match/profile-settings";
+import { loadSettingsProfile } from "@/lib/match/settings-profile";
 import { orderedProfilePair, pairCanChat, hasAcceptedInterest, isStalePending, trimDeclineReason } from "@/lib/match/interest-status";
 import { loadMembership } from "@/lib/membership/load";
 import { canSearchFamilies } from "@/lib/profile/visibility";
@@ -224,28 +225,50 @@ export async function respondInterest(formData: FormData) {
 }
 
 export async function savePrivacy(formData: FormData) {
-  await saveProfileSettings(formData);
+  const result = await updateProfileSettings(formData, true);
+  redirect(result.kind === "saved" ? "/app/settings" : "/app/settings?error=save");
 }
 
-export async function saveProfileSettings(formData: FormData) {
+export async function saveProfileSettings(
+  _previous: SettingsSaveResult | null,
+  formData: FormData,
+): Promise<SettingsSaveResult> {
+  return updateProfileSettings(formData);
+}
+
+async function updateProfileSettings(formData: FormData, privacyOnly = false): Promise<SettingsSaveResult> {
   const { supabase, me } = await requireMember();
-  const profileId = String(formData.get("profile_id") ?? "");
-  if (!profileId) redirect("/app");
-  const { data: mine } = await supabase
-    .from("profiles")
-    .select("id, status")
-    .eq("id", profileId)
-    .eq("created_by", me.id)
-    .maybeSingle();
-  if (!mine) redirect("/app");
-  const payload = settingsPayloadFromForm(formData, mine.status);
-  let { error } = await supabase.from("profiles").update(payload).eq("id", profileId);
-  while (error && missingPayloadColumn(error, payload)) {
-    delete payload[missingPayloadColumn(error, payload)!];
-    const again = await supabase.from("profiles").update(payload).eq("id", profileId);
-    error = again.error;
+  const profileId = formData.get("profile_id");
+  const saveError = { kind: "error", message: "Settings could not be saved. Please try again." } as const;
+  const conflict = { kind: "error", message: "This profile’s listing status changed. Reload Settings and try again." } as const;
+  if (typeof profileId !== "string" || !profileId) return saveError;
+  const { profile, error } = await loadSettingsProfile(supabase, me.id, profileId);
+  if (error || !profile) return saveError;
+
+  const settings = settingsPayloadFromForm(formData, profile, privacyOnly);
+  if (!settings) return { kind: "error", message: "Choose a contact release option and save again." };
+  const status = privacyOnly ? null : settingsPauseChange(formData, profile.status);
+  if (status === "conflict") return conflict;
+  const payload = { ...settings, ...(status ? { status } : {}) };
+  if (Object.keys(payload).length === 0) {
+    return { kind: "error", message: "These settings are not available yet." };
   }
-  if (error) redirect("/app/settings?error=save");
+  const update = supabase
+    .from("profiles")
+    .update(payload)
+    .eq("id", profileId)
+    .eq("created_by", me.id);
+  // Only a pause/resume transition writes status, and never over a concurrent staff change.
+  if (status) update.eq("status", profile.status);
+  const { data: saved, error: updateError } = await update.select("status").maybeSingle();
+  if (updateError) {
+    if (updateError.code === "23514" && updateError.message.includes("profiles_contact_release_mode_check")) {
+      return { kind: "error", message: "This contact release option is not available yet. Choose another option and save again." };
+    }
+    return saveError;
+  }
+  if (!saved) return status ? conflict : saveError;
+
   await writeAudit({
     actorUserId: me.id,
     actorRole: me.role,
@@ -253,8 +276,8 @@ export async function saveProfileSettings(formData: FormData) {
     entityType: "profile",
     entityId: profileId,
     metadata: {
-      paused: payload.status === "hidden",
-      status: payload.status,
+      paused: saved.status === "hidden",
+      status: saved.status,
       hideLastSeen: payload.hide_last_seen,
       hidePhotos: payload.hide_photo_until_accept,
       hideDetails: payload.hide_details_until_accept,
@@ -265,7 +288,7 @@ export async function saveProfileSettings(formData: FormData) {
   revalidatePath("/app/settings");
   revalidatePath("/browse");
   revalidatePath("/", "layout");
-  redirect("/app/settings");
+  return { kind: "saved", status: saved.status };
 }
 
 export async function sendChat(formData: FormData) {

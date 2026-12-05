@@ -5,7 +5,9 @@ import {
   contactMayRelease,
   flagOn,
   parseContactReleaseMode,
+  PROFILE_SETTINGS_COLUMNS,
   readProfileSettings,
+  settingsPauseChange,
   settingsPayloadFromForm,
 } from "./profile-settings";
 
@@ -73,7 +75,8 @@ describe("profile settings", () => {
     expect(readProfileSettings({ status: "active" }).hideFromCommunities).toEqual([]);
   });
 
-  it("saves every settings choice and does not pause a draft", () => {
+  it("saves checked settings and trims/deduplicates submitted list values", () => {
+    const profile = Object.fromEntries(PROFILE_SETTINGS_COLUMNS.map((column) => [column, null]));
     const form = new FormData();
     form.set("hide_last_seen", "on");
     form.set("hide_photo_until_accept", "on");
@@ -82,9 +85,9 @@ describe("profile settings", () => {
     form.set("notify_profile_views", "on");
     form.append("hide_from_communities", "Brahmin");
     form.append("hide_from_communities", " Brahmin ");
+    form.append("hide_from_communities", new Blob(["not a community"]), "upload.txt");
     form.append("hide_from_cities", "Bengaluru");
-    form.set("pause_profile", "on");
-    expect(settingsPayloadFromForm(form, "active")).toEqual({
+    expect(settingsPayloadFromForm(form, profile)).toEqual({
       hide_last_seen: true,
       hide_photo_until_accept: true,
       hide_details_until_accept: true,
@@ -92,26 +95,55 @@ describe("profile settings", () => {
       notify_profile_views: true,
       hide_from_communities: ["Brahmin"],
       hide_from_cities: ["Bengaluru"],
-      status: "hidden",
     });
-    const draft = settingsPayloadFromForm(form, "draft");
-    expect(draft.status).toBeUndefined();
-    const inReview = settingsPayloadFromForm(form, "pending_review");
-    expect(inReview.status).toBeUndefined();
-    expect(inReview.hide_last_seen).toBe(true);
-    const live = new FormData();
-    live.set("hide_last_seen", "on");
-    expect(settingsPayloadFromForm(live, "active").status).toBeUndefined();
-    expect(settingsPayloadFromForm(live, "on_hold").status).toBeUndefined();
     const cleared = new FormData();
-    expect(settingsPayloadFromForm(cleared, "hidden")).toMatchObject({
+    cleared.set("contact_release_mode", "sent_interest");
+    expect(settingsPayloadFromForm(cleared, profile)).toMatchObject({
       hide_last_seen: false,
       hide_photo_until_accept: false,
       notify_profile_views: false,
       hide_from_communities: [],
       hide_from_cities: [],
       contact_release_mode: "sent_interest",
-      status: "active",
     });
+  });
+
+  it("omits unavailable columns and preserves fields omitted by the legacy privacy form", () => {
+    const form = new FormData();
+    form.set("hide_last_seen", "on");
+    expect(settingsPayloadFromForm(form, { hide_last_seen: false, hide_from_cities: ["Pune"] })).toEqual({
+      hide_last_seen: true,
+      hide_from_cities: [],
+    });
+    expect(settingsPayloadFromForm(form, {
+      hide_last_seen: false,
+      hide_photo_until_accept: true,
+      hide_from_cities: ["Pune"],
+      contact_release_mode: "never",
+    }, true)).toEqual({ hide_last_seen: true, hide_photo_until_accept: false });
+  });
+
+  it("does not default an invalid or omitted contact rule to a less private mode", () => {
+    const form = new FormData();
+    const profile = { contact_release_mode: "never" };
+    expect(settingsPayloadFromForm(form, profile)).toBeNull();
+    form.set("contact_release_mode", "unexpected");
+    expect(settingsPayloadFromForm(form, profile)).toBeNull();
+  });
+
+  it("transitions only a rendered pause control the member actually changed", () => {
+    const form = new FormData();
+    expect(settingsPauseChange(form, "hidden")).toBeNull();
+    form.set("pause_status", "active");
+    expect(settingsPauseChange(form, "hidden")).toBeNull();
+    form.set("pause_profile", "on");
+    expect(settingsPauseChange(form, "active")).toBe("hidden");
+    expect(settingsPauseChange(form, "hidden")).toBeNull();
+    for (const status of ["draft", "pending_review", "on_hold", "closed"]) {
+      expect(settingsPauseChange(form, status)).toBe("conflict");
+    }
+    form.set("pause_status", "hidden");
+    form.delete("pause_profile");
+    expect(settingsPauseChange(form, "hidden")).toBe("active");
   });
 });

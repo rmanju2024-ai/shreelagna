@@ -44,31 +44,18 @@ export const ACCOUNT_GROUPS = [
   },
 ] as const;
 
-export function accountInboxCounts(inbox: { chatUnread: number; alertUnread: number; likesPending: number }) {
-  return {
-    "/app/chat": inbox.chatUnread,
-    "/app/interests": inbox.likesPending,
-    "/app/alerts": inbox.alertUnread,
-  } as Record<string, number>;
+export function accountProfileName(profile: { subject_full_name?: string | null; surname?: string | null }): string {
+  const name = profile.subject_full_name?.trim().replace(/\s+/g, " ") ?? "";
+  const surname = profile.surname?.trim().replace(/\s+/g, " ") ?? "";
+  const hasSurname = ` ${name.toLowerCase()} `.includes(` ${surname.toLowerCase()} `);
+  return [name, hasSurname ? "" : surname].filter(Boolean).join(" ") || "Unnamed profile";
 }
 
-export function accountOwnerName(
-  rows: { id?: string | null; subject_full_name?: string | null; surname?: string | null }[],
-  activeId?: string | null,
-  fallback?: string | null,
-): string {
-  const match = rows.find((row) => row.id && row.id === activeId) ?? rows[0];
-  const fromProfile = typeof match?.subject_full_name === "string" ? match.subject_full_name.trim() : "";
-  const surname = typeof match?.surname === "string" ? match.surname.trim() : "";
-  const named = [fromProfile, surname && !fromProfile.toLowerCase().includes(surname.toLowerCase()) ? surname : ""]
-    .filter(Boolean)
-    .join(" ");
-  const fromAccount = typeof fallback === "string" ? fallback.trim() : "";
-  return named || fromAccount;
-}
-
-export function bannerProfileChip(profileName?: string | null): { label: string; pending: boolean } {
-  const name = typeof profileName === "string" ? profileName.trim() : "";
-  if (name) return { label: name, pending: false };
-  return { label: "Not created yet", pending: true };
+/** Match the Account section without taking over Discover, Inbox or staff tools. */
+export function isAccountSection(pathname: string): boolean {
+  return pathname === "/app" || pathname === "/app/account" || pathname.startsWith("/app/account/")
+    || pathname === "/app/profiles" || pathname.startsWith("/app/profiles/")
+    || ACCOUNT_GROUPS.some((group) => group.items.some(({ href }) =>
+      href.startsWith("/app/") && (pathname === href || pathname.startsWith(`${href}/`)),
+    ));
 }

@@ -5,15 +5,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FaqList } from "./faq";
 import { AboutHelpTabs } from "./tabs";
 
+const push = vi.hoisted(() => vi.fn((href: string) => window.history.pushState({}, "", href)));
 vi.mock("@/app/about/support-requests", () => ({ SupportRequests: () => null }));
 vi.mock("@/app/contact/actions", () => ({ submitContact: vi.fn() }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push }),
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 afterEach(() => {
   cleanup();
+  push.mockClear();
   window.history.replaceState({}, "", "/");
 });
 
@@ -51,8 +53,9 @@ describe("member FAQs", () => {
     window.history.replaceState({}, "", "/about");
     const { rerender } = render(<AboutHelpTabs user={false} />);
     fireEvent.click(screen.getByRole("tab", { name: /FAQs/ }));
+    expect(push).toHaveBeenCalledWith("/about?tab=faq", { scroll: false });
     expect(window.location.search).toBe("?tab=faq");
-    // The App Router updates useSearchParams when native history changes.
+    // The App Router re-renders with the new search parameters.
     rerender(<AboutHelpTabs user={false} />);
     expect(screen.getByRole("tabpanel", { name: "FAQs" })).toBeTruthy();
   });
@@ -70,6 +73,13 @@ describe("member FAQs", () => {
     render(<AboutHelpTabs user={false} />);
     const href = screen.getByRole("link", { name: "Continue with Gmail" }).getAttribute("href")!;
     expect(new URL(href, window.location.origin).searchParams.get("next")).toBe("/about?tab=requests");
+  });
+
+  it("counts only open requests and navigates to the server-loaded request tab", () => {
+    const row = { id: "open", created_at: "2026-11-14T06:00:00Z", enquiry_type: "general", message: "Note", replies: [] };
+    render(<AboutHelpTabs user requests={[{ ...row, status: "new" }, { ...row, id: "done", status: "done" }]} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Your requests (1 open)" }));
+    expect(push).toHaveBeenCalledWith("/about?tab=requests", { scroll: false });
   });
 
   it("opens the profile review Help form and exposes request tracking next to it", () => {

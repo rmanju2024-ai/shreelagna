@@ -12,7 +12,7 @@ export type PlanMark = {
 export function planHeaderMarks(input: {
   access: Pick<Membership, "kind" | "live" | "lapsed" | "label" | "daysLeft" | "until">;
   pendingName?: string | null;
-  used: number;
+  used: number | null;
   limit: number | null;
 }): PlanMark[] {
   const { access } = input;
@@ -46,7 +46,7 @@ export function planHeaderMarks(input: {
       tone: "soft",
     });
   }
-  if (access.live) {
+  if (access.live && input.used !== null) {
     marks.push({
       id: "use",
       text: input.limit == null ? `${input.used}` : `${input.used} of ${input.limit}`,

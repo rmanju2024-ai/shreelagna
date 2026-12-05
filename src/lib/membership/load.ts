@@ -15,11 +15,12 @@ import { istDayStart } from "@/lib/time/ist";
 type QueryResult = { data: unknown[] | null; error?: unknown };
 type Query = {
   eq: (col: string, value: string) => Query;
+  not: (col: string, operator: string, value: null) => Query;
   gte: (col: string, value: string) => Query & PromiseLike<QueryResult>;
   in: (col: string, value: string[]) => Query & PromiseLike<QueryResult>;
   order: (col: string, opts: { ascending: boolean }) => Query & PromiseLike<QueryResult>;
   limit: (n: number) => Query;
-  maybeSingle: () => PromiseLike<{ data: unknown }>;
+  maybeSingle: () => PromiseLike<{ data: unknown; error?: unknown }>;
 };
 
 type Db = {
@@ -37,6 +38,7 @@ async function membershipRow(
   userId: string,
   status: "active" | "pending",
   profileId?: string | null,
+  throwOnError = false,
 ): Promise<(PaidRow & { profile_id?: string | null }) | null> {
   const orderCol = status === "pending" ? "created_at" : "ends_at";
   try {
@@ -46,9 +48,12 @@ async function membershipRow(
       .eq("user_id", userId)
       .eq("status", status);
     if (profileId) query = query.eq("profile_id", profileId);
-    const { data } = await query.order(orderCol, { ascending: false }).limit(1).maybeSingle();
+    if (status === "pending") query = query.eq("source", "request");
+    const { data, error } = await query.order(orderCol, { ascending: false }).limit(1).maybeSingle();
+    if (error && throwOnError) throw error;
     return (data as PaidRow & { profile_id?: string | null }) ?? null;
-  } catch {
+  } catch (error) {
+    if (throwOnError) throw error;
     return null;
   }
 }
@@ -64,7 +69,9 @@ export async function fetchPaidMembership(
     let query = asDb(db)
       .from("memberships")
       .select("plan_code, status, starts_at, ends_at, profile_id")
-      .eq("user_id", userId);
+      .eq("user_id", userId)
+      .eq("status", "cancelled")
+      .not("ends_at", "is", null);
     if (profileId) query = query.eq("profile_id", profileId);
     const { data } = await query.order("ends_at", { ascending: false }).limit(1).maybeSingle();
     return (data as PaidRow | null) ?? null;
@@ -77,8 +84,10 @@ export async function fetchPendingPlanCode(
   db: unknown,
   userId: string,
   profileId?: string | null,
+  { throwOnError = false } = {},
 ): Promise<string | null> {
-  const row = await membershipRow(db, userId, "pending", profileId);
+  if (!profileId) return null;
+  const row = await membershipRow(db, userId, "pending", profileId, throwOnError);
   return row?.plan_code ?? null;
 }
 
@@ -112,6 +121,7 @@ export async function loadInterestQuota(
   profileIds: string[],
   knownPlans?: PlanCard[],
 ): Promise<InterestQuota> {
+  if (!access.live) return resolveQuota(0, 0);
   const known = access.planCode ? knownPlans?.find((plan) => plan.code === access.planCode) : null;
   const [plan, bonus, paid, bornAt] = await Promise.all([
     known || !access.planCode || access.planCode === "welcome" ? Promise.resolve(known ?? null) : fetchPlanByCode(db, access.planCode),
@@ -126,9 +136,8 @@ export async function loadInterestQuota(
   ]);
   const limit = withBonusSlots(interestLimitFor(access.kind, plan?.interestLimit), bonus);
   if (!profileIds.length) return resolveQuota(limit, 0);
-  let welcomeStartedAt = bornAt || me.welcome_started_at;
   const since = quotaWindowStart(access.kind, {
-    welcomeStartedAt,
+    welcomeStartedAt: bornAt || me.welcome_started_at,
     paidStartsAt: paid?.starts_at,
   });
   try {
@@ -191,12 +200,20 @@ export async function loadMembership(
   if (me.role !== "admin" && me.role !== "service" && !profileId) {
     return NO_PLAN;
   }
-  const paid =
-    me.role === "admin" || me.role === "service" ? null : await fetchPaidMembership(db, me.id, profileId);
+  const house = me.role === "admin" || me.role === "service";
+  const [paid, startedAt] = await Promise.all([
+    house ? null : fetchPaidMembership(db, me.id, profileId),
+    !house && profileId && profile?.created_at === undefined
+      ? asDb(db).from("profiles").select("created_at").eq("id", profileId).eq("created_by", me.id).maybeSingle().then(
+          ({ data }) => (data as { created_at?: string | null } | null)?.created_at ?? null,
+          () => null,
+        )
+      : profile?.created_at ?? null,
+  ]);
   const named = paid?.plan_code ? await fetchPlanByCode(db, paid.plan_code) : null;
   return resolveMembership({
     role: me.role,
-    welcomeStartedAt: profile?.created_at ?? null,
+    welcomeStartedAt: startedAt,
     welcomeDays: me.welcome_days,
     paid,
     planName: named?.name,

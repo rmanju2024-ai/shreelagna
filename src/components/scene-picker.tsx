@@ -1,18 +1,23 @@
 "use client";
 
-import { useState } from "react";
-import { SCENE_OPTIONS, type SceneId, writeSceneCookie } from "@/lib/ui/scenes";
+import { useId, useSyncExternalStore } from "react";
+import { parseScene, SCENE_OPTIONS, type SceneId, writeSceneCookie } from "@/lib/ui/scenes";
+
+function subscribe(onChange: () => void) {
+  window.addEventListener("sl-scene", onChange);
+  return () => window.removeEventListener("sl-scene", onChange);
+}
 
 export function ScenePicker({ initial }: { initial: SceneId }) {
-  const [scene, setScene] = useState<SceneId>(initial);
-
-  function pick(id: SceneId) {
-    setScene(id);
-    writeSceneCookie(id);
-  }
+  const titleId = useId();
+  const scene = useSyncExternalStore(
+    subscribe,
+    () => parseScene(document.documentElement.dataset.scene ?? initial),
+    () => initial,
+  );
 
   return (
-    <section className="mb-5" aria-label="Display theme">
+    <section className="mb-5" aria-labelledby={titleId}>
       <div
         className="scene-picker-lead"
         style={{
@@ -24,12 +29,12 @@ export function ScenePicker({ initial }: { initial: SceneId }) {
         }}
       >
         <p style={{ color: "#6f1d1b", WebkitTextFillColor: "#6f1d1b" }}>Look of the site</p>
-        <h2 style={{ color: "#3f0e0d", WebkitTextFillColor: "#3f0e0d" }}>Site theme</h2>
+        <h2 id={titleId} style={{ color: "#3f0e0d", WebkitTextFillColor: "#3f0e0d" }}>Site theme</h2>
         <span style={{ color: "#3f0e0d", WebkitTextFillColor: "#3f0e0d" }}>
-          Screensaver for every page. Applies at once on this browser.
+          Change the colors and background across the site. Applies at once in this browser.
         </span>
       </div>
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4" role="group">
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {SCENE_OPTIONS.map((item) => {
           const on = scene === item.id;
           return (
@@ -37,8 +42,10 @@ export function ScenePicker({ initial }: { initial: SceneId }) {
               key={item.id}
               type="button"
               aria-pressed={on}
-              onClick={() => pick(item.id)}
-              className={`flex items-center gap-2.5 rounded-2xl border px-2.5 py-2 text-left ${
+              aria-label={item.label}
+              aria-describedby={`${titleId}-${item.id}`}
+              onClick={() => writeSceneCookie(item.id)}
+              className={`flex min-h-12 min-w-0 items-center gap-2.5 rounded-2xl border px-2.5 py-2 text-left ${
                 on
                   ? "border-[#6f1d1b] bg-[#fff4e4] shadow-[0_3px_0_#8a5a1e]"
                   : "border-[#e2c48a] bg-[#fffdf8] shadow-[0_3px_0_#d4b078]"
@@ -46,10 +53,11 @@ export function ScenePicker({ initial }: { initial: SceneId }) {
             >
               <span className="h-9 w-12 shrink-0 rounded-lg" style={{ background: item.wash }} aria-hidden />
               <span className="min-w-0 flex-1">
-                <b className="block truncate text-sm">{item.label}</b>
-                <small className="block truncate text-[0.7rem] text-[var(--muted)]">{item.hint}</small>
+                <b className="block text-sm">{item.label}</b>
+                <small id={`${titleId}-${item.id}`} className="block text-[0.7rem] text-[#6a574c]">{item.hint}</small>
               </span>
               <span
+                aria-hidden="true"
                 className={`shrink-0 rounded-full px-2 py-0.5 text-[0.62rem] font-extrabold uppercase ${
                   on ? "bg-[#6f1d1b] text-[#fff8f0]" : "bg-[#efe3cc] text-[#6a574c]"
                 }`}

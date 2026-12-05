@@ -1,34 +1,45 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EVIDENCE_MAX_FILES, UPLOAD_NOTES, evidenceFileProblem } from "@/lib/verification/evidence-rules";
 
 const ACCEPT = "application/pdf,image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.pdf,.heic,.heif";
 
-export function VerifyDrop({ caseId, uploaded }: { caseId: string; uploaded: number }) {
+export function VerifyDrop({ caseId, uploaded }: { caseId: string; uploaded: number | null }) {
   const router = useRouter();
+  const helpId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const request = useRef<XMLHttpRequest | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
-  const [note, setNote] = useState<string | null>(null);
-  const [tone, setTone] = useState<"warn" | "ok">("warn");
-  const full = uploaded >= EVIDENCE_MAX_FILES;
+  const [code, setCode] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState(0);
+  const count = Math.max(uploaded ?? 0, confirmed);
+  const full = count >= EVIDENCE_MAX_FILES;
+
+  useEffect(() => () => request.current?.abort(), []);
+
+  function finish(result: string) {
+    request.current = null;
+    setProgress(null);
+    setCode(Object.hasOwn(UPLOAD_NOTES, result) ? result : "storage");
+    if (inputRef.current) inputRef.current.value = "";
+  }
 
   function choose(file: File | null) {
-    if (!file || progress !== null) return;
+    if (!file || request.current || full) return;
     const problem = evidenceFileProblem(file);
     if (problem) {
-      setTone("warn");
-      setNote(UPLOAD_NOTES[problem]);
-      if (inputRef.current) inputRef.current.value = "";
+      finish(problem);
       return;
     }
-    setNote(null);
+    setCode(null);
     setProgress(0);
     const body = new FormData();
     body.set("case_id", caseId);
     body.set("file", file);
     const xhr = new XMLHttpRequest();
+    request.current = xhr;
     xhr.open("POST", "/app/verification/upload");
     xhr.timeout = 60_000;
     xhr.upload.onprogress = (event) => {
@@ -36,54 +47,46 @@ export function VerifyDrop({ caseId, uploaded }: { caseId: string; uploaded: num
       setProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
     };
     xhr.onload = () => {
-      let code = "storage";
+      let result: string;
       try {
-        code = String(JSON.parse(xhr.responseText).code ?? "storage");
+        result = String(JSON.parse(xhr.responseText).code ?? "storage");
       } catch {
-        if (xhr.status === 413) code = "size";
-        else if (xhr.status === 401) code = "auth";
-        else if (xhr.status === 408 || xhr.status === 504) code = "network";
-        else code = xhr.status >= 200 && xhr.status < 300 ? "ok" : "storage";
+        result = xhr.status === 413 ? "size" : xhr.status === 401 ? "auth"
+          : xhr.status === 408 || xhr.status === 504 ? "network" : "storage";
       }
-      if (xhr.status >= 200 && xhr.status < 300 && code === "ok") {
-        setProgress(100);
-        setTone("ok");
-        setNote(UPLOAD_NOTES.ok);
-        router.refresh();
-      } else {
-        setProgress(null);
-        setTone("warn");
-        setNote(UPLOAD_NOTES[code] ?? UPLOAD_NOTES.storage);
-      }
-      if (inputRef.current) inputRef.current.value = "";
-      window.setTimeout(() => setProgress(null), 700);
+      if (result === "ok" && (xhr.status < 200 || xhr.status >= 300)) result = "storage";
+      if (result === "ok") setConfirmed(count + 1);
+      finish(result);
+      if (["ok", "closed", "limit", "network"].includes(result)) router.refresh();
     };
-    const fail = (code: string) => {
-      setProgress(null);
-      setTone("warn");
-      setNote(UPLOAD_NOTES[code] ?? UPLOAD_NOTES.network);
-      if (inputRef.current) inputRef.current.value = "";
+    const disconnected = () => {
+      finish("network");
+      router.refresh();
     };
-    xhr.onerror = () => fail("network");
-    xhr.ontimeout = () => fail("network");
+    xhr.onerror = disconnected;
+    xhr.ontimeout = disconnected;
     xhr.send(body);
   }
 
   return (
     <div className="verify-drop">
-      <p className="verify-drop-lead">
+      <p className="verify-drop-lead" id={helpId}>
         {full
           ? `All ${EVIDENCE_MAX_FILES} documents are in.`
-          : uploaded
-            ? `${uploaded} of ${EVIDENCE_MAX_FILES} documents in. Choose another to add it.`
-            : "Choose a PDF, JPG, PNG, or HEIC photo. It uploads as soon as you choose it. Keep it under 4.5 MB."}
+          : uploaded === null
+            ? "We couldn’t check how many documents are on this request. You can still choose a document."
+            : count > 0
+              ? `${count} of ${EVIDENCE_MAX_FILES} documents in. Choose another to add it.`
+              : null}
+        {!full ? " Choose a PDF, JPG, PNG, or HEIC photo up to 4.5 MB. It uploads as soon as you choose it." : null}
       </p>
       {full ? null : (
-        <label className={`verify-drop-well${progress !== null ? " is-busy" : ""}`}>
+        <label className={`verify-drop-well focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#7a1f2b]${progress !== null ? " is-busy" : ""}`}>
           <input
             ref={inputRef}
             type="file"
             accept={ACCEPT}
+            aria-describedby={helpId}
             disabled={progress !== null}
             onChange={(event) => choose(event.target.files?.[0] ?? null)}
           />
@@ -91,13 +94,13 @@ export function VerifyDrop({ caseId, uploaded }: { caseId: string; uploaded: num
         </label>
       )}
       {progress !== null ? (
-        <div className="verify-drop-bar" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+        <div className="verify-drop-bar" role="progressbar" aria-label="Document upload" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
           <i style={{ width: `${progress}%` }} />
         </div>
       ) : null}
-      {note ? (
-        <p className={`verify-note${tone === "ok" ? " is-ok" : ""}`} role="alert">
-          {note}
+      {code ? (
+        <p className={`verify-note${code === "ok" ? " is-ok" : ""}`} role={code === "ok" ? "status" : "alert"}>
+          {UPLOAD_NOTES[code]}
         </p>
       ) : null}
     </div>

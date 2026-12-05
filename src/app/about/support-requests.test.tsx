@@ -44,4 +44,13 @@ describe("Your requests", () => {
     expect(screen.getByRole("status").textContent).toMatch(/Could not load/);
     expect(screen.queryByText(/will appear here/)).toBeNull();
   });
+
+  it("distinguishes requests about the same topic by status and submitted time in IST", () => {
+    render(<SupportRequests requests={[
+      request,
+      { ...request, id: "another", status: "on_hold", created_at: "2026-11-14T20:01:00Z" },
+    ]} />);
+    expect(screen.getByRole("button", { name: /General help Resolved.*14 Nov 2026.*11:30 am IST/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /General help Paused.*15 Nov 2026.*1:31 am IST/ })).toBeTruthy();
+  });
 });

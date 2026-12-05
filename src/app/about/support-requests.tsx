@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { FieldMark } from "@/app/app/profiles/field-mark";
@@ -16,12 +16,6 @@ import {
 } from "@/lib/desk/tickets";
 import { formatIstDateTime } from "@/lib/time/ist";
 
-function when(iso: string) {
-  const at = new Date(iso);
-  if (Number.isNaN(at.getTime())) return "";
-  return at.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
-}
-
 function ReplyList({ replies }: { replies: TicketReply[] }) {
   if (!replies.length) return null;
   return (
@@ -33,7 +27,7 @@ function ReplyList({ replies }: { replies: TicketReply[] }) {
             <time dateTime={reply.created_at}>
               {reply.sender === "member" ? "You" : "Staff"} · {formatIstDateTime(reply.created_at)}
             </time>
-            <p className="whitespace-pre-wrap">{reply.body}</p>
+            <p className="whitespace-pre-wrap wrap-anywhere">{reply.body}</p>
           </li>
         ))}
       </ol>
@@ -100,6 +94,7 @@ function RequestDialog({
 }) {
   const tone = memberRequestStatus(request.status);
   const ref = useTicketDialog(request.id, onClose);
+  const submittedAt = formatIstDateTime(request.created_at);
 
   return createPortal(
     <div className="help-request-layer" role="presentation" onClick={onClose}>
@@ -116,9 +111,7 @@ function RequestDialog({
           <div>
             <p className="browse-kicker">Support request</p>
             <h3 id="help-request-title">{ticketEnquiryLabel(request.enquiry_type)}</h3>
-            <p className="help-request-meta">
-              {when(request.created_at) ? <span>{when(request.created_at)}</span> : null}
-            </p>
+            {submittedAt ? <p className="help-request-meta"><time dateTime={request.created_at}>{submittedAt}</time></p> : null}
           </div>
           <div className="help-request-head-actions">
             <span className={`desk-pill ${ticketStatusClass(request.status)}`}>{tone.label}</span>
@@ -145,15 +138,20 @@ function RequestDialog({
 function SupportRequestRow({ request }: { request: MemberSupportRequest }) {
   const [open, setOpen] = useState(false);
   const status = memberRequestStatus(request.status);
+  const submittedAt = formatIstDateTime(request.created_at);
+  const labelId = useId();
+  const statusId = useId();
   return (
     <>
-      <button type="button" className="account-hub-row" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <button type="button" className="account-hub-row" aria-haspopup="dialog" aria-labelledby={`${labelId} ${statusId}`} onClick={() => setOpen(true)}>
         <em className="account-hub-ico" aria-hidden>
           <FieldMark label="Contact" />
         </em>
         <span className="account-hub-row-copy">
-          <strong>{ticketEnquiryLabel(request.enquiry_type)}</strong>
-          <small>{status.label}</small>
+          <strong id={labelId}>{ticketEnquiryLabel(request.enquiry_type)}</strong>
+          <small id={statusId} className="wrap-anywhere">
+            {status.label}{submittedAt ? <> · <time dateTime={request.created_at}>{submittedAt}</time></> : null}
+          </small>
         </span>
         <span className="account-hub-go" aria-hidden>→</span>
       </button>

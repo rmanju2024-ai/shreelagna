@@ -1,37 +1,47 @@
 "use client";
 
-import { HopePicker } from "@/app/app/profiles/hope-picker";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { saveProfileSettings } from "@/app/app/match/actions";
+import { SettingsListPicker } from "@/app/app/profiles/settings-list-picker";
 import { PushAlertsControl } from "@/components/push-alerts";
-import { Select3d } from "@/components/select3d";
-import type { ProfileSettings } from "@/lib/match/profile-settings";
+import {
+  PROFILE_SETTINGS_COLUMNS,
+  type PauseStatus,
+  type ProfileSettings,
+  type ProfileSettingsColumn,
+  type SettingsSaveResult,
+} from "@/lib/match/profile-settings";
 import { btnHero } from "@/lib/ui/classes";
-import { SaveSubmit } from "@/components/save-submit";
 
 function Toggle({
   name,
   title,
   hint,
   checked,
+  onChange,
 }: {
   name: string;
   title: string;
   hint: string;
   checked: boolean;
+  onChange: (checked: boolean) => void;
 }) {
+  const id = useId();
   return (
     <label className="set-row">
       <span>
-        <b>{title}</b>
-        <small>{hint}</small>
+        <b id={`${id}-title`}>{title}</b>
+        <small id={`${id}-hint`}>{hint}</small>
       </span>
       <input
         type="checkbox"
         className="set-switch"
         name={name}
         role="switch"
-        defaultChecked={checked}
-        aria-label={title}
+        checked={checked}
+        aria-labelledby={`${id}-title`}
+        aria-describedby={`${id}-hint`}
+        onChange={(event) => onChange(event.target.checked)}
       />
     </label>
   );
@@ -39,23 +49,59 @@ function Toggle({
 
 export function SettingsForm({
   profileId,
-  profileLabel,
-  canPause = true,
+  profileLabel = "this profile",
   values,
+  pauseStatus = values.paused ? "hidden" : "active",
+  available = PROFILE_SETTINGS_COLUMNS,
   communities = [],
   cities = [],
 }: {
   profileId: string;
   profileLabel?: string;
-  canPause?: boolean;
+  pauseStatus?: PauseStatus | null;
   values: ProfileSettings;
+  available?: readonly ProfileSettingsColumn[];
   communities?: string[];
   cities?: string[];
 }) {
+  const id = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [result, action, pending] = useActionState(saveProfileSettings, null);
+  const [draft, setDraft] = useState({
+    ...values,
+    hideFromCommunities: [...new Set(values.hideFromCommunities)],
+    hideFromCities: [...new Set(values.hideFromCities)],
+  });
+  const [dismissed, setDismissed] = useState<SettingsSaveResult | null>(null);
+  const [pauseEdit, setPauseEdit] = useState<{
+    checked: boolean;
+    from: PauseStatus;
+    before: SettingsSaveResult | null;
+  } | null>(null);
+  const feedback = result !== dismissed ? result : null;
+  const supported = new Set(available);
+  const canSave = available.length > 0 || pauseStatus !== null;
+  const editedPause = result?.kind !== "saved" || result === pauseEdit?.before ? pauseEdit : null;
+  const pauseBaseline = pauseStatus && (editedPause?.from ?? pauseStatus);
+
+  useEffect(() => {
+    const form = formRef.current;
+    // React resets action forms during commit, when React event handlers are paused.
+    // Block the native reset so a failed submission leaves all selections intact.
+    function keepDraft(event: Event) {
+      event.preventDefault();
+    }
+    form?.addEventListener("reset", keepDraft);
+    return () => form?.removeEventListener("reset", keepDraft);
+  }, []);
+
+  function change<K extends keyof ProfileSettings>(key: K, value: ProfileSettings[K]) {
+    setDraft((current) => ({ ...current, [key]: value }));
+    setDismissed(result);
+  }
+
   return (
     <div className="set-panel">
-      <form action={saveProfileSettings} key={profileId}>
-      <input type="hidden" name="profile_id" value={profileId} />
       <div
         className="set-lead-plate"
         style={{
@@ -72,93 +118,142 @@ export function SettingsForm({
         </p>
         <h2 style={{ color: "#3f0e0d", WebkitTextFillColor: "#3f0e0d" }}>Privacy, discovery and alerts</h2>
         <p className="set-lead" style={{ color: "#3f0e0d", WebkitTextFillColor: "#3f0e0d" }}>
-          {profileLabel
-            ? `These choices apply only to ${profileLabel}. Switch the profile in use on Home to set another.`
-            : "Control who sees you, and what reaches you. Changes apply at once."}
+          {`Profile choices apply to ${profileLabel}. Save to apply them, or switch the profile in use on Home.`}
         </p>
       </div>
-
-      <section>
-        <h3>Privacy</h3>
-        <Toggle
-          name="hide_last_seen"
-          title="Hide last seen"
-          hint="Other families will not see when you were last on MarriageConnect."
-          checked={values.hideLastSeen}
-        />
-        <Toggle
-          name="hide_photo_until_accept"
-          title="Lock photographs and video"
-          hint="Show your photos and introduction video only after you accept their interest."
-          checked={values.hidePhotoUntilAccept}
-        />
-        <Toggle
-          name="hide_details_until_accept"
-          title="Lock profile details"
-          hint="Age, place, religion and community stay open. Everything else stays locked until you accept."
-          checked={values.hideDetailsUntilAccept}
-        />
-        <div className="set-row set-row-select">
-          <span>
-            <b>Contact release</b>
-            <small>When another family may see your mobile and email. Open the list — three options.</small>
-          </span>
-          <Select3d
-            name="contact_release_mode"
-            defaultValue={values.contactReleaseMode}
-            aria-label="Contact release options"
-          >
-            <option value="sent_interest">After they send interest (default)</option>
-            <option value="accepted_interest">Only after you accept their interest</option>
-            <option value="never">Never release mobile or email</option>
-          </Select3d>
-        </div>
-        <HopePicker
-          label="Hide from these communities"
-          name="hide_from_communities"
-          options={communities}
-          selected={values.hideFromCommunities}
-          help="Members of a chosen community will not see this profile in Discover. People already in your Inbox can still open it."
-        />
-        <HopePicker
-          label="Hide from these cities"
-          name="hide_from_cities"
-          options={cities}
-          selected={values.hideFromCities}
-          help="Members who live in a chosen city will not see this profile in Discover. People already in your Inbox can still open it."
-        />
-      </section>
-
-      <section>
-        <h3>Discovery</h3>
-        {canPause ? (
-          <Toggle
-            name="pause_profile"
-            title="Pause my profile"
-            hint="Hide this profile from Search. Inbox and chat stay with families you already know. You can still Search."
-            checked={values.paused}
-          />
-        ) : (
-          <p className="set-note">Pause is available after this profile is live.</p>
+      <form ref={formRef} action={action} aria-label="Profile settings">
+        <input type="hidden" name="profile_id" value={profileId} />
+        {pauseBaseline && <input type="hidden" name="pause_status" value={pauseBaseline} />}
+        {available.length < PROFILE_SETTINGS_COLUMNS.length && (
+          <p className="set-note">Only profile settings available on this version of the site are shown.</p>
         )}
-      </section>
+        <fieldset disabled={pending} className="m-0 min-w-0 border-0 p-0">
+          {available.some((name) => name !== "notify_profile_views") && (
+            <section>
+              <h3>Privacy</h3>
+              {supported.has("hide_last_seen") && (
+                <Toggle
+                  name="hide_last_seen"
+                  title="Hide last seen"
+                  hint="Other families will not see when you were last on MarriageConnect."
+                  checked={draft.hideLastSeen}
+                  onChange={(checked) => change("hideLastSeen", checked)}
+                />
+              )}
+              {supported.has("hide_photo_until_accept") && (
+                <Toggle
+                  name="hide_photo_until_accept"
+                  title="Lock photographs and video"
+                  hint="Keep photos and your introduction video hidden until an interest between you and the other family is accepted."
+                  checked={draft.hidePhotoUntilAccept}
+                  onChange={(checked) => change("hidePhotoUntilAccept", checked)}
+                />
+              )}
+              {supported.has("hide_details_until_accept") && (
+                <Toggle
+                  name="hide_details_until_accept"
+                  title="Lock profile details"
+                  hint="Basic details stay visible. Full details stay locked until an interest between you and the other family is accepted."
+                  checked={draft.hideDetailsUntilAccept}
+                  onChange={(checked) => change("hideDetailsUntilAccept", checked)}
+                />
+              )}
+              {supported.has("contact_release_mode") && (
+                <div className="set-row set-row-select">
+                  <label htmlFor={`${id}-contact`}>
+                    <b id={`${id}-contact-title`}>Contact release</b>
+                    <small id={`${id}-contact-hint`}>When another family may see your mobile and email. Either family can send interest.</small>
+                  </label>
+                  <div className="select-3d">
+                    <select
+                      id={`${id}-contact`}
+                      name="contact_release_mode"
+                      className="select-3d-trigger"
+                      style={{ appearance: "auto", display: "block", fontSize: "1rem" }}
+                      aria-labelledby={`${id}-contact-title`}
+                      aria-describedby={`${id}-contact-hint`}
+                      value={draft.contactReleaseMode}
+                      onChange={(event) => change("contactReleaseMode", event.target.value as ProfileSettings["contactReleaseMode"])}
+                    >
+                      <option value="sent_interest">After interest is sent</option>
+                      <option value="accepted_interest">After interest is accepted</option>
+                      <option value="never">Never release mobile or email</option>
+                    </select>
+                  </div>
+                </div>
+              )}
+              {supported.has("hide_from_communities") && (
+                <SettingsListPicker
+                  label="Hide from these communities"
+                  name="hide_from_communities"
+                  options={communities}
+                  saved={values.hideFromCommunities}
+                  picked={draft.hideFromCommunities}
+                  onChange={(picked) => change("hideFromCommunities", picked)}
+                  help="Members of these communities won’t see this profile in Discover. People already in your Inbox can still open it."
+                />
+              )}
+              {supported.has("hide_from_cities") && (
+                <SettingsListPicker
+                  label="Hide from these cities"
+                  name="hide_from_cities"
+                  options={cities}
+                  saved={values.hideFromCities}
+                  picked={draft.hideFromCities}
+                  onChange={(picked) => change("hideFromCities", picked)}
+                  help="Members in these cities won’t see this profile in Discover. People already in your Inbox can still open it."
+                />
+              )}
+            </section>
+          )}
 
-      <section>
-        <h3>Alerts</h3>
-        <PushAlertsControl />
-        <Toggle
-          name="notify_profile_views"
-          title="Someone viewed my profile"
-          hint="Get an alert when another member opens your profile."
-          checked={values.notifyProfileViews}
-        />
-      </section>
+          <section>
+            <h3>Discovery</h3>
+            {pauseBaseline ? (
+              <Toggle
+                name="pause_profile"
+                title="Pause my profile"
+                hint="Hide this profile from Search. Inbox and chat stay with families you already know. You can still Search."
+                checked={editedPause?.checked ?? values.paused}
+                onChange={(checked) => {
+                  setPauseEdit({ checked, from: pauseBaseline, before: result });
+                  setDismissed(result);
+                }}
+              />
+            ) : (
+              <p className="set-note">Pause is available after this profile is live.</p>
+            )}
+            {values.paused && <p className="set-note">Your profile is paused and hidden from Search.</p>}
+          </section>
 
-      {values.paused ? (
-        <p className="set-note">Your profile is paused and hidden from Search.</p>
-      ) : null}
-
-      <SaveSubmit label="Save settings" className={`${btnHero} set-save`} />
+          <section>
+            <h3>Alerts</h3>
+            <p className="set-lead mb-2">Device alerts are managed separately on this browser.</p>
+            <PushAlertsControl />
+            {supported.has("notify_profile_views") && (
+              <Toggle
+                name="notify_profile_views"
+                title="Someone viewed my profile"
+                hint="Get an alert when another member opens your profile."
+                checked={draft.notifyProfileViews}
+                onChange={(checked) => change("notifyProfileViews", checked)}
+              />
+            )}
+          </section>
+        </fieldset>
+        {canSave && (
+          <button type="submit" className={`${btnHero} set-save min-h-11`} disabled={pending} aria-busy={pending}>
+            {pending ? "Saving…" : "Save settings"}
+          </button>
+        )}
+        <div role="status" aria-atomic="true">
+          {pending ? <p className="set-lead">Saving settings…</p> : feedback?.kind === "saved" ? (
+            <p className="browse-flash">Settings saved.</p>
+          ) : null}
+        </div>
+        {!pending && feedback?.kind === "error" && (
+          <p className="browse-flash is-warn" role="alert">{feedback.message}</p>
+        )}
       </form>
     </div>
   );

@@ -3,10 +3,26 @@ import { BackToAccount } from "@/components/back-to-account";
 import Link from "next/link";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { createServiceClient } from "@/lib/supabase/server";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
+import { formatIstDate, parseInstant } from "@/lib/time/ist";
 import { redirect } from "next/navigation";
 import { btnPrimary, cardClass } from "@/lib/ui/classes";
+
+const reportCategories: Record<string, string> = {
+  fake_profile: "Fake or impersonated profile",
+  harassment: "Harassment or threats",
+  money_request: "Asked for money",
+  inappropriate_content: "Inappropriate content",
+  marital_status: "Marital-status concern",
+  other: "Other",
+};
+
+const reportStatuses: Record<string, string> = {
+  new: "Received",
+  in_review: "In review",
+  resolved: "Resolved",
+  dismissed: "Closed",
+};
 
 export default async function SafetyPage({ searchParams }: { searchParams: Promise<{ safety?: string }> }) {
   const { safety } = await searchParams;
@@ -15,20 +31,23 @@ export default async function SafetyPage({ searchParams }: { searchParams: Promi
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
-  const db = createServiceClient() ?? supabase;
-  const { data: reports } = await db
+  const { data: reports, error } = await supabase
     .from("safety_reports")
     .select("id, category, status, created_at")
     .eq("reporter_profile_id", working.id)
     .order("created_at", { ascending: false })
+    .order("id")
     .limit(20);
 
   return (
-    <PageShell><BackToAccount />
-      <main className="sx-stage safety-centre">
-        <header className="page-head-panel"><p className="browse-kicker">Trust & safety</p>
-        <h1>Your safety comes first</h1>
-        <p className="set-lead">Keep conversations on MarriageConnect until you are comfortable. Never share OTPs, UPI PINs, passwords, bank details, or money.</p></header>
+    <PageShell>
+      <BackToAccount />
+      <div className="sx-stage safety-centre">
+        <header className="page-head-panel">
+          <p className="browse-kicker">Trust &amp; safety</p>
+          <h1>Safety centre</h1>
+          <p className="set-lead">Keep conversations on MarriageConnect until you are comfortable. Never share OTPs, UPI PINs, passwords, bank details, or money.</p>
+        </header>
         <SafetyFlash code={safety} />
         <p><Link href="/app/blocked" className={btnPrimary}>Blocked profiles</Link></p>
         <section className={`${cardClass} safety-guidance`}>
@@ -38,7 +57,8 @@ export default async function SafetyPage({ searchParams }: { searchParams: Promi
             <li>A profile appears fake, impersonates someone, or shares inappropriate content.</li>
             <li>You experience pressure, harassment, threats, or a serious mismatch in profile facts.</li>
           </ul>
-          <Link href="/browse" className={btnPrimary}>Browse safely</Link>
+          <p>On a member&apos;s profile, choose <b>Report</b> (the flag) to tell the safety team what happened, or <b>Block</b> to stop seeing each other&apos;s profiles. Blocking does not send a report.</p>
+          <Link href="/browse" className={btnPrimary}>Open Discover</Link>
         </section>
         <section className={`${cardClass} safety-urgent`}>
           <p className="browse-kicker">Need help now?</p>
@@ -61,15 +81,28 @@ export default async function SafetyPage({ searchParams }: { searchParams: Promi
           </ul>
           <p>Reports are confidential. We may restrict or remove accounts after review, but we do not investigate crimes or replace police support.</p>
         </section>
-        <section className={`${cardClass} safety-reports`}>
+        <section className={`${cardClass} safety-reports min-w-0`}>
           <h2>Your confidential reports</h2>
-          {reports?.length ? (
-            <ul>
-              {reports.map((report) => <li key={report.id}>{report.category.replace(/_/g, " ")} · {report.status.replace(/_/g, " ")}</li>)}
-            </ul>
+          {error ? (
+            <p className="safety-flash is-warn" role="status">Your reports could not load. <Link href="/app/safety">Try again</Link></p>
+          ) : reports?.length ? (
+            <>
+              {reports.length === 20 ? <p>Showing your 20 most recent reports.</p> : null}
+              <ul>
+                {reports.map((report) => {
+                  const at = parseInstant(report.created_at);
+                  return (
+                    <li key={report.id}>
+                      {reportCategories[report.category] ?? "Report"} · {reportStatuses[report.status] ?? "Status unavailable"}
+                      {at ? <> · <time dateTime={at.toISOString()}>{formatIstDate(at)}</time></> : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
           ) : <p>You have not sent a report.</p>}
         </section>
-      </main>
+      </div>
     </PageShell>
   );
 }

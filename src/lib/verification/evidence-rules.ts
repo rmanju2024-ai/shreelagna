@@ -15,7 +15,7 @@ export const EVIDENCE_TYPES: Record<string, string> = {
 /** Phone cameras often send an empty type or image/jpg. The file name is the fallback. */
 export function evidenceExtension(file: { type?: string; name?: string }): string | null {
   const type = String(file.type ?? "").toLowerCase();
-  if (EVIDENCE_TYPES[type]) return EVIDENCE_TYPES[type];
+  if (Object.hasOwn(EVIDENCE_TYPES, type)) return EVIDENCE_TYPES[type];
   const ext = String(file.name ?? "").split(".").pop()?.toLowerCase() ?? "";
   if (ext === "jpeg" || ext === "jpg") return "jpg";
   if (ext === "png") return "png";
@@ -29,11 +29,11 @@ export const UPLOAD_NOTES: Record<string, string> = {
   ok: "Document received. Our team will review it within 3 working days.",
   size: "That file is over 4.5 MB. Save a smaller photo or PDF, then choose it again.",
   type: "Use a PDF, JPG, PNG, or HEIC photo. Word files and other formats are not accepted.",
-  missing: "That file is empty. Choose the document again.",
+  missing: "Choose a non-empty document and try again.",
   limit: "Three documents are already on this request. That is the maximum.",
-  closed: "This request is already decided, so another file cannot be added.",
+  closed: "This request is no longer open, so another file cannot be added.",
   auth: "Your sign-in has expired. Sign in again, then choose the file.",
-  network: "The connection stopped before the file arrived. Check your network and choose the file again.",
+  network: "We couldn’t confirm the upload. Check your connection and the current request before choosing the file again.",
   again: "That file was already received. Choose a different page or photo if you still need to add one.",
   unavailable: "The document store is not ready just now. Wait a minute and choose the file again.",
   storage: "The upload did not finish. Choose the file again. If it keeps failing, use a smaller JPG or PDF.",

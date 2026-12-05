@@ -55,6 +55,28 @@ describe("membership access", () => {
     expect(daysLeft(none.until, new Date("2026-04-01T00:00:00.000Z"))).toBe(0);
   });
 
+  it("does not grant a new welcome window when the profile start is missing", () => {
+    expect(resolveMembership({ role: "member", now: new Date(start) })).toMatchObject({
+      kind: "none", live: false, lapsed: false, until: null,
+    });
+  });
+
+  it("does not turn a pending or declined request into an expired licence", () => {
+    for (const status of ["pending", "cancelled"]) {
+      expect(resolveMembership({ paid: { plan_code: "gold", status } })).toMatchObject({
+        lapsed: false, until: null, planCode: null,
+      });
+    }
+  });
+
+  it("retains the plan code for renewal without treating a cancellation date as an expiry", () => {
+    expect(resolveMembership({
+      welcomeStartedAt: start,
+      paid: { plan_code: "gold", status: "cancelled", ends_at: "2026-12-01T00:00:00Z" },
+      now: new Date("2026-08-01T00:00:00Z"),
+    })).toMatchObject({ live: false, lapsed: true, until: null, planCode: "gold" });
+  });
+
   it("keeps staff and admin on house access", () => {
     expect(resolveMembership({ role: "admin" }).kind).toBe("house");
     expect(resolveMembership({ role: "service" }).live).toBe(true);

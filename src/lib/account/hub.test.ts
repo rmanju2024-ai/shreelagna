@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_GROUPS, accountInboxCounts, accountOwnerName, bannerProfileChip } from "./hub";
+import { ACCOUNT_GROUPS, accountProfileName, isAccountSection } from "./hub";
 
 describe("account hub", () => {
   it("keeps every section reachable from the board", () => {
@@ -15,28 +15,18 @@ describe("account hub", () => {
     expect(hrefs).toContain("/about?tab=faq");
   });
 
-  it("maps unread counts onto inbox cards", () => {
-    expect(accountInboxCounts({ chatUnread: 2, alertUnread: 4, likesPending: 1 })["/app/alerts"]).toBe(4);
-    expect(accountInboxCounts({ chatUnread: 2, alertUnread: 4, likesPending: 1 })["/app/interests"]).toBe(1);
+  it("only appends a missing surname and does not invent a profile name", () => {
+    expect(accountProfileName({ subject_full_name: " Ananya  Rao ", surname: " rao " })).toBe("Ananya Rao");
+    expect(accountProfileName({ subject_full_name: "Sarangi", surname: "Ran" })).toBe("Sarangi Ran");
+    expect(accountProfileName({ subject_full_name: null })).toBe("Unnamed profile");
   });
 
-  it("names the account from the active profile", () => {
-    expect(
-      accountOwnerName(
-        [
-          { id: "a", subject_full_name: "Older Draft" },
-          { id: "b", subject_full_name: "Ananya Rao" },
-        ],
-        "b",
-        "Gmail Name",
-      ),
-    ).toBe("Ananya Rao");
-    expect(accountOwnerName([], null, "Priya")).toBe("Priya");
-  });
-
-  it("labels the header chip when a profile is missing", () => {
-    expect(bannerProfileChip("Ananya Rao")).toEqual({ label: "Ananya Rao", pending: false });
-    expect(bannerProfileChip("  ")).toEqual({ label: "Not created yet", pending: true });
-    expect(bannerProfileChip(null)).toEqual({ label: "Not created yet", pending: true });
+  it("keeps the dock on Account in its member pages without taking over other sections", () => {
+    for (const path of ["/app", "/app/account", "/app/profiles/abc", "/app/settings/closing", "/app/shortlist", "/app/blocked", "/app/safety", "/app/verification", "/app/plans"]) {
+      expect(isAccountSection(path), path).toBe(true);
+    }
+    for (const path of ["/", "/app/chat/a", "/app/interests", "/app/alerts", "/browse", "/app/safety-other", "/desk/plans", "/about"]) {
+      expect(isAccountSection(path), path).toBe(false);
+    }
   });
 });

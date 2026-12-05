@@ -22,6 +22,8 @@ import { canViewProfile, isListedProfileStatus, isPublicProfileStatus, type Prof
 import { recordAndDeliverNotice } from "@/lib/notify/house-notice";
 import { createServiceClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { btnGhost } from "@/lib/ui/classes";
 import {
   ageFromDob,
   extrasFromMedia,
@@ -51,7 +53,8 @@ function asProfileType(value: unknown): ProfileType | null {
   return value === "vadhu" || value === "vara" ? value : null;
 }
 
-function UnavailableBrowse() {
+function UnavailableBrowse({ from }: { from?: string }) {
+  const leave = from === "shortlist" || from === "blocked" ? profileLeaveTarget(from) : null;
   return (
     <div className="browse-profile-view">
       <div className="browse-profile-missing">
@@ -60,6 +63,7 @@ function UnavailableBrowse() {
         <p className="mt-4 max-w-xl text-sm text-[var(--muted)]">
           This profile cannot be opened. It may be paused, removed, or no longer on Search.
         </p>
+        {leave ? <Link className={`${btnGhost} mt-4`} href={leave.href}>{leave.label}</Link> : null}
       </div>
     </div>
   );
@@ -427,7 +431,7 @@ export async function BrowseProfileView({
     const plain = await reader.from("profiles").select("*").eq("id", id).maybeSingle();
     profile = plain.data;
   }
-  if (!profile) return <UnavailableBrowse />;
+  if (!profile) return <UnavailableBrowse from={from} />;
 
   const own = me.id === profile.created_by;
   const staffPreview = Boolean(isStaff && !own && (preview === "1" || isStaffProfilePreview(from)));
@@ -466,7 +470,7 @@ export async function BrowseProfileView({
   const access = workingMem.access;
   needPlan = !access.live;
   const owner = ownerRes.data;
-  if (!own && !isStaff && (!owner || myProfilesRes.error)) return <UnavailableBrowse />;
+  if (!own && !isStaff && (!owner || myProfilesRes.error)) return <UnavailableBrowse from={from} />;
   const mineList = (myProfilesRes.data ?? []) as Record<string, unknown>[];
   if (!own && !isStaff && mineList.length === 0) redirect("/app/profiles/new");
   const workingId = workingProfileId(
@@ -513,7 +517,7 @@ export async function BrowseProfileView({
       db.from("media").select("kind, status").eq("profile_id", String(mine.id)),
     ]);
     if (!isStaff && (blockRes.error || !Array.isArray(blockRes.data) || blockRes.data.length)) {
-      return <UnavailableBrowse />;
+      return <UnavailableBrowse from={from} />;
     }
     viewerType = asProfileType(mine.profile_type);
     viewerStatus = typeof mine.status === "string" ? mine.status : null;
@@ -625,7 +629,7 @@ export async function BrowseProfileView({
         community,
         city: typeof mine.current_city === "string" ? mine.current_city : null,
       }))
-    ) return <UnavailableBrowse />;
+    ) return <UnavailableBrowse from={from} />;
   }
   const myChatId = mine && String(mine.id) !== id ? String(mine.id) : null;
   if (myChatId && linkedByInterest) {
@@ -660,7 +664,7 @@ export async function BrowseProfileView({
           viewerIsAdmin: me.role === "admin",
         }),
     );
-  if (!allowed) return <UnavailableBrowse />;
+  if (!allowed) return <UnavailableBrowse from={from} />;
   if (!own && !isStaff && !isPublicProfileStatus(typeof profile.status === "string" ? profile.status : null)) {
     contact = undefined;
   }
@@ -1096,7 +1100,7 @@ export async function BrowseProfileView({
     photoUrl: photoUrls[0] ?? null,
     photoUrls,
     photoHeld: !own && !showAlbum && profile.hide_photo_until_accept !== false,
-    photoNote: own && profile.hide_photo_until_accept !== false ? "Photographs and video stay hidden until you accept." : null,
+    photoNote: own && profile.hide_photo_until_accept !== false ? "Photographs and video stay hidden until an interest is accepted." : null,
     videoHeld,
     videoUrls,
     voiceUrls,

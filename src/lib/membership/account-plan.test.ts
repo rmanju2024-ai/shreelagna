@@ -65,4 +65,13 @@ describe("account hub plan marks", () => {
       }).find((item) => item.id === "plan")?.text,
     ).toBe("Admin");
   });
+
+  it("does not imply zero usage when the hub has no profile usage to show", () => {
+    const marks = planHeaderMarks({
+      access: { kind: "house", live: true, lapsed: false, label: "Staff house access", daysLeft: 0, until: null },
+      used: null,
+      limit: null,
+    });
+    expect(marks.map(({ id }) => id)).toEqual(["plan"]);
+  });
 });

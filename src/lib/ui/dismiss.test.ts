@@ -51,8 +51,9 @@ describe("dismissTo", () => {
     expect(profileLeaveTarget("alerts")).toEqual({ href: "/app/alerts", label: "Back to alerts" });
     expect(profileLeaveTarget("chat")).toEqual({ href: "/app/chat", label: "Back to inbox" });
     expect(profileLeaveTarget()).toEqual({ href: "/browse", label: "Close" });
+    expect(profileOpenHref("p1", "shortlist")).toBe("/browse/p1?from=shortlist");
     expect(profileOpenHref("p1", "blocked")).toBe("/browse/p1?from=blocked");
-    expect(profileOpenHref("p1", "look")).toBe("/desk/people?open=p1&peek=profile");
+    expect(profileOpenHref("p1", "look")).toBe("/desk/people?open=p1&from=look");
     expect(profileOpenHref("p1", "desk")).toBe("/desk/people?open=p1&peek=profile");
     expect(profileOpenHref("p1", "safety")).toBe("/desk/people?open=p1&peek=profile");
     expect(withProfileFrom("/browse/p1", "alerts")).toBe("/browse/p1?from=alerts");

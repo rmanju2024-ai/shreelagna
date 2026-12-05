@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BackToAccount } from "@/components/back-to-account";
 import { requestPlan } from "@/app/app/plans/actions";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
@@ -13,7 +14,9 @@ import {
 import { fetchPendingPlanCode, fetchPlans, loadInterestQuota, loadMembership } from "@/lib/membership/load";
 import { formatIstDate } from "@/lib/time/ist";
 import { createServiceClient } from "@/lib/supabase/server";
-import { requireWorkingProfile } from "@/lib/profile/working-profile";
+import { isStaffRole } from "@/lib/desk/access";
+import { listOwnProfiles } from "@/lib/profile/own-profile";
+import { workingProfileId } from "@/lib/profile/working-profile";
 import { redirect } from "next/navigation";
 import { profileOpenHref } from "@/lib/ui/dismiss";
 
@@ -22,28 +25,37 @@ export const dynamic = "force-dynamic";
 export default async function PlansPage({
   searchParams,
 }: {
-  searchParams: Promise<{ requested?: string; error?: string }>;
+  searchParams: Promise<{ error?: string }>;
 }) {
-  const { requested, error } = await searchParams;
+  const { error } = await searchParams;
   const { supabase, user } = await getAuth();
   if (!supabase || !user) redirect("/login?next=/app/plans");
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
   const db = createServiceClient() ?? supabase;
-  const working = await requireWorkingProfile(supabase, me);
+  const house = isStaffRole(me.role);
+  const listed = house ? [] : await listOwnProfiles(supabase, me.id, { throwOnError: true }).catch(() => null);
+  const profileId = workingProfileId(me.active_profile_id, (listed ?? []).map((row) => row.id));
+  const profile = listed?.find((row) => row.id === profileId);
   const [access, plans, pendingCode] = await Promise.all([
-    loadMembership(db, me, { id: working.id, created_at: working.listed.find((row) => row.id === working.id)?.created_at }),
+    loadMembership(db, me, profile),
     fetchPlans(db),
-    fetchPendingPlanCode(db, me.id, working.id),
+    fetchPendingPlanCode(db, me.id, profileId, { throwOnError: true }).catch(() => undefined),
   ]);
-  const quota = await loadInterestQuota(db, me, access, [working.id], plans);
-  const { data: touchRows } = quota.touchedIds.length
+  const quota = access.live && profileId ? await loadInterestQuota(db, me, access, [profileId], plans) : null;
+  const { data: touchRows } = quota?.touchedIds.length
     ? await db.from("profiles").select("id, subject_full_name, member_code").in("id", quota.touchedIds)
     : { data: [] as { id: string; subject_full_name?: string | null; member_code?: string | null }[] };
   const catalog = plans.filter((plan) => plan.forSale && !plan.addon);
   const addons = plans.filter((plan) => plan.forSale && plan.addon);
   const pending = planByCode(pendingCode, plans);
-  const house = access.kind === "house";
+  const requestError = error === "profile"
+    ? "Your working profile changed. Review the profile shown here before you request a plan."
+    : error === "unavailable"
+      ? "This plan isn’t available to request for this profile right now."
+      : error === "request"
+        ? "Could not save your request. Please try again."
+        : null;
 
   return (
     <PageShell><BackToAccount />
@@ -51,33 +63,44 @@ export default async function PlansPage({
         <div className="plans-header">
           <p className="browse-kicker">Membership</p>
           <h1>Plans</h1>
+          {profile ? (
+            <p className="plans-intro wrap-anywhere">
+              Plans and usage for <strong>{profile.subject_full_name?.trim() || profile.member_code || "your working profile"}</strong>.
+              {listed && listed.length > 1 ? <> <Link className="underline" href="/?pick=1">Switch profile</Link></> : null}
+              {" "}There’s no payment when you request a plan.
+            </p>
+          ) : !house ? (
+            <p className="plans-intro">
+              {listed === null ? <>Could not load your profiles. <Link className="underline" href="/app/plans">Try again</Link>.</>
+                : listed.length ? <>Plans are per profile. <Link className="underline" href="/?pick=1">Choose a profile</Link> to request a plan.</>
+                  : <>Plans are per profile. <Link className="underline" href="/app/profiles/new">Create a profile</Link> to get started.</>}
+            </p>
+          ) : null}
         </div>
 
         <div className={`plans-status is-${access.kind}`}>
           <div>
-            <span className="plans-label">{access.live ? "Current plan" : access.lapsed ? "Licence ended" : "No plan"}</span>
+            <span className="plans-label">{access.live ? "Current access" : "Access status"}</span>
             <h2>{access.label}</h2>
             {access.until ? (
               <p>
-                Until {formatIstDate(access.until)}
+                {access.live ? "Until" : "Ended on"} {formatIstDate(access.until)}
                 {access.daysLeft ? ` · ${access.daysLeft}d left` : ""}
               </p>
             ) : null}
-            {access.live && quota.limit !== null ? (
+            {quota && quota.limit !== null ? (
               <p>
-                Used {quota.used} of {quota.limit} · {quota.left ?? 0} left. One profile counts once.
+                Used {quota.used} of {quota.limit} · {quota.left ?? 0} left. Sending an interest or opening contact details counts once per match.
               </p>
-            ) : access.live ? (
-              <p>This profile used: {quota.used} (profiles viewed or sent interest)</p>
-            ) : (
+            ) : profile && !access.live ? (
               <p>
                 {access.lapsed
-                  ? "You can open a short profile only, and you cannot send a new interest. You can still reply to an interest you received, and after you accept, that one profile and chat stay open."
-                  : "Search remains open. A send request or contact view needs a plan."}
+                  ? "You can still browse short profiles and respond to interests you received. New interests need a live plan. Accepted chats can stay open."
+                  : "You can browse without a plan. Sending a new interest or opening new contact details needs a live plan."}
               </p>
-            )}
+            ) : null}
           </div>
-          {access.live && quota.limit !== null ? (
+          {quota && quota.limit !== null ? (
             <div className="plans-meter">
               <b>{quota.left ?? 0}</b>
               <small>left</small>
@@ -85,25 +108,29 @@ export default async function PlansPage({
           ) : null}
         </div>
 
-        {access.live && quota.touchedIds.length ? (
-          <ul className="plans-usage-list">
-            {(touchRows ?? []).map((row) => (
-              <li key={row.id}>
-                <a href={profileOpenHref(row.id, "plans")}>
-                  {row.subject_full_name?.trim() || row.member_code || "Profile"}
-                </a>
-              </li>
-            ))}
-          </ul>
+        {touchRows?.length ? (
+          <details className="plans-usage">
+            <summary>Profiles counted this period</summary>
+            <ul className="plans-usage-list wrap-anywhere">
+              {touchRows.map((row) => (
+                <li key={row.id}>
+                  <a href={profileOpenHref(row.id, "plans")}>
+                    {row.subject_full_name?.trim() || row.member_code || "Profile"}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
         ) : null}
 
-        {pending || requested || error ? (
-          <p className={`plans-msg${error ? " is-error" : ""}`}>
-            {error
-              ? "Could not save your request. Please try again."
-              : pending
-                ? `${pending.name} requested. Our team will contact you.`
-                : "Request received. Our team will contact you."}
+        {requestError ? <p className="plans-msg is-error" role="alert">{requestError}</p> : null}
+        {pendingCode === undefined ? (
+          <p className="plans-msg is-error" role="status">Could not check your pending request. Refresh to try again.</p>
+        ) : null}
+        {pendingCode ? (
+          <p className="plans-msg wrap-anywhere" role="status">
+            {pending ? `${pending.name} requested.` : "Plan requested."} Our team will contact you.
+            {" "}Requesting another plan or add-on replaces this pending request.
           </p>
         ) : null}
 
@@ -114,19 +141,21 @@ export default async function PlansPage({
               <span className="plans-mark is-live">{access.kind === "welcome" ? "Active" : "Automatic"}</span>
             </div>
             <h2>{WELCOME_PLAN_NAME}</h2>
-            <p className="plans-price">Free <small>from joining</small></p>
+            <p className="plans-price">Free <small>from profile creation</small></p>
             <p className="plans-desc">Applied automatically.</p>
             <ul className="plans-benefits">
               {planBenefitLines(WELCOME_INTEREST_LIMIT).map((line) => (
                 <li key={line}>✔ {line}</li>
               ))}
             </ul>
-            <p className="plans-status-badge">{access.kind === "welcome" ? "Live now" : "Completed"}</p>
+            <p className={access.kind === "welcome" ? "plans-status-badge" : "plans-note"}>{access.kind === "welcome" ? "Live now"
+              : access.kind === "paid" ? "Paid plan in use"
+                : profile && access.lapsed ? "Completed" : "Included for new profiles"}</p>
           </li>
 
           {catalog.map((plan) => {
-            const on = access.planCode === plan.code;
-            const asked = pending?.code === plan.code;
+            const on = access.live && access.planCode === plan.code;
+            const asked = pendingCode === plan.code;
             return (
               <li key={plan.code} className={`plans-card ${planThemeClass(plan.code)}${plan.featured ? " is-featured" : ""}${on ? " is-active" : ""}`}>
                 <div className="plans-card-head">
@@ -148,14 +177,17 @@ export default async function PlansPage({
                   <p className="plans-note">Staff and admin already have access.</p>
                 ) : on ? (
                   <p className="plans-status-badge">This plan is live</p>
-                ) : (
+                ) : asked ? (
+                  <p className="plans-note">Request pending</p>
+                ) : profile ? (
                   <form action={requestPlan}>
                     <input type="hidden" name="plan" value={plan.code} />
+                    <input type="hidden" name="profile" value={profile.id} />
                     <button type="submit" className={`plans-btn${plan.featured ? " is-primary" : ""}`}>
-                      {asked ? "Requested ✓" : access.kind === "paid" ? `Upgrade to ${plan.name}` : `Choose ${plan.name}`}
+                      {access.lapsed && access.planCode === plan.code ? `Renew ${plan.name}` : `Request ${plan.name}`}
                     </button>
                   </form>
-                )}
+                ) : null}
               </li>
             );
           })}
@@ -164,7 +196,7 @@ export default async function PlansPage({
         {addons.length ? (
           <ul className="plans-grid">
             {addons.map((plan) => {
-              const asked = pending?.code === plan.code;
+              const asked = pendingCode === plan.code;
               return (
                 <li key={plan.code} className={`plans-card is-addon ${planThemeClass(plan.code)}`}>
                   <p className="plans-months">Add-on</p>
@@ -178,14 +210,19 @@ export default async function PlansPage({
                   </ul>
                   {house ? (
                     <p className="plans-note">Staff and admin already have access.</p>
-                  ) : (
+                  ) : asked ? (
+                    <p className="plans-note">Request pending</p>
+                  ) : !access.live ? (
+                    <p className="plans-note">Requires a live plan.</p>
+                  ) : profile ? (
                     <form action={requestPlan}>
                       <input type="hidden" name="plan" value={plan.code} />
+                      <input type="hidden" name="profile" value={profile.id} />
                       <button type="submit" className="plans-btn is-primary">
-                        {asked ? "Requested ✓" : `Request ${plan.name}`}
+                        Request {plan.name}
                       </button>
                     </form>
-                  )}
+                  ) : null}
                 </li>
               );
             })}

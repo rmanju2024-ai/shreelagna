@@ -7,7 +7,7 @@ import { FaqList } from "@/app/about/faq";
 import { SupportRequests } from "@/app/about/support-requests";
 import { ContactForm } from "@/app/contact/contact-form";
 import { contactTopic } from "@/lib/desk/contact-topics";
-import type { MemberSupportRequest } from "@/lib/desk/tickets";
+import { isOpenTicket, type MemberSupportRequest } from "@/lib/desk/tickets";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 
 type Tab = "about" | "help" | "requests" | "faq";
@@ -46,7 +46,7 @@ function TabBar({
           id={`about-tab-${t.id}`}
           type="button"
           role="tab"
-          aria-label={t.full}
+          aria-label={t.id === "requests" && requestCount > 0 ? `${t.full} (${requestCount} open)` : t.full}
           aria-selected={active === t.id}
           aria-controls={`about-panel-${t.id}`}
           tabIndex={active === t.id ? 0 : -1}
@@ -64,7 +64,7 @@ function TabBar({
           <span className="about-tab-full">{t.full}</span>
           <span className="about-tab-short">{t.short}</span>
           {t.id === "requests" && requestCount > 0 ? (
-            <b className="about-tab-count">{requestCount}</b>
+            <b className="about-tab-count" aria-hidden>{requestCount}</b>
           ) : null}
         </button>
       ))}
@@ -175,19 +175,15 @@ export function AboutHelpTabs({
 
   const switchTab = (t: Tab) => {
     if (t === tab) return;
-    if (t === "requests" && user && !desk) {
-      router.push(tabHref(t));
-      return;
-    }
-    window.history.replaceState({}, "", tabHref(t));
+    router.push(tabHref(t), { scroll: false });
   };
 
   return (
     <>
-      <TabBar active={tab} onChange={switchTab} requestCount={requests.length} />
+      <TabBar active={tab} onChange={switchTab} requestCount={requests.filter(({ status }) => isOpenTicket(status)).length} />
       {TABS.map(({ id }) => (
         <div key={id} id={`about-panel-${id}`} className="about-tab-panel" role="tabpanel"
-          aria-labelledby={`about-tab-${id}`} hidden={id !== tab}>
+          aria-labelledby={`about-tab-${id}`} hidden={id !== tab} tabIndex={0}>
           {id !== tab ? null : id === "about" ? <AboutContent user={user} />
             : id === "help" ? <HelpContent user={user} desk={desk} topic={contactTopic(params.get("topic"))} />
               : id === "requests" ? <RequestsContent user={user} requests={requests} desk={desk} requestsError={requestsError} />

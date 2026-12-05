@@ -1,25 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { NavGlyph } from "@/components/nav-icons";
 import { SignOutButton } from "@/components/sign-out-button";
 import { InstallAppMenuItem } from "@/components/install-app";
+import { isAccountSection } from "@/lib/account/hub";
 import { unreadLabel } from "@/lib/match/chat-ui";
 import { placeMoreMenu } from "@/lib/ui/place-float";
 
-function pathMatches(pathname: string, href: string, tab: string | null) {
+function pathMatches(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
-  if (href === "/app/settings") return pathname === "/app/settings";
-  if (href === "/app/plans") return pathname === "/app/plans" || pathname.startsWith("/app/plans/");
-  if (href === "/app/account") {
-    return pathname === "/app/account" || pathname.startsWith("/app/account/");
-  }
-  if (href === "/app") {
-    return pathname === "/app" || pathname.startsWith("/app/profiles");
-  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -155,16 +148,13 @@ function NavGroup({
   }, []);
 
   useLayoutEffect(() => {
-    if (!open) {
-      setMenuStyle(undefined);
-      return;
-    }
+    if (!open) return;
     function place() {
       const el = triggerRef.current;
       if (!el) return;
+      setMobile(window.matchMedia("(max-width: 820px)").matches);
       setMenuStyle(placeMoreMenu(el));
     }
-    place();
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
     return () => {
@@ -193,9 +183,12 @@ function NavGroup({
         className={`nav-3d${overlay ? " is-overlay" : ""}${current || open ? " is-on" : ""}`}
         aria-expanded={open}
         aria-haspopup="menu"
-        onClick={() => {
-          setMobile(window.matchMedia("(max-width: 820px)").matches);
-          setOpen((value) => !value);
+        onClick={(event) => {
+          if (!open) {
+            setMobile(window.matchMedia("(max-width: 820px)").matches);
+            setMenuStyle(placeMoreMenu(event.currentTarget));
+          }
+          setOpen(!open);
         }}
       >
         <span className="nav-3d-ico">
@@ -239,7 +232,6 @@ export function HeaderNav({
   likesPending?: number;
 }) {
   const pathname = usePathname();
-  const tab = useSearchParams().get("tab");
   const [dock, setDock] = useState(false);
 
   useLayoutEffect(() => {
@@ -273,8 +265,7 @@ export function HeaderNav({
     };
   }, []);
   const more: NavItem[] = [{ href: "/about", label: "About & Help", icon: "about" }];
-  const registerHere = pathMatches(pathname, "/login", tab);
-  const moreOn = more.some((item) => pathMatches(pathname, item.href, tab));
+  const moreOn = more.some((item) => pathMatches(pathname, item.href));
 
   const nav = (
     <nav
@@ -297,9 +288,9 @@ export function HeaderNav({
       }
     >
       <div className="site-nav-row">
-        <NavChip item={{ href: "/", label: "Home", icon: "home" }} overlay={overlay} current={pathMatches(pathname, "/", tab)} same={samePlace(pathname, "/")} />
+        <NavChip item={{ href: "/", label: "Home", icon: "home" }} overlay={overlay} current={pathMatches(pathname, "/")} same={samePlace(pathname, "/")} />
         {staff ? null : (
-        <NavChip item={{ href: needsProfile ? "/app/profiles/new?from=discover" : "/browse", label: "Discover", icon: "browse" }} overlay={overlay} current={!needsProfile && pathMatches(pathname, "/browse", tab)} same={samePlace(pathname, needsProfile ? "/app/profiles/new" : "/browse")} />
+        <NavChip item={{ href: needsProfile ? "/app/profiles/new?from=discover" : "/browse", label: "Discover", icon: "browse" }} overlay={overlay} current={!needsProfile && pathMatches(pathname, "/browse")} same={samePlace(pathname, needsProfile ? "/app/profiles/new" : "/browse")} />
         )}
         {user && !staff ? (
           <NavChip
@@ -311,19 +302,19 @@ export function HeaderNav({
             }}
             overlay={overlay}
             current={
-              pathMatches(pathname, "/app/interests", tab) ||
-              pathMatches(pathname, "/app/chat", tab) ||
-              pathMatches(pathname, "/app/alerts", tab)
+              pathMatches(pathname, "/app/interests") ||
+              pathMatches(pathname, "/app/chat") ||
+              pathMatches(pathname, "/app/alerts")
             }
             same={samePlace(pathname, needsProfile ? "/app/profiles/new" : "/app/chat")}
           />
         ) : null}
         {user ? (
           <NavChip
-            item={{ href: needsProfile ? "/app/profiles/new?from=account" : "/app/account", label: "Account", icon: "account" }}
+            item={{ href: "/app/account", label: "Account", icon: "account" }}
             overlay={overlay}
-            current={pathMatches(pathname, "/app/account", tab)}
-            same={samePlace(pathname, needsProfile ? "/app/profiles/new" : "/app/account")}
+            current={isAccountSection(pathname)}
+            same={samePlace(pathname, "/app/account")}
           />
         ) : pathname === "/login" ? (
           <span aria-current="page" className={`nav-3d${overlay ? " is-overlay" : ""} is-on`}>
@@ -344,7 +335,7 @@ export function HeaderNav({
           <NavChip
             item={{ href: "/desk", label: "Desk", icon: "staff" }}
             overlay={overlay}
-            current={pathMatches(pathname, "/desk", tab)}
+            current={pathMatches(pathname, "/desk")}
             same={samePlace(pathname, "/desk")}
           />
         ) : null}
@@ -354,7 +345,7 @@ export function HeaderNav({
           overlay={overlay}
           current={moreOn}
         >
-          {more.map((item) => <MenuLink key={item.href} item={item} current={pathMatches(pathname, item.href, tab)} same={samePlace(pathname, item.href)} />)}
+          {more.map((item) => <MenuLink key={item.href} item={item} current={pathMatches(pathname, item.href)} same={samePlace(pathname, item.href)} />)}
           <InstallAppMenuItem />
           {user ? <SignOutButton className="nav-menu-item" icon /> : null}
         </NavGroup>
