@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ComponentProps } from "react";
-import { BrowseClient, DISCOVER_ROW_WINDOW, discoverResultsHref } from "./browse-client";
+import { BrowseClient, DISCOVER_PREVIEW_LIMIT, discoverResultsHref } from "./browse-client";
 import { EMPTY_BROWSE_FILTERS } from "@/lib/match/browse-filters";
 import type { BrowseView } from "@/lib/match/browse-match";
 import type { BrowseCardNote } from "./browse-card";
@@ -59,45 +59,42 @@ function show(extra: Partial<ComponentProps<typeof BrowseClient>> = {}) {
 afterEach(cleanup);
 
 describe("laptop Discover browsing", () => {
-  it("shows the search hero, filter control and journey icons together", () => {
+  it("shows the search hero, category tabs, filter control and journey icons together", () => {
     show();
     expect(screen.getByRole("heading", { level: 1, name: "Find your Bride" })).toBeTruthy();
+    expect(screen.getByRole("tablist", { name: "Match categories" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /open advanced filter/i }).getAttribute("href")).toBe("/browse/filter");
-    expect(screen.getByText("Filter matches")).toBeTruthy();
+    expect(screen.getByText("Filter")).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Your Discover journey" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /shortlist — saved to revisit/i })).toBeTruthy();
     expect(screen.getByRole("link", { name: /blocked — hidden from discover/i })).toBeTruthy();
   });
 
-  it("keeps category rows and lets a laptop user page cards then open the full list", () => {
+  it("lists the active tab vertically and opens the full category list", () => {
     const { catalog, rows } = makeProfiles(6);
     show({ catalog, lists: { ...emptyLists(), smart: rows } });
     expect(screen.getByRole("heading", { name: "Smart picks" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Kundali match" })).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(DISCOVER_ROW_WINDOW);
-    fireEvent.click(screen.getByRole("button", { name: "Show more Smart picks profiles" }));
-    expect(screen.getByRole("link", { name: /name 4/i })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /view all 6 profiles/i }).getAttribute("href")).toBe(
-      discoverResultsHref("smart"),
-    );
+    expect(screen.getByRole("tab", { name: /kundali/i })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(6);
+    expect(screen.queryByRole("link", { name: /view all/i })).toBeNull();
   });
 
-  it("keeps the home row to ten profiles and sends the rest to View all", () => {
-    const { catalog, rows } = makeProfiles(12);
-    show({ catalog, lists: { ...emptyLists(), smart: rows } });
+  it("keeps the home tab to ten profiles and sends the rest to View all", () => {
+    const { catalog, rows } = makeProfiles(DISCOVER_PREVIEW_LIMIT);
+    show({
+      catalog,
+      lists: { ...emptyLists(), smart: rows },
+      feedInfo: { sampled: 40, counts: { smart: 12 } },
+    });
     expect(screen.getByRole("link", { name: /view all 12 profiles/i }).getAttribute("href")).toBe(
       discoverResultsHref("smart"),
     );
-    for (let step = 0; step < 8; step += 1) {
-      const next = screen.queryByRole("button", { name: "Show more Smart picks profiles" });
-      if (!next || next.hasAttribute("disabled")) break;
-      fireEvent.click(next);
-    }
+    expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(DISCOVER_PREVIEW_LIMIT);
     expect(screen.queryByRole("link", { name: /name 10/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /name 11/i })).toBeNull();
   });
 
-  it("repeats a profile in every category it qualifies for", () => {
+  it("shows a shared match under each tab when selected", () => {
     const { catalog, rows } = makeProfiles(1);
     show({
       catalog,
@@ -109,10 +106,13 @@ describe("laptop Discover browsing", () => {
         community: rows,
       },
     });
-    expect(screen.getAllByRole("link", { name: /name 0/i })).toHaveLength(4);
-    expect(screen.getByRole("heading", { name: "Smart picks" })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: /name 0/i })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("tab", { name: /kundali/i }));
     expect(screen.getByRole("heading", { name: "Kundali match" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /nearby/i }));
     expect(screen.getByRole("heading", { name: "Nearby" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /same community/i }));
     expect(screen.getByRole("heading", { name: "Same community" })).toBeTruthy();
   });
 
@@ -128,7 +128,7 @@ describe("laptop Discover browsing", () => {
 
   it("lets a guest start from Discover without member rows", () => {
     show({ user: false, notice: "Sign in and create a profile to search." });
-    expect(screen.getByRole("link", { name: /sign in with gmail/i }).getAttribute("href")).toBe("/login?next=%2Fbrowse");
+    expect(screen.getByRole("link", { name: /sign in with google/i }).getAttribute("href")).toBe("/login?next=%2Fbrowse");
     expect(screen.queryByRole("navigation", { name: "Your Discover journey" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Smart picks" })).toBeNull();
   });

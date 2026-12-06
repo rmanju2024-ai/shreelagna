@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState } from "react";
 import { BrowseCard, type BrowseCardNote } from "@/app/browse/browse-card";
 import { BrowseFilterDesk } from "@/app/browse/browse-filter-desk";
 import { EMPTY_BROWSE_FILTERS, profileFitsBrowse, type BrowseFilters } from "@/lib/match/browse-filters";
@@ -41,25 +41,11 @@ const EXTRA_VIEWS: ViewItem[] = [
 const ALL_VIEWS = [...DEFAULT_VIEWS, ...EXTRA_VIEWS];
 const PREVIEW_VIEWS = ALL_VIEWS.filter((item) => item.id !== "custom");
 export const DISCOVER_PREVIEW_LIMIT = 10;
+/** @deprecated Kept for older tests; Discover feed no longer uses a sliding row window. */
 export const DISCOVER_ROW_WINDOW = 4;
 export const DISCOVER_RESULTS_PAGE_SIZE = 10;
 export const ADVANCED_FILTER_HREF = "/browse/filter";
 export type DiscoverNotice = "sign_in" | "new_profile" | "choose_profile" | "restricted" | "retry";
-const SWIPE_LAYOUT = "(max-width: 639px)";
-
-function subscribeToSwipeLayout(onChange: () => void) {
-  const media = window.matchMedia?.(SWIPE_LAYOUT);
-  media?.addEventListener?.("change", onChange);
-  return () => media?.removeEventListener?.("change", onChange);
-}
-
-function swipeLayout() {
-  return window.matchMedia?.(SWIPE_LAYOUT)?.matches ?? false;
-}
-
-function desktopLayout() {
-  return false;
-}
 
 export function discoverRowStart(current: number, delta: number, count: number, visible = DISCOVER_ROW_WINDOW) {
   const max = Math.max(0, count - Math.max(1, visible));
@@ -152,136 +138,23 @@ function DiscoverJourney() {
   );
 }
 
-function RowArrow({
-  label,
-  direction,
-  disabled,
-  onClick,
-}: {
-  label: string;
-  direction: "left" | "right";
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className={`sx-row-arrow is-${direction}`}
-      aria-label={label}
-      disabled={disabled}
-      onPointerDown={(event) => event.stopPropagation()}
-      onClick={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        onClick();
-      }}
-    >
-      {direction === "left" ? "‹" : "›"}
-    </button>
-  );
+function feedTabCount(
+  item: ViewItem,
+  notes: BrowseCardNote[],
+  feedInfo: DiscoverFeedInfo | undefined,
+): number | undefined {
+  if (!feedInfo) return notes.length;
+  return feedInfo.counts?.[item.id];
 }
 
-function FeedBanner({
-  id,
-  label,
-  meaning,
-  count,
-}: {
-  id: string;
-  label: string;
-  meaning: string;
-  count?: number;
-}) {
-  return (
-    <div className="sx-3d-banner">
-      <span className="sx-star is-a" aria-hidden>✦</span>
-      <span className="sx-star is-b" aria-hidden>✧</span>
-      <span className="sx-star is-c" aria-hidden>✦</span>
-      <div className="sx-3d-copy">
-        <h2 id={id}>{label}</h2>
-        <p>{meaning}</p>
-      </div>
-      {count != null ? <small>{count} {count === 1 ? "profile" : "profiles"}</small> : null}
-    </div>
-  );
-}
-
-function CategoryRow({
-  item,
-  notes,
-  count,
-  hasMore,
-  gate,
-  houseCount,
-}: {
-  item: ViewItem;
-  notes: BrowseCardNote[];
-  count?: number;
-  hasMore: boolean;
-  gate?: string;
-  houseCount: number;
-}) {
-  const [start, setStart] = useState(0);
-  const mobile = useSyncExternalStore(subscribeToSwipeLayout, swipeLayout, desktopLayout);
-  const preview = notes.slice(0, DISCOVER_PREVIEW_LIMIT);
-  const windowSize = Math.min(DISCOVER_ROW_WINDOW, Math.max(preview.length, 1));
-  const offset = mobile ? 0 : Math.min(start, Math.max(0, preview.length - windowSize));
-  const shown = mobile ? preview : preview.slice(offset, offset + windowSize);
-  const canPrev = offset > 0;
-  const canNext = offset + windowSize < preview.length;
-  const move = (delta: number) => setStart((current) => discoverRowStart(current, delta, preview.length, windowSize));
-  return (
-    <section className="sx-feed-row" aria-labelledby={`discover-${item.id}`}>
-      <header className="sx-feed-head">
-        <FeedBanner id={`discover-${item.id}`} label={item.label} meaning={item.hint} count={count} />
-      </header>
-      {gate && preview.length ? <p className="sx-note">{gate}</p> : null}
-      {preview.length ? (
-        <div className="sx-row-shell">
-          <div className="sx-row-nav">
-            {preview.length > windowSize ? (
-              <RowArrow
-                label={`Show previous ${item.label} profiles`}
-                direction="left"
-                disabled={!canPrev}
-                onClick={() => move(-1)}
-              />
-            ) : null}
-          </div>
-          <div className="sx-row-clip">
-            <ul className="sx-row" data-start={String(offset)} aria-label={`${item.label} preview`}>
-              {shown.map((note, index) => (
-                <BrowseCard key={`${item.id}-${note.id}`} note={note} priority={item.id === "smart" && offset + index < 3} />
-              ))}
-            </ul>
-          </div>
-          <div className="sx-row-nav">
-            {preview.length > windowSize ? (
-              <RowArrow
-                label={`Show more ${item.label} profiles`}
-                direction="right"
-                disabled={!canNext}
-                onClick={() => move(1)}
-              />
-            ) : null}
-          </div>
-        </div>
-      ) : (
-        <div className="sx-empty is-compact">
-          <h3>{gate || (hasMore && count == null ? "No profiles in this preview. View all to check the full list." : emptyLine(item.id, houseCount, false))}</h3>
-        </div>
-      )}
-      <div className="sx-view-all-center">
-        {hasMore ? (
-          <Link className="sx-view-all" href={discoverResultsHref(item.id)} prefetch={false} scroll={false}>
-            View all{count == null ? "" : ` ${count}`} profiles <span aria-hidden>→</span>
-          </Link>
-        ) : (
-          <span className="sx-view-all-slot" aria-hidden />
-        )}
-      </div>
-    </section>
-  );
+function feedHasMore(
+  item: ViewItem,
+  notes: BrowseCardNote[],
+  count: number | undefined,
+  gate: string | undefined,
+): boolean {
+  if (count == null) return !gate;
+  return count > notes.length;
 }
 
 export function BrowseClient({
@@ -341,6 +214,8 @@ export function BrowseClient({
   const [customApplied, setCustomApplied] = useState(
     initialView === "custom" && JSON.stringify(initialFilters) !== JSON.stringify(EMPTY_BROWSE_FILTERS),
   );
+  const startingFeed = PREVIEW_VIEWS.some((item) => item.id === initialView) ? initialView : "smart";
+  const [feedTab, setFeedTab] = useState<BrowseView>(startingFeed);
 
   const rankedByView = useMemo(() => {
     const next = {} as Record<BrowseView, BrowseCardNote[]>;
@@ -371,6 +246,12 @@ export function BrowseClient({
     restricted: { title: "Discover is unavailable for this profile", href: ownerHref, label: "View your profile" },
   };
 
+  const activeFeed = PREVIEW_VIEWS.find((item) => item.id === feedTab) ?? PREVIEW_VIEWS[0];
+  const feedNotes = rankedByView[activeFeed.id] ?? [];
+  const feedCount = feedTabCount(activeFeed, feedNotes, feedInfo);
+  const feedGate = viewNotes?.[activeFeed.id];
+  const feedMore = feedHasMore(activeFeed, feedNotes, feedCount, feedGate);
+
   return (
     <div className="sx-stage">
       <header className="sx-hero is-house">
@@ -380,18 +261,6 @@ export function BrowseClient({
           {listMode ? <Link href={discoverHref} className="sx-back-to-discover" prefetch={false} scroll={false}>← Back to Discover</Link> : null}
           {user && !notice ? <DiscoverJourney /> : null}
         </div>
-        {!notice && !listMode ? (
-          <Link className="sx-filter-link" href={ADVANCED_FILTER_HREF} prefetch={false} scroll={false} aria-label="Open advanced filter">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-              <path d="M4 6h16M7 12h10M10 18h4" />
-            </svg>
-            <span className="sx-filter-link-copy">
-              <strong>Filter matches</strong>
-              <em>Age, city, community</em>
-            </span>
-            <span className="sx-filter-link-go">Open</span>
-          </Link>
-        ) : null}
       </header>
       <OwnerGate line={ownerGate} href={ownerHref} />
 
@@ -484,15 +353,85 @@ export function BrowseClient({
             ) : null}
           </section>
         ) : (
-          <div className="sx-feed is-board is-discover">
-            {PREVIEW_VIEWS.map((item) => {
-              const notes = rankedByView[item.id] ?? [];
-              const count = feedInfo ? feedInfo.counts?.[item.id] : notes.length;
-              return <CategoryRow key={item.id} item={item} notes={notes} count={count}
-                hasMore={count == null ? !viewNotes?.[item.id] : count > DISCOVER_ROW_WINDOW}
-                gate={viewNotes?.[item.id]} houseCount={houseCount} />;
-            })}
-          </div>
+          <section className="sx-discover-tabs" aria-label="Discover categories">
+            <div className="sx-discover-toolbar">
+              <div className="sx-tabs" role="tablist" aria-label="Match categories">
+                {PREVIEW_VIEWS.map((item) => {
+                  const notes = rankedByView[item.id] ?? [];
+                  const count = feedTabCount(item, notes, feedInfo);
+                  const selected = item.id === activeFeed.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      id={`discover-tab-${item.id}`}
+                      aria-selected={selected}
+                      aria-controls={`discover-panel-${item.id}`}
+                      tabIndex={selected ? 0 : -1}
+                      className={`sx-tab${selected ? " is-on" : ""}`}
+                      onClick={() => setFeedTab(item.id)}
+                    >
+                      <b>{item.short}</b>
+                      {count != null ? <em>{count}</em> : null}
+                    </button>
+                  );
+                })}
+              </div>
+              <Link
+                className="sx-discover-filter"
+                href={ADVANCED_FILTER_HREF}
+                prefetch={false}
+                scroll={false}
+                aria-label="Open advanced filter"
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                  <path d="M4 6h16M7 12h10M10 18h4" />
+                </svg>
+                <span>Filter</span>
+              </Link>
+            </div>
+
+            <div
+              className="sx-discover-panel"
+              role="tabpanel"
+              id={`discover-panel-${activeFeed.id}`}
+              aria-labelledby={`discover-tab-${activeFeed.id}`}
+            >
+              <header className="sx-results-head">
+                <div>
+                  <h2>{activeFeed.label}</h2>
+                  <p>
+                    {feedCount != null
+                      ? `${feedCount} ${feedCount === 1 ? "profile" : "profiles"} · ${activeFeed.hint}`
+                      : activeFeed.hint}
+                  </p>
+                </div>
+                {feedMore ? (
+                  <Link className="sx-view-all" href={discoverResultsHref(activeFeed.id)} prefetch={false} scroll={false}>
+                    View all{feedCount == null ? "" : ` ${feedCount}`} profiles <span aria-hidden>→</span>
+                  </Link>
+                ) : null}
+              </header>
+              {feedGate && feedNotes.length ? <p className="sx-note">{feedGate}</p> : null}
+              {feedNotes.length ? (
+                <ul className="sx-grid is-results-list">
+                  {feedNotes.map((note, index) => (
+                    <BrowseCard key={`${activeFeed.id}-${note.id}`} note={note} priority={index < 3} />
+                  ))}
+                </ul>
+              ) : (
+                <div className="sx-empty">
+                  <h3>
+                    {feedGate
+                      || (feedMore
+                        ? "No profiles in this preview. View all to check the full list."
+                        : emptyLine(activeFeed.id, houseCount, false))}
+                  </h3>
+                </div>
+              )}
+            </div>
+          </section>
         )}
       </div>
     </div>

@@ -3,11 +3,15 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
-import { BrowseClient, DISCOVER_PREVIEW_LIMIT, DISCOVER_ROW_WINDOW, discoverResultsHref, discoverRowStart } from "./browse-client";
+import { BrowseClient, DISCOVER_PREVIEW_LIMIT, discoverResultsHref, discoverRowStart } from "./browse-client";
 import { EMPTY_BROWSE_FILTERS } from "@/lib/match/browse-filters";
 import type { BrowseView } from "@/lib/match/browse-match";
 import type { BrowseCardNote } from "./browse-card";
 import type { BrowseScoreRow } from "@/lib/match/browse-match";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
+}));
 
 
 function emptyLists(): Record<BrowseView, BrowseScoreRow[]> {
@@ -88,56 +92,52 @@ describe("Discover feed", () => {
     expect(screen.getByRole("link", { name: /blocked — hidden from discover/i }).getAttribute("href")).toBe("/app/blocked");
   });
 
-  it("shows every category as its own row", () => {
+  it("shows categories as tabs and lists the active tab only", () => {
     show();
-    for (const label of ["Smart picks", "Kundali match", "Nearby", "Same community"]) {
-      expect(screen.getAllByRole("heading", { name: label })).toHaveLength(1);
+    expect(screen.getByRole("tablist", { name: "Match categories" })).toBeTruthy();
+    for (const label of ["Smart", "Kundali", "Nearby", "Same community"]) {
+      expect(screen.getByRole("tab", { name: new RegExp(label, "i") })).toBeTruthy();
     }
+    expect(screen.getByRole("heading", { name: "Smart picks" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Kundali match" })).toBeNull();
     expect(screen.queryByRole("link", { name: /view all/i })).toBeNull();
   });
 
-  it("prints each category title once", () => {
-    show();
-    expect(screen.getAllByText("Smart picks")).toHaveLength(1);
-    expect(screen.getAllByText("Suggestions based on stated preferences")).toHaveLength(1);
+  it("switches the listed profiles when a tab is selected", () => {
+    const smart = makeProfiles(2, "s");
+    const nearby = makeProfiles(1, "n");
+    show({
+      catalog: { ...smart.catalog, ...nearby.catalog },
+      lists: { ...emptyLists(), smart: smart.rows, nearby: nearby.rows },
+    });
+    expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /nearby/i }));
+    expect(screen.getByRole("heading", { name: "Nearby" })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: /name 0/i }).getAttribute("href")).toBe("/browse/n0");
   });
 
-  it("renders all ten swipeable cards on mobile without claiming a sampled count is the total", () => {
-    vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: query === "(max-width: 639px)",
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
+  it("lists the preview profiles for the active tab without claiming a sampled count is the total", () => {
     const { catalog, rows } = makeProfiles(12);
-    show({ catalog, lists: { ...emptyLists(), smart: rows }, feedInfo: { sampled: 100 } });
-    expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(10);
-    expect(screen.getByRole("link", { name: /name 9/i })).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: /^View all profiles/ })[0].getAttribute("href")).toBe("/browse/results?view=smart");
+    show({ catalog, lists: { ...emptyLists(), smart: rows.slice(0, DISCOVER_PREVIEW_LIMIT) }, feedInfo: { sampled: 100 } });
+    expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(DISCOVER_PREVIEW_LIMIT);
+    expect(screen.getByRole("link", { name: /^View all profiles/ }).getAttribute("href")).toBe("/browse/results?view=smart");
     expect(screen.queryByRole("link", { name: /view all 12/i })).toBeNull();
   });
 
-  it("moves a category row one card with the arrows", () => {
-    const { catalog, rows } = makeProfiles(6);
-    show({ catalog, lists: { ...emptyLists(), smart: rows } });
-    expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /name 4/i })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Show more Smart picks profiles" }));
-    expect(screen.queryByRole("link", { name: /name 0/i })).toBeNull();
-    expect(screen.getByRole("link", { name: /name 4/i })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Show previous Smart picks profiles" }));
-    expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
-  });
-
-  it("keeps a fixed window of cards and links View all to that category", () => {
+  it("links View all to that category when more matches exist", () => {
     const total = DISCOVER_PREVIEW_LIMIT + 2;
-    const { catalog, rows } = makeProfiles(total);
-    show({ catalog, lists: { ...emptyLists(), smart: rows } });
-    expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(DISCOVER_ROW_WINDOW);
+    const { catalog, rows } = makeProfiles(DISCOVER_PREVIEW_LIMIT);
+    show({
+      catalog,
+      lists: { ...emptyLists(), smart: rows },
+      feedInfo: { sampled: 40, counts: { smart: total } },
+    });
     const viewAll = screen.getByRole("link", { name: new RegExp(`view all ${total} profiles`, "i") });
     expect(viewAll.getAttribute("href")).toBe("/browse/results?view=smart");
   });
 
-  it("links to the advanced filter page without listing profiles", () => {
+  it("links to the advanced filter beside the tabs", () => {
     const { catalog, rows } = makeProfiles(3, "c");
     show({ catalog, lists: { ...emptyLists(), custom: rows } });
     expect(screen.queryByRole("link", { name: /name 0/i })).toBeNull();
