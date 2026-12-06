@@ -112,7 +112,7 @@ describe("laptop Discover browsing", () => {
     expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /nearby/i }));
     expect(screen.getByRole("heading", { name: "Nearby" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: /^community/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /community/i }));
     expect(screen.getByRole("heading", { name: "Same community" })).toBeTruthy();
   });
 

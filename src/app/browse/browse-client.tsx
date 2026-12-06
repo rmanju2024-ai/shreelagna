@@ -376,6 +376,10 @@ export function BrowseClient({
                   const notes = rankedByView[item.id] ?? [];
                   const count = feedTabCount(item, notes, feedInfo);
                   const selected = item.id === activeFeed.id;
+                  const countLabel =
+                    count == null
+                      ? ""
+                      : ` · ${count} ${count === 1 ? "profile" : "profiles"}`;
                   return (
                     <button
                       key={item.id}
@@ -384,12 +388,17 @@ export function BrowseClient({
                       id={`discover-tab-${item.id}`}
                       aria-selected={selected}
                       aria-controls={`discover-panel-${item.id}`}
+                      aria-label={`${item.label}${countLabel}. ${item.hint}`}
+                      title={item.hint}
                       tabIndex={selected ? 0 : -1}
                       className={`sx-tab is-3d${selected ? " is-on" : ""}`}
                       onClick={() => setFeedTab(item.id)}
                     >
                       <span className="sx-tab-glow" aria-hidden />
-                      <b>{item.short}</b>
+                      <span className="sx-tab-copy">
+                        <b>{item.short}</b>
+                        {selected ? <small className="sx-tab-hint">{item.hint}</small> : null}
+                      </span>
                       {count != null ? <em>{count}</em> : null}
                     </button>
                   );
@@ -410,22 +419,14 @@ export function BrowseClient({
               id={`discover-panel-${activeFeed.id}`}
               aria-labelledby={`discover-tab-${activeFeed.id}`}
             >
-              <header className="sx-results-head is-discover">
-                <div>
-                  <p className="sx-discover-kicker">Discover</p>
-                  <h2>{activeFeed.label}</h2>
-                  <p>
-                    {feedCount != null
-                      ? `${feedCount} ${feedCount === 1 ? "profile" : "profiles"} · ${activeFeed.hint}`
-                      : activeFeed.hint}
-                  </p>
-                </div>
-                {feedMore ? (
+              <h2 className="visually-hidden">{activeFeed.label}</h2>
+              {feedMore ? (
+                <div className="sx-discover-actions">
                   <HardNavLink className="sx-view-all" href={discoverResultsHref(activeFeed.id)}>
                     View all{feedCount == null ? "" : ` ${feedCount}`} profiles <span aria-hidden>→</span>
                   </HardNavLink>
-                ) : null}
-              </header>
+                </div>
+              ) : null}
               {feedGate && feedNotes.length ? <p className="sx-note">{feedGate}</p> : null}
               {feedNotes.length ? (
                 <ul className="sx-grid is-results-list">
