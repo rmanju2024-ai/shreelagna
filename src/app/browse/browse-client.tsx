@@ -270,9 +270,6 @@ export function BrowseClient({
         <div className="sx-hero-copy">
           <p className="sx-eyebrow">Search</p>
           <h1>{lookingFor ? `Find your ${lookingFor}` : "Find your match"}</h1>
-          {filterPage ? (
-            <HardNavLink href="/browse" className="sx-back-to-discover">← Back to Discover</HardNavLink>
-          ) : null}
           {user && !notice ? <DiscoverJourney /> : null}
         </div>
       </header>

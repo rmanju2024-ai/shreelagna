@@ -151,7 +151,7 @@ describe("Discover feed", () => {
     vi.stubGlobal("location", { ...window.location, assign });
     show({ initialView: "custom", filterPage: true, religions: ["Hindu"], communities: ["Iyer"] });
     expect(screen.queryByRole("link", { name: /name 0/i })).toBeNull();
-    expect(screen.getByRole("link", { name: /back to discover/i }).getAttribute("href")).toBe("/browse");
+    expect(screen.queryByRole("link", { name: /back to discover/i })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^apply$/i }));
     expect(assign).toHaveBeenCalled();
     expect(String(assign.mock.calls[0]?.[0])).toContain("/browse/results");

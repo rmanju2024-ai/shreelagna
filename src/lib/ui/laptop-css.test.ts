@@ -20,11 +20,13 @@ describe("laptop website browsing layout", () => {
     expect(search).toContain("3D embossed lettering");
     expect(search).toContain("line-clamp: 2");
     expect(search).toContain("min-height: 4.15rem");
-    expect(search).toContain(".sx-tab.is-3d.is-smart");
-    expect(search).toContain(".sx-tab.is-3d.is-kundali");
-    expect(search).toContain(".sx-tab.is-3d.is-nearby");
-    expect(search).toContain(".sx-tab.is-3d.is-community");
-    expect(search).toContain(".sx-tab.is-3d.is-filter");
+    expect(search).toContain(".sx-tab.is-3d.is-smart:not(.is-on)");
+    expect(search).toContain(".sx-tab.is-3d.is-kundali:not(.is-on)");
+    expect(search).toContain(".sx-tab.is-3d.is-nearby:not(.is-on)");
+    expect(search).toContain(".sx-tab.is-3d.is-community:not(.is-on)");
+    expect(search).toContain(".sx-tab.is-3d.is-filter:not(.is-on)");
+    expect(search).toContain(".sx-tab.is-3d.is-filter.is-on");
+    expect(search).toMatch(/\.sx-tab\.is-3d\.is-on[\s\S]*color:\s*#fff8e7/);
     expect(genz).toContain(".app-main .sx-tab.is-on:not(.is-3d)");
     expect(genz).toContain(".sx-tab:not(.is-3d) em");
   });

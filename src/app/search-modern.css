@@ -225,122 +225,133 @@
 .sx-tab.is-3d.is-on:hover { transform: translateY(-1px); }
 
 /* Soft per-tab tints — same shape, slight colour identity. */
-.app-main .sx-tab.is-3d.is-smart,
-.sx-tab.is-3d.is-smart {
+.app-main .sx-tab.is-3d.is-smart:not(.is-on),
+.sx-tab.is-3d.is-smart:not(.is-on) {
   border-color: rgb(176 84 72 / 42%);
   background: linear-gradient(165deg, #fff8f4 0%, #fde8dc 48%, #f0c8b4 100%);
   color: #6a2418;
 }
-.app-main .sx-tab.is-3d.is-smart .sx-tab-hint,
-.sx-tab.is-3d.is-smart .sx-tab-hint { color: #8a4a3a; }
+.app-main .sx-tab.is-3d.is-smart:not(.is-on) .sx-tab-hint,
+.sx-tab.is-3d.is-smart:not(.is-on) .sx-tab-hint { color: #8a4a3a; }
 .app-main .sx-tab.is-3d.is-smart .sx-tab-glow,
 .sx-tab.is-3d.is-smart .sx-tab-glow {
   background: radial-gradient(circle at 50% 20%, rgb(255 180 150 / 45%), transparent 68%);
 }
 .app-main .sx-tab.is-3d.is-smart.is-on,
 .sx-tab.is-3d.is-smart.is-on {
+  color: #fff8e7;
   border-color: rgb(245 190 150 / 55%);
   background:
     linear-gradient(145deg, rgb(255 210 170 / 30%) 0%, transparent 42%),
     linear-gradient(175deg, #b84838 0%, #7a1f18 46%, #3f0e0d 100%);
 }
 
-.app-main .sx-tab.is-3d.is-kundali,
-.sx-tab.is-3d.is-kundali {
+.app-main .sx-tab.is-3d.is-kundali:not(.is-on),
+.sx-tab.is-3d.is-kundali:not(.is-on) {
   border-color: rgb(72 110 160 / 42%);
   background: linear-gradient(165deg, #f4f8fc 0%, #dce8f4 48%, #b8cce0 100%);
   color: #1e3a5c;
 }
-.app-main .sx-tab.is-3d.is-kundali .sx-tab-hint,
-.sx-tab.is-3d.is-kundali .sx-tab-hint { color: #4a6a88; }
+.app-main .sx-tab.is-3d.is-kundali:not(.is-on) .sx-tab-hint,
+.sx-tab.is-3d.is-kundali:not(.is-on) .sx-tab-hint { color: #4a6a88; }
 .app-main .sx-tab.is-3d.is-kundali .sx-tab-glow,
 .sx-tab.is-3d.is-kundali .sx-tab-glow {
   background: radial-gradient(circle at 50% 20%, rgb(170 210 245 / 48%), transparent 68%);
 }
-.app-main .sx-tab.is-3d.is-kundali em,
-.sx-tab.is-3d.is-kundali em {
+.app-main .sx-tab.is-3d.is-kundali:not(.is-on) em,
+.sx-tab.is-3d.is-kundali:not(.is-on) em {
   color: #1e3a5c;
   background: linear-gradient(160deg, #eaf3fb 0%, #9ec0e0 52%, #5e8ab8 100%);
   border-color: rgb(72 110 160 / 48%);
 }
 .app-main .sx-tab.is-3d.is-kundali.is-on,
 .sx-tab.is-3d.is-kundali.is-on {
+  color: #fff8e7;
   border-color: rgb(160 200 235 / 55%);
   background:
     linear-gradient(145deg, rgb(170 210 245 / 28%) 0%, transparent 42%),
     linear-gradient(175deg, #3f6ea0 0%, #244868 48%, #122838 100%);
 }
 
-.app-main .sx-tab.is-3d.is-nearby,
-.sx-tab.is-3d.is-nearby {
+.app-main .sx-tab.is-3d.is-nearby:not(.is-on),
+.sx-tab.is-3d.is-nearby:not(.is-on) {
   border-color: rgb(72 140 110 / 42%);
   background: linear-gradient(165deg, #f4fbf6 0%, #dcefe4 48%, #b8dcc8 100%);
   color: #1f4a36;
 }
-.app-main .sx-tab.is-3d.is-nearby .sx-tab-hint,
-.sx-tab.is-3d.is-nearby .sx-tab-hint { color: #4a7a62; }
+.app-main .sx-tab.is-3d.is-nearby:not(.is-on) .sx-tab-hint,
+.sx-tab.is-3d.is-nearby:not(.is-on) .sx-tab-hint { color: #4a7a62; }
 .app-main .sx-tab.is-3d.is-nearby .sx-tab-glow,
 .sx-tab.is-3d.is-nearby .sx-tab-glow {
   background: radial-gradient(circle at 50% 20%, rgb(170 230 200 / 48%), transparent 68%);
 }
-.app-main .sx-tab.is-3d.is-nearby em,
-.sx-tab.is-3d.is-nearby em {
+.app-main .sx-tab.is-3d.is-nearby:not(.is-on) em,
+.sx-tab.is-3d.is-nearby:not(.is-on) em {
   color: #1f4a36;
   background: linear-gradient(160deg, #eaf8ef 0%, #9ed4b4 52%, #5eae86 100%);
   border-color: rgb(72 140 110 / 48%);
 }
 .app-main .sx-tab.is-3d.is-nearby.is-on,
 .sx-tab.is-3d.is-nearby.is-on {
+  color: #fff8e7;
   border-color: rgb(160 220 190 / 55%);
   background:
     linear-gradient(145deg, rgb(180 230 200 / 28%) 0%, transparent 42%),
     linear-gradient(175deg, #3f8f6a 0%, #246048 48%, #123528 100%);
 }
 
-.app-main .sx-tab.is-3d.is-community,
-.sx-tab.is-3d.is-community {
+.app-main .sx-tab.is-3d.is-community:not(.is-on),
+.sx-tab.is-3d.is-community:not(.is-on) {
   border-color: rgb(184 120 72 / 48%);
   background: linear-gradient(165deg, #fff9f2 0%, #f6e4cc 48%, #e8c49a 100%);
   color: #6a3a18;
 }
-.app-main .sx-tab.is-3d.is-community .sx-tab-hint,
-.sx-tab.is-3d.is-community .sx-tab-hint { color: #8a5a32; }
+.app-main .sx-tab.is-3d.is-community:not(.is-on) .sx-tab-hint,
+.sx-tab.is-3d.is-community:not(.is-on) .sx-tab-hint { color: #8a5a32; }
 .app-main .sx-tab.is-3d.is-community .sx-tab-glow,
 .sx-tab.is-3d.is-community .sx-tab-glow {
   background: radial-gradient(circle at 50% 20%, rgb(255 210 150 / 48%), transparent 68%);
 }
-.app-main .sx-tab.is-3d.is-community em,
-.sx-tab.is-3d.is-community em {
+.app-main .sx-tab.is-3d.is-community:not(.is-on) em,
+.sx-tab.is-3d.is-community:not(.is-on) em {
   color: #6a3a18;
   background: linear-gradient(160deg, #fff0dc 0%, #e0b070 52%, #c88840 100%);
   border-color: rgb(184 120 72 / 50%);
 }
 .app-main .sx-tab.is-3d.is-community.is-on,
 .sx-tab.is-3d.is-community.is-on {
+  color: #fff8e7;
   border-color: rgb(240 190 120 / 58%);
   background:
     linear-gradient(145deg, rgb(255 210 140 / 30%) 0%, transparent 42%),
     linear-gradient(175deg, #c87838 0%, #8a4a1c 48%, #4a280e 100%);
 }
 
-.app-main .sx-tab.is-3d.is-filter,
-.sx-tab.is-3d.is-filter {
+.app-main .sx-tab.is-3d.is-filter:not(.is-on),
+.sx-tab.is-3d.is-filter:not(.is-on) {
   border-color: rgb(120 140 160 / 42%);
   background: linear-gradient(165deg, #f6f8fb 0%, #e2e8f0 48%, #c5d0dc 100%);
   color: #2a3a4a;
 }
-.app-main .sx-tab.is-3d.is-filter .sx-tab-hint,
-.sx-tab.is-3d.is-filter .sx-tab-hint { color: #5a6a7a; }
+.app-main .sx-tab.is-3d.is-filter:not(.is-on) .sx-tab-hint,
+.sx-tab.is-3d.is-filter:not(.is-on) .sx-tab-hint { color: #5a6a7a; }
 .app-main .sx-tab.is-3d.is-filter .sx-tab-glow,
 .sx-tab.is-3d.is-filter .sx-tab-glow {
   background: radial-gradient(circle at 50% 20%, rgb(200 220 240 / 48%), transparent 68%);
 }
 .app-main .sx-tab.is-3d.is-filter.is-on,
 .sx-tab.is-3d.is-filter.is-on {
+  color: #fff8e7;
   border-color: rgb(180 200 220 / 55%);
   background:
     linear-gradient(145deg, rgb(190 210 230 / 30%) 0%, transparent 42%),
     linear-gradient(175deg, #4a6a88 0%, #2e4660 48%, #162838 100%);
+}
+
+/* Selected tab label/hint stay light over every tinted dark background. */
+.app-main .sx-tab.is-3d.is-on .sx-tab-hint,
+.sx-tab.is-3d.is-on .sx-tab-hint {
+  color: rgb(255 242 214 / 88%);
 }
 
 .app-main .sx-discover-filter,
