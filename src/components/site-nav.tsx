@@ -101,7 +101,7 @@ function MenuLink({ item, current, same }: { item: NavItem; current: boolean; sa
         <NavGlyph name={item.icon} />
       </span>
       <span>{item.label}</span>
-      {badge ? <b className="nav-menu-badge">{badge}</b> : null>
+      {badge ? <b className="nav-menu-badge">{badge}</b> : null}
     </Link>
   );
 }
