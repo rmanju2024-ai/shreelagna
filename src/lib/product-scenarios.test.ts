@@ -155,6 +155,11 @@ describe("Profile lock, photos, interest, quota together", () => {
     expect(openInterestBlocksSend("pending")).toBe(true);
   });
 
+  it("locks opposite details until the viewer finishes mandatory fields", () => {
+    expect(otherProfileLocked({ own: false, needComplete: true, needPlan: false })).toBe(true);
+    expect(otherProfileLocked({ own: false, needComplete: false, needPlan: false })).toBe(false);
+  });
+
   it("opens chat after accept even if photos were hidden before", () => {
     const rows = [
       { from_profile_id: "a", to_profile_id: "b", status: "accepted", created_at: new Date().toISOString() },

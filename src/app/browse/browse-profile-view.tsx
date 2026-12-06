@@ -754,7 +754,9 @@ export async function BrowseProfileView({
     !showAlbum &&
     !reviewingOther &&
     mediaRows.some((row) => row.kind === "video" && row.status === "approved");
-  const voices = reviewingOther ? [] : mediaRows.filter((m) => m.kind === "audio");
+  const voices = showAlbum && !reviewingOther
+    ? mediaRows.filter((m) => m.kind === "audio" && (mayReviewMedia || m.status === "approved" || m.status === "pending" || !m.status))
+    : [];
 
   const dobText = typeof profile.date_of_birth === "string" ? profile.date_of_birth : "";
   const age = dobText ? (ageFromDob(dobText)?.years ?? null) : null;
@@ -946,7 +948,9 @@ export async function BrowseProfileView({
   const education = details.find((group) => group.title === "Education & work");
   const family = details.find((group) => group.title === "Family");
   const kundaliGroup = details.find((group) => group.title === "Kundali");
-  const lockedDetails = showFullDetails
+  // Incomplete viewers must not receive full biodata / prefs even if the target keeps details public.
+  const revealDetails = showFullDetails && !needComplete;
+  const lockedDetails = revealDetails
     ? details
     : [
         {
@@ -1067,9 +1071,9 @@ export async function BrowseProfileView({
     },
   ].map((item) => ({
     ...item,
-    lock: !showFullDetails && !own && !isStaff && !staffPreview,
+    lock: !revealDetails && !own && !isStaff && !staffPreview,
     fit:
-      staffPreview || !theyAsk || !showFullDetails
+      staffPreview || !theyAsk || !revealDetails
         ? null
         : theyAsk[hopeKey[item.k as keyof typeof hopeKey]]?.match ?? null,
   }));
@@ -1135,9 +1139,9 @@ export async function BrowseProfileView({
     preview: staffPreview,
     editHref: staffPreview ? undefined : editHref,
     user,
-    kundali: staffPreview || !showFullDetails ? null : kundali,
-    kundaliHeld: !staffPreview && !showFullDetails && kundali?.total != null,
-    kundaliUnavailable: Boolean(!own && !isStaff && mine && showFullDetails && !kundali),
+    kundali: staffPreview || !revealDetails ? null : kundali,
+    kundaliHeld: !staffPreview && !revealDetails && kundali?.total != null,
+    kundaliUnavailable: Boolean(!own && !isStaff && mine && revealDetails && !kundali),
     interestId: staffPreview ? null : interestId,
     thread: staffPreview ? "none" : thread,
     outcome:
@@ -1193,9 +1197,9 @@ export async function BrowseProfileView({
       cases: verifyCasesRes.data ?? [],
     }),
     details: lockedDetails,
-    matches: staffPreview || own || !mine || !showFullDetails ? [] : matchBanner(mine, profile, kundali),
-    hope: showFullDetails ? hope : hope.map((item) => ({ k: item.k, v: "", lock: true, fit: null })),
-    fitScore: staffPreview || !showFullDetails ? null : fitScore,
+    matches: staffPreview || own || !mine || !revealDetails ? [] : matchBanner(mine, profile, kundali),
+    hope: revealDetails ? hope : hope.map((item) => ({ k: item.k, v: "", lock: true, fit: null })),
+    fitScore: staffPreview || !revealDetails ? null : fitScore,
     chat: staffPreview
       ? undefined
       : {

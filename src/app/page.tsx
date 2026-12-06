@@ -26,7 +26,7 @@ export default async function HomePage({
   return (
     <PageShell bleed>
       <section className="home-split home-landing">
-        <div className="home-split-art">
+        <div className="home-split-art banner-art-frame">
           <HomeBannerArtwork />
         </div>
         <div className="home-split-copy">

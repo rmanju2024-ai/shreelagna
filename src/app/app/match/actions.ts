@@ -348,7 +348,7 @@ async function postChatMessage(formData: FormData) {
   if (!mine || !canSearchFamilies(mine.status) || !other || other.status !== "active") {
     return { ok: false as const, bounce, threadId };
   }
-  const [blocked, interestResult, myAccess] = await Promise.all([
+  const [blocked, interestResult, myAccess, house] = await Promise.all([
     loadBlockedProfileIds(createServiceClient() ?? supabase, [mine.id, other.id]),
     supabase
       .from("interests")
@@ -358,7 +358,12 @@ async function postChatMessage(formData: FormData) {
       )
       .limit(8),
     loadMembership(supabase, me, { id: mine.id }),
+    loadHouseReady(supabase, mine.id, viewerEmailVerified(me)),
   ]);
+  // Same house bar as interest: incomplete or unverified mobile cannot chat.
+  if (!house?.ready || !house.phoneVerified) {
+    return { ok: false as const, bounce, threadId };
+  }
   const interestRows = interestResult.data ?? [];
   if (blocked.has(mine.id) || blocked.has(other.id)) {
     return { ok: false as const, bounce, threadId };

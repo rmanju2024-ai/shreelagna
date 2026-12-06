@@ -168,9 +168,11 @@ describe("shared mobile CSS contract", () => {
     expect(css).toContain(".home-language-still");
   });
 
-  it("uses the same filled 9:10 Home video frame on desktop and phones", () => {
-    expect(css).toMatch(/\.home-landing > \.home-split-art > \.lotus-lake\s*\{[^}]*aspect-ratio:\s*9\s*\/\s*10;/);
-    expect(css).toMatch(/\.home-landing \.lotus-lake :is\(\.home-banner-still, \.lotus-lake-video\)\s*\{[^}]*object-fit:\s*cover;[^}]*object-position:\s*center;[^}]*\}\s*@media \(max-width: 860px\)/);
+  it("uses the same filled 9:10 banner video frame on home, login, and profile create", () => {
+    expect(css).toContain(".banner-art-frame");
+    expect(css).toMatch(/\.banner-art-frame > \.lotus-lake\s*\{[^}]*aspect-ratio:\s*9\s*\/\s*10;/);
+    expect(css).toMatch(/\.lotus-lake :is\(\.home-banner-still, \.lotus-lake-video\)\s*\{[^}]*object-fit:\s*cover;[^}]*object-position:\s*center center;/);
+    expect(css).toMatch(/\.banner-art-frame \.lotus-lake :is\(\.home-banner-still, \.lotus-lake-video\)\s*\{[^}]*object-fit:\s*cover;[^}]*object-position:\s*center center;/);
   });
 
   it("keeps amend-profile tabs thumb-sized and scrollable on phones", () => {

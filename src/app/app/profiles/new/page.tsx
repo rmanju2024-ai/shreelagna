@@ -45,8 +45,8 @@ export default async function NewProfilePage({
       <div className="profile-create-shell atelier grid items-start gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)]">
         <aside className="profile-create-intro relative overflow-hidden rounded-[1.8rem] border border-[var(--gold)]/35 shadow-[0_28px_50px_rgba(47,22,14,0.18)] lg:sticky lg:top-32">
           <h1 className="visually-hidden">Register a profile</h1>
-          <div className="profile-create-stage">
-            <HomeBannerArtwork video={false} />
+          <div className="profile-create-stage banner-art-frame">
+            <HomeBannerArtwork />
           </div>
         </aside>
         <div>

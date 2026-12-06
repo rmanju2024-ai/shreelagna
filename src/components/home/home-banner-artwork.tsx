@@ -1,7 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  BANNER_NARROW_MQ,
+  BANNER_REDUCED_MOTION_MQ,
+  BANNER_STILL_SRC,
+  BANNER_VIDEO_ATTRS,
+  BANNER_VIDEO_SRC,
+  bannerVideoMayLoad,
+} from "@/components/home/banner-video-policy";
 
 type Corner = "tl" | "tr" | "bl" | "br";
 
@@ -39,16 +47,14 @@ function CornerOrnament({ pos }: { pos: Corner }) {
   );
 }
 
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
-
 function subscribeToMotion(onChange: () => void) {
-  const preference = window.matchMedia(REDUCED_MOTION);
+  const preference = window.matchMedia(BANNER_REDUCED_MOTION_MQ);
   preference.addEventListener("change", onChange);
   return () => preference.removeEventListener("change", onChange);
 }
 
 function allowsMotion() {
-  return !window.matchMedia(REDUCED_MOTION).matches;
+  return !window.matchMedia(BANNER_REDUCED_MOTION_MQ).matches;
 }
 
 function stillOnly() {
@@ -56,16 +62,30 @@ function stillOnly() {
 }
 
 function HomeBannerVideo() {
+  const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.muted = true;
+    const tryPlay = () => {
+      void el.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+    };
+    tryPlay();
+    el.addEventListener("canplay", tryPlay);
+    return () => el.removeEventListener("canplay", tryPlay);
+  }, []);
   return (
     <video
-      src="/banner.mp4"
-      className="lotus-lake-video"
-      autoPlay
-      loop
-      muted
-      playsInline
-      preload="none"
+      ref={ref}
+      src={BANNER_VIDEO_SRC}
+      className={BANNER_VIDEO_ATTRS.className}
+      autoPlay={BANNER_VIDEO_ATTRS.autoPlay}
+      loop={BANNER_VIDEO_ATTRS.loop}
+      muted={BANNER_VIDEO_ATTRS.muted}
+      playsInline={BANNER_VIDEO_ATTRS.playsInline}
+      preload={BANNER_VIDEO_ATTRS.preload}
+      controls={BANNER_VIDEO_ATTRS.controls}
       style={{ opacity: playing ? 1 : 0 }}
       onPlaying={() => setPlaying(true)}
       onError={() => setPlaying(false)}
@@ -81,16 +101,25 @@ export function HomeBannerArtwork({
 }: {
   className?: string;
   corners?: boolean;
-  /** When false, keep the still only (create / aside surfaces). */
+  /** When false, keep the still only. */
   video?: boolean;
 }) {
   const motion = useSyncExternalStore(subscribeToMotion, allowsMotion, stillOnly);
   const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
-    const narrow = window.matchMedia("(max-width: 820px)").matches;
-    const saveData = Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
-    if (!video || !motion || narrow || saveData) {
+    const narrow = window.matchMedia(BANNER_NARROW_MQ).matches;
+    const saveData = Boolean(
+      (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData,
+    );
+    if (
+      !bannerVideoMayLoad({
+        enabled: video,
+        prefersReducedMotion: !motion,
+        narrowViewport: narrow,
+        saveData,
+      })
+    ) {
       setVideoReady(false);
       return;
     }
@@ -111,7 +140,7 @@ export function HomeBannerArtwork({
     <>
       <div className={className} aria-hidden="true">
         <Image
-          src="/graphics/home-banner-still.webp"
+          src={BANNER_STILL_SRC}
           alt=""
           fill
           unoptimized

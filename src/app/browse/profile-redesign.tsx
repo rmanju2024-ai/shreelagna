@@ -824,7 +824,7 @@ export function ProfileRedesign(props: ProfileData) {
                 <span className="pv-ico">▣</span>
                 <span>Profile details</span>
               </div>
-              <DetailTiles groups={personalDetails} licence={props.planLapsed} />
+              <DetailTiles groups={personalDetails} mask={locked && !props.planLapsed} licence={props.planLapsed} />
             </section>
           ) : null}
 

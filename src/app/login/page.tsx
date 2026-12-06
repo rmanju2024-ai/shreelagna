@@ -20,7 +20,7 @@ export default async function LoginPage({
   return (
     <PageShell bleed>
       <div className="login-genz grid min-h-0 flex-1 lg:grid-cols-2">
-        <section className="login-genz-visual home-split-art relative overflow-hidden" aria-hidden>
+        <section className="login-genz-visual home-split-art banner-art-frame relative overflow-hidden" aria-hidden>
           <HomeBannerArtwork />
         </section>
         <section className="login-genz-action home-split-copy relative flex flex-col justify-center">

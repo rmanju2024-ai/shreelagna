@@ -3148,14 +3148,15 @@ button.field-help-btn,
   padding-bottom: 1.25rem;
 }
 .login-genz-visual {
-  min-height: 16rem;
-  aspect-ratio: 4 / 3.15;
-  max-height: 44svh;
+  min-height: 0;
+  aspect-ratio: auto;
+  max-height: none;
+  align-self: start;
 }
 .login-genz-visual h1 { color: #fff7ea; }
 @media (min-width: 1024px) {
   .login-genz-visual {
-    min-height: 100%;
+    min-height: 0;
     aspect-ratio: auto;
     max-height: none;
   }
@@ -3172,10 +3173,11 @@ button.field-help-btn,
 .profile-create-intro { isolation: isolate; }
 .profile-create-stage {
   position: relative;
-  width: 100%;
+  width: min(100%, 22.5rem);
   min-height: 0;
-  aspect-ratio: 3 / 4;
-  max-height: min(38rem, 72vh);
+  height: auto;
+  max-height: none;
+  aspect-ratio: auto;
 }
 .profile-create-tip {
   margin: 1rem 0 0; background: rgb(255 255 255 / 17%); color: #fff;
@@ -3287,11 +3289,8 @@ button.field-help-btn,
   .profile-create-shell { gap: 0.8rem; }
   .profile-create-intro { position: relative; top: auto; }
   .profile-create-stage {
-    width: min(100%, 22rem);
+    width: min(100%, 16.5rem, max(11.5rem, 52svh));
     margin-inline: auto;
-    aspect-ratio: 3 / 4;
-    max-height: 58svh;
-    min-height: 0;
   }
   .home-hero-copy { padding: 1.05rem; }
   .home-hero-title { font-size: clamp(2.15rem, 12vw, 3.25rem); }
@@ -3615,6 +3614,49 @@ button.field-help-btn,
   background: #120c08;
   transition: opacity 0.8s ease;
 }
+/* Still + video share the same fill on home, login, and profile create. */
+.lotus-lake :is(.home-banner-still, .lotus-lake-video) {
+  object-fit: cover;
+  object-position: center center;
+}
+/* Shared gold-mat frame: same 9:10 lake on every banner surface. */
+.banner-art-frame {
+  position: relative;
+  width: min(100%, 22.5rem);
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  padding: 0.7rem;
+  display: flex;
+  align-items: stretch;
+  justify-self: start;
+  align-self: start;
+  flex: none;
+  background: linear-gradient(
+    135deg,
+    #fde8a8 0%, #f0c870 18%, #d8a038 36%,
+    #f5d468 52%, #fde8a8 68%, #e8b840 84%, #d8a038 100%
+  );
+  background-size: 300% 300%;
+}
+.banner-art-frame > .lotus-lake {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  aspect-ratio: 9 / 10;
+  flex: none;
+}
+@media (max-width: 860px) {
+  .banner-art-frame {
+    width: min(100%, 16.5rem, max(11.5rem, 52svh));
+    padding: 0.42rem;
+    margin-inline: auto;
+  }
+  .banner-art-frame > .lotus-lake {
+    border-radius: 0.85rem;
+  }
+}
 /* wash mode: the component applies opacity/filter inline */
 
 /* ── Corner ornaments (absolute inside .home-split-art, z above lotus-lake) ── */
@@ -3670,7 +3712,7 @@ button.field-help-btn,
 /* Mobile: smaller corners */
 @media (max-width: 860px) {
   .pearl-corner { width: 1.6rem; height: 1.6rem; }
-  .home-split-art .lotus-lake { inset: 0.42rem; border-radius: 0.85rem; }
+  .home-split-art:not(.banner-art-frame) .lotus-lake { inset: 0.42rem; border-radius: 0.85rem; }
   .pearl-corner.tl { top: 0; left: 0; }
   .pearl-corner.tr { top: 0; right: 0; }
   .pearl-corner.bl { bottom: 0; left: 0; }
@@ -3924,7 +3966,8 @@ button.field-help-btn,
   aspect-ratio: auto;
   padding: 0.7rem;
 }
-.home-landing > .home-split-art > .lotus-lake {
+.home-landing > .home-split-art > .lotus-lake,
+.home-landing > .banner-art-frame > .lotus-lake {
   position: relative;
   inset: auto;
   width: 100%;
@@ -3960,10 +4003,11 @@ button.field-help-btn,
   text-decoration: underline;
   text-underline-offset: .17em;
 }
-/* Fill the 9:10 frame with the central scroll and lotus artwork. */
-.home-landing .lotus-lake :is(.home-banner-still, .lotus-lake-video) {
+/* Fill the 9:10 frame with the central scroll and lotus artwork (all banner surfaces). */
+.home-landing .lotus-lake :is(.home-banner-still, .lotus-lake-video),
+.banner-art-frame .lotus-lake :is(.home-banner-still, .lotus-lake-video) {
   object-fit: cover;
-  object-position: center;
+  object-position: center center;
 }
 @media (max-width: 860px) {
   .home-landing > .home-split-copy, .home-landing > .home-split-art { grid-area: auto; }
@@ -4614,13 +4658,23 @@ button.field-help-btn,
 .home-split-note { margin: 0; font-size: 0.82rem; font-weight: 700; color: #7c2d12; }
 @media (max-width: 860px) {
   .home-split { grid-template-columns: 1fr; min-height: 0; max-height: none; }
-  .home-split-art {
+  .home-split-art:not(.banner-art-frame) {
     width: min(100%, 18.5rem);
     margin-inline: auto;
     height: auto;
     min-height: 0;
     aspect-ratio: 3 / 4;
     max-height: min(48svh, 20rem);
+  }
+  .home-split-art.banner-art-frame,
+  .banner-art-frame {
+    width: min(100%, 16.5rem, max(11.5rem, 52svh));
+    margin-inline: auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: auto;
+    padding: 0.42rem;
   }
   .home-split-copy {
     padding: 0.55rem 0.75rem 1rem;
@@ -5772,8 +5826,24 @@ li.desk-case-line .desk-ticket-open {
 
   .home-split-tiles { grid-template-columns: minmax(0, 1fr); }
   .home-split-copy { padding: 0.55rem 0.75rem 1rem; }
-  .home-split-art { aspect-ratio: 3 / 4; max-height: min(48svh, 20rem); min-height: 0; width: min(100%, 18.5rem); }
-  .home-split-art .lotus-lake { inset: 0.42rem; border-radius: 0.85rem; }
+  .home-split-art:not(.banner-art-frame) { aspect-ratio: 3 / 4; max-height: min(48svh, 20rem); min-height: 0; width: min(100%, 18.5rem); }
+  .home-split-art.banner-art-frame,
+  .banner-art-frame {
+    aspect-ratio: auto;
+    max-height: none;
+    min-height: 0;
+    height: auto;
+    width: min(100%, 16.5rem, max(11.5rem, 52svh));
+    padding: 0.42rem;
+  }
+  .home-split-art:not(.banner-art-frame) .lotus-lake { inset: 0.42rem; border-radius: 0.85rem; }
+  .banner-art-frame > .lotus-lake {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    aspect-ratio: 9 / 10;
+    border-radius: 0.85rem;
+  }
   .home-value-row { grid-template-columns: minmax(0, 1fr); padding-bottom: 1.1rem; }
   .home-steps { padding: 1.35rem 0 1.4rem; }
   .home-final { padding: 1.7rem 0.85rem 1.35rem; }
@@ -5805,11 +5875,15 @@ li.desk-case-line .desk-ticket-open {
     object-fit: cover !important;
     object-position: center 18% !important;
   }
+  .app-main .lotus-lake :is(.home-banner-still, .lotus-lake-video),
   .app-main .lotus-lake-video {
+    position: absolute !important;
+    inset: 0 !important;
     height: 100% !important;
     width: 100% !important;
-    max-width: none;
-    object-fit: cover;
+    max-width: none !important;
+    object-fit: cover !important;
+    object-position: center center !important;
   }
   .app-main, .sx-stage, .desk-stage, .settings-page, .plans-stage, .portrait-page {
     overflow-x: clip;
