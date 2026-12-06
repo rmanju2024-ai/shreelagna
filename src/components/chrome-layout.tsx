@@ -21,7 +21,9 @@ export async function ChromeLayout({ children }: { children: React.ReactNode }) 
         </Suspense>
         <ChromeSync />
         <div className="page-scene-body">{children}</div>
-        <SiteFooter glass />
+        <Suspense fallback={null}>
+          <SiteFooter glass />
+        </Suspense>
       </div>
     </InstallAppRoot>
   );

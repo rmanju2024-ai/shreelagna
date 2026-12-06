@@ -36,7 +36,7 @@ export function AccountHubView({
           {profile?.href ? (
             <Link
               href={profile.href}
-              prefetch={false}
+              prefetch
               className="account-hub-owner"
               aria-label={profile.switchable ? `Profile: ${profile.label}. Switch profile` : undefined}
             >
@@ -45,7 +45,7 @@ export function AccountHubView({
           ) : profile ? <p className="account-hub-owner">{profileName}</p> : null}
         </div>
         {planMarks.length ? (
-          <Link href={staff ? "/desk/plans" : "/app/plans"} prefetch={false} className="account-pulse-plan">
+          <Link href={staff ? "/desk/plans" : "/app/plans"} prefetch className="account-pulse-plan">
             <p className="browse-kicker">{live && !staff ? "Current plan" : "Membership"}</p>
             <ul>
               {planMarks.map((mark) => (
@@ -75,7 +75,7 @@ export function AccountHubView({
                   const mark = item.href === "/about?tab=requests" ? unreadLabel(openRequests) : "";
                   return (
                     <li key={item.href}>
-                      <Link href={item.href} prefetch={false} className={`account-hub-row${mark ? " has-badge" : ""}`}>
+                      <Link href={item.href} prefetch className={`account-hub-row${mark ? " has-badge" : ""}`}>
                         <em className="account-hub-ico" aria-hidden><FieldMark label={item.mark} /></em>
                         <span className="account-hub-row-copy">
                           <strong>{item.title}</strong>

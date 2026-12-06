@@ -9,6 +9,8 @@ export const LOOK_PROFILE_SELECT =
 export const DISCOVER_PAGE_SIZE = 10;
 export const DISCOVER_FEED_LIMIT = 10;
 export const DISCOVER_BATCH_SIZE = 100;
+/** View all ranks at most this many RPC batches (not the whole catalogue). */
+export const DISCOVER_SCAN_MAX_BATCHES = 3;
 
 export type DiscoverPageInfo = { total: number; page: number; pageSize: number };
 export type DiscoverFeedInfo = {
@@ -71,6 +73,7 @@ export async function loadDiscoverCandidates(
   visit: (rows: DiscoverRow[]) => void,
 ): Promise<boolean> {
   let after: DiscoverRow | undefined;
+  let batches = 0;
   do {
     const { data, error } = await rpc("discover_page", {
       p_mine: mine, p_limit: DISCOVER_BATCH_SIZE,
@@ -80,7 +83,8 @@ export async function loadDiscoverCandidates(
     if (error || !Array.isArray(rows) || rows.length > DISCOVER_BATCH_SIZE || !rows.every(isDiscoverRow)) return false;
     if (after && rows.some((row) => row.id === after?.id)) return false;
     visit(rows);
-    if (!scanAll || rows.length < DISCOVER_BATCH_SIZE) return true;
+    batches += 1;
+    if (!scanAll || rows.length < DISCOVER_BATCH_SIZE || batches >= DISCOVER_SCAN_MAX_BATCHES) return true;
     after = rows.at(-1);
   } while (after);
   return false;

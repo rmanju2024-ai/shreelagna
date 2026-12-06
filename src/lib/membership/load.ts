@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { resolveMembership, type Membership, type PaidRow } from "@/lib/membership/access";
 import { SALE_PLANS, mapPlanRow, type PlanCard, type PlanRow } from "@/lib/membership/catalog";
 import {
@@ -91,7 +92,7 @@ export async function fetchPendingPlanCode(
   return row?.plan_code ?? null;
 }
 
-export async function fetchPlans(db: unknown): Promise<PlanCard[]> {
+async function fetchPlansUncached(db: unknown): Promise<PlanCard[]> {
   try {
     const { data } = await asDb(db)
       .from("member_plans")
@@ -108,6 +109,9 @@ export async function fetchPlans(db: unknown): Promise<PlanCard[]> {
     return SALE_PLANS;
   }
 }
+
+/** One plans catalogue read per request for Account, Plans, and quota helpers. */
+export const fetchPlans = cache(fetchPlansUncached);
 
 export async function fetchPlanByCode(db: unknown, code: string): Promise<PlanCard | null> {
   const plans = await fetchPlans(db);

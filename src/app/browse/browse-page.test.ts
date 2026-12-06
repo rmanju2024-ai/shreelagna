@@ -13,7 +13,7 @@ const deps = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/auth/session", () => ({ getAuth: deps.getAuth, ensureAppUser: deps.ensureAppUser }));
-vi.mock("@/components/chrome-layout", () => ({ InnerShell: () => null }));
+vi.mock("@/components/chrome-layout", () => ({ InnerShell: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@/lib/profile/own-profile", () => ({ listOwnProfiles: deps.listOwnProfiles }));
 vi.mock("@/lib/profile/load-form-lists", () => ({ loadFaithCatalog: deps.loadFaithCatalog }));
 vi.mock("@/lib/match/browse-results", async (original) => ({
@@ -41,21 +41,32 @@ beforeEach(() => {
   deps.loadFaithCatalog.mockResolvedValue({ religions: [{ name: "Hindu" }], communities: [] });
 });
 
+async function settleBrowse(searchParams: Promise<Record<string, string | string[] | undefined>>) {
+  const page = await BrowsePage({ searchParams });
+  const kids = Array.isArray(page.props.children) ? page.props.children.flat() : [page.props.children];
+  for (const child of kids) {
+    const feed = child?.props?.children;
+    if (!feed) continue;
+    if (typeof feed.then === "function") await feed;
+    else if (typeof feed.type === "function") await feed.type(feed.props);
+  }
+}
+
 it("keeps guest and restricted filter requests out of the lookup tables", async () => {
   deps.getAuth.mockResolvedValueOnce({ user: null, supabase: null });
   const searchParams = Promise.resolve({ filterPage: "1", view: "custom" });
-  await BrowsePage({ searchParams });
+  await settleBrowse(searchParams);
   deps.readOwner.mockResolvedValue({ data: { id: "my-profile", status: "rejected" } });
-  await BrowsePage({ searchParams });
+  await settleBrowse(searchParams);
   expect(deps.loadFaithCatalog).not.toHaveBeenCalled();
   expect(deps.discoverResults).not.toHaveBeenCalled();
 });
 
 it("loads filter lookups only when the eligible member opens the editor", async () => {
-  await BrowsePage({ searchParams: Promise.resolve({}) });
-  await BrowsePage({ searchParams: Promise.resolve({ all: "1", view: "custom", city: "Mysuru" }) });
+  await settleBrowse(Promise.resolve({}));
+  await settleBrowse(Promise.resolve({ all: "1", view: "custom", city: "Mysuru" }));
   expect(deps.discoverResults).toHaveBeenCalledTimes(2);
   expect(deps.loadFaithCatalog).not.toHaveBeenCalled();
-  await BrowsePage({ searchParams: Promise.resolve({ filterPage: "1", view: "custom" }) });
+  await settleBrowse(Promise.resolve({ filterPage: "1", view: "custom" }));
   expect(deps.loadFaithCatalog).toHaveBeenCalledOnce();
 });

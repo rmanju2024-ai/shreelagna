@@ -147,7 +147,7 @@ export async function SiteFooter({ glass = false }: { glass?: boolean }) {
               {staff ? null : <li><Link href="/browse">Discover</Link></li>}
               <li><Link href="/about">About</Link></li>
               {me?.role === "member" ? <li><Link href="/app/chat" prefetch={false}>Inbox</Link></li> : null}
-              {me ? <li><Link href="/app/account" prefetch={false}>Account</Link></li> : null}
+              {me ? <li><Link href="/app/account" prefetch>Account</Link></li> : null}
               <li>
                 {user ? (
                   <Link href="/app/plans" prefetch={false}>Plans</Link>

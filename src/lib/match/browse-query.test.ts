@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { loadBrowsePhotoMap, loadDiscoverCandidates, loadDiscoverCustom, loadDiscoverPhotos, parseDiscoverPage } from "./browse-query";
+import { DISCOVER_SCAN_MAX_BATCHES, loadBrowsePhotoMap, loadDiscoverCandidates, loadDiscoverCustom, loadDiscoverPhotos, parseDiscoverPage } from "./browse-query";
 import { EMPTY_BROWSE_FILTERS } from "./browse-filters";
 
 function mediaDb(rows: Record<string, { path: string; primary?: boolean }[]>) {
@@ -102,7 +102,25 @@ describe("Discover paging", () => {
     expect(rpc).toHaveBeenCalledOnce();
   });
 
-  it("does not treat a failed second batch as the full result", async () => {
+
+    it("stops View all after the max ranking batches", async () => {
+    const rpc = vi.fn(async (_name: string, args: { p_after_id?: string }) => {
+      const start = args.p_after_id ? Number(args.p_after_id) + 1 : 0;
+      return {
+        data: {
+          rows: Array.from({ length: 100 }, (_, index) => ({
+            id: String(start + index),
+            created_at: "2020-01-01",
+          })),
+        },
+        error: null,
+      };
+    });
+    expect(await loadDiscoverCandidates(rpc, "me", true, vi.fn())).toBe(true);
+    expect(rpc).toHaveBeenCalledTimes(DISCOVER_SCAN_MAX_BATCHES);
+  });
+
+it("does not treat a failed second batch as the full result", async () => {
     const rpc = vi.fn().mockResolvedValueOnce({ data: { rows: rows.slice(0, 100) }, error: null })
       .mockResolvedValueOnce({ data: null, error: "unavailable" });
     expect(await loadDiscoverCandidates(rpc, "me", true, vi.fn())).toBe(false);

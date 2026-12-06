@@ -19,10 +19,9 @@ export default async function AccountHubPage() {
   if (!me) redirect("/login?error=account");
   const staff = isStaffRole(me.role);
   const db = createServiceClient() ?? supabase;
-  const [mine, requests] = await Promise.all([
-    staff ? null : supabase.from("profiles").select("id, subject_full_name, surname, created_at").eq("created_by", me.id),
-    staff ? [] : loadMemberSupportRequests(supabase, false).catch(() => []),
-  ]);
+  const mine = staff
+    ? null
+    : await supabase.from("profiles").select("id, subject_full_name, surname, created_at").eq("created_by", me.id);
   const rows = mine?.data ?? [];
   const selectedId = workingProfileId(me.active_profile_id, rows.map(({ id }) => id));
   const selected = rows.find(({ id }) => id === selectedId);
@@ -33,13 +32,18 @@ export default async function AccountHubPage() {
       }
     : rows.length ? { label: "Choose a profile", href: "/?pick=1" }
     : { label: "Create a profile", href: "/app/profiles/new?from=account" };
-  const [access, pendingCode] = await Promise.all([
-    staff || selected ? loadMembership(db, me, selected) : null,
-    selected ? fetchPendingPlanCode(db, me.id, selected.id, { throwOnError: true }).catch(() => undefined) : null,
+
+  const [requests, access, pendingCode, plans] = await Promise.all([
+    staff ? Promise.resolve([]) : loadMemberSupportRequests(supabase, false).catch(() => []),
+    staff || selected ? loadMembership(db, me, selected) : Promise.resolve(null),
+    selected ? fetchPendingPlanCode(db, me.id, selected.id, { throwOnError: true }).catch(() => undefined) : Promise.resolve(null),
+    selected && !staff ? fetchPlans(db) : Promise.resolve([]),
   ]);
-  const plans = pendingCode || (access?.live && access.kind === "paid") ? await fetchPlans(db) : [];
+
   const pending = planByCode(pendingCode, plans);
-  const quota = selected && access?.live ? await loadInterestQuota(db, me, access, [selected.id], plans) : null;
+  const quota = selected && access?.live
+    ? await loadInterestQuota(db, me, access, [selected.id], plans)
+    : null;
   const planMarks = access ? planHeaderMarks({
     access,
     pendingName: pending ? pending.name : pendingCode ? "Plan request" : null,

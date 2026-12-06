@@ -18,6 +18,8 @@ import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { canSearchFamilies, oppositeType } from "@/lib/profile/visibility";
 import { syncSingleActiveProfile, workingProfileId } from "@/lib/profile/working-profile";
 import { profileOpenHref } from "@/lib/ui/dismiss";
+import { Suspense } from "react";
+import BrowseLoading from "@/app/browse/loading";
 
 function cardFromRow(
   row: Record<string, unknown> & { id: string },
@@ -66,6 +68,21 @@ export default async function BrowsePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
+  return (
+    <PageShell>
+      <SafetyFlash code={one(params.safety)} />
+      <Suspense fallback={<BrowseLoading />}>
+        <BrowseFeed params={params} />
+      </Suspense>
+    </PageShell>
+  );
+}
+
+async function BrowseFeed({
+  params,
+}: {
+  params: Record<string, string | string[] | undefined>;
+}) {
   const filters = parseBrowseFilters(params);
   const view = parseBrowseView(params.view);
   const page = parseDiscoverPage(params.page);
@@ -103,8 +120,6 @@ export default async function BrowsePage({
       if (listed.length === 1) {
         await syncSingleActiveProfile(supabase, me.id, me.active_profile_id, mineId);
       }
-      // Selecting the owned row by wildcard supports both physical preference
-      // columns and older installations that stored preferences in the JSON bag.
       const owner = await supabase.from("profiles").select("*, religions(name), communities(name)").eq("id", mineId).maybeSingle();
       mine = owner.error ? null : owner.data;
       if (!mine) {
@@ -123,7 +138,6 @@ export default async function BrowsePage({
           showCustom: showAll, view, page,
         })).catch(() => null);
         if (!result) {
-          // Never retry with the old bundle or with direct service-role candidate/media reads.
           noticeKind = "retry";
           notice = "Matches could not load just now. Please try again shortly.";
         } else {
@@ -148,48 +162,45 @@ export default async function BrowsePage({
   const faith = filterPage && !notice ? await loadFaithCatalog() : null;
 
   return (
-    <PageShell>
-      <SafetyFlash code={one(params.safety)} />
-      <BrowseClient
-        lookingFor={lookingFor}
-        notice={notice}
-        noticeKind={noticeKind}
-        ownerGate={ownerGate}
-        ownerHref={mine && typeof mine.id === "string" ? `/app/profiles/${mine.id}` : "/app"}
-        user={Boolean(user)}
-        error={one(params.error)}
-        initialView={view}
-        initialFilters={filters}
-        catalog={catalog}
-        lists={lists}
-        viewNotes={viewNotes}
-        serverResults={serverResults}
-        feedInfo={feedInfo}
-        religions={[...new Set(faith?.religions.map((row) => row.name).filter(Boolean))]}
-        communities={[...new Set(faith?.communities.map((row) => row.name).filter(Boolean))]}
-        fullResults={showAll}
-        filterPage={filterPage}
-        fromProfile={
-          faith && mine
-            ? {
-                country: ["India", browseText(mine.current_country), browseText(mine.native_country)].filter(
-                  (item): item is string => Boolean(item),
-                ),
-                state: [browseText(mine.current_state), browseText(mine.native_state)].filter(
-                  (item): item is string => Boolean(item),
-                ),
-                city: [browseText(mine.current_city), browseText(mine.native_city)].filter(
-                  (item): item is string => Boolean(item),
-                ),
-                religion: [browseName(mine.religions)].filter((item): item is string => Boolean(item)),
-                community: [browseName(mine.communities)].filter((item): item is string => Boolean(item)),
-                lifestyle: [browseText(mine.diet)].filter((item): item is string => Boolean(item)),
-                education: [browseText(mine.qualification)].filter((item): item is string => Boolean(item)),
-                income: [browseText(mine.income_band)].filter((item): item is string => Boolean(item)),
-              }
-            : undefined
-        }
-      />
-    </PageShell>
+    <BrowseClient
+      lookingFor={lookingFor}
+      notice={notice}
+      noticeKind={noticeKind}
+      ownerGate={ownerGate}
+      ownerHref={mine && typeof mine.id === "string" ? `/app/profiles/${mine.id}` : "/app"}
+      user={Boolean(user)}
+      error={one(params.error)}
+      initialView={view}
+      initialFilters={filters}
+      catalog={catalog}
+      lists={lists}
+      viewNotes={viewNotes}
+      serverResults={serverResults}
+      feedInfo={feedInfo}
+      religions={[...new Set(faith?.religions.map((row) => row.name).filter(Boolean))]}
+      communities={[...new Set(faith?.communities.map((row) => row.name).filter(Boolean))]}
+      fullResults={showAll}
+      filterPage={filterPage}
+      fromProfile={
+        faith && mine
+          ? {
+              country: ["India", browseText(mine.current_country), browseText(mine.native_country)].filter(
+                (item): item is string => Boolean(item),
+              ),
+              state: [browseText(mine.current_state), browseText(mine.native_state)].filter(
+                (item): item is string => Boolean(item),
+              ),
+              city: [browseText(mine.current_city), browseText(mine.native_city)].filter(
+                (item): item is string => Boolean(item),
+              ),
+              religion: [browseName(mine.religions)].filter((item): item is string => Boolean(item)),
+              community: [browseName(mine.communities)].filter((item): item is string => Boolean(item)),
+              lifestyle: [browseText(mine.diet)].filter((item): item is string => Boolean(item)),
+              education: [browseText(mine.qualification)].filter((item): item is string => Boolean(item)),
+              income: [browseText(mine.income_band)].filter((item): item is string => Boolean(item)),
+            }
+          : undefined
+      }
+    />
   );
 }
