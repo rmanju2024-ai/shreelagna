@@ -10,6 +10,13 @@ import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { createServiceClient } from "@/lib/supabase/server";
 import { VerificationBoard, type VerificationLine } from "@/app/desk/verification/verification-board";
 import { formatIstDateTime } from "@/lib/time/ist";
+import {
+  applyDeskVerifyFilter,
+  deskVerifyCountCopy,
+  deskVerifyStatusLabel,
+  DESK_VERIFY_FILTERS,
+  parseDeskVerifyFilter,
+} from "@/lib/verification/desk-status";
 import { purgeExpiredEvidence } from "@/lib/verification/evidence";
 
 export default async function DeskVerificationPage({
@@ -22,17 +29,14 @@ export default async function DeskVerificationPage({
   const { status: statusRaw, page: pageRaw } = await searchParams;
   const page = deskPage(pageRaw);
   const { from, to } = deskRange(page);
-  const statuses = ["requested", "in_review", "appealed", "approved", "rejected", "expired", "withdrawn"] as const;
-  const picked = String(statusRaw ?? "requested");
-  const status = picked === "all" ? "" : statuses.includes(picked as (typeof statuses)[number]) ? picked : "requested";
+  const filter = parseDeskVerifyFilter(statusRaw);
   const store = createServiceClient();
   const db = store ?? desk.supabase;
   const columns = "id, profile_id, status, created_at, updated_at, review_note, appeal_note" as const;
   function list<Fields extends string>(fields: Fields) {
     const query = db.from("profile_verification_cases").select(fields, { count: "exact" })
       .order("created_at").order("id").range(from, to);
-    if (status === "requested") return query.or("status.eq.requested,status.is.null");
-    return status ? query.eq("status", status) : query;
+    return applyDeskVerifyFilter(query, filter);
   }
   const [listed, roster] = await Promise.all([
     list(`${columns}, assigned_to, due_at`),
@@ -56,7 +60,7 @@ export default async function DeskVerificationPage({
       id: String(item.id),
       title: profileName.get(String(item.profile_id)) || "Identity check",
       status: state,
-      statusLabel: state.replace(/_/g, " "),
+      statusLabel: deskVerifyStatusLabel(state),
       when: formatIstDateTime(String(item.created_at)),
       assignee: assignedTo ? staffLabels.get(assignedTo) ?? "Staff" : "Unassigned",
       assignedTo,
@@ -71,32 +75,29 @@ export default async function DeskVerificationPage({
   return (
     <section className="desk-panel">
       <DeskLane kind="cases" />
-      <header className="desk-panel-head"><div><p className="browse-kicker">Verify</p><h2>Cases</h2></div>{result.error ? null : <p>{matchedCount} {status ? status.replace(/_/g, " ") : "in every status"} {matchedCount === 1 ? "case" : "cases"}</p>}</header>
+      <header className="desk-panel-head">
+        <div>
+          <p className="browse-kicker">Verify</p>
+          <h2>Cases</h2>
+        </div>
+        {result.error ? null : <p>{deskVerifyCountCopy(filter, matchedCount)}</p>}
+      </header>
       <DeskFilterForm className="desk-id-search" action="/desk/verification">
         <AutoSelect
           name="status"
           label="Status"
-          value={status || "all"}
-          options={[
-            { id: "all", label: "All statuses" },
-            { id: "requested", label: "Requested" },
-            { id: "in_review", label: "In review" },
-            { id: "appealed", label: "Appealed" },
-            { id: "approved", label: "Approved" },
-            { id: "rejected", label: "Rejected" },
-            { id: "withdrawn", label: "Withdrawn" },
-            { id: "expired", label: "Expired" },
-          ]}
+          value={filter}
+          options={[...DESK_VERIFY_FILTERS]}
         />
       </DeskFilterForm>
       {result.error ? (
         <p className="desk-empty" role="status">Could not load verification cases. Refresh to try again.</p>
       ) : lines.length ? (
-        <VerificationBoard cases={lines} meId={desk.me?.id ?? null} staff={staff} />
+        <VerificationBoard cases={lines} meId={desk.me?.id ?? null} staff={staff} admin={desk.admin} />
       ) : (
         <p className="desk-empty">No verification cases match this view.</p>
       )}
-      <DeskPager path="/desk/verification" page={page} count={matchedCount} extra={{ status: status || "all" }} always />
+      <DeskPager path="/desk/verification" page={page} count={matchedCount} extra={{ status: filter }} always />
     </section>
   );
 }

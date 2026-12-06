@@ -18,7 +18,7 @@ export function impliedDueAt(createdAt?: string | null, dueAt?: string | null): 
 
 export function isClosedDeskStatus(status?: string | null): boolean {
   const value = String(status ?? "");
-  return value === "done" || value === "resolved" || value === "dismissed" || value === "approved" || value === "rejected" || value === "expired" || value === "cancelled";
+  return value === "done" || value === "resolved" || value === "dismissed" || value === "approved" || value === "rejected" || value === "expired" || value === "cancelled" || value === "withdrawn";
 }
 
 export function isOverdueCase(input: {

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AssignBar, SlaMark } from "@/app/desk/queue-tools";
 import { updateSafetyCase } from "@/app/desk/safety/actions";
+import { canEditDeskWork, deskClaimHint } from "@/lib/desk/claim";
 import type { SafetyChatResult, SafetySaveStep } from "@/lib/desk/safety-actions";
 import { safetyStatusLabel } from "@/lib/desk/safety-cases";
 import { useTicketDialog } from "@/lib/desk/ticket-dialog";
@@ -38,7 +39,23 @@ const SAVE_LABELS: Record<SafetySaveStep, string> = {
   freeze: "chat freeze",
 };
 
-function SafetyDialog({ item, onClose, onSaved }: { item: SafetyLine; onClose: () => void; onSaved: () => void }) {
+function SafetyDialog({
+  item,
+  meId,
+  staff,
+  admin,
+  onClose,
+  onSaved,
+  onTaken,
+}: {
+  item: SafetyLine;
+  meId: string | null;
+  staff: { id: string; label: string }[];
+  admin: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+  onTaken: (assigneeId?: string, label?: string) => void;
+}) {
   const router = useRouter();
   const [chatOpen, setChatOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -57,6 +74,9 @@ function SafetyDialog({ item, onClose, onSaved }: { item: SafetyLine; onClose: (
   const result = loaded?.attempt === attempt ? loaded.result : undefined;
   const chat = result?.kind === "ready" ? result.chat : null;
   const frozen = result?.kind === "ready" ? result.chat?.frozen ?? false : result?.frozen ?? null;
+  const editable = canEditDeskWork(item.assignedTo, meId);
+  const claimHint = deskClaimHint(item.assignedTo, meId);
+  const locked = !editable || saving || stale;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -75,7 +95,7 @@ function SafetyDialog({ item, onClose, onSaved }: { item: SafetyLine; onClose: (
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || stale) return;
+    if (saving || stale || !editable) return;
     const data = new FormData(event.currentTarget);
     const status = String(data.get("status"));
     data.set("expected_status", expectedStatus ?? "");
@@ -106,6 +126,10 @@ function SafetyDialog({ item, onClose, onSaved }: { item: SafetyLine; onClose: (
       } else if (saved.kind === "stale") {
         setStale(true);
         setMessage("This report changed or was removed. Reload reports before saving.");
+      } else if (saved.kind === "unassigned") {
+        setMessage("Take this report before changing status or adding notes.");
+      } else if (saved.kind === "held") {
+        setMessage("Only the assigned staff member can change status or add notes.");
       } else {
         setMessage("Could not save this report. Please try again.");
       }
@@ -144,6 +168,21 @@ function SafetyDialog({ item, onClose, onSaved }: { item: SafetyLine; onClose: (
               </header>
               <div className="desk-safety-sheet-body">
                 <SlaMark createdAt={item.createdAt} dueAt={item.dueAt} status={persistedStatus} assignedTo={item.assignedTo} />
+                <p className="desk-ticket-meta desk-case-handle">
+                  {admin ? null : <span className="desk-pill is-hold">{item.assignee}</span>}
+                  {admin || !item.assignedTo ? (
+                    <AssignBar
+                      kind="safety"
+                      id={item.id}
+                      assignedTo={item.assignedTo}
+                      meId={meId}
+                      status={persistedStatus}
+                      staff={staff}
+                      admin={admin}
+                      onTaken={onTaken}
+                    />
+                  ) : null}
+                </p>
                 <dl className="desk-safety-parties">
                   <div>
                     <dt>Who raised it</dt>
@@ -209,7 +248,7 @@ function SafetyDialog({ item, onClose, onSaved }: { item: SafetyLine; onClose: (
                   <input type="hidden" name="id" value={item.id} />
                   <label>
                     Status
-                    <select name="status" defaultValue={item.status} aria-label="Case status" disabled={saving || stale}>
+                    <select name="status" defaultValue={item.status} aria-label="Case status" disabled={locked}>
                       <option value="new">New</option>
                       <option value="in_review">In review</option>
                       <option value="resolved">Resolved</option>
@@ -220,13 +259,13 @@ function SafetyDialog({ item, onClose, onSaved }: { item: SafetyLine; onClose: (
                     <p>Staff notes</p>
                     {item.notes.length ? (
                       <ol>
-                        {item.notes.map((note) => (
-                          <li key={note.id}>
+                        {item.notes.map((entry) => (
+                          <li key={entry.id}>
                             <strong>
-                              {note.by}
-                              {note.when ? <time>{note.when}</time> : null}
+                              {entry.by}
+                              {entry.when ? <time>{entry.when}</time> : null}
                             </strong>
-                            <span>{note.body}</span>
+                            <span>{entry.body}</span>
                           </li>
                         ))}
                       </ol>
@@ -236,30 +275,31 @@ function SafetyDialog({ item, onClose, onSaved }: { item: SafetyLine; onClose: (
                   </div>
                   <label>
                     New note
-                    <input name="staff_note" value={note} onChange={(event) => setNote(event.target.value)} maxLength={2000} disabled={saving || stale} placeholder="Add what you found this visit" />
+                    <input name="staff_note" value={note} onChange={(event) => setNote(event.target.value)} maxLength={2000} disabled={locked} placeholder="Add what you found this visit" />
                   </label>
                   <label className="desk-check-row">
-                    <input type="checkbox" name="hide_profile" checked={hidden} onChange={(event) => setHidden(event.target.checked)} disabled={saving || stale} />
+                    <input type="checkbox" name="hide_profile" checked={hidden} onChange={(event) => setHidden(event.target.checked)} disabled={locked} />
                     <span>
                       Hide reported profile
                       <small>Their profile leaves Discover. People already in their Inbox can still open it. Clear this and save to list them again. A profile the member paused also shows here, and clearing it lists them too.</small>
                     </span>
                   </label>
                   <label className="desk-check-row">
-                    <input type="checkbox" name="block_both" checked={blocked} onChange={(event) => setBlocked(event.target.checked)} disabled={saving || stale} />
+                    <input type="checkbox" name="block_both" checked={blocked} onChange={(event) => setBlocked(event.target.checked)} disabled={locked} />
                     <span>
                       Block both sides
                       <small>Neither family can open the other profile or send a new interest. Clear this and save to lift the block.</small>
                     </span>
                   </label>
                   <label className="desk-check-row">
-                    <input type="checkbox" checked={freezeDraft ?? frozen ?? false} onChange={(event) => setFreezeDraft(event.target.checked)} disabled={saving || stale || frozen === null} />
+                    <input type="checkbox" checked={freezeDraft ?? frozen ?? false} onChange={(event) => setFreezeDraft(event.target.checked)} disabled={locked || frozen === null} />
                     <span>
                       Freeze their chat
                       <small>{frozen === null ? "Available once the current chat status is loaded." : "These two can no longer send messages. Earlier messages stay here for staff. Clear this and save to let them write again."}</small>
                     </span>
                   </label>
-                  <button type="submit" className={btnPrimary} disabled={saving || stale}>{saving ? "Saving…" : "Save"}</button>
+                  <button type="submit" className={btnPrimary} disabled={locked}>{saving ? "Saving…" : "Save"}</button>
+                  {claimHint ? <p className="desk-save-state" role="status">{claimHint}</p> : null}
                   {message ? <p className="desk-save-state" role="alert">{message}</p> : null}
                   {stale ? <button type="button" className={btnPrimary} onClick={() => { onClose(); router.refresh(); }}>Reload reports</button> : null}
                 </form>
@@ -274,17 +314,35 @@ export function SafetyBoard({
   cases,
   meId,
   staff,
+  admin = false,
   outOfRange = false,
 }: {
   cases: SafetyLine[];
   meId: string | null;
   staff: { id: string; label: string }[];
+  admin?: boolean;
   outOfRange?: boolean;
 }) {
   const [opened, setOpened] = useState<SafetyLine | null>(null);
   const [notice, setNotice] = useState("");
+  const [handlers, setHandlers] = useState<Record<string, { id: string; label: string }>>({});
   const noticeRef = useRef<HTMLParagraphElement>(null);
-  const item = cases.find((row) => row.id === opened?.id) ?? opened;
+  const meLabel = staff.find((person) => person.id === meId)?.label || "You";
+  function rememberHandler(rowId: string, assigneeId?: string, label?: string) {
+    if (!assigneeId) return;
+    setHandlers((current) => ({
+      ...current,
+      [rowId]: { id: assigneeId, label: label || staff.find((person) => person.id === assigneeId)?.label || meLabel },
+    }));
+  }
+  const base = cases.find((row) => row.id === opened?.id) ?? opened;
+  const item = base
+    ? {
+        ...base,
+        assignedTo: base.assignedTo ?? handlers[base.id]?.id ?? null,
+        assignee: base.assignedTo ? base.assignee : handlers[base.id]?.label || "Unassigned",
+      }
+    : null;
   function open(event: MouseEvent<HTMLButtonElement>, row: SafetyLine) {
     event.currentTarget.focus();
     setNotice("");
@@ -295,37 +353,61 @@ export function SafetyBoard({
     <>
       <p className={notice ? "desk-save-state" : "sr-only"} role="status" tabIndex={-1} ref={noticeRef}>{notice}</p>
       {cases.length ? <ul className="desk-ticket-list">
-        {cases.map((row) => (
-          <li key={row.id} className={`${cardClass} card-3d desk-ticket-row desk-case-line desk-safety-line`}>
-            <button type="button" className="desk-ticket-hit" aria-haspopup="dialog" onClick={(event) => open(event, row)}>
-              <span className="desk-ticket-name">{row.title}</span>
-              <span className={`desk-pill ${row.statusClass}`}>{row.statusLabel}</span>
-              <span className="desk-ticket-meta">
-                {row.when}
-                {row.hidden ? " · Hidden" : ""}
-                {row.blocked ? " · Blocked" : ""}
+        {cases.map((row) => {
+          const assignedTo = row.assignedTo ?? handlers[row.id]?.id ?? null;
+          const assignee = row.assignedTo ? row.assignee : handlers[row.id]?.label || "Unassigned";
+          return (
+            <li key={row.id} className={`${cardClass} card-3d desk-ticket-row desk-case-line desk-safety-line`}>
+              <button type="button" className="desk-ticket-hit" aria-haspopup="dialog" onClick={(event) => open(event, row)}>
+                <span className="desk-ticket-name">{row.title}</span>
+                <span className={`desk-pill ${row.statusClass}`}>{row.statusLabel}</span>
+                <span className="desk-ticket-meta">
+                  {row.when}
+                  {row.hidden ? " · Hidden" : ""}
+                  {row.blocked ? " · Blocked" : ""}
+                </span>
+              </button>
+              <span className="desk-case-claim">
+                {admin || !assignedTo ? (
+                  <AssignBar
+                    kind="safety"
+                    id={row.id}
+                    assignedTo={assignedTo}
+                    meId={meId}
+                    status={row.status}
+                    staff={staff}
+                    admin={admin}
+                    onTaken={(assigneeId, label) => rememberHandler(row.id, assigneeId, label)}
+                  />
+                ) : (
+                  <span className="desk-pill is-hold">{assignee}</span>
+                )}
               </span>
-            </button>
-            <span className="desk-case-claim">
-              {row.assignedTo ? (
-                <span className="desk-pill is-hold">{row.assignee}</span>
-              ) : (
-                <AssignBar kind="safety" id={row.id} assignedTo={null} meId={meId} staff={staff} />
-              )}
-            </span>
-            <button type="button" className="desk-ticket-open" aria-haspopup="dialog" onClick={(event) => open(event, row)}>
-              View
-            </button>
-          </li>
-        ))}
+              <button type="button" className="desk-ticket-open" aria-haspopup="dialog" onClick={(event) => open(event, row)}>
+                View
+              </button>
+            </li>
+          );
+        })}
       </ul> : !outOfRange ? <p className="desk-empty">No reports match this status.</p> : null}
-      {item ? <SafetyDialog key={item.id} item={item} onClose={() => setOpened(null)} onSaved={() => {
-        setOpened(null);
-        setNotice("Safety report saved.");
-        requestAnimationFrame(() => {
-          if (document.activeElement === document.body) noticeRef.current?.focus();
-        });
-      }} /> : null}
+      {item ? (
+        <SafetyDialog
+          key={`${item.id}-${item.assignedTo ?? "none"}`}
+          item={item}
+          meId={meId}
+          staff={staff}
+          admin={admin}
+          onClose={() => setOpened(null)}
+          onTaken={(assigneeId, label) => rememberHandler(item.id, assigneeId, label)}
+          onSaved={() => {
+            setOpened(null);
+            setNotice("Safety report saved.");
+            requestAnimationFrame(() => {
+              if (document.activeElement === document.body) noticeRef.current?.focus();
+            });
+          }}
+        />
+      ) : null}
     </>
   );
 }

@@ -6,8 +6,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { readVerificationFiles, reviewVerificationCase } from "@/app/desk/verification/actions";
 import { AssignBar, SlaMark } from "@/app/desk/queue-tools";
+import { canEditDeskWork, deskClaimHint } from "@/lib/desk/claim";
 import { btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
 import { useTicketDialog } from "@/lib/desk/ticket-dialog";
+import { DESK_VERIFY_DECISIONS } from "@/lib/verification/desk-status";
 import { isOpenVerification } from "@/lib/verification/member-cases";
 
 export type VerificationLine = {
@@ -31,9 +33,27 @@ const MESSAGES = {
   note: "Enter the reason before rejecting this request.",
   stale: "This case changed after you opened it. Reload cases and review the latest details before trying again.",
   busy: "Another review is already open for this profile. Close it before reopening this case.",
+  unassigned: "Take this case before changing status or adding notes.",
+  held: "Only the assigned staff member can change status or add notes.",
 } as const;
 
-function VerificationDialog({ item, onClose, onSaved }: { item: VerificationLine; onClose: () => void; onSaved: () => void }) {
+function VerificationDialog({
+  item,
+  meId,
+  staff,
+  admin,
+  onClose,
+  onSaved,
+  onTaken,
+}: {
+  item: VerificationLine;
+  meId: string | null;
+  staff: { id: string; label: string }[];
+  admin: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+  onTaken: (assigneeId?: string, label?: string) => void;
+}) {
   const router = useRouter();
   const ref = useTicketDialog(item.id, onClose);
   const [version] = useState(item.version);
@@ -41,6 +61,9 @@ function VerificationDialog({ item, onClose, onSaved }: { item: VerificationLine
   const [attempt, setAttempt] = useState(0);
   const [phase, setPhase] = useState<"idle" | "saving" | keyof typeof MESSAGES>("idle");
   const open = isOpenVerification(item.status);
+  const editable = canEditDeskWork(item.assignedTo, meId);
+  const claimHint = deskClaimHint(item.assignedTo, meId);
+  const locked = !editable || !open || phase === "saving" || phase === "stale";
 
   useEffect(() => {
     if (!open) return;
@@ -76,7 +99,21 @@ function VerificationDialog({ item, onClose, onSaved }: { item: VerificationLine
           <p className="desk-ticket-meta">
             <Link href={item.profileHref} prefetch={false}>Preview profile</Link>
             {" · "}
-            <span className="desk-pill is-hold">{item.assignee}</span>
+            <span className="desk-case-handle">
+              {admin ? null : <span className="desk-pill is-hold">{item.assignee}</span>}
+              {admin || !item.assignedTo ? (
+                <AssignBar
+                  kind="verification"
+                  id={item.id}
+                  assignedTo={item.assignedTo}
+                  meId={meId}
+                  status={item.status}
+                  staff={staff}
+                  admin={admin}
+                  onTaken={onTaken}
+                />
+              ) : null}
+            </span>
           </p>
           <SlaMark createdAt={item.createdAt} dueAt={item.dueAt} status={item.status} assignedTo={item.assignedTo} />
           {!open ? <p className="desk-ticket-meta">Documents are unavailable after a review closes.</p> : files === undefined ? (
@@ -98,7 +135,7 @@ function VerificationDialog({ item, onClose, onSaved }: { item: VerificationLine
             className="desk-verification-form"
             onSubmit={async (event) => {
               event.preventDefault();
-              if (phase === "saving" || phase === "stale") return;
+              if (phase === "saving" || phase === "stale" || !editable || !open) return;
               const data = new FormData(event.currentTarget);
               setPhase("saving");
               try {
@@ -114,23 +151,25 @@ function VerificationDialog({ item, onClose, onSaved }: { item: VerificationLine
             <input type="hidden" name="version" value={version} />
             <label className="desk-ticket-note-label">
               Status
-              <select name="status" defaultValue={item.status} className={inputClass} disabled={phase === "saving"}>
-                <option value="requested">Requested</option>
-                <option value="in_review">In review</option>
-                <option value="appealed">Appealed</option>
-                <option value="approved">Approved</option>
-                <option value="rejected">Rejected</option>
-                <option value="withdrawn">Withdrawn</option>
-                <option value="expired">Expired</option>
+              <select
+                name="status"
+                defaultValue={DESK_VERIFY_DECISIONS.some((option) => option.id === item.status) ? item.status : "in_review"}
+                className={inputClass}
+                disabled={locked}
+              >
+                {DESK_VERIFY_DECISIONS.map((option) => (
+                  <option key={option.id} value={option.id}>{option.label}</option>
+                ))}
               </select>
             </label>
             <label className="desk-ticket-note-label">
               Note
-              <textarea name="note" className={inputClass} rows={3} maxLength={500} defaultValue={item.note} placeholder="Internal reason / decision note" readOnly={phase === "saving"} />
+              <textarea name="note" className={inputClass} rows={3} maxLength={500} defaultValue={item.note} placeholder="Internal reason / decision note" readOnly={locked} />
             </label>
-            <button type="submit" className={btnPrimary} disabled={phase === "saving" || phase === "stale"}>
+            <button type="submit" className={btnPrimary} disabled={locked}>
               {phase === "saving" ? "Saving…" : "Save decision"}
             </button>
+            {claimHint && open ? <p className="desk-save-state" role="status">{claimHint}</p> : null}
             {phase in MESSAGES ? <p className="desk-save-state" role="status">{MESSAGES[phase as keyof typeof MESSAGES]}</p> : null}
             {phase === "stale" ? <button type="button" className={btnPrimary} onClick={() => { router.refresh(); onClose(); }}>Reload cases</button> : null}
           </form>
@@ -145,43 +184,84 @@ export function VerificationBoard({
   cases,
   meId,
   staff,
+  admin = false,
 }: {
   cases: VerificationLine[];
   meId: string | null;
   staff: { id: string; label: string }[];
+  admin?: boolean;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
+  const [handlers, setHandlers] = useState<Record<string, { id: string; label: string }>>({});
+  const meLabel = staff.find((person) => person.id === meId)?.label || "You";
+  function rememberHandler(rowId: string, assigneeId?: string, label?: string) {
+    if (!assigneeId) return;
+    setHandlers((current) => ({
+      ...current,
+      [rowId]: { id: assigneeId, label: label || staff.find((person) => person.id === assigneeId)?.label || meLabel },
+    }));
+  }
   const item = cases.find((row) => row.id === openId) ?? null;
+  const openItem = item
+    ? {
+        ...item,
+        assignedTo: item.assignedTo ?? handlers[item.id]?.id ?? null,
+        assignee: item.assignedTo ? item.assignee : handlers[item.id]?.label || "Unassigned",
+      }
+    : null;
 
   return (
     <>
       <p className="sr-only" role="status">{notice}</p>
       <ul className="desk-ticket-list">
-        {cases.map((row) => (
-          <li key={row.id} className={`${cardClass} card-3d desk-ticket-row desk-case-line`}>
-            <button type="button" className="desk-ticket-hit" aria-haspopup="dialog" onClick={() => { setNotice(""); setOpenId(row.id); }}>
-              <span className="desk-ticket-name">{row.title}</span>
-              <span className={`desk-pill ${row.status === "requested" ? "is-new" : row.status === "approved" ? "is-progress" : row.status === "rejected" || row.status === "withdrawn" || row.status === "expired" ? "is-hold" : "is-progress"}`}>
-                {row.statusLabel}
+        {cases.map((row) => {
+          const assignedTo = row.assignedTo ?? handlers[row.id]?.id ?? null;
+          const assignee = row.assignedTo ? row.assignee : handlers[row.id]?.label || "Unassigned";
+          return (
+            <li key={row.id} className={`${cardClass} card-3d desk-ticket-row desk-case-line`}>
+              <button type="button" className="desk-ticket-hit" aria-haspopup="dialog" onClick={() => { setNotice(""); setOpenId(row.id); }}>
+                <span className="desk-ticket-name">{row.title}</span>
+                <span className={`desk-pill ${row.status === "requested" ? "is-new" : row.status === "approved" ? "is-progress" : row.status === "rejected" || row.status === "withdrawn" || row.status === "expired" ? "is-hold" : "is-progress"}`}>
+                  {row.statusLabel}
+                </span>
+                <span className="desk-ticket-meta">{row.when}</span>
+              </button>
+              <span className="desk-case-claim">
+                {admin || !assignedTo ? (
+                  <AssignBar
+                    kind="verification"
+                    id={row.id}
+                    assignedTo={assignedTo}
+                    meId={meId}
+                    status={row.status}
+                    staff={staff}
+                    admin={admin}
+                    onTaken={(assigneeId, label) => rememberHandler(row.id, assigneeId, label)}
+                  />
+                ) : (
+                  <span className="desk-pill is-hold">{assignee}</span>
+                )}
               </span>
-              <span className="desk-ticket-meta">{row.when}</span>
-            </button>
-            <span className="desk-case-claim">
-              {row.assignedTo ? (
-                <span className="desk-pill is-hold">{row.assignee}</span>
-              ) : (
-                <AssignBar kind="verification" id={row.id} assignedTo={null} meId={meId} staff={staff} />
-              )}
-            </span>
-            <button type="button" className="desk-ticket-open" aria-haspopup="dialog" onClick={() => { setNotice(""); setOpenId(row.id); }}>
-              View
-            </button>
-          </li>
-        ))}
+              <button type="button" className="desk-ticket-open" aria-haspopup="dialog" onClick={() => { setNotice(""); setOpenId(row.id); }}>
+                View
+              </button>
+            </li>
+          );
+        })}
       </ul>
-      {item ? <VerificationDialog key={item.id} item={item} onClose={() => setOpenId(null)}
-        onSaved={() => { setNotice("Verification decision saved."); setOpenId(null); }} /> : null}
+      {openItem ? (
+        <VerificationDialog
+          key={`${openItem.id}-${openItem.assignedTo ?? "none"}`}
+          item={openItem}
+          meId={meId}
+          staff={staff}
+          admin={admin}
+          onClose={() => setOpenId(null)}
+          onSaved={() => { setNotice("Verification decision saved."); setOpenId(null); }}
+          onTaken={(assigneeId, label) => rememberHandler(openItem.id, assigneeId, label)}
+        />
+      ) : null}
     </>
   );
 }

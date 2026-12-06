@@ -15,6 +15,7 @@ import { ProfileStatusForm } from "@/app/desk/profiles/profile-status-form";
 import { ReviewComment } from "@/app/desk/profiles/review-comment";
 import { fetchAdminUserIds } from "@/lib/desk/admin-ids";
 import { cachedStaffRoster } from "@/lib/desk/cached";
+import { canEditDeskWork, deskClaimHint } from "@/lib/desk/claim";
 import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { canReviewMemberProfile, requireDesk } from "@/lib/desk/access";
 import { mediaRejectLabel } from "@/lib/desk/media-review";
@@ -81,15 +82,21 @@ function ProfileDeskRow({
   previewHref,
   handler,
   meId,
+  staff,
+  admin,
 }: {
   row: DeskProfile;
   previewHref: string;
   handler: string;
   meId: string | null;
+  staff: { id: string; label: string }[];
+  admin: boolean;
 }) {
   const status = String(row.status ?? "draft");
   const review = needsReview(row);
   const flags = review ? activeContactFlags(typeof row.about === "string" ? row.about : "") : [];
+  const editable = canEditDeskWork(row.assigned_to, meId);
+  const claimHint = deskClaimHint(row.assigned_to, meId);
   return (
     <li className={`${cardClass} card-3d desk-ticket-row desk-profile-row`}>
       <div className="desk-profile-identity">
@@ -109,12 +116,20 @@ function ProfileDeskRow({
           <span className="desk-ticket-flags">{flags.map((flag) => contentFlagLabel(flag)).join(" · ")}</span>
         ) : null}
       </div>
-      <span className="desk-pill is-hold desk-profile-handler">{handler}</span>
+      {admin ? null : <span className="desk-pill is-hold desk-profile-handler">{handler}</span>}
       <div className="desk-profile-toolbar">
-        {row.assigned_to ? null : (
-          <AssignBar kind="profile" id={row.id} assignedTo={row.assigned_to} meId={meId} staff={[]} />
-        )}
-        <ProfileStatusForm key={row.updated_at}>
+        {admin || !row.assigned_to ? (
+          <AssignBar
+            kind="profile"
+            id={row.id}
+            assignedTo={row.assigned_to}
+            meId={meId}
+            status={status}
+            staff={staff}
+            admin={admin}
+          />
+        ) : null}
+        <ProfileStatusForm key={row.updated_at} locked={!editable} hint={claimHint}>
           <input type="hidden" name="id" value={row.id} />
           <input type="hidden" name="version" value={row.updated_at} />
           <label className="desk-review-note">
@@ -244,6 +259,7 @@ export default async function DeskProfilesPage({
     cachedStaffRoster().catch(() => [] as { id: string; email?: string | null; display_name?: string | null }[]),
   ]);
   const staffNames = new Map(roster.map((row) => [row.id, staffOptionLabel(row)]));
+  const staffOptions = roster.map((person) => ({ id: person.id, label: staffOptionLabel(person) }));
 
   let shown: DeskProfile[] = [];
   let total = 0;
@@ -338,6 +354,8 @@ export default async function DeskProfilesPage({
                 row={row}
                 handler={row.assigned_to ? staffNames.get(String(row.assigned_to)) || "Staff" : "Unassigned"}
                 meId={desk.me?.id ?? null}
+                staff={staffOptions}
+                admin={desk.admin}
                 previewHref={`/desk/profiles?${new URLSearchParams({ status, sort, ...(q ? { q } : {}), ...(page > 1 ? { page: String(page) } : {}), open: row.id }).toString()}`}
               />
             ))}

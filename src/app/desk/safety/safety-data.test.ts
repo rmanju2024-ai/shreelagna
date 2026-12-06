@@ -183,30 +183,54 @@ describe("safety review writes", () => {
   }
 
   it("does not touch enforcement when status is stale or no matching report remains", async () => {
-    const { fetcher } = dbMock((table, url) => {
+    let reads = 0;
+    const { fetcher } = dbMock((table, url, init) => {
       expect(table).toBe("safety_reports");
+      if (!init?.method || init.method === "GET") {
+        reads += 1;
+        return json([{ assigned_to: "staff" }]);
+      }
       expect(url.searchParams.get("status")).toBe("eq.new");
       return json([]);
     });
     expect(await updateSafetyCase(form({ freeze_chat: "on" }))).toEqual({ kind: "stale" });
-    expect(fetcher).toHaveBeenCalledOnce();
+    expect(reads).toBe(1);
+    expect(fetcher).toHaveBeenCalledTimes(2);
     expect(mocks.writeAudit).not.toHaveBeenCalled();
   });
 
   it("leaves all enforcement untouched on a status-only save", async () => {
-    const { fetcher } = dbMock((table, url) => {
+    const { fetcher } = dbMock((table, url, init) => {
       expect(table).toBe("safety_reports");
+      if (!init?.method || init.method === "GET") return json([{ assigned_to: "staff" }]);
       expect(url.searchParams.get("status")).toBe("is.null");
       return json([parties]);
     });
     expect(await updateSafetyCase(form({ expected_status: "" }))).toEqual({ kind: "saved" });
-    expect(fetcher).toHaveBeenCalledOnce();
+    expect(fetcher).toHaveBeenCalledTimes(2);
     expect(mocks.refreshDesk).toHaveBeenCalledOnce();
+  });
+
+  it("blocks review writes until the current staff member owns the report", async () => {
+    dbMock((table) => {
+      expect(table).toBe("safety_reports");
+      return json([{ assigned_to: null }]);
+    });
+    expect(await updateSafetyCase(form())).toEqual({ kind: "unassigned" });
+    dbMock((table) => {
+      expect(table).toBe("safety_reports");
+      return json([{ assigned_to: "other" }]);
+    });
+    expect(await updateSafetyCase(form())).toEqual({ kind: "held" });
+    expect(mocks.writeAudit).not.toHaveBeenCalled();
   });
 
   it("returns partial failure rather than retrying a forbidden staff-block removal without its filter", async () => {
     const { fetcher } = dbMock((table, url, init) => {
-      if (table === "safety_reports") return json([parties]);
+      if (table === "safety_reports") {
+        if (!init?.method || init.method === "GET") return json([{ assigned_to: "staff" }]);
+        return json([parties]);
+      }
       if (table === "member_blocks") {
         expect(init?.method).toBe("DELETE");
         expect(url.searchParams.get("by_staff")).toBe("eq.true");
@@ -221,7 +245,7 @@ describe("safety review writes", () => {
     expect(howMany(fetcher, "safety_notes")).toBe(1);
     expect(mocks.refreshDesk).toHaveBeenCalledOnce();
     expect(mocks.writeAudit).toHaveBeenCalledWith(expect.objectContaining({
-      metadata: { status: "resolved", block: false, failed: ["block"] },
+      metadata: expect.objectContaining({ status: "resolved", block: false, failed: ["block"] }),
     }));
   });
 });

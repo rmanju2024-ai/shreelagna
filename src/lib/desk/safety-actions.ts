@@ -23,7 +23,7 @@ export type SafetyChatResult = { kind: "ready"; chat: SafetyChat | null } | { ki
 
 export type SafetySaveStep = "note" | "hide" | "block" | "freeze";
 export type SafetySaveResult =
-  | { kind: "saved" | "stale" | "error" }
+  | { kind: "saved" | "stale" | "error" | "unassigned" | "held" }
   | { kind: "partial"; failed: SafetySaveStep[] };
 
 export function pairIsBlocked(

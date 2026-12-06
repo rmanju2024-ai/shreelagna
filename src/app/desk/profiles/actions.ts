@@ -26,10 +26,12 @@ export async function setProfileStatus(_message: string | null, formData: FormDa
   if (!id || !version || !OPS.includes(status as (typeof OPS)[number])) return "Select a valid status and try again.";
   const db = createServiceClient() ?? desk.supabase;
   const { data: profile, error: loadError } = await db.from("profiles")
-    .select("id, created_by, subject_full_name, member_code, current_city, current_state, trust_review_note, updated_at")
+    .select("id, created_by, subject_full_name, member_code, current_city, current_state, trust_review_note, updated_at, assigned_to")
     .eq("id", id).maybeSingle();
   if (loadError) return "Could not load the profile. Try again.";
   if (!profile || profile.updated_at !== version) return "The profile changed. Refresh the queue before saving.";
+  if (!profile.assigned_to) return "Take this profile before changing status or adding a comment.";
+  if (profile.assigned_to !== desk.me?.id) return "Only the assigned staff member can change status or add a comment.";
   const comment = String(formData.get("review_comment") ?? "").trim().slice(0, 500);
   const { data: saved, error } = await desk.supabase.rpc("save_desk_profile_status", {
     p_profile_id: id, p_version: version, p_status: status, p_note: comment || null,

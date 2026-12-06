@@ -22,9 +22,10 @@ describe("Desk ticket", () => {
       <TicketBoard
         historyId="ticket"
         tickets={[]}
-        extra={{ id: "ticket", name: "Sender", status: "new", owner_verified: true }}
+        extra={{ id: "ticket", name: "Sender", status: "new", owner_verified: true, assigned_to: "operator" }}
         notes={[]}
         replies={[]}
+        meId="operator"
       >
         {null}
       </TicketBoard>,

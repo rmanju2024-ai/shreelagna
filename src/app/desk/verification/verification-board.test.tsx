@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 const row: VerificationLine = {
   id: "case", title: "Test profile", status: "in_review", statusLabel: "In review",
-  when: "", assignee: "Unassigned", assignedTo: null, version: "2026-01-01T00:00:00Z",
+  when: "", assignee: "Operator", assignedTo: "operator", version: "2026-01-01T00:00:00Z",
   createdAt: null, dueAt: null, note: "", appealNote: "", profileHref: "/desk/people",
 };
 
@@ -51,5 +51,25 @@ describe("Verification Desk", () => {
     expect(vi.mocked(reviewVerificationCase).mock.calls[0][0].get("version")).toBe(row.version);
     expect(note.value).toBe("Keep me");
     expect(dialog.getByRole<HTMLButtonElement>("button", { name: "Save decision" }).disabled).toBe(true);
+  });
+
+  it("only offers staff review decisions, not member-owned statuses", async () => {
+    vi.mocked(readVerificationFiles).mockResolvedValue([]);
+    render(<VerificationBoard cases={[row]} staff={[]} meId="operator" />);
+    fireEvent.click(screen.getByRole("button", { name: "View" }));
+    const status = within(screen.getByRole("dialog")).getByRole("combobox", { name: "Status" });
+    const values = within(status).getAllByRole("option").map((option) => (option as HTMLOptionElement).value);
+    expect(values).toEqual(["in_review", "approved", "rejected", "expired"]);
+  });
+
+  it("blocks saving until the case is assigned to the current staff member", async () => {
+    const openUnassigned: VerificationLine = { ...row, assignedTo: null, assignee: "Unassigned" };
+    vi.mocked(readVerificationFiles).mockResolvedValue([]);
+    render(<VerificationBoard cases={[openUnassigned]} staff={[]} meId="operator" />);
+    fireEvent.click(screen.getByRole("button", { name: "View" }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect((dialog.getByRole("button", { name: "Save decision" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(dialog.getByText(/Take this first/i)).toBeTruthy();
+    expect(vi.mocked(reviewVerificationCase)).not.toHaveBeenCalled();
   });
 });

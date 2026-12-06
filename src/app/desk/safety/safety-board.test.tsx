@@ -11,7 +11,7 @@ import { SafetyBoard, type SafetyLine } from "./safety-board";
 
 const first: SafetyLine = {
   id: "first", title: "Harassment", sourceStatus: "new", status: "new", statusLabel: "New", statusClass: "is-new",
-  when: "Recently", assignee: "Unassigned", assignedTo: null,
+  when: "Recently", assignee: "Operator", assignedTo: "operator",
   reporter: { label: "Reporter", href: null, email: null, place: null },
   reported: { label: "Reported", href: null, place: null, editHref: null },
   details: "Evidence", notes: [], createdAt: null, dueAt: null, hidden: false, blocked: false,

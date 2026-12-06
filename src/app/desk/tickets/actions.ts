@@ -9,7 +9,9 @@ function optionalText(value: FormDataEntryValue | null) {
   return typeof value === "string" ? value.trim() || null : null;
 }
 
-export async function saveTicketWork(formData: FormData): Promise<"saved" | "stale" | "failed"> {
+export async function saveTicketWork(
+  formData: FormData,
+): Promise<"saved" | "stale" | "unassigned" | "held" | "failed"> {
   const desk = await requireDesk("/desk/tickets");
   if (!desk.allowed) return "failed";
   const id = optionalText(formData.get("id"));
@@ -19,6 +21,15 @@ export async function saveTicketWork(formData: FormData): Promise<"saved" | "sta
   const note = optionalText(formData.get("note"));
   const reply = optionalText(formData.get("reply"));
   if (!id || (rawStatus !== null && (!status || !expected)) || (!status && !note && !reply)) return "failed";
+
+  const { data: owned, error: ownedError } = await desk.supabase
+    .from("tickets")
+    .select("assigned_to")
+    .eq("id", id)
+    .maybeSingle();
+  if (ownedError || !owned) return "failed";
+  if (!owned.assigned_to) return "unassigned";
+  if (owned.assigned_to !== desk.me.id) return "held";
 
   const { data, error } = await desk.supabase.rpc("save_desk_ticket_work_versioned", {
     p_ticket_id: id,

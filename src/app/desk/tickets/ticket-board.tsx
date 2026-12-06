@@ -10,6 +10,7 @@ import type { DeskTicketRow } from "@/lib/desk/ticket-rows";
 import { formatIstDateTime } from "@/lib/time/ist";
 import { btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
 import { AssignBar } from "@/app/desk/queue-tools";
+import { canEditDeskWork, deskClaimHint } from "@/lib/desk/claim";
 import { saveTicketWork } from "./actions";
 
 const subscribeToMount = () => () => {};
@@ -20,21 +21,28 @@ function TicketWorkForm({
   ticket,
   notes,
   replies,
+  assignedTo,
+  meId,
 }: {
   ticket: DeskTicketRow;
   notes: TicketNote[] | null;
   replies: TicketReply[] | null;
+  assignedTo: string | null;
+  meId: string | null;
 }) {
   const router = useRouter();
   const [statusDraft, setStatusDraft] = useState<{ value: string; expected: string } | null>(null);
-  const [phase, setPhase] = useState<"idle" | "saving" | "saved" | "stale" | "failed">("idle");
+  const [phase, setPhase] = useState<"idle" | "saving" | "saved" | "stale" | "unassigned" | "held" | "failed">("idle");
   const formRef = useRef<HTMLFormElement>(null);
   const currentStatus = ticket.status ?? "new";
   const status = statusDraft?.value ?? currentStatus;
+  const editable = canEditDeskWork(assignedTo, meId);
+  const claimHint = deskClaimHint(assignedTo, meId);
+  const locked = !editable || phase === "saving";
 
   async function saveNote() {
     const form = formRef.current;
-    if (!form || phase === "saving") return;
+    if (!form || phase === "saving" || !editable) return;
     const data = new FormData(form);
     if (!statusDraft || status === statusDraft.expected) data.delete("status");
     else data.set("expected_status", statusDraft.expected);
@@ -81,7 +89,7 @@ function TicketWorkForm({
           value={status}
           className={inputClass}
           aria-label="Ticket status"
-          disabled={phase === "saving"}
+          disabled={locked}
           onChange={(event) => setStatusDraft({ value: event.target.value, expected: currentStatus })}
         >
           {TICKET_STATUSES.map((item) => (
@@ -99,7 +107,7 @@ function TicketWorkForm({
             className={inputClass}
             rows={4}
             maxLength={2000}
-            readOnly={phase === "saving"}
+            readOnly={locked}
           />
         </label>
       ) : (
@@ -107,14 +115,17 @@ function TicketWorkForm({
       )}
       <label className="desk-ticket-note-label">
         Private note (Desk only)
-        <textarea name="note" className={inputClass} rows={4} maxLength={2000} readOnly={phase === "saving"} />
+        <textarea name="note" className={inputClass} rows={4} maxLength={2000} readOnly={locked} />
       </label>
-      <button type="submit" className={btnPrimary} disabled={phase === "saving"} aria-busy={phase === "saving"}>
+      <button type="submit" className={btnPrimary} disabled={locked} aria-busy={phase === "saving"}>
         {phase === "saving" ? "Saving…" : phase === "saved" ? "Saved" : "Save"}
       </button>
+      {claimHint ? <p className="desk-save-state" role="status">{claimHint}</p> : null}
       {phase === "saving" ? <p className="desk-save-state" role="status">Saving ticket changes.</p> : null}
       {phase === "saved" ? <p className="desk-save-state" role="status">Saved.</p> : null}
       {phase === "stale" ? <p className="desk-save-state" role="status">Another staff member changed the status. Check the latest status before saving. Your text was kept.</p> : null}
+      {phase === "unassigned" ? <p className="desk-save-state" role="status">Take this ticket before changing status or adding notes.</p> : null}
+      {phase === "held" ? <p className="desk-save-state" role="status">Only the assigned staff member can change status or add notes.</p> : null}
       {phase === "failed" ? <p className="desk-save-state" role="status">Could not save. Try again.</p> : null}
     </form>
   );
@@ -129,6 +140,7 @@ export function TicketBoard({
   staff = [],
   meLabel = "Staff",
   meId = null,
+  admin = false,
   children,
 }: {
   tickets: DeskTicketRow[];
@@ -139,6 +151,7 @@ export function TicketBoard({
   staff?: { id: string; label: string }[];
   meLabel?: string;
   meId?: string | null;
+  admin?: boolean;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -146,10 +159,21 @@ export function TicketBoard({
   const params = useSearchParams();
   const mounted = useSyncExternalStore(subscribeToMount, mountedClient, mountedServer);
   const [opening, startOpening] = useTransition();
-  const [handlers, setHandlers] = useState<Record<string, string>>({});
+  const [handlers, setHandlers] = useState<Record<string, { id: string; label: string }>>({});
+  function rememberHandler(rowId: string, assigneeId?: string, label?: string) {
+    if (!assigneeId) return;
+    setHandlers((current) => ({
+      ...current,
+      [rowId]: { id: assigneeId, label: label || staff.find((person) => person.id === assigneeId)?.label || meLabel },
+    }));
+  }
   function handlerName(row: { id?: string; assigned_to?: string | null; assigned_name?: string | null }) {
     const id = String(row.id ?? "");
-    return handlers[id] || row.assigned_name || staff.find((person) => person.id === row.assigned_to)?.label || "Unassigned";
+    return handlers[id]?.label || row.assigned_name || staff.find((person) => person.id === row.assigned_to)?.label || "Unassigned";
+  }
+  function handlerId(row: { id?: string; assigned_to?: string | null }) {
+    const id = String(row.id ?? "");
+    return row.assigned_to ? String(row.assigned_to) : handlers[id]?.id ?? null;
   }
   const openId = params.get("open");
   const ticket = extra?.id === openId ? extra : null;
@@ -211,17 +235,19 @@ export function TicketBoard({
                     <div>
                       <dt>Handling</dt>
                       <dd className="desk-case-handle">
-                        <span>{handlerName(ticket)}</span>
-                        {ticket.assigned_to || handlers[String(ticket.id)] ? null : (
+                        {admin ? null : <span>{handlerName(ticket)}</span>}
+                        {admin || !handlerId(ticket) ? (
                           <AssignBar
                             kind="ticket"
                             id={String(ticket.id)}
-                            assignedTo={null}
+                            assignedTo={handlerId(ticket)}
                             meId={meId}
-                            staff={[]}
-                            onTaken={() => setHandlers((current) => ({ ...current, [String(ticket.id)]: meLabel }))}
+                            status={ticket.status}
+                            staff={staff}
+                            admin={admin}
+                            onTaken={(assigneeId, label) => rememberHandler(String(ticket.id), assigneeId, label)}
                           />
-                        )}
+                        ) : null}
                       </dd>
                     </div>
                     <div>
@@ -256,10 +282,12 @@ export function TicketBoard({
                 </article>
 
                 <TicketWorkForm
-                  key={String(ticket.id)}
+                  key={`${ticket.id}-${handlerId(ticket) || "none"}`}
                   ticket={ticket}
                   notes={historyId === ticket.id ? notes : null}
                   replies={historyId === ticket.id ? replies : null}
+                  assignedTo={handlerId(ticket)}
+                  meId={meId}
                 />
               </div>
             </div>
@@ -286,17 +314,19 @@ export function TicketBoard({
               </span>
             </button>
             <span className="desk-case-claim">
-              {row.assigned_to || handlers[String(row.id)] ? (
-                <span className="desk-pill is-hold">{handlerName(row)}</span>
-              ) : (
+              {admin || !handlerId(row) ? (
                 <AssignBar
                   kind="ticket"
                   id={String(row.id)}
-                  assignedTo={null}
+                  assignedTo={handlerId(row)}
                   meId={meId}
-                  staff={[]}
-                  onTaken={() => setHandlers((current) => ({ ...current, [String(row.id)]: meLabel }))}
+                  status={row.status}
+                  staff={staff}
+                  admin={admin}
+                  onTaken={(assigneeId, label) => rememberHandler(String(row.id), assigneeId, label)}
                 />
+              ) : (
+                <span className="desk-pill is-hold">{handlerName(row)}</span>
               )}
             </span>
             <button type="button" className="desk-ticket-open" aria-haspopup="dialog" onClick={() => open(String(row.id))}>

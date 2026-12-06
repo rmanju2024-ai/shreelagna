@@ -2,10 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { addMemberRequestNote } from "@/app/about/actions";
 import { saveTicketWork } from "@/app/desk/tickets/actions";
 
-const { getAuth, requireDesk, rpc, writeAudit, refreshDesk } = vi.hoisted(() => ({
+const { getAuth, requireDesk, rpc, from, select, eq, maybeSingle, writeAudit, refreshDesk } = vi.hoisted(() => ({
   getAuth: vi.fn(),
   requireDesk: vi.fn(),
   rpc: vi.fn(),
+  from: vi.fn(),
+  select: vi.fn(),
+  eq: vi.fn(),
+  maybeSingle: vi.fn(),
   writeAudit: vi.fn(),
   refreshDesk: vi.fn(),
 }));
@@ -24,7 +28,15 @@ function form(values: Record<string, string>) {
 beforeEach(() => {
   vi.resetAllMocks();
   getAuth.mockResolvedValue({ supabase: { rpc }, user: { id: "member", email: "member@example.test" } });
-  requireDesk.mockResolvedValue({ allowed: true, supabase: { rpc }, me: { id: "staff", role: "service" } });
+  from.mockReturnValue({ select });
+  select.mockReturnValue({ eq });
+  eq.mockReturnValue({ maybeSingle });
+  maybeSingle.mockResolvedValue({ data: { assigned_to: "staff" }, error: null });
+  requireDesk.mockResolvedValue({
+    allowed: true,
+    supabase: { rpc, from },
+    me: { id: "staff", role: "service" },
+  });
 });
 
 describe("ticket actions", () => {
@@ -71,6 +83,15 @@ describe("ticket actions", () => {
     expect(rpc).toHaveBeenCalledTimes(2);
     expect(writeAudit).not.toHaveBeenCalled();
     expect(refreshDesk).not.toHaveBeenCalled();
+  });
+
+  it("blocks status and notes until the current staff member owns the ticket", async () => {
+    maybeSingle.mockResolvedValueOnce({ data: { assigned_to: null }, error: null });
+    await expect(saveTicketWork(form({ id: "ticket", note: "A note" }))).resolves.toBe("unassigned");
+    maybeSingle.mockResolvedValueOnce({ data: { assigned_to: "other" }, error: null });
+    await expect(saveTicketWork(form({ id: "ticket", note: "A note" }))).resolves.toBe("held");
+    expect(rpc).not.toHaveBeenCalled();
+    expect(writeAudit).not.toHaveBeenCalled();
   });
 
   it("reports a conflicting status without publishing the draft", async () => {

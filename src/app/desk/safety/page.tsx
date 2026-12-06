@@ -50,7 +50,7 @@ export default async function DeskSafetyPage({
           ]}
         />
       </DeskFilterForm>
-      <SafetyBoard cases={cases} meId={desk.me?.id ?? null} staff={staff} outOfRange={outOfRange} />
+      <SafetyBoard cases={cases} meId={desk.me?.id ?? null} staff={staff} admin={desk.admin} outOfRange={outOfRange} />
       {outOfRange ? (
         <p className="desk-empty">
           There are no reports on this page. <Link prefetch={false} scroll={false} href={`/desk/safety?status=${status || "all"}`}>Go to the first page</Link>

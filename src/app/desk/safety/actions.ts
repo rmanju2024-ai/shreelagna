@@ -26,6 +26,11 @@ export async function updateSafetyCase(formData: FormData): Promise<SafetySaveRe
   if (!isSafetyReportId(id) || !STATUSES.includes(status) || !formData.has("expected_status")
     || (expected && !STATUSES.includes(expected))) return { kind: "error" };
   const db = createServiceClient() ?? desk.supabase;
+  const { data: owned, error: ownedError } = await db.from("safety_reports")
+    .select("assigned_to").eq("id", id).maybeSingle();
+  if (ownedError || !owned) return { kind: "error" };
+  if (!owned.assigned_to) return { kind: "unassigned" };
+  if (owned.assigned_to !== desk.me?.id) return { kind: "held" };
   const patch: {
     status: string;
     staff_note?: string;

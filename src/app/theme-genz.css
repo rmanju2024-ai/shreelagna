@@ -5212,6 +5212,13 @@ button.desk-ticket-row,
   width: 100%;
   min-width: 0;
 }
+.desk-status-move-fields {
+  display: contents;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
 .desk-review-note,
 .desk-review-status {
   display: block;

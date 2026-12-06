@@ -5,10 +5,9 @@ import { requireDesk } from "@/lib/desk/access";
 import { writeAudit } from "@/lib/desk/audit";
 import { createServiceClient } from "@/lib/supabase/server";
 import { refreshDesk } from "@/lib/desk/refresh";
+import { isDeskVerifyDecision } from "@/lib/verification/desk-status";
 import { cleanClosedCaseEvidence, evidenceFolder, readEvidenceNames } from "@/lib/verification/evidence";
 import { isOpenVerification } from "@/lib/verification/member-cases";
-
-const STATES = ["requested", "in_review", "appealed", "approved", "rejected", "expired", "withdrawn"] as const;
 
 export async function readVerificationFiles(id: string) {
   const desk = await requireDesk("/desk/verification");
@@ -23,17 +22,26 @@ export async function readVerificationFiles(id: string) {
   return names?.map((name) => ({ url: `/desk/verification/file/${item.id}/${encodeURIComponent(name)}` })) ?? null;
 }
 
-export async function reviewVerificationCase(formData: FormData): Promise<"saved" | "stale" | "busy" | "note" | "failed"> {
+export async function reviewVerificationCase(
+  formData: FormData,
+): Promise<"saved" | "stale" | "busy" | "note" | "unassigned" | "held" | "failed"> {
   const desk = await requireDesk("/desk/verification");
   if (!desk.allowed) return "failed";
   const id = String(formData.get("id") ?? "");
   const version = String(formData.get("version") ?? "");
   const status = String(formData.get("status") ?? "");
   const note = String(formData.get("note") ?? "").trim().slice(0, 500);
-  if (!id || !version || !STATES.includes(status as (typeof STATES)[number])) return "failed";
+  // Staff decisions only: in_review / approved / rejected / expired.
+  // Requested, appealed, and withdrawn stay member-owned.
+  if (!id || !version || !isDeskVerifyDecision(status)) return "failed";
   if (status === "rejected" && !note) return "note";
   const db = createServiceClient();
   if (!db) return "failed";
+  const { data: owned, error: ownedError } = await db.from("profile_verification_cases")
+    .select("assigned_to").eq("id", id).maybeSingle();
+  if (ownedError || !owned) return "failed";
+  if (!owned.assigned_to) return "unassigned";
+  if (owned.assigned_to !== desk.me.id) return "held";
   const { data, error } = await db.rpc("save_desk_verification_decision", {
     p_case_id: id, p_version: version, p_status: status, p_note: note || null, p_staff_id: desk.me.id,
   });
