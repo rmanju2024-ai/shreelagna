@@ -139,16 +139,79 @@ export default async function DeskProfilesPage({
     );
   }
 
-  const [adminIds, roster, extraResult] = await Promise.all([
-    desk.admin ? new Set<string>() : fetchAdminUserIds(db as never),
-    cachedStaffRoster().catch(() => [] as { id: string; email?: string | null; display_name?: string | null }[]),
-    open && UUID.test(open)
-      ? db.from("profiles").select(SELECT).eq("id", open).maybeSingle()
-      : Promise.resolve({ data: null as DeskProfileRow | null }),
-  ]);
+  let adminIds = new Set<string>();
+  let roster: { id: string; email?: string | null; display_name?: string | null }[] = [];
+  let extraRaw: DeskProfileRow | null = null;
+  let shown: DeskProfileRow[] = [];
+  let total = 0;
+  let listFailed = false;
+
+  try {
+    const [nextAdminIds, nextRoster, extraResult] = await Promise.all([
+      desk.admin ? Promise.resolve(new Set<string>()) : fetchAdminUserIds(db as never),
+      cachedStaffRoster().catch(() => [] as { id: string; email?: string | null; display_name?: string | null }[]),
+      open && UUID.test(open)
+        ? db.from("profiles").select(SELECT).eq("id", open).maybeSingle()
+        : Promise.resolve({ data: null as DeskProfileRow | null }),
+    ]);
+    adminIds = nextAdminIds;
+    roster = nextRoster;
+    extraRaw = (extraResult.data ?? null) as DeskProfileRow | null;
+
+    if (q) {
+      const code = q.toUpperCase().replace(/[^A-Z0-9-]/g, "");
+      const compact = code.replace(/[^A-Z0-9]/g, "");
+      const digits = compact.replace(/\D/g, "");
+      const shaped = compact.match(/^MC([A-Z]{2})([FMX])(\d+)$/);
+      const byId = UUID.test(q);
+      const search = byId
+        ? db.from("profiles").select(SELECT, { count: "exact" }).eq("status", status).eq("id", q)
+        : db
+            .from("profiles")
+            .select(SELECT, { count: "exact" })
+            .eq("status", status)
+            .or(
+              [
+                `member_code.ilike.%${code}%`,
+                shaped ? `member_code.ilike.%MC-${shaped[1]}-${shaped[2]}-${shaped[3]}%` : "",
+                digits.length >= 4 ? `member_code.ilike.%${digits}%` : "",
+              ]
+                .filter(Boolean)
+                .join(","),
+            );
+      const result = code
+        ? await excludeAdmins(
+            search.order("created_at", { ascending: oldest }).order("id", { ascending: oldest }).range(from, to),
+            adminIds,
+          )
+        : { data: [], count: 0, error: null };
+      shown = ((result.data ?? []) as DeskProfileRow[]).filter(
+        (row) => desk.admin || !adminIds.has(String(row.created_by)),
+      );
+      total = result.count ?? shown.length;
+      listFailed = Boolean(result.error);
+    } else {
+      const result = await excludeAdmins(
+        db
+          .from("profiles")
+          .select(SELECT, { count: "exact" })
+          .eq("status", status)
+          .order("created_at", { ascending: oldest })
+          .order("id", { ascending: oldest })
+          .range(from, to),
+        adminIds,
+      );
+      shown = (result.data ?? []) as DeskProfileRow[];
+      total = result.count ?? shown.length;
+      listFailed = Boolean(result.error);
+    }
+  } catch (error) {
+    console.error("Desk queue failed", error);
+    listFailed = true;
+  }
+
   const staffNames = new Map(roster.map((row) => [row.id, staffOptionLabel(row)]));
   const staffOptions = roster.map((person) => ({ id: person.id, label: staffOptionLabel(person) }));
-  const extraRaw = (extraResult.data ?? null) as DeskProfileRow | null;
   const extra =
     extraRaw && (desk.admin || !adminIds.has(String(extraRaw.created_by)))
       ? {
@@ -156,46 +219,6 @@ export default async function DeskProfilesPage({
           assigned_name: extraRaw.assigned_to ? staffNames.get(String(extraRaw.assigned_to)) || "Staff" : null,
         }
       : null;
-
-  let shown: DeskProfileRow[] = [];
-  let total = 0;
-  let listFailed = false;
-
-  if (q) {
-    const code = q.toUpperCase().replace(/[^A-Z0-9-]/g, "");
-    const compact = code.replace(/[^A-Z0-9]/g, "");
-    const digits = compact.replace(/\D/g, "");
-    const shaped = compact.match(/^MC([A-Z]{2})([FMX])(\d+)$/);
-    const byId = UUID.test(q);
-    const search = byId
-      ? db.from("profiles").select(SELECT, { count: "exact" }).eq("status", status).eq("id", q)
-      : db
-          .from("profiles")
-          .select(SELECT, { count: "exact" })
-          .eq("status", status)
-          .or(
-            [
-              `member_code.ilike.%${code}%`,
-              shaped ? `member_code.ilike.%MC-${shaped[1]}-${shaped[2]}-${shaped[3]}%` : "",
-              digits.length >= 4 ? `member_code.ilike.%${digits}%` : "",
-            ]
-              .filter(Boolean)
-              .join(","),
-          );
-    const result = code ? await excludeAdmins(search.order("created_at", { ascending: oldest }).order("id", { ascending: oldest }).range(from, to), adminIds)
-      : { data: [], count: 0, error: null };
-    shown = ((result.data ?? []) as DeskProfileRow[]).filter((row) => desk.admin || !adminIds.has(String(row.created_by)));
-    total = result.count ?? shown.length;
-    listFailed = Boolean(result.error);
-  } else {
-    const result = await excludeAdmins(
-      db.from("profiles").select(SELECT, { count: "exact" }).eq("status", status).order("created_at", { ascending: oldest }).order("id", { ascending: oldest }).range(from, to),
-      adminIds,
-    );
-    shown = (result.data ?? []) as DeskProfileRow[];
-    total = result.count ?? shown.length;
-    listFailed = Boolean(result.error);
-  }
 
   const listHref = `/desk/profiles?${new URLSearchParams({ status, sort, ...(q ? { q } : {}), ...(page > 1 ? { page: String(page) } : {}) }).toString()}`;
   const fileHref = open

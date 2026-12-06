@@ -1,13 +1,24 @@
 type Db = {
   from: (table: string) => {
-    select: (cols: string) => { eq: (col: string, value: string) => PromiseLike<{ data: { id: string }[] | null; error?: { message?: string } | null }> };
+    select: (cols: string) => {
+      eq: (col: string, value: string) => PromiseLike<{ data: { id: string }[] | null; error?: { message?: string } | null }>;
+    };
   };
 };
 
+/** Staff queues hide admin-owned rows. Never throw — an empty set is safer than a blank Desk. */
 export async function fetchAdminUserIds(db: Db): Promise<Set<string>> {
-  const { data, error } = await db.from("app_users").select("id").eq("role", "admin");
-  if (error || !data) throw new Error("Could not load the Desk role filter.");
-  return new Set((data ?? []).map((row) => row.id));
+  try {
+    const { data, error } = await db.from("app_users").select("id").eq("role", "admin");
+    if (error || !data) {
+      console.error("Desk role filter failed", error?.message ?? "no rows");
+      return new Set();
+    }
+    return new Set(data.map((row) => row.id));
+  } catch (error) {
+    console.error("Desk role filter failed", error);
+    return new Set();
+  }
 }
 
 export function ownerIsAdmin(createdBy: unknown, adminIds: Set<string>): boolean {

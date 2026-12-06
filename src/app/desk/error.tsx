@@ -1,13 +1,33 @@
 "use client";
 
-import { btnGhost } from "@/lib/ui/classes";
+import { useEffect } from "react";
+import { btnGhost, btnPrimary } from "@/lib/ui/classes";
 
-export default function DeskError({ retry }: { retry: () => void }) {
+export default function DeskError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  useEffect(() => {
+    console.error("Desk view failed", error);
+  }, [error]);
+
   return (
     <section className="desk-panel">
       <h2>This Desk view could not load</h2>
-      <p className="desk-empty" role="alert">Retry this view or switch to another queue. If you were saving, check the latest status before submitting again.</p>
-      <button type="button" className={btnGhost} onClick={retry}>Try again</button>
+      <p className="desk-empty" role="alert">
+        Retry this view or switch to another queue. If you were saving, check the latest status before submitting again.
+      </p>
+      <div className="desk-media-actions">
+        <button type="button" className={btnPrimary} onClick={() => reset()}>
+          Try again
+        </button>
+        <a className={btnGhost} href="/desk/profiles">
+          Open Queue
+        </a>
+      </div>
     </section>
   );
 }
