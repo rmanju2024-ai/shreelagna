@@ -859,7 +859,7 @@ export async function BrowseProfileView({
         fact("Gothra", profile.gotra),
         fact("Kuladevata", profile.kuladevata),
         fact("Living arrangement", profile.living_arrangement),
-        fact("Citizenship", profile.citizenship),
+        fact("Residency status", profile.citizenship),
         fact("Pin code", profile.pin_code),
       ),
       note: about,

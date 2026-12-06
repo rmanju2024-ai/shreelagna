@@ -7,7 +7,8 @@ export const HOPE_NOTE_MAX = 600;
 export const HOPE_NOTE_HTML_MAX = 8000;
 
 export function aboutPlainText(html: string | null | undefined): string {
-  if (!html) return "";
+  if (html == null || html === "") return "";
+  if (typeof html !== "string") return "";
   return decodeEntities(
     html
       .replace(/<\s*br\s*\/?>/gi, "\n")

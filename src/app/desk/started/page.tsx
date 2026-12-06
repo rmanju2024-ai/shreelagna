@@ -28,12 +28,23 @@ export default async function DeskStartedPage({
   if (!desk.allowed) return null;
   const page = deskPage((await searchParams).page);
   const { from, to } = deskRange(page);
-  const db = createServiceClient();
-  const result = await db?.rpc("desk_started_queue", {}, { count: "exact" })
-    .order("activity_at", { ascending: false, nullsFirst: false }).order("id").range(from, to);
-  const loaded = Boolean(result && !result.error);
-  const shown = (result?.data ?? []) as StartedRow[];
-  const total = result?.count ?? shown.length;
+  const db = createServiceClient() ?? desk.supabase;
+  let loaded = false;
+  let shown: StartedRow[] = [];
+  let total = 0;
+  try {
+    const result = await db
+      .rpc("desk_started_queue", {}, { count: "exact" })
+      .order("activity_at", { ascending: false, nullsFirst: false })
+      .order("id")
+      .range(from, to);
+    loaded = Boolean(result && !result.error);
+    shown = (result?.data ?? []) as StartedRow[];
+    total = result?.count ?? shown.length;
+  } catch (error) {
+    console.error("Desk started queue failed", error);
+    loaded = false;
+  }
 
   return (
     <section className="desk-panel">

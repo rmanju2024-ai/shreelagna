@@ -7,13 +7,19 @@ import { btnGhost, btnPrimary } from "@/lib/ui/classes";
 export default function SafetyError({
   error,
   reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  reset?: () => void;
+  retry?: () => void;
 }) {
   useEffect(() => {
     console.error("Desk safety view failed", error);
   }, [error]);
+
+  function recover() {
+    (retry ?? reset)?.();
+  }
 
   return (
     <section className="desk-panel">
@@ -28,7 +34,7 @@ export default function SafetyError({
         Could not load safety reports.
       </p>
       <div className="desk-media-actions">
-        <button type="button" className={btnPrimary} onClick={() => reset()}>
+        <button type="button" className={btnPrimary} onClick={recover}>
           Try again
         </button>
         <a className={btnGhost} href="/desk/tickets">

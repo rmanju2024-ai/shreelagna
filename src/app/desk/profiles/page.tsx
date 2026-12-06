@@ -82,10 +82,22 @@ export default async function DeskProfilesPage({
   const q = String(rawQ ?? "").trim().slice(0, 100);
   const page = deskPage(rawPage);
   const { from, to } = deskRange(page);
-  const db = createServiceClient() ?? desk.supabase;
+  let db: NonNullable<ReturnType<typeof createServiceClient>> | typeof desk.supabase = desk.supabase;
+  try {
+    db = createServiceClient() ?? desk.supabase;
+  } catch (error) {
+    console.error("Desk service client failed", error);
+    db = desk.supabase;
+  }
 
   if (uploads) {
-    const queue = await loadMediaQueue(db, params);
+    let queue: Awaited<ReturnType<typeof loadMediaQueue>> = { loaded: false };
+    try {
+      queue = await loadMediaQueue(db, params);
+    } catch (error) {
+      console.error("Desk uploads queue failed", error);
+      queue = { loaded: false };
+    }
     return (
       <section className="desk-panel">
         <DeskLane kind="queue" />
@@ -208,12 +220,16 @@ export default async function DeskProfilesPage({
   } catch (error) {
     console.error("Desk queue failed", error);
     listFailed = true;
+    adminIds = adminIds instanceof Set ? adminIds : new Set();
+    roster = Array.isArray(roster) ? roster : [];
   }
 
-  const staffNames = new Map(roster.map((row) => [row.id, staffOptionLabel(row)]));
-  const staffOptions = roster.map((person) => ({ id: person.id, label: staffOptionLabel(person) }));
+  const safeRoster = Array.isArray(roster) ? roster : [];
+  const safeAdminIds = adminIds instanceof Set ? adminIds : new Set<string>();
+  const staffNames = new Map(safeRoster.map((row) => [row.id, staffOptionLabel(row)]));
+  const staffOptions = safeRoster.map((person) => ({ id: person.id, label: staffOptionLabel(person) }));
   const extra =
-    extraRaw && (desk.admin || !adminIds.has(String(extraRaw.created_by)))
+    extraRaw && (desk.admin || !safeAdminIds.has(String(extraRaw.created_by)))
       ? {
           ...extraRaw,
           assigned_name: extraRaw.assigned_to ? staffNames.get(String(extraRaw.assigned_to)) || "Staff" : null,
@@ -300,7 +316,7 @@ export default async function DeskProfilesPage({
         </>
       ) : null}
       {open && peek ? (
-        <ReviewFile
+        <ReviewFileShell
           db={db}
           desk={desk}
           open={open}
@@ -318,6 +334,19 @@ export default async function DeskProfilesPage({
       ) : null}
     </section>
   );
+}
+
+async function ReviewFileShell(props: Parameters<typeof ReviewFile>[0]) {
+  try {
+    return await ReviewFile(props);
+  } catch (error) {
+    console.error("Desk profile file failed", error);
+    return (
+      <DeskPeek title="Member file" kicker="Staff" closeHref={props.listHref} wide>
+        <p className="desk-empty" role="status">Could not open this member file. Close and try again.</p>
+      </DeskPeek>
+    );
+  }
 }
 
 async function ReviewFile({

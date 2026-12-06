@@ -22,7 +22,17 @@ export default async function DeskSafetyPage({
   const picked = String(statusRaw ?? "new");
   const status = picked === "all" ? "" : ["new", "in_review", "resolved", "dismissed"].includes(picked) ? picked : "new";
   const db = createServiceClient() ?? desk.supabase;
-  const { cases, staff, count, outOfRange } = await loadSafetyQueue(db, status, from, to);
+  let cases: Awaited<ReturnType<typeof loadSafetyQueue>>["cases"] = [];
+  let staff: Awaited<ReturnType<typeof loadSafetyQueue>>["staff"] = [];
+  let count = 0;
+  let outOfRange = false;
+  let loadFailed = false;
+  try {
+    ({ cases, staff, count, outOfRange } = await loadSafetyQueue(db, status, from, to));
+  } catch (error) {
+    console.error("Desk safety queue failed", error);
+    loadFailed = true;
+  }
   return (
     <section className="desk-panel">
       <DeskLane kind="cases" />
@@ -31,7 +41,7 @@ export default async function DeskSafetyPage({
           <p className="browse-kicker">Safety</p>
           <h2>Reports</h2>
         </div>
-        {!outOfRange ? <p>
+        {!loadFailed && !outOfRange ? <p>
           {count} {status === "new" ? "new" : status === "in_review" ? "in review" : status === "resolved" ? "resolved" : status === "dismissed" ? "dismissed" : ""}{" "}
           {count === 1 ? "report" : "reports"}
         </p> : null}
@@ -50,12 +60,18 @@ export default async function DeskSafetyPage({
           ]}
         />
       </DeskFilterForm>
-      <SafetyBoard cases={cases} meId={desk.me?.id ?? null} staff={staff} admin={desk.admin} outOfRange={outOfRange} />
-      {outOfRange ? (
-        <p className="desk-empty">
-          There are no reports on this page. <Link prefetch={false} scroll={false} href={`/desk/safety?status=${status || "all"}`}>Go to the first page</Link>
-        </p>
-      ) : <DeskPager path="/desk/safety" page={page} count={count} extra={{ status: status || "all" }} always />}
+      {loadFailed ? (
+        <p className="desk-empty" role="status">Could not load safety reports. Refresh to try again.</p>
+      ) : (
+        <>
+          <SafetyBoard cases={cases} meId={desk.me?.id ?? null} staff={staff} admin={desk.admin} outOfRange={outOfRange} />
+          {outOfRange ? (
+            <p className="desk-empty">
+              There are no reports on this page. <Link prefetch={false} scroll={false} href={`/desk/safety?status=${status || "all"}`}>Go to the first page</Link>
+            </p>
+          ) : <DeskPager path="/desk/safety" page={page} count={count} extra={{ status: status || "all" }} always />}
+        </>
+      )}
     </section>
   );
 }

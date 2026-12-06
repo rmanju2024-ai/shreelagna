@@ -31,7 +31,7 @@ function isOn(path: string, href: string, match?: readonly string[]) {
 }
 
 export function DeskNav({ admin }: { admin: boolean }) {
-  const path = usePathname();
+  const path = usePathname() ?? "";
   const items = deskItemsFor(admin);
   return (
     <nav className="desk-menu is-rail" aria-label="Staff desk">

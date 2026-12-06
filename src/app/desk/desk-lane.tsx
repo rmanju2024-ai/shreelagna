@@ -15,7 +15,7 @@ const CASES = [
 ] as const;
 
 export function DeskLane({ kind }: { kind: "queue" | "cases" }) {
-  const path = usePathname();
+  const path = usePathname() ?? "";
   const lanes = kind === "queue" ? QUEUE : CASES;
   if (lanes.length < 2) return null;
   return (

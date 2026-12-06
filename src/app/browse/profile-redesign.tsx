@@ -45,7 +45,7 @@ const FACT_ICON: Record<string, string> = {
   Gothra: "ॐ",
   Kuladevata: "🪔",
   "Living arrangement": "⌂",
-  Citizenship: "🌐",
+  "Residency status": "🌐",
   "Pin code": "📍",
   Height: "↕",
   "Open to relocating": "→",
