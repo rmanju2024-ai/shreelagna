@@ -40,22 +40,29 @@ export async function ProfileChangeLog({
   const lines = ((data ?? []) as LogRow[]).flatMap((row) => {
     const changes = Array.isArray(row.metadata?.changes) ? row.metadata.changes : [];
     const who = row.metadata?.by === "staff" || row.actor_role === "service" || row.actor_role === "admin" ? "Staff" : "Member";
-    return changes
+    const expandedRows = changes
       .filter((item) => item.field)
       .flatMap((item, index) => {
-        const from = item.from && item.from !== "—" ? item.from : "Empty";
-        const to = item.to && item.to !== "—" ? item.to : "Empty";
         const expanded = expandStoredChange(item.field || "", item.from || "", item.to || "");
-        const parts = expanded ?? [{ field: item.field || "Field", from, to }];
-        return parts.map((part, partIndex) => ({
-          id: `${row.id}-${index}-${partIndex}`,
-          at: row.at,
-          who,
-          field: part.field || "Field",
-          from: part.from && part.from !== "—" ? part.from : "Empty",
-          to: part.to && part.to !== "—" ? part.to : "Empty",
-        }));
+        return expanded
+          .filter((part) => part.from !== part.to)
+          .map((part, partIndex) => ({
+            id: `${row.id}-${index}-${partIndex}`,
+            at: row.at,
+            who,
+            field: part.field || "Field",
+            from: part.from && part.from !== "—" ? part.from : "Empty",
+            to: part.to && part.to !== "—" ? part.to : "Empty",
+          }));
       });
+    // Drop exact duplicate lines from one audit event (legacy singular + list doubles).
+    const seen = new Set<string>();
+    return expandedRows.filter((line) => {
+      const key = `${line.field}|${line.from}|${line.to}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   });
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const faithIds = [...new Set(lines.flatMap((line) => [line.from, line.to]).filter((value) => uuid.test(value)))];

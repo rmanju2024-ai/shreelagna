@@ -84,7 +84,8 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
     await parkHouseProfiles(supabase, me.id, me.role);
     return (
       <div className="home-family">
-        <BannerGreeting asMember />
+        {/* Desk logins must not show a parked member listing name as if it were still live. */}
+        <BannerGreeting holdName />
         <section className="house-hold" aria-label="Desk logins do not create a profile">
           <p className="house-hold-kicker">{isAdminRole(me.role) ? "Admin" : "Staff"}</p>
           <h2>{isAdminRole(me.role) ? "Admin login" : "Staff login"}</h2>

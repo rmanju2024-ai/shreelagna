@@ -32,10 +32,28 @@ describe("Verification Desk", () => {
     expect(document.activeElement).toBe(dialog.getByRole("button", { name: "Close" }));
     await dialog.findByText("Could not load documents.");
     fireEvent.click(dialog.getByRole("button", { name: "Retry documents" }));
-    expect((await dialog.findByRole("link", { name: "Document 1" })).getAttribute("href")).toBe("/desk/verification/file/case/one.pdf");
+    fireEvent.click(await dialog.findByRole("button", { name: /Open Document 1/i }));
+    const preview = within(screen.getByRole("dialog", { name: /Document 1 preview/i }));
+    expect(preview.getByTitle("Document 1").tagName).toBe("IFRAME");
+    fireEvent.click(preview.getByRole("button", { name: /Back to decision/i }));
+    expect(screen.queryByRole("dialog", { name: /Document 1 preview/i })).toBeNull();
+    expect(dialog.getByRole("button", { name: "Save decision" })).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(opener);
+  });
+
+  it("opens a photo in-dialog and returns to the verdict form without leaving the case", async () => {
+    vi.mocked(readVerificationFiles).mockResolvedValue([{ url: "/desk/verification/file/case/id.jpg" }]);
+    render(<VerificationBoard cases={[row]} staff={[]} meId="operator" />);
+    fireEvent.click(screen.getByRole("button", { name: "View" }));
+    const dialog = within(screen.getByRole("dialog", { name: /Test profile/i }));
+    fireEvent.click(await dialog.findByRole("button", { name: /Open Document 1/i }));
+    const preview = within(screen.getByRole("dialog", { name: /Document 1 preview/i }));
+    expect(preview.getByRole("img", { name: "Document 1" })).toBeTruthy();
+    fireEvent.click(preview.getByRole("button", { name: /Back to decision/i }));
+    expect(dialog.getByRole("combobox", { name: "Status" })).toBeTruthy();
+    expect(dialog.getByRole("button", { name: "Save decision" })).toBeTruthy();
   });
 
   it("keeps the original review version and note if another staff member saves first", async () => {

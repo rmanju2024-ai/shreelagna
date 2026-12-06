@@ -12,6 +12,11 @@ export async function BannerGreeting({ asMember = false, holdName = false }: { a
     if (!me) return null;
 
     const mark = asMember ? "member" : houseRoleMark(me.role) ?? "member";
+    // Desk logins park any old listing — never greet with that parked profile name.
+    if (holdName || (!asMember && (me.role === "admin" || me.role === "service"))) {
+      const label = mark === "admin" ? "Admin" : mark === "staff" ? "Staff" : "there";
+      return <BannerGreetingTagline name={label} mark={mark === "member" ? "member" : mark} holdName />;
+    }
 
     const { data: profile } = me.active_profile_id
       ? await supabase

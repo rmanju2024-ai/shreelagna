@@ -7,10 +7,17 @@ import { useRouter } from "next/navigation";
 import { readVerificationFiles, reviewVerificationCase } from "@/app/desk/verification/actions";
 import { AssignBar, SlaMark } from "@/app/desk/queue-tools";
 import { canEditDeskWork, deskClaimHint } from "@/lib/desk/claim";
-import { btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
+import { btnGhost, btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
 import { useTicketDialog } from "@/lib/desk/ticket-dialog";
 import { DESK_VERIFY_DECISIONS } from "@/lib/verification/desk-status";
 import { isOpenVerification } from "@/lib/verification/member-cases";
+
+function evidencePreviewKind(url: string): "image" | "pdf" | "other" {
+  const path = url.split("?")[0]?.toLowerCase() ?? "";
+  if (/\.(pdf)$/.test(path)) return "pdf";
+  if (/\.(jpe?g|png|gif|webp|heic|heif)$/.test(path)) return "image";
+  return "other";
+}
 
 export type VerificationLine = {
   id: string;
@@ -59,11 +66,13 @@ function VerificationDialog({
   const [version] = useState(item.version);
   const [files, setFiles] = useState<{ url: string }[] | null | undefined>();
   const [attempt, setAttempt] = useState(0);
+  const [preview, setPreview] = useState<{ url: string; label: string } | null>(null);
   const [phase, setPhase] = useState<"idle" | "saving" | keyof typeof MESSAGES>("idle");
   const open = isOpenVerification(item.status);
   const editable = canEditDeskWork(item.assignedTo, meId);
   const claimHint = deskClaimHint(item.assignedTo, meId);
   const locked = !editable || !open || phase === "saving" || phase === "stale";
+  const previewKind = preview ? evidencePreviewKind(preview.url) : null;
 
   useEffect(() => {
     if (!open) return;
@@ -75,6 +84,18 @@ function VerificationDialog({
     });
     return () => { active = false; };
   }, [open, item.id, item.version, attempt]);
+
+  useEffect(() => {
+    if (!preview) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        setPreview(null);
+      }
+    }
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [preview]);
 
   return createPortal(
     <div className="desk-ticket-layer desk-review-layer" role="presentation" onClick={onClose}>
@@ -124,10 +145,21 @@ function VerificationDialog({
               <button type="button" className={btnPrimary} onClick={() => { setFiles(undefined); setAttempt((n) => n + 1); }}>Retry documents</button>
             </div>
           ) : files.length ? (
-            <ul className="desk-ticket-meta">
-              {files.map((file, index) => (
-                <li key={file.url}><a href={file.url} target="_blank" rel="noreferrer">Document {index + 1}</a></li>
-              ))}
+            <ul className="desk-verify-docs">
+              {files.map((file, index) => {
+                const label = `Document ${index + 1}`;
+                return (
+                  <li key={file.url}>
+                    <button
+                      type="button"
+                      className={btnGhost}
+                      onClick={() => setPreview({ url: file.url, label })}
+                    >
+                      Open {label}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           ) : <p className="desk-ticket-meta">No document uploaded yet.</p>}
           {item.appealNote ? <p className="desk-ticket-meta">Appeal note: {item.appealNote}</p> : null}
@@ -174,6 +206,40 @@ function VerificationDialog({
             {phase === "stale" ? <button type="button" className={btnPrimary} onClick={() => { router.refresh(); onClose(); }}>Reload cases</button> : null}
           </form>
         </div>
+        {preview ? (
+          <div
+            className="desk-verify-preview"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${preview.label} preview`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="desk-verify-preview-head">
+              <p>{preview.label}</p>
+              <button
+                type="button"
+                className={btnPrimary}
+                onClick={() => setPreview(null)}
+              >
+                Back to decision
+              </button>
+            </header>
+            <div className="desk-verify-preview-body">
+              {previewKind === "image" ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={preview.url} alt={preview.label} className="desk-verify-preview-media" />
+              ) : previewKind === "pdf" ? (
+                <iframe title={preview.label} src={preview.url} className="desk-verify-preview-frame" />
+              ) : (
+                <p className="desk-ticket-meta">
+                  This file type needs a separate tab.{" "}
+                  <a href={preview.url} target="_blank" rel="noreferrer">Open file</a>
+                  , then return here for the verdict.
+                </p>
+              )}
+            </div>
+          </div>
+        ) : null}
       </div>
     </div>,
     document.body,

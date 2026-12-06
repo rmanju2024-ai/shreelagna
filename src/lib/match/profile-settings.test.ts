@@ -9,6 +9,7 @@ import {
   readProfileSettings,
   settingsPauseChange,
   settingsPayloadFromForm,
+  shouldDeliverProfileViewAlert,
 } from "./profile-settings";
 
 describe("profile settings", () => {
@@ -49,6 +50,29 @@ describe("profile settings", () => {
     expect(canAlertProfileView({ notify_profile_views: false })).toBe(false);
     expect(canAlertInterest({ notify_interest: false })).toBe(true);
     expect(flagOn(undefined, false)).toBe(false);
+  });
+
+  it("blocks profile-view alerts for desk accounts and non-live listings", () => {
+    expect(shouldDeliverProfileViewAlert({
+      notifyPref: true,
+      profileStatus: "active",
+      ownerRole: "member",
+    })).toBe(true);
+    expect(shouldDeliverProfileViewAlert({
+      notifyPref: true,
+      profileStatus: "hidden",
+      ownerRole: "member",
+    })).toBe(false);
+    expect(shouldDeliverProfileViewAlert({
+      notifyPref: true,
+      profileStatus: "active",
+      ownerRole: "admin",
+    })).toBe(false);
+    expect(shouldDeliverProfileViewAlert({
+      notifyPref: false,
+      profileStatus: "active",
+      ownerRole: "member",
+    })).toBe(false);
   });
 
   it("releases contact after send, after accept, or never", () => {

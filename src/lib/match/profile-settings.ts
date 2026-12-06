@@ -86,6 +86,20 @@ export function canAlertProfileView(profile: { notify_profile_views?: unknown } 
   return flagOn(profile?.notify_profile_views, true);
 }
 
+/**
+ * Profile-view pushes/alerts only for live member listings.
+ * Desk/admin logins park their profiles as hidden — those must not ring "viewed your profile".
+ */
+export function shouldDeliverProfileViewAlert(input: {
+  notifyPref?: unknown;
+  profileStatus?: string | null;
+  ownerRole?: string | null;
+}): boolean {
+  if (input.ownerRole === "admin" || input.ownerRole === "service") return false;
+  if (input.profileStatus !== "active") return false;
+  return canAlertProfileView({ notify_profile_views: input.notifyPref });
+}
+
 function postedList(form: FormData, name: string): string[] {
   return [...new Set(form.getAll(name).filter((item) => typeof item === "string").map((item) => item.trim()).filter(Boolean))];
 }

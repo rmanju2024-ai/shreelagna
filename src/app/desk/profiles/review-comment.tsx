@@ -23,7 +23,15 @@ const TEMPLATES: { label: string; text: string }[] = [
   { label: "Remove a link", text: "Please remove website links from the profile text." },
 ];
 
-export function ReviewComment({ inputClass }: { inputClass: string }) {
+export function ReviewComment({
+  inputClass,
+  rows = 1,
+  readOnly = false,
+}: {
+  inputClass: string;
+  rows?: number;
+  readOnly?: boolean;
+}) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
@@ -71,7 +79,9 @@ export function ReviewComment({ inputClass }: { inputClass: string }) {
           className={`${inputClass} desk-comment-template`}
           aria-expanded={open}
           aria-label="Comment template"
+          disabled={readOnly}
           onClick={() => {
+            if (readOnly) return;
             setOpen((value) => {
               const next = !value;
               if (next) window.dispatchEvent(new CustomEvent("desk-comment-open", { detail: pickId }));
@@ -81,7 +91,7 @@ export function ReviewComment({ inputClass }: { inputClass: string }) {
         >
           Use a comment
         </button>
-        {open && ready
+        {open && ready && !readOnly
           ? createPortal(
               <div ref={menuRef} className="desk-comment-menu" role="listbox" aria-label="Comment templates">
                 {TEMPLATES.map((item) => (
@@ -111,11 +121,13 @@ export function ReviewComment({ inputClass }: { inputClass: string }) {
       </div>
       <textarea
         name="review_comment"
-        rows={1}
+        rows={rows}
         maxLength={500}
         placeholder="Comment for the member"
         className={inputClass}
         value={text}
+        readOnly={readOnly}
+        aria-label="Comment for the member"
         onChange={(event) => setText(event.target.value)}
       />
     </>

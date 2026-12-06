@@ -10,6 +10,11 @@ export async function parkHouseProfiles(
 ) {
   if (!isStaffRole(role)) return;
   const db = createServiceClient() ?? supabase;
-  await db.from("profiles").update({ status: "hidden" }).eq("created_by", userId).neq("status", "banned");
+  // Hide + mute view alerts so a parked listing never rings the desk phone.
+  await db
+    .from("profiles")
+    .update({ status: "hidden", notify_profile_views: false })
+    .eq("created_by", userId)
+    .neq("status", "banned");
   await db.from("app_users").update({ active_profile_id: null }).eq("id", userId);
 }

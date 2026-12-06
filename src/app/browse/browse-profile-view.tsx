@@ -1,7 +1,7 @@
 import { ProfileRedesign, type ProfileData } from "@/app/browse/profile-redesign";
 import { discoverResultsReturnHref, isStaffProfilePreview, profileLeaveTarget, profileOpenHref, withDiscoverResultsReturn } from "@/lib/ui/dismiss";
 import { profileViewedCopy } from "@/lib/match/alert-copy";
-import { canAlertProfileView, contactMayRelease, parseContactReleaseMode } from "@/lib/match/profile-settings";
+import { contactMayRelease, parseContactReleaseMode, shouldDeliverProfileViewAlert } from "@/lib/match/profile-settings";
 import { displayFirstName, profileCreatorInfo } from "@/lib/profile/options";
 import { parentSentence } from "@/lib/profile/parent-line";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
@@ -706,9 +706,23 @@ export async function BrowseProfileView({
       });
     }
     const ownerId = typeof profile.created_by === "string" ? profile.created_by : null;
-    const { data: alertPref } = await db.from("profiles").select("notify_profile_views").eq("id", id).maybeSingle();
+    const { data: alertPref } = await db.from("profiles").select("notify_profile_views, status").eq("id", id).maybeSingle();
     const { data: viewerRow } = await db.from("profiles").select("id, subject_full_name").eq("id", viewerId).maybeSingle();
-    if (ownerId && ownerId !== me.id && canAlertProfileView(alertPref ?? profile)) {
+    const viewedStatus =
+      typeof alertPref?.status === "string"
+        ? alertPref.status
+        : typeof profile.status === "string"
+          ? profile.status
+          : null;
+    if (
+      ownerId &&
+      ownerId !== me.id &&
+      shouldDeliverProfileViewAlert({
+        notifyPref: alertPref?.notify_profile_views ?? profile.notify_profile_views,
+        profileStatus: viewedStatus,
+        ownerRole: owner?.role,
+      })
+    ) {
       const viewerName = displayFirstName(
         typeof viewerRow?.subject_full_name === "string"
           ? viewerRow.subject_full_name

@@ -1,4 +1,5 @@
 import { SITE_NAME } from "@/lib/brand";
+import { isStaffRole } from "@/lib/desk/access";
 import { toArattaiMobile } from "@/lib/notify/arattai";
 import { notifyConfigured, sendChannelAlert, type AlertKind } from "@/lib/notify/channel";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -40,6 +41,12 @@ function alertKindForNotice(kind?: string): AlertKind {
 /** Web Push + WhatsApp for house notices. Never used for in-app family chat. */
 export async function deliverHouseNotice(notice: HouseNotice): Promise<void> {
   if (!shouldDeliverHouseChannels(notice.kind)) return;
+  // Admin/staff Google logins are desk tools — never ring them for member dating alerts.
+  const db = createServiceClient();
+  if (db) {
+    const { data: account } = await db.from("app_users").select("role").eq("id", notice.userId).maybeSingle();
+    if (isStaffRole(typeof account?.role === "string" ? account.role : null)) return;
+  }
   const payload: PushNoticeInput = {
     title: notice.title,
     body: notice.body,

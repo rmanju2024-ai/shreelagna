@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { profileViewedCopy } from "@/lib/match/alert-copy";
-import { canAlertProfileView } from "@/lib/match/profile-settings";
+import { shouldDeliverProfileViewAlert } from "@/lib/match/profile-settings";
 import { displayFirstName } from "@/lib/profile/options";
 import { deliverHouseNotice } from "@/lib/notify/deliver";
 
@@ -175,8 +175,22 @@ export async function recordStaffReviewNotice(
 /** Fill a missing view alert. Do not move an older visitor to the top. */
 export async function syncProfileViewNotices(supabase: NoticeClient, userId: string, profileId: string): Promise<boolean> {
   const client = supabase as QueryClient;
-  const { data: ownProfile } = await client.from("profiles").select("notify_profile_views").eq("id", profileId).maybeSingle();
-  if (!canAlertProfileView(ownProfile)) return false;
+  const { data: ownProfile } = await client
+    .from("profiles")
+    .select("notify_profile_views, status, created_by")
+    .eq("id", profileId)
+    .maybeSingle();
+  const ownerId = typeof ownProfile?.created_by === "string" ? ownProfile.created_by : userId;
+  const { data: owner } = await client.from("app_users").select("role").eq("id", ownerId).maybeSingle();
+  if (
+    !shouldDeliverProfileViewAlert({
+      notifyPref: ownProfile?.notify_profile_views,
+      profileStatus: typeof ownProfile?.status === "string" ? ownProfile.status : null,
+      ownerRole: typeof owner?.role === "string" ? owner.role : null,
+    })
+  ) {
+    return false;
+  }
   const { data: views } = await client
     .from("profile_views")
     .select("viewer_profile_id, viewed_at")

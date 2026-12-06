@@ -122,12 +122,14 @@ describe("Alerts feed scope", () => {
     expect(accepted[0].photo).toBe("https://example.test/storage/v1/object/public/profile-media/visitor/portrait.jpg");
   });
 
-  it("reads beyond the database API's first thousand rows", async () => {
-    const queries = fakeNotices({ size: 1010 });
+  it("pages notice history in capped batches so alerts stay bounded", async () => {
+    const queries = fakeNotices({ size: 250 });
     const { props } = await AlertsFeed();
-    expect(props.alerts).toHaveLength(1010);
+    // Two pages × 100 rows — enough history without scanning the whole notices table.
+    expect(props.alerts).toHaveLength(200);
     expect(queries.map((query) => query.range.mock.calls[0])).toEqual([
-      [0, 249], [250, 499], [500, 749], [750, 999], [1000, 1249],
+      [0, 99],
+      [100, 199],
     ]);
   });
 

@@ -98,9 +98,45 @@ describe("house notice", () => {
     await syncProfileViewNotices(db, "owner-1", "bride-2");
     expect(inserted.map((row) => row.for_profile_id)).toEqual(["bride-1", "bride-2"]);
   });
+
+  it("unhappy: does not backfill view alerts for a parked / hidden listing", async () => {
+    const inserted: Record<string, unknown>[] = [];
+    await syncProfileViewNotices(viewDb({ notify: true, inserted, status: "hidden" }), "owner-1", "bride-1");
+    expect(inserted).toHaveLength(0);
+  });
+
+  it("unhappy: does not backfill view alerts onto an admin desk login", async () => {
+    const inserted: Record<string, unknown>[] = [];
+    await syncProfileViewNotices(
+      viewDb({ notify: true, inserted, ownerRole: "admin" }),
+      "admin-1",
+      "parked-1",
+    );
+    expect(inserted).toHaveLength(0);
+  });
+
+  it("unhappy: does not backfill view alerts onto a service desk login", async () => {
+    const inserted: Record<string, unknown>[] = [];
+    await syncProfileViewNotices(
+      viewDb({ notify: true, inserted, ownerRole: "service" }),
+      "staff-1",
+      "parked-1",
+    );
+    expect(inserted).toHaveLength(0);
+  });
 });
 
-function viewDb({ notify, inserted }: { notify: boolean; inserted: Record<string, unknown>[] }) {
+function viewDb({
+  notify,
+  inserted,
+  status = "active",
+  ownerRole = "member",
+}: {
+  notify: boolean;
+  inserted: Record<string, unknown>[];
+  status?: string;
+  ownerRole?: string;
+}) {
   const notices: { id: string; match_profile_id?: string | null; for_profile_id?: string | null }[] = [];
   return {
     from(table: string) {
@@ -127,7 +163,16 @@ function viewDb({ notify, inserted }: { notify: boolean; inserted: Record<string
           return chain;
         },
         async maybeSingle() {
-          if (table === "profiles") return { data: { notify_profile_views: notify } };
+          if (table === "profiles") {
+            return {
+              data: {
+                notify_profile_views: notify,
+                status,
+                created_by: "owner-1",
+              },
+            };
+          }
+          if (table === "app_users") return { data: { role: ownerRole } };
           if (table === "notices") {
             const found = notices.find((row) => row.match_profile_id === filters.match_profile_id &&
               (!("for_profile_id" in filters) || row.for_profile_id === filters.for_profile_id)) ?? null;
