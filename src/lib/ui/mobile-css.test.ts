@@ -130,6 +130,12 @@ describe("shared mobile CSS contract", () => {
     expect(css).toContain(".login-genz-visual h1");
     expect(css).toContain(".profile-create-shell");
     expect(css).toContain(".home-value-card");
+    expect(css).toContain(".home-value-card.is-sanskar");
+    expect(css).toContain(".home-value-card.is-vishwas");
+    expect(css).toContain(".home-value-card.is-sambandh");
+    expect(css).toContain(".home-steps li.is-share");
+    expect(css).toContain(".home-steps li.is-find");
+    expect(css).toContain(".home-steps li.is-send");
   });
 
   it("keeps headings and explanations readable over every scene", () => {

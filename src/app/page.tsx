@@ -43,11 +43,11 @@ export default async function HomePage({
         </div>
         <ul className={`${pageInner} home-value-row`}>
           {[
-            ["01", "Sanskar", "The warmth of a well-raised home."],
-            ["02", "Vishwas", "Your story stays in kind hands."],
-            ["03", "Sambandh", "A bond both families can bless."],
-          ].map(([n, title, text]) => (
-            <li key={title} className="home-value-card">
+            ["01", "Sanskar", "The warmth of a well-raised home.", "is-sanskar"],
+            ["02", "Vishwas", "Your story stays in kind hands.", "is-vishwas"],
+            ["03", "Sambandh", "A bond both families can bless.", "is-sambandh"],
+          ].map(([n, title, text, tone]) => (
+            <li key={title} className={`home-value-card ${tone}`}>
               <span className="home-value-count">{n}</span>
               <p className="font-[family-name:var(--font-display)] text-2xl">{title}</p>
               <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">{text}</p>
@@ -61,11 +61,11 @@ export default async function HomePage({
           <h2 className="font-[family-name:var(--font-display)]">Begin in three steps</h2>
           <ol>
             {[
-              ["01", "Share your story", "A few photos, and a little about you."],
-              ["02", "Find a match", "Values, community, and Kundali."],
-              ["03", "Send interest", "Reach out first. With a plan, you can chat right away."],
-            ].map(([n, title, text]) => (
-              <li key={n}>
+              ["01", "Share your story", "A few photos, and a little about you.", "is-share"],
+              ["02", "Find a match", "Values, community, and Kundali.", "is-find"],
+              ["03", "Send interest", "Reach out first. With a plan, you can chat right away.", "is-send"],
+            ].map(([n, title, text, tone]) => (
+              <li key={n} className={tone}>
                 <b>{n}</b>
                 <h3>{title}</h3>
                 <p>{text}</p>

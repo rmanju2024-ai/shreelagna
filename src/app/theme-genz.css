@@ -4745,6 +4745,28 @@ button.field-help-btn,
     0 1px 0 rgb(184 137 76 / 28%),
     0 18px 34px -22px rgb(63 14 13 / 42%);
 }
+/* Quiet house tints — one colour identity per value, still cream-readable. */
+.home-value-card.is-sanskar {
+  border-color: rgb(196 110 88 / 48%);
+  background: linear-gradient(165deg, #fff8f4 0%, #fde6dc 52%, #f0cfc0 100%);
+}
+.home-value-card.is-sanskar .home-value-count { color: #c45a3a; }
+.home-value-card.is-sanskar p:not(:last-child) { color: #6a2418; }
+.home-value-card.is-sanskar p:last-child { color: #8a4a3a; }
+.home-value-card.is-vishwas {
+  border-color: rgb(88 140 110 / 48%);
+  background: linear-gradient(165deg, #f5fbf6 0%, #dcefe4 52%, #c0dfcc 100%);
+}
+.home-value-card.is-vishwas .home-value-count { color: #3f8f6a; }
+.home-value-card.is-vishwas p:not(:last-child) { color: #1f4a36; }
+.home-value-card.is-vishwas p:last-child { color: #4a7a62; }
+.home-value-card.is-sambandh {
+  border-color: rgb(196 150 72 / 52%);
+  background: linear-gradient(165deg, #fffaf0 0%, #f6e4c4 52%, #e8cfa0 100%);
+}
+.home-value-card.is-sambandh .home-value-count { color: #b8894c; }
+.home-value-card.is-sambandh p:not(:last-child) { color: #6a3a18; }
+.home-value-card.is-sambandh p:last-child { color: #8a5a32; }
 .home-value-count { position: static; display: block; top: auto; right: auto; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.16em; color: #b8894c; margin-bottom: 0.45rem; }
 .home-split,
 .home-defer {
@@ -4780,6 +4802,28 @@ button.field-help-btn,
     inset 0 1px 0 #fff,
     0 16px 30px -20px rgb(63 14 13 / 45%);
 }
+/* Journey steps — soft sequence: story → search → reach out. */
+.home-steps li.is-share {
+  border-color: rgb(196 120 100 / 46%);
+  background: linear-gradient(165deg, #fff8f5 0%, #fce8e0 55%, #f0d0c4 100%);
+}
+.home-steps li.is-share b { color: #c45a3a; }
+.home-steps li.is-share h3 { color: #6a2418; }
+.home-steps li.is-share p { color: #8a4a3a; }
+.home-steps li.is-find {
+  border-color: rgb(72 120 150 / 46%);
+  background: linear-gradient(165deg, #f4f9fc 0%, #dceaf4 55%, #c0d6e8 100%);
+}
+.home-steps li.is-find b { color: #3f6ea0; }
+.home-steps li.is-find h3 { color: #1e3a5c; }
+.home-steps li.is-find p { color: #4a6a88; }
+.home-steps li.is-send {
+  border-color: rgb(196 140 64 / 50%);
+  background: linear-gradient(165deg, #fffaf0 0%, #f6e2b8 55%, #e8c888 100%);
+}
+.home-steps li.is-send b { color: #c87828; }
+.home-steps li.is-send h3 { color: #6a3a10; }
+.home-steps li.is-send p { color: #8a5a28; }
 .home-steps li b { display: block; width: auto; height: auto; border-radius: 0; color: #b8894c; background: none; font-size: 0.75rem; letter-spacing: 0.16em; }
 .home-steps h3 { margin: 0.7rem 0 0.2rem; font-size: 1.1rem; color: #7c2d12; }
 .home-steps p { margin: 0; color: #5b4a43; font-size: 0.92rem; }
