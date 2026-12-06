@@ -12,7 +12,6 @@ import { redirect } from "next/navigation";
 function refresh() {
   revalidatePath("/app/plans");
   revalidatePath("/browse");
-  revalidatePath("/", "layout");
 }
 
 export async function requestPlan(formData: FormData) {

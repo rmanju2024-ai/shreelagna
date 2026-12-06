@@ -1,3 +1,6 @@
+export const runtime = "edge";
+
+/** Edge beacon — keeps Web Vitals off Fluid Active CPU (Node). */
 export async function POST(request: Request) {
   try {
     const data = (await request.json()) as { name?: string; value?: number; page?: string };

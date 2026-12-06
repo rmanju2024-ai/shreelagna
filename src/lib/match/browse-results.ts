@@ -68,8 +68,15 @@ function rankDiscoverRows({
   const lists = emptyBrowseBuckets<Ranked>();
   const cards = new Map<string, ResultCard>();
   const viewNotes = emptyNotes(mine);
-  const rankedViews = full ? views.filter((key) => !viewNotes[key]) : views;
-  if (!rankedViews.length) return { cards, lists, info: discoverPageInfo(0, 1), viewNotes };
+  // Skip gated tabs on feed and View all — no Node ranking when Kundali/city/community is missing.
+  const rankedViews = views.filter((key) => !viewNotes[key]);
+  if (!rankedViews.length) {
+    const emptyInfo = full ? discoverPageInfo(0, 1) : undefined;
+    const feedInfo = full
+      ? undefined
+      : { sampled: 0, counts: Object.fromEntries(views.map((key) => [key, 0])) as DiscoverFeedInfo["counts"] };
+    return { cards, lists, info: emptyInfo, feedInfo, viewNotes };
+  }
 
   const myCommunity = browseName(mine.communities);
   const myPlace = { city: browseText(mine.current_city), state: browseText(mine.current_state) };
@@ -152,6 +159,11 @@ function rankDiscoverRows({
     } else {
       if (counts) counts[key] = ranked.length;
       shown[key] = ranked.slice(0, DISCOVER_FEED_LIMIT).map(({ id, score }) => ({ id, score }));
+    }
+  }
+  if (counts) {
+    for (const key of views) {
+      if (viewNotes[key]) counts[key] = 0;
     }
   }
   const visible = new Set(rankedViews.flatMap((key) => shown[key].map((row) => row.id)));

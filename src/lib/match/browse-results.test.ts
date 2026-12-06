@@ -34,4 +34,25 @@ describe("Discover server results", () => {
     const empty = await discoverResults({ ...base, rpc, mine: {} });
     expect(empty?.info?.total).toBe(0);
   });
+
+  it("skips kundali ranking on the feed when the viewer has no chart details", async () => {
+    const rows = Array.from({ length: 20 }, (_, i) => ({
+      ...match,
+      id: `${i}`,
+      birth_time: "06:30",
+      rashi: "Mesha",
+      nakshatra: "Ashwini",
+    }));
+    const rpc = vi.fn(async () => ({ data: { rows }, error: null }));
+    const results = await discoverResults({
+      ...base,
+      full: false,
+      rpc,
+      mine: { ...mine, current_city: "Mysuru", communities: { name: "Iyer" } },
+    });
+    expect(results?.viewNotes.kundali).toMatch(/Kundali not available/);
+    expect(results?.lists.kundali).toEqual([]);
+    expect(results?.feedInfo?.counts?.kundali).toBe(0);
+    expect(results?.lists.smart.length).toBeGreaterThan(0);
+  });
 });

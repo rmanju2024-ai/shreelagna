@@ -196,7 +196,6 @@ export async function respondInterest(formData: FormData) {
   revalidatePath("/app/interests/all");
   revalidatePath("/app/chat");
   revalidatePath("/app/alerts");
-  revalidatePath("/", "layout");
   if (next === "declined") redirect(interestResponseHref(section, { result: "declined" }));
   redirect(section === "board" || section === "received" ? acceptedThreadHref : "/app/chat");
 }
@@ -264,7 +263,6 @@ async function updateProfileSettings(formData: FormData, privacyOnly = false): P
   revalidatePath(`/app/profiles/${profileId}`);
   revalidatePath("/app/settings");
   revalidatePath("/browse");
-  revalidatePath("/", "layout");
   return { kind: "saved", status: saved.status };
 }
 
@@ -307,7 +305,6 @@ export async function markPeekRead(formData: FormData) {
     .eq("kind", "chat")
     .eq("href", `/app/chat/${threadId}`)
     .is("read_at", null);
-  if (toId) revalidatePath(`/browse/${toId}`);
   revalidatePath("/app/alerts");
   return { ok: true };
 }
@@ -404,7 +401,6 @@ async function postChatMessage(formData: FormData) {
     revalidatePath(`/app/chat/${threadId}`);
     revalidatePath("/app/chat");
     revalidatePath("/app/alerts");
-    revalidatePath(`/browse/${other.id}`);
   });
   return {
     ok: true as const,

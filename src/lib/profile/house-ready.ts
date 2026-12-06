@@ -1,13 +1,17 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { extrasFromMedia, isMandatoryReadyFromRecord } from "@/lib/profile/completeness";
 
+/** Columns completeness needs — avoid select("*") on every interest/chat/contact gate. */
+export const HOUSE_READY_SELECT =
+  "id, status, subject_full_name, surname, profile_type, date_of_birth, current_city, native_country, current_country, height_cm, marital_status, qualification, occupation, about, community_id, prefer_not_community, subject_mobile, phone_otp_verified_at, is_complete";
+
 export async function loadHouseReady(
   supabase: SupabaseClient,
   profileId: string,
   emailOtpVerified: boolean,
 ) {
   const [{ data: row }, { data: media }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", profileId).maybeSingle(),
+    supabase.from("profiles").select(HOUSE_READY_SELECT).eq("id", profileId).maybeSingle(),
     supabase.from("media").select("kind, status").eq("profile_id", profileId),
   ]);
   if (!row) return null;
