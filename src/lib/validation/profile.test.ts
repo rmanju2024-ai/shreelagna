@@ -65,8 +65,8 @@ describe("parseProfileForm", () => {
     ).toBe(false);
   });
 
-  it("does not allow an under-21 draft profile", () => {
-    const parsed = parseProfileForm(
+  it("does not allow an underage draft profile", () => {
+    const under18 = parseProfileForm(
       {
         creator_relationship: "self",
         profile_type: "vadhu",
@@ -77,7 +77,33 @@ describe("parseProfileForm", () => {
       undefined,
       true,
     );
-    expect(parsed.ok).toBe(false);
+    expect(under18.ok).toBe(false);
+
+    const groomUnder21 = parseProfileForm(
+      {
+        creator_relationship: "self",
+        profile_type: "vara",
+        subject_full_name: "Young Groom",
+        date_of_birth: "2008-01-01",
+      },
+      lists,
+      undefined,
+      true,
+    );
+    expect(groomUnder21.ok).toBe(false);
+
+    const brideAt18 = parseProfileForm(
+      {
+        creator_relationship: "self",
+        profile_type: "vadhu",
+        subject_full_name: "Adult Bride",
+        date_of_birth: "2008-01-01",
+      },
+      lists,
+      undefined,
+      true,
+    );
+    expect(brideAt18.ok).toBe(true);
   });
 
   it("rejects a missing required native city", () => {
@@ -90,9 +116,15 @@ describe("parseProfileForm", () => {
     expect(parsed.ok).toBe(false);
   });
 
-  it("rejects under-21 dates", () => {
-    const parsed = parseProfileForm({ ...base, date_of_birth: "2010-01-01" }, lists);
-    expect(parsed.ok).toBe(false);
+  it("rejects underage featured dates", () => {
+    expect(parseProfileForm({ ...base, date_of_birth: "2010-01-01" }, lists).ok).toBe(false);
+    expect(
+      parseProfileForm(
+        { ...base, profile_type: "vara", subject_full_name: "Arjun Rao", date_of_birth: "2008-01-01" },
+        lists,
+      ).ok,
+    ).toBe(false);
+    expect(parseProfileForm({ ...base, date_of_birth: "2008-01-01" }, lists).ok).toBe(true);
   });
 
   it("accepts a sister posting a profile", () => {

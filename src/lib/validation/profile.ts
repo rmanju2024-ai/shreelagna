@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isAdult } from "@/lib/profile/completeness";
+import { featuredAgeError, featuredMinAge, isAdult } from "@/lib/profile/completeness";
 import { CREATOR_ROLES, HOPE_ANY, LIVING_ARRANGEMENTS, isIndiaNative } from "@/lib/profile/options";
 import type { FormLists } from "@/lib/profile/form-lists";
 import { citiesForState } from "@/lib/profile/form-lists";
@@ -100,11 +100,11 @@ export const profileFormSchema = z.object({
   hobby_list: z.array(z.string()).optional(),
   pref_age_min: z.preprocess(
     (v) => (v === "" || v == null ? undefined : v),
-    z.coerce.number().int().min(21).max(80).optional(),
+    z.coerce.number().int().min(18).max(80).optional(),
   ),
   pref_age_max: z.preprocess(
     (v) => (v === "" || v == null ? undefined : v),
-    z.coerce.number().int().min(21).max(80).optional(),
+    z.coerce.number().int().min(18).max(80).optional(),
   ),
   pref_marital: z.union([z.string(), z.array(z.string())]).optional(),
   pref_maritals: z.array(z.string()).optional(),
@@ -189,8 +189,8 @@ export function parseProfileForm(
     if (!d.subject_full_name || d.subject_full_name.trim().length < 2) {
       return { ok: false, error: "Enter the full name before saving a draft." };
     }
-    if (d.date_of_birth && !isAdult(d.date_of_birth)) {
-      return { ok: false, error: "Bride or groom must be at least 21 years old." };
+    if (d.date_of_birth && !isAdult(d.date_of_birth, new Date(), featuredMinAge(d.profile_type))) {
+      return { ok: false, error: featuredAgeError(d.profile_type) };
     }
     return { ok: true, data: d as ProfileFormInput };
   }
@@ -301,8 +301,8 @@ export function parseProfileForm(
     if (!d.date_of_birth) {
       return { ok: false, error: "Choose a full date of birth." };
     }
-    if (!isAdult(d.date_of_birth)) {
-      return { ok: false, error: "The bride or groom must be 21 or older." };
+    if (!isAdult(d.date_of_birth, new Date(), featuredMinAge(d.profile_type))) {
+      return { ok: false, error: featuredAgeError(d.profile_type) };
     }
     if (d.birth_time) parsed.data.birth_time = d.birth_time.slice(0, 5);
     if (!d.religion_id) {

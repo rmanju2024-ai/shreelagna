@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SITE_DAY_LINE } from "@/lib/brand";
 
 type GreetingMark = "sunrise" | "sun" | "dusk" | "spark";
 
@@ -87,7 +88,7 @@ export function BannerGreetingTagline({
   return (
     <p
       className="home-greeting"
-      aria-label={g ? `${g.text}, ${name}` : `Welcome back, ${name}`}
+      aria-label={g ? `${g.text}, ${name}. ${SITE_DAY_LINE}` : `Welcome back, ${name}. ${SITE_DAY_LINE}`}
     >
       <span className="home-greeting-chip">
         {g ? (
@@ -101,6 +102,7 @@ export function BannerGreetingTagline({
       </span>
       {holdName ? null : <strong className="home-greeting-name">{name}</strong>}
       {mark !== "member" ? <span className="home-greeting-role">{roleLabel}</span> : null}
+      <span className="home-greeting-day">{SITE_DAY_LINE}</span>
     </p>
   );
 }

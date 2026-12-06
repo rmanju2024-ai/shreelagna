@@ -172,7 +172,7 @@ export function BrowseFilterDesk({
           <p>
             {includeKind
               ? "Apply to list. Any lists both Brides and Grooms. Active means a recent login; inactive means last login was long ago."
-              : "Pick what you want, then Apply. Age can be 21 to 80."}
+              : "Pick what you want, then Apply. Age can be 18 to 80."}
           </p>
         </div>
         {discover ? null : actions}
@@ -183,9 +183,9 @@ export function BrowseFilterDesk({
           <input
             name="age_min"
             type="number"
-            min={21}
+            min={18}
             max={80}
-            placeholder="21"
+            placeholder="18"
             value={draft.ageMin ?? ""}
             className={inputClass}
             onChange={(event) => {
@@ -202,7 +202,7 @@ export function BrowseFilterDesk({
           <input
             name="age_max"
             type="number"
-            min={21}
+            min={18}
             max={80}
             placeholder="80"
             value={draft.ageMax ?? ""}

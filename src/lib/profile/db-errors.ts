@@ -51,8 +51,8 @@ export function isUniqueViolation(error: DbError): boolean {
 export function saveErrorMessage(error: DbError): string {
   const hay = errorHaystack(error);
   if (!hay) return "We could not save just now. Please try again.";
-  if (hay.includes("21") || hay.includes("age_adult") || hay.includes("date_of_birth")) {
-    return "The bride or groom must be 21 or older.";
+  if (hay.includes("age_adult") || hay.includes("date_of_birth") || hay.includes("21 years") || hay.includes("18 years")) {
+    return "Brides must be 18 or older. Grooms must be 21 or older.";
   }
   if (hay.includes("row-level security") || hay.includes("42501") || hay.includes("permission denied")) {
     return "The profile could not be saved just now. Please try Save again.";

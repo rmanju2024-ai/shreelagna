@@ -143,11 +143,7 @@ export async function SiteFooter({ glass = false }: { glass?: boolean }) {
           <div className="site-footer-explore">
             <h2>Explore</h2>
             <ul>
-              <li><Link href="/">Home</Link></li>
-              {staff ? null : <li><Link href="/browse">Discover</Link></li>}
               <li><Link href="/about">About</Link></li>
-              {me?.role === "member" ? <li><Link href="/app/chat" prefetch={false}>Inbox</Link></li> : null}
-              {me ? <li><Link href="/app/account" prefetch>Account</Link></li> : null}
               <li>
                 {user ? (
                   <Link href="/app/plans" prefetch={false}>Plans</Link>
@@ -185,17 +181,27 @@ export async function SiteFooter({ glass = false }: { glass?: boolean }) {
             </ul>
           </div>
         </nav>
-        <p className="site-footer-note">Account holders: 18+ · People featured in profiles: 21+</p>
-        <p className="site-footer-note">
-          MarriageConnect Matrimonial Service · Udyam{" "}
-          <a
-            href="https://udyamregistration.gov.in"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            UDYAM-KR-03-0776717
-          </a>
-          {" "}· Micro · Bengaluru, Karnataka
+        <p className="site-footer-note">18+ · Groom profiles: 21+</p>
+        <p className="site-footer-legal">
+          <span className="site-footer-legal-name">MarriageConnect Matrimonial Service</span>
+          <span className="site-footer-legal-sep" aria-hidden>
+            ·
+          </span>
+          <span>
+            Udyam{" "}
+            <a
+              className="site-footer-udyam"
+              href="https://udyamregistration.gov.in"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              UDYAM-KR-03-0776717
+            </a>
+          </span>
+          <span className="site-footer-legal-sep" aria-hidden>
+            ·
+          </span>
+          <span>Micro · Bengaluru, Karnataka</span>
         </p>
       </div>
     </footer>

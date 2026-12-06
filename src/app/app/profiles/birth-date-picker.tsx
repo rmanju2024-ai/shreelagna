@@ -21,11 +21,13 @@ function parseIso(iso: string) {
 export function BirthDatePicker({
   name,
   defaultValue,
+  minYears = 18,
 }: {
   name: string;
   defaultValue?: string | null;
+  minYears?: number;
 }) {
-  const maxIso = maxDobIso();
+  const maxIso = maxDobIso(new Date(), minYears);
   const minIso = minDobIso();
   const max = parseIso(maxIso)!;
   const min = parseIso(minIso)!;
@@ -130,7 +132,7 @@ export function BirthDatePicker({
           Age today: <strong>{age.years}</strong> years, {age.months} months, {age.days} days
         </p>
       ) : (
-        <p className="birth-cal-caption">Must be 21 or older.</p>
+        <p className="birth-cal-caption">Must be {minYears} or older.</p>
       )}
     </div>
   );

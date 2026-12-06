@@ -5,10 +5,10 @@ export function BrandCrest() {
         <defs>
           {/* Left half — rich maroon with luminous highlight */}
           <radialGradient id="cl-l" cx="38%" cy="28%">
-            <stop offset="0%" stopColor="#e8687a" />
-            <stop offset="40%" stopColor="#a02030" />
-            <stop offset="80%" stopColor="#6e1020" />
-            <stop offset="100%" stopColor="#4a0818" />
+            <stop offset="0%" stopColor="#d45a6c" />
+            <stop offset="40%" stopColor="#8c1c2c" />
+            <stop offset="80%" stopColor="#5c0e1c" />
+            <stop offset="100%" stopColor="#3a0612" />
           </radialGradient>
           {/* Right half — warm 24-carat gold */}
           <radialGradient id="cl-r" cx="62%" cy="28%">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SITE_BRAND, SUPPORT_EMAIL, watermarkLine } from "./brand";
+import { SITE_BRAND, SITE_DAY_LINE, SITE_PROMISE, SITE_TAGLINE, SUPPORT_EMAIL, watermarkLine } from "./brand";
 
 describe("watermark line", () => {
   it("joins the given name with the site", () => {
@@ -12,5 +12,11 @@ describe("watermark line", () => {
 
   it("exposes the temporary support inbox", () => {
     expect(SUPPORT_EMAIL).toBe("rmanju2024@gmail.com");
+  });
+
+  it("keeps the brand lines for logo, tagline, promise and day greeting", () => {
+    expect(SITE_TAGLINE).toBe("Love begins here");
+    expect(SITE_PROMISE).toBe("A kind place to begin a marriage.");
+    expect(SITE_DAY_LINE).toBe("Have a kind day today.");
   });
 });

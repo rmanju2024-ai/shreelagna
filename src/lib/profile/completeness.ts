@@ -3,6 +3,7 @@ import { ABOUT_MIN, aboutPlainText } from "@/lib/profile/about-html";
 export type CompletenessInput = {
   subjectFullName: string | null;
   surname?: string | null;
+  profileType?: string | null;
   dateOfBirth: string | null;
   currentCity: string | null;
   nativeCountry?: string | null;
@@ -121,9 +122,29 @@ export function ageFromDob(
   return { years, months, days };
 }
 
-export function isAdult(dob: string, today = new Date()): boolean {
+/** Minimum age for a featured bride. Grooms use FEATURED_MIN_AGE_GROOM. */
+export const FEATURED_MIN_AGE_BRIDE = 18;
+export const FEATURED_MIN_AGE_GROOM = 21;
+
+export function featuredMinAge(profileType?: string | null): number {
+  return profileType === "vara" ? FEATURED_MIN_AGE_GROOM : FEATURED_MIN_AGE_BRIDE;
+}
+
+export function featuredAgeError(profileType?: string | null): string {
+  return profileType === "vara"
+    ? "Groom profiles must be 21 or older."
+    : profileType === "vadhu"
+      ? "Bride profiles must be 18 or older."
+      : "Brides must be 18 or older. Grooms must be 21 or older.";
+}
+
+export function isAdult(
+  dob: string,
+  today = new Date(),
+  minYears: number = FEATURED_MIN_AGE_BRIDE,
+): boolean {
   const y = yearsFromDob(dob, today);
-  return y !== null && y >= 21;
+  return y !== null && y >= minYears;
 }
 
 export function toIsoDate(d: Date): string {
@@ -133,9 +154,12 @@ export function toIsoDate(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-export function maxDobIso(today = new Date()): string {
+export function maxDobIso(
+  today = new Date(),
+  minYears: number = FEATURED_MIN_AGE_BRIDE,
+): string {
   const d = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  d.setFullYear(d.getFullYear() - 21);
+  d.setFullYear(d.getFullYear() - minYears);
   return toIsoDate(d);
 }
 
@@ -191,10 +215,12 @@ export function completenessChecks(p: CompletenessInput): CompletenessItem[] {
     },
     {
       key: "dob",
-      label: "Date of birth (21 or older)",
+      label: `Date of birth (${featuredMinAge(p.profileType)} or older)`,
       section: "faith",
       mandatory: true,
-      filled: Boolean(p.dateOfBirth && isAdult(p.dateOfBirth)),
+      filled: Boolean(
+        p.dateOfBirth && isAdult(p.dateOfBirth, new Date(), featuredMinAge(p.profileType)),
+      ),
     },
   ];
   if (needsCity) {
@@ -487,6 +513,7 @@ export function completenessFromRecord(
   return {
     subjectFullName: asText(row.subject_full_name),
     surname: asText(row.surname),
+    profileType: asText(row.profile_type),
     dateOfBirth: asText(row.date_of_birth),
     currentCity: asText(row.current_city),
     nativeCountry: asText(row.native_country),

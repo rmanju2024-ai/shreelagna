@@ -6,7 +6,7 @@ import { HomeProfilesBoard } from "@/components/home/home-profiles-board";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { pageInner } from "@/components/site-chrome";
 import { getAuth } from "@/lib/auth/session";
-import { SITE_BRAND } from "@/lib/brand";
+import { SITE_BRAND, SITE_PROMISE } from "@/lib/brand";
 import { BrandMotto } from "@/components/brand-motto";
 import { ProposalScene } from "@/components/proposal-scene";
 import { btnHeroGhost } from "@/lib/ui/classes";
@@ -39,7 +39,8 @@ export default async function HomePage({
               <>
                 <BrandMotto />
                 <h1 className="home-landing-title">Find a marriage match</h1>
-                <p className="home-invite-line">Create a profile for yourself or a family member, with their consent.</p>
+                <p className="home-invite-line">{SITE_PROMISE}</p>
+                <p className="home-invite-line is-soft">Create a profile for yourself or a family member, with their consent.</p>
                 <div className="home-invite-actions">
                   <GoogleSignIn label="Continue with Google" mark="google" />
                 </div>

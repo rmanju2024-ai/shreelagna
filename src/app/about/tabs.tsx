@@ -79,7 +79,7 @@ function AboutContent({ user }: { user: boolean }) {
     <>
       <div className="public-card-grid">
         {[
-          ["Built for Indian families", "Create your own matrimonial profile, or help a family member create theirs with their permission. The person featured must be 21 or older."],
+          ["Built for Indian families", "Create your own matrimonial profile, or help a family member create theirs with their permission. Brides must be 18 or older. Groom profiles must be 21 or older."],
           ["From profile to introduction", "Sign in with Google, complete the profile and add a photo. Once it’s live, use Discover to find matches. With an active plan, you can chat after sending an interest, even while it’s pending."],
           ["Share at your own pace", "Use Privacy controls to manage photo visibility and contact sharing. Identity verification is optional and is not a background check."],
           ["Registered enterprise", "MarriageConnect Matrimonial Service is registered under Udyam as a Micro services enterprise in Bengaluru, Karnataka (UDYAM-KR-03-0776717)."],

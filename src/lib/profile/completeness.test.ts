@@ -50,16 +50,20 @@ describe("completeness", () => {
     expect(nextReviewStatus("active", true, { contentChanged: false })).toBe("active");
   });
 
-  it("requires 21+", () => {
-    expect(isAdult("2010-01-01", new Date("2026-09-22"))).toBe(false);
-    expect(isAdult("2000-01-01", new Date("2026-09-22"))).toBe(true);
+  it("requires 18+ by default and 21+ for grooms", () => {
+    const today = new Date("2026-09-22");
+    expect(isAdult("2010-01-01", today)).toBe(false);
+    expect(isAdult("2008-09-22", today)).toBe(true);
+    expect(isAdult("2008-09-22", today, 21)).toBe(false);
+    expect(isAdult("2005-09-22", today, 21)).toBe(true);
   });
 
   it("offers an easy adult default birth date", () => {
     const today = new Date("2026-09-22");
     expect(defaultDobIso(today)).toBe("1999-06-15");
     expect(isAdult(defaultDobIso(today), today)).toBe(true);
-    expect(maxDobIso(today)).toBe("2005-09-22");
+    expect(maxDobIso(today)).toBe("2008-09-22");
+    expect(maxDobIso(today, 21)).toBe("2005-09-22");
     expect(daysInMonth(2024, 1)).toBe(29);
   });
 

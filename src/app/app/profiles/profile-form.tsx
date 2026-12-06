@@ -97,6 +97,9 @@ export function ProfileForm({
   const d = PROFILE_FORM_DEFAULTS;
   const roles = creatorRolesForForm(values?.creator_relationship);
   const type = values?.profile_type;
+  const [profileKind, setProfileKind] = useState<"vadhu" | "vara" | "">(
+    type === "vadhu" || type === "vara" ? type : "",
+  );
   const [who, setWho] = useState(values?.creator_relationship ?? "self");
   const [poster, setPoster] = useState(who === "self" ? "self" : "family");
   const familyRoles = roles.filter((r) => r.value !== "self");
@@ -167,9 +170,14 @@ export function ProfileForm({
   const wizard = mode === "create" && !section && !studio;
   const paged = wizard;
   const needsFamilyConsent = wizard && !values?.id && !self;
+  const birthMinYears = profileKind === "vara" ? 21 : 18;
   const birthDate = (
     <Field label="Date of birth" required className="sm:col-span-2">
-      <BirthDatePicker name="date_of_birth" defaultValue={values?.date_of_birth ?? ""} />
+      <BirthDatePicker
+        name="date_of_birth"
+        defaultValue={values?.date_of_birth ?? ""}
+        minYears={birthMinYears}
+      />
     </Field>
   );
   const [wizardStep, setWizardStep] = useState(Math.min(5, Math.max(1, startStep)));
@@ -369,6 +377,7 @@ export function ProfileForm({
               value="vadhu"
               required
               defaultChecked={type === "vadhu"}
+              onChange={() => setProfileKind("vadhu")}
             />
             <strong>Bride</strong>
             <em>{self ? "I am the bride" : "A bride’s profile"}</em>
@@ -380,6 +389,7 @@ export function ProfileForm({
               value="vara"
               required
               defaultChecked={type === "vara"}
+              onChange={() => setProfileKind("vara")}
             />
             <strong>Groom</strong>
             <em>{self ? "I am the groom" : "A groom’s profile"}</em>
@@ -1149,7 +1159,7 @@ export function ProfileForm({
               defaultValue={String(values?.pref_age_min ?? d.pref_age_min)}
               className={inputClass}
             >
-              {Array.from({ length: 40 }, (_, i) => 21 + i).map((n) => (
+              {Array.from({ length: 43 }, (_, i) => 18 + i).map((n) => (
                 <option key={n} value={n}>
                   {n} years
                 </option>
@@ -1162,7 +1172,7 @@ export function ProfileForm({
               defaultValue={String(values?.pref_age_max ?? d.pref_age_max)}
               className={inputClass}
             >
-              {Array.from({ length: 40 }, (_, i) => 21 + i).map((n) => (
+              {Array.from({ length: 43 }, (_, i) => 18 + i).map((n) => (
                 <option key={n} value={n}>
                   {n} years
                 </option>

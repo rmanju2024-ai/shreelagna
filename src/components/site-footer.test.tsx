@@ -18,7 +18,7 @@ async function renderFooter() {
 }
 
 describe("site footer", () => {
-  it("uses the real public destinations and names the guest plans sign-in", async () => {
+  it("keeps About and Plans without duplicating top nav destinations", async () => {
     auth.getAuth.mockResolvedValue({ user: null, supabase: {} });
     const footer = await renderFooter();
 
@@ -26,8 +26,6 @@ describe("site footer", () => {
       "Explore", "Support", "Trust & Policies",
     ]);
     expect(footer.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-      ["Home", "/"],
-      ["Discover", "/browse"],
       ["About", "/about"],
       ["Sign in to view plans", "/login?next=/app/plans"],
       ["FAQs", "/about?tab=faq"],
@@ -40,11 +38,16 @@ describe("site footer", () => {
       ["Verification Standard", "/verification"],
       ["Refund Policy", "/refunds"],
     ]);
-    expect(screen.getByText("Account holders: 18+ · People featured in profiles: 21+")).toBeTruthy();
+    expect(footer.queryByRole("link", { name: "Home" })).toBeNull();
+    expect(footer.queryByRole("link", { name: "Discover" })).toBeNull();
+    expect(footer.queryByRole("link", { name: "Inbox" })).toBeNull();
+    expect(footer.queryByRole("link", { name: "Account" })).toBeNull();
+    expect(screen.getByText("18+ · Groom profiles: 21+")).toBeTruthy();
     expect(screen.getByRole("link", { name: "UDYAM-KR-03-0776717" }).getAttribute("href")).toBe(
       "https://udyamregistration.gov.in",
     );
-    expect(screen.getByText(/MarriageConnect Matrimonial Service/)).toBeTruthy();
+    expect(screen.getByText("MarriageConnect Matrimonial Service")).toBeTruthy();
+    expect(screen.getByText(/Micro · Bengaluru, Karnataka/)).toBeTruthy();
     expect(auth.ensureAppUser).not.toHaveBeenCalled();
   });
 
@@ -55,14 +58,15 @@ describe("site footer", () => {
     auth.ensureAppUser.mockResolvedValue({ id: user.id, role });
     const footer = await renderFooter();
 
-    expect(footer.getByRole("link", { name: "Account" }).getAttribute("href")).toBe("/app/account");
     expect(footer.getByRole("link", { name: "Plans" }).getAttribute("href")).toBe("/app/plans");
+    expect(footer.queryByRole("link", { name: "Home" })).toBeNull();
+    expect(footer.queryByRole("link", { name: "Discover" })).toBeNull();
+    expect(footer.queryByRole("link", { name: "Inbox" })).toBeNull();
+    expect(footer.queryByRole("link", { name: "Account" })).toBeNull();
     if (role === "member") {
-      expect(footer.getByRole("link", { name: "Inbox" }).getAttribute("href")).toBe("/app/chat");
       expect(footer.getByRole("link", { name: "Your Requests" }).getAttribute("href")).toBe("/about?tab=requests");
       expect(footer.queryByRole("link", { name: "Desk Tickets" })).toBeNull();
     } else {
-      expect(footer.queryByRole("link", { name: "Inbox" })).toBeNull();
       expect(footer.queryByRole("link", { name: "Your Requests" })).toBeNull();
       expect(footer.queryByRole("link", { name: "Contact support" })).toBeNull();
       expect(footer.getByRole("link", { name: "Desk Tickets" }).getAttribute("href")).toBe("/desk/tickets?status=all");
