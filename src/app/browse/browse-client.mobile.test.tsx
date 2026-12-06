@@ -3,7 +3,13 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
-import { BrowseClient, DISCOVER_PREVIEW_LIMIT, discoverResultsHref, discoverRowStart } from "./browse-client";
+import {
+  BrowseClient,
+  DISCOVER_PREVIEW_LIMIT,
+  discoverFeedHref,
+  discoverResultsHref,
+  discoverRowStart,
+} from "./browse-client";
 import { EMPTY_BROWSE_FILTERS } from "@/lib/match/browse-filters";
 import type { BrowseView } from "@/lib/match/browse-match";
 import type { BrowseCardNote } from "./browse-card";
@@ -85,6 +91,13 @@ describe("discoverResultsHref", () => {
   });
 });
 
+describe("discoverFeedHref", () => {
+  it("opens Discover on the chosen category tab", () => {
+    expect(discoverFeedHref("smart")).toBe("/browse");
+    expect(discoverFeedHref("nearby")).toBe("/browse?view=nearby");
+  });
+});
+
 describe("Discover feed", () => {
   it("keeps shortlist and blocked as explained icons", () => {
     show();
@@ -155,6 +168,17 @@ describe("Discover feed", () => {
     fireEvent.click(screen.getByRole("button", { name: /^apply$/i }));
     expect(assign).toHaveBeenCalled();
     expect(String(assign.mock.calls[0]?.[0])).toContain("/browse/results");
+  });
+
+  it("leaving Filter hard-navigates to that Discover category", () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    show({ initialView: "custom", filterPage: true, religions: [], communities: [] });
+    fireEvent.click(screen.getByRole("tab", { name: /smart picks/i }));
+    expect(assign).toHaveBeenCalledWith("/browse");
+    assign.mockClear();
+    fireEvent.click(screen.getByRole("tab", { name: /nearby/i }));
+    expect(assign).toHaveBeenCalledWith("/browse?view=nearby");
   });
 });
 

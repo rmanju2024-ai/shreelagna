@@ -112,6 +112,11 @@ export function discoverResultsHref(view: BrowseView, filters: BrowseFilters = E
   return `/browse/results?${params}`;
 }
 
+/** Leave Filter / land the Discover feed on a category tab. */
+export function discoverFeedHref(view: BrowseView) {
+  return view === "smart" ? "/browse" : `/browse?view=${view}`;
+}
+
 function filterHref(filters: BrowseFilters) {
   const search = new URLSearchParams(discoverResultsHref("custom", filters).split("?")[1]);
   search.delete("view");
@@ -327,6 +332,10 @@ export function BrowseClient({
                       className={`sx-tab is-3d is-${item.id}${selected ? " is-on" : ""}`}
                       data-tone={item.id}
                       onClick={() => {
+                        if (filterPage) {
+                          window.location.assign(discoverFeedHref(item.id));
+                          return;
+                        }
                         if (fullResults) {
                           if (item.id === currentView.id) return;
                           window.location.assign(discoverResultsHref(item.id));
