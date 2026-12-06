@@ -31,6 +31,7 @@ create table public.media (
 );
 
 \ir ../migrations/096_discover_search.sql
+\ir ../migrations/109_discover_speed.sql
 
 create function public.fixture_id(n int) returns uuid language sql as $$
   select ('00000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid

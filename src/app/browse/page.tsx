@@ -6,7 +6,7 @@ import { ownerGateLine } from "@/components/owner-gate";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { parseBrowseFilters } from "@/lib/match/browse-filters";
 import { emptyBrowseBuckets, parseBrowseView, type BrowseScoreRow, type BrowseView } from "@/lib/match/browse-match";
-import { loadDiscoverPhotos, parseDiscoverPage, type DiscoverFeedInfo, type DiscoverPageInfo } from "@/lib/match/browse-query";
+import { DISCOVER_MINE_SELECT, loadDiscoverPhotos, parseDiscoverPage, type DiscoverFeedInfo, type DiscoverPageInfo } from "@/lib/match/browse-query";
 import { browseName, browseSubscribed, browseText, discoverResults } from "@/lib/match/browse-results";
 import { inboxLastOnlineNow, publicMediaUrl } from "@/lib/match/inbox-card";
 import { timed } from "@/lib/perf";
@@ -117,30 +117,37 @@ async function BrowseFeed({
       noticeKind = "choose_profile";
       notice = "Choose a bride or groom on Home first. Discover lists that one profile only.";
     } else {
+      const listedMine = listed.find((row) => row.id === mineId) ?? null;
       if (listed.length === 1) {
         await syncSingleActiveProfile(supabase, me.id, me.active_profile_id, mineId);
       }
-      const owner = await supabase.from("profiles").select("*, religions(name), communities(name)").eq("id", mineId).maybeSingle();
-      mine = owner.error ? null : owner.data;
-      if (!mine) {
-        noticeKind = "retry";
-        notice = "We couldn’t open your selected profile. Please try again.";
-      } else if (!canSearchFamilies(browseText(mine.status)) && mine.status !== "on_hold") {
+      const minePromise = supabase
+        .from("profiles")
+        .select(DISCOVER_MINE_SELECT)
+        .eq("id", mineId)
+        .maybeSingle()
+        .then((owner) => (owner.error ? null : owner.data as Record<string, unknown> | null));
+      if (!canSearchFamilies(listedMine?.status) && listedMine?.status !== "on_hold") {
+        mine = await minePromise;
         noticeKind = "restricted";
         notice = "This profile cannot search right now.";
       } else {
-        const want = mine.profile_type === "vadhu" || mine.profile_type === "vara"
-          ? oppositeType(mine.profile_type) : null;
-        lookingFor = want ? profileKindLabel(want) : null;
         const rpc = (fn: string, args: Record<string, unknown>) => supabase.rpc(fn, args);
         const result = await timed("discover_page", discoverResults({
-          rpc, mine, mineId, filters, full: showAll || filterPage,
+          rpc, mineId, resolveMine: () => minePromise, filters, full: showAll || filterPage,
           showCustom: showAll, view, page,
         })).catch(() => null);
-        if (!result) {
+        mine = await minePromise;
+        if (!mine) {
+          noticeKind = "retry";
+          notice = "We couldn’t open your selected profile. Please try again.";
+        } else if (!result) {
           noticeKind = "retry";
           notice = "Matches could not load just now. Please try again shortly.";
         } else {
+          const want = mine.profile_type === "vadhu" || mine.profile_type === "vara"
+            ? oppositeType(mine.profile_type) : null;
+          lookingFor = want ? profileKindLabel(want) : null;
           lists = result.lists;
           viewNotes = result.viewNotes;
           serverResults = result.info;

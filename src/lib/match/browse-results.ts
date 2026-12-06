@@ -40,108 +40,103 @@ function samePlace(a: string | null, b: string | null) {
   return a !== null && b !== null && a.toLowerCase() === b.toLowerCase();
 }
 
-export async function discoverResults({
-  rpc, mine, mineId, filters, full, showCustom, view, page, now = Date.now(),
-}: {
-  rpc: DiscoverRpc;
-  mine: Record<string, unknown>;
-  mineId: string;
-  filters: BrowseFilters;
-  full: boolean;
-  showCustom: boolean;
-  view: BrowseView;
-  page: number;
-  now?: number;
-}): Promise<DiscoverResults | null> {
-  const lists = emptyBrowseBuckets<Ranked>();
-  const cards = new Map<string, ResultCard>();
+function emptyNotes(mine: Record<string, unknown>): DiscoverResults["viewNotes"] {
   const viewNotes: DiscoverResults["viewNotes"] = {};
   const myCommunity = browseName(mine.communities);
   const myPlace = { city: browseText(mine.current_city), state: browseText(mine.current_state) };
   const myCountry = browseText(mine.current_country);
-  const canCompareKundali = hasKundaliDetails(mine);
-  if (!canCompareKundali) viewNotes.kundali = "Kundali not available. Add your birth time, Rashi and Nakshatra to see Kundali matches.";
-  if (!myPlace.city && !myPlace.state && !myCountry) viewNotes.nearby = "Add your current city on the profile to see profiles within 100 km.";
+  if (!hasKundaliDetails(mine)) {
+    viewNotes.kundali = "Kundali not available. Add your birth time, Rashi and Nakshatra to see Kundali matches.";
+  }
+  if (!myPlace.city && !myPlace.state && !myCountry) {
+    viewNotes.nearby = "Add your current city on the profile to see profiles within 100 km.";
+  }
   if (!myCommunity) viewNotes.community = "Add your community on the profile to use this list.";
+  return viewNotes;
+}
 
+function rankDiscoverRows({
+  mine, rows, views, full, page, now,
+}: {
+  mine: Record<string, unknown>;
+  rows: DiscoverRow[];
+  views: readonly RankedView[];
+  full: boolean;
+  page: number;
+  now: number;
+}): DiscoverResults {
+  const lists = emptyBrowseBuckets<Ranked>();
+  const cards = new Map<string, ResultCard>();
+  const viewNotes = emptyNotes(mine);
+  const rankedViews = full ? views.filter((key) => !viewNotes[key]) : views;
+  if (!rankedViews.length) return { cards, lists, info: discoverPageInfo(0, 1), viewNotes };
+
+  const myCommunity = browseName(mine.communities);
+  const myPlace = { city: browseText(mine.current_city), state: browseText(mine.current_state) };
+  const myCountry = browseText(mine.current_country);
+  const canCompareKundali = hasKundaliDetails(mine);
   const self = (row: Record<string, unknown>) => matchSelfFromProfile(row, {
     religion: browseName(row.religions), community: browseName(row.communities),
   });
   const mySelf = self(mine);
-  if (full && view === "custom") {
-    if (!showCustom) return { cards, lists, info: discoverPageInfo(0, 1), viewNotes };
-    const result = await loadDiscoverCustom(rpc, mineId, filters, page);
-    if (!result) return null;
-    for (const row of result.rows) {
-      lists.custom.push({ id: row.id, score: null, order: 0 });
-      cards.set(row.id, { row, matchPercent: smartPreferenceMatch(mine, row, mySelf, self(row)).percent });
-    }
-    return { cards, lists: { ...lists, custom: lists.custom.map(({ id, score }) => ({ id, score })) }, info: result.info, viewNotes };
-  }
-
-  const views: readonly RankedView[] = full ? FEED_VIEWS.filter((key) => key === view && !viewNotes[key]) : FEED_VIEWS;
-  if (!views.length) return { cards, lists, info: discoverPageInfo(0, 1), viewNotes };
   const priority = new Map<string, Parameters<typeof compareBrowsePriority>[0]>();
   const evidence = new Map<string, { hit: number; total: number }>();
-  let sampled = 0;
-  const ok = await loadDiscoverCandidates(rpc, mineId, full, (rows) => {
-    sampled += rows.length;
-    for (const row of rows) {
-      const place = { city: browseText(row.current_city), state: browseText(row.current_state) ?? browseText(row.native_state) };
-      const km = kmApart(myPlace, place);
-      const community = browseName(row.communities);
-      const theirSelf = self(row);
-      const smart = smartPreferenceMatch(mine, row, mySelf, theirSelf);
-      let included = false;
-      for (const key of views) {
-        let score: string | null = null;
-        let order = 0;
-        if (key === "smart" && smart.pass) {
-          score = smart.label;
-          evidence.set(row.id, smart);
-        } else if (key === "kundali" && canCompareKundali) {
-          const rank = browseRank("kundali", mine, row, mySelf, theirSelf);
-          if (rank.pass) {
-            score = rank.label;
-            order = -(rank.score ?? 0);
-          }
-        } else if (key === "nearby") {
-          if (km != null && km <= 100) {
-            score = nearbyLabel(km);
-            order = km;
-          } else if (!myPlace.city && samePlace(myPlace.state, place.state)) {
-            score = "Same state";
-            order = UNKNOWN_NEARBY_KM;
-          } else if (!myPlace.city && !myPlace.state && samePlace(myCountry, browseText(row.current_country))) {
-            score = "Same country";
-            order = UNKNOWN_NEARBY_KM;
-          }
-        } else if (key === "community" && sameCommunity(myCommunity, community)) {
-          score = community;
+
+  for (const row of rows) {
+    const place = { city: browseText(row.current_city), state: browseText(row.current_state) ?? browseText(row.native_state) };
+    const km = kmApart(myPlace, place);
+    const community = browseName(row.communities);
+    const theirSelf = self(row);
+    const smart = smartPreferenceMatch(mine, row, mySelf, theirSelf);
+    let included = false;
+    for (const key of rankedViews) {
+      let score: string | null = null;
+      let order = 0;
+      if (key === "smart" && smart.pass) {
+        score = smart.label;
+        evidence.set(row.id, smart);
+      } else if (key === "kundali" && canCompareKundali) {
+        const rank = browseRank("kundali", mine, row, mySelf, theirSelf);
+        if (rank.pass) {
+          score = rank.label;
+          order = -(rank.score ?? 0);
         }
-        if (score !== null) {
-          included = true;
-          lists[key].push({ id: row.id, score, order });
+      } else if (key === "nearby") {
+        if (km != null && km <= 100) {
+          score = nearbyLabel(km);
+          order = km;
+        } else if (!myPlace.city && samePlace(myPlace.state, place.state)) {
+          score = "Same state";
+          order = UNKNOWN_NEARBY_KM;
+        } else if (!myPlace.city && !myPlace.state && samePlace(myCountry, browseText(row.current_country))) {
+          score = "Same country";
+          order = UNKNOWN_NEARBY_KM;
         }
+      } else if (key === "community" && sameCommunity(myCommunity, community)) {
+        score = community;
       }
-      if (!included) continue;
-      cards.set(row.id, { row, matchPercent: smart.percent });
-      priority.set(row.id, {
-        subscribed: browseSubscribed(row),
-        complete: row.is_complete === true,
-        nearbyKm: km ?? UNKNOWN_NEARBY_KM,
-        activity: activityTier(row.last_seen_at, row.hide_last_seen !== false, now),
-        income: incomeRank(row.income_band),
-        ageGap: theirSelf.ageYears != null && mySelf.ageYears != null ? Math.abs(theirSelf.ageYears - mySelf.ageYears) : 99,
-      });
+      if (score !== null) {
+        included = true;
+        lists[key].push({ id: row.id, score, order });
+      }
     }
-  });
-  if (!ok) return null;
+    if (!included) continue;
+    cards.set(row.id, { row, matchPercent: smart.percent });
+    priority.set(row.id, {
+      subscribed: browseSubscribed(row),
+      complete: row.is_complete === true,
+      nearbyKm: km ?? UNKNOWN_NEARBY_KM,
+      activity: activityTier(row.last_seen_at, row.hide_last_seen !== false, now),
+      income: incomeRank(row.income_band),
+      ageGap: theirSelf.ageYears != null && mySelf.ageYears != null ? Math.abs(theirSelf.ageYears - mySelf.ageYears) : 99,
+    });
+  }
 
   const shown = emptyBrowseBuckets<BrowseScoreRow>();
   let info: DiscoverPageInfo | undefined;
+  const sampled = rows.length;
   const counts: DiscoverFeedInfo["counts"] = !full && sampled < DISCOVER_BATCH_SIZE ? {} : undefined;
-  for (const key of views) {
+  for (const key of rankedViews) {
     const ranked = lists[key].sort((a, b) => {
       const aEvidence = evidence.get(a.id);
       const bEvidence = evidence.get(b.id);
@@ -159,7 +154,80 @@ export async function discoverResults({
       shown[key] = ranked.slice(0, DISCOVER_FEED_LIMIT).map(({ id, score }) => ({ id, score }));
     }
   }
-  const visible = new Set(views.flatMap((key) => shown[key].map((row) => row.id)));
+  const visible = new Set(rankedViews.flatMap((key) => shown[key].map((row) => row.id)));
   for (const id of cards.keys()) if (!visible.has(id)) cards.delete(id);
   return { cards, lists: shown, info, feedInfo: full ? undefined : { sampled, counts }, viewNotes };
+}
+
+export async function discoverResults({
+  rpc, mine, mineId, filters, full, showCustom, view, page, now = Date.now(), resolveMine,
+}: {
+  rpc: DiscoverRpc;
+  mine?: Record<string, unknown> | null;
+  /** When set, loads the working profile in parallel with Discover candidates. */
+  resolveMine?: () => Promise<Record<string, unknown> | null>;
+  mineId: string;
+  filters: BrowseFilters;
+  full: boolean;
+  showCustom: boolean;
+  view: BrowseView;
+  page: number;
+  now?: number;
+}): Promise<DiscoverResults | null> {
+  const mineReady = resolveMine ? resolveMine() : Promise.resolve(mine ?? null);
+
+  if (full && view === "custom") {
+    const [resolvedMine, result] = await Promise.all([
+      mineReady,
+      showCustom ? loadDiscoverCustom(rpc, mineId, filters, page) : Promise.resolve({ rows: [] as DiscoverRow[], info: discoverPageInfo(0, 1) }),
+    ]);
+    if (!resolvedMine) return null;
+    const lists = emptyBrowseBuckets<Ranked>();
+    const cards = new Map<string, ResultCard>();
+    const viewNotes = emptyNotes(resolvedMine);
+    if (!showCustom) return { cards, lists, info: discoverPageInfo(0, 1), viewNotes };
+    if (!result) return null;
+    const self = (row: Record<string, unknown>) => matchSelfFromProfile(row, {
+      religion: browseName(row.religions), community: browseName(row.communities),
+    });
+    const mySelf = self(resolvedMine);
+    for (const row of result.rows) {
+      lists.custom.push({ id: row.id, score: null, order: 0 });
+      cards.set(row.id, { row, matchPercent: smartPreferenceMatch(resolvedMine, row, mySelf, self(row)).percent });
+    }
+    return {
+      cards,
+      lists: { ...lists, custom: lists.custom.map(({ id, score }) => ({ id, score })) },
+      info: result.info,
+      viewNotes,
+    };
+  }
+
+  const sampledRows: DiscoverRow[] = [];
+
+  // View all needs the profile first so gated categories skip the candidate RPC.
+  // The default feed loads the profile in parallel with the first Discover batch.
+  if (full) {
+    const resolvedMine = await mineReady;
+    if (!resolvedMine) return null;
+    const notes = emptyNotes(resolvedMine);
+    const views = FEED_VIEWS.filter((key) => key === view && !notes[key]);
+    if (!views.length) {
+      return { cards: new Map(), lists: emptyBrowseBuckets(), info: discoverPageInfo(0, 1), viewNotes: notes };
+    }
+    const ok = await loadDiscoverCandidates(rpc, mineId, true, (rows) => {
+      sampledRows.push(...rows);
+    });
+    if (!ok) return null;
+    return rankDiscoverRows({ mine: resolvedMine, rows: sampledRows, views, full: true, page, now });
+  }
+
+  const [resolvedMine, ok] = await Promise.all([
+    mineReady,
+    loadDiscoverCandidates(rpc, mineId, false, (rows) => {
+      sampledRows.push(...rows);
+    }),
+  ]);
+  if (!resolvedMine || !ok) return null;
+  return rankDiscoverRows({ mine: resolvedMine, rows: sampledRows, views: FEED_VIEWS, full: false, page, now });
 }
