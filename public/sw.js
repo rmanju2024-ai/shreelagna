@@ -1,13 +1,47 @@
+const SHELL_CACHE = "mc-shell-v1";
+const SHELL_ASSETS = [
+  "/pwa-icon-192.png",
+  "/pwa-icon-512.png",
+  "/graphics/home-banner-still.webp",
+];
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(
+    caches
+      .open(SHELL_CACHE)
+      .then((cache) => cache.addAll(SHELL_ASSETS))
+      .catch(() => undefined)
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((key) => key !== SHELL_CACHE).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim()),
+  );
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.mode !== "navigate" || event.request.method !== "GET") return;
+  if (event.request.method !== "GET") return;
+
+  const url = new URL(event.request.url);
+  if (url.origin === self.location.origin && SHELL_ASSETS.includes(url.pathname)) {
+    event.respondWith(
+      caches.open(SHELL_CACHE).then(async (cache) => {
+        const cached = await cache.match(event.request);
+        if (cached) return cached;
+        const response = await fetch(event.request);
+        if (response.ok) void cache.put(event.request, response.clone());
+        return response;
+      }),
+    );
+    return;
+  }
+
+  if (event.request.mode !== "navigate") return;
   // Keep member pages network-only. The fallback contains no account data.
   event.respondWith(fetch(event.request).catch(() => new Response(`<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

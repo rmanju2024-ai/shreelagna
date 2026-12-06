@@ -20,6 +20,7 @@ export function useInstallApp() {
   return useContext(InstallContext);
 }
 const HINT_KEY = "sl-install-hint";
+const IOS_HINT_KEY = "sl-install-ios-hint";
 const STANDALONE_QUERY = "(display-mode: standalone)";
 
 function isIosDevice() {
@@ -52,6 +53,7 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
   const standalone = useSyncExternalStore(subscribeToDisplayMode, isStandalone, notStandalone);
   const ios = mounted && isIosDevice();
   const [banner, setBanner] = useState(false);
+  const [iosBanner, setIosBanner] = useState(false);
   const [manual, setManual] = useState(false);
   const [installed, setInstalled] = useState(false);
   const [showInstalled, setShowInstalled] = useState(false);
@@ -72,6 +74,7 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
       promptRef.current = null;
       setPrompt(null);
       setBanner(false);
+      setIosBanner(false);
       setInstalled(true);
       setShowInstalled(true);
       guideRef.current?.close();
@@ -88,6 +91,22 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
       window.removeEventListener("appinstalled", onInstalled);
     };
   }, []);
+
+  useEffect(() => {
+    if (!mounted || !ios || standalone || installed) {
+      setIosBanner(false);
+      return;
+    }
+    let hide = false;
+    try {
+      hide = localStorage.getItem(IOS_HINT_KEY) === "hide";
+    } catch {
+      hide = false;
+    }
+    if (hide) return;
+    const timer = window.setTimeout(() => setIosBanner(true), 1800);
+    return () => window.clearTimeout(timer);
+  }, [mounted, ios, standalone, installed]);
 
   useEffect(() => {
     if (!showInstalled) return;
@@ -135,7 +154,17 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
     }
   }
 
+  function dismissIosBanner() {
+    setIosBanner(false);
+    try {
+      localStorage.setItem(IOS_HINT_KEY, "hide");
+    } catch {
+      /* ignore */
+    }
+  }
+
   const showBanner = mounted && banner && !standalone && !installed && Boolean(prompt);
+  const showIosBanner = mounted && iosBanner && !standalone && !installed && !prompt;
 
   return (
     <InstallContext.Provider value={api}>
@@ -151,6 +180,23 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
                 Install
               </button>
               <button type="button" className="install-app-skip" onClick={dismissBanner} aria-label="Not now">
+                ✕
+              </button>
+            </div>,
+            document.body,
+          )
+        : null}
+      {showIosBanner
+        ? createPortal(
+            <div className="install-app-banner" role="region" aria-label="Add to Home Screen">
+              <p>
+                <b>Add to Home Screen</b>
+                <span>Open in Safari, then Share → Add to Home Screen for the app icon.</span>
+              </p>
+              <button type="button" className="install-app-go" onClick={() => void api.install()}>
+                How to
+              </button>
+              <button type="button" className="install-app-skip" onClick={dismissIosBanner} aria-label="Not now">
                 ✕
               </button>
             </div>,

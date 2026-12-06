@@ -88,7 +88,9 @@ export function HomeBannerArtwork({
   const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
-    if (!video || !motion) {
+    const narrow = window.matchMedia("(max-width: 820px)").matches;
+    const saveData = Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
+    if (!video || !motion || narrow || saveData) {
       setVideoReady(false);
       return;
     }

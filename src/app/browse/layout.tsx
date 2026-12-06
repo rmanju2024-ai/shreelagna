@@ -1,4 +1,5 @@
-﻿import { redirectHouseFromMemberSurface } from "@/lib/profile/member-surface";
+﻿import "@/app/search-modern.css";
+import { redirectHouseFromMemberSurface } from "@/lib/profile/member-surface";
 
 export default async function BrowseLayout({
   children,

@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { WeddingScreensaver } from "@/components/wedding-screensaver";
 import { parseScene, writeSceneCookie, type SceneId } from "@/lib/ui/scenes";
 
+const MOBILE_QUERY = "(max-width: 820px)";
+
 export function SceneLayer({ initial }: { initial: SceneId }) {
   const [scene, setScene] = useState<SceneId>(initial);
   const [showFx, setShowFx] = useState(false);
@@ -24,7 +26,8 @@ export function SceneLayer({ initial }: { initial: SceneId }) {
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (reduced.matches) return;
+    const mobile = window.matchMedia(MOBILE_QUERY);
+    if (reduced.matches || mobile.matches) return;
 
     let cancelled = false;
     const arm = () => {
@@ -33,10 +36,15 @@ export function SceneLayer({ initial }: { initial: SceneId }) {
     const idle = window.requestIdleCallback?.(arm, { timeout: 1400 });
     const timer = idle == null ? window.setTimeout(arm, 500) : null;
 
-    const syncPause = () => setPaused(document.hidden || reduced.matches);
+    const syncPause = () => {
+      const quiet = document.hidden || reduced.matches || mobile.matches;
+      setPaused(quiet);
+      if (quiet) setShowFx(false);
+    };
     syncPause();
     document.addEventListener("visibilitychange", syncPause);
     reduced.addEventListener("change", syncPause);
+    mobile.addEventListener("change", syncPause);
 
     return () => {
       cancelled = true;
@@ -44,6 +52,7 @@ export function SceneLayer({ initial }: { initial: SceneId }) {
       if (timer != null) window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", syncPause);
       reduced.removeEventListener("change", syncPause);
+      mobile.removeEventListener("change", syncPause);
     };
   }, []);
 

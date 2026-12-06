@@ -5,6 +5,7 @@ import { DeskNav } from "@/app/desk/desk-nav";
 import { DeskPaneFallback } from "@/app/desk/desk-fallback";
 import { requireDesk } from "@/lib/desk/access";
 import "@/app/app/chat/salon-chat.css";
+import "@/app/search-modern.css";
 
 export default async function DeskLayout({ children }: { children: React.ReactNode }) {
   const desk = await requireDesk();

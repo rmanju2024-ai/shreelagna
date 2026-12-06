@@ -6,7 +6,6 @@ import { WebVitals } from "@/components/web-vitals";
 import { Butterflies } from "@/components/butterflies";
 import { SITE_BRAND, SITE_TAGLINE } from "@/lib/brand";
 import "./globals.css";
-import "./search-modern.css";
 import "./theme-genz.css";
 
 const geistSans = Geist({
@@ -58,6 +57,25 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${sourceSerif.variable} ${playfair.variable} h-full antialiased`}
     >
+      <head>
+        {/* iOS home-screen open: cream splash before the HTML OpeningSplash. */}
+        <link rel="apple-touch-startup-image" href="/pwa/splash" />
+        <link
+          rel="apple-touch-startup-image"
+          href="/pwa/splash"
+          media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)"
+        />
+        <link
+          rel="apple-touch-startup-image"
+          href="/pwa/splash"
+          media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)"
+        />
+        <link
+          rel="apple-touch-startup-image"
+          href="/pwa/splash"
+          media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)"
+        />
+      </head>
       <body className="min-h-dvh w-full overflow-x-clip">
         <script
           dangerouslySetInnerHTML={{

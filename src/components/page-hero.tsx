@@ -1,4 +1,5 @@
 import { BrandMotto } from "@/components/brand-motto";
+import "@/app/search-modern.css";
 
 /** Shared page banner (same look as Discover). */
 export function PageHero({

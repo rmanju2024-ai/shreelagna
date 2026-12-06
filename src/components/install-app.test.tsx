@@ -63,6 +63,20 @@ describe("Install app", () => {
     expect(guide.textContent).toContain("Add to Home Screen");
   });
 
+  it("shows a soft iPhone home-screen banner when Safari cannot install natively", async () => {
+    vi.useFakeTimers();
+    Object.defineProperty(navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Safari" });
+    showMenu();
+    expect(screen.queryByRole("region", { name: /add to home screen/i })).toBeNull();
+    await act(async () => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(screen.getByRole("region", { name: /add to home screen/i }).textContent).toContain("Share");
+    fireEvent.click(screen.getByRole("button", { name: /how to/i }));
+    expect(screen.getByRole("dialog").textContent).toContain("Add to Home Screen");
+    vi.useRealTimers();
+  });
+
   it("does not show an install control inside the installed iPhone app", () => {
     Object.defineProperty(navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (iPhone) Safari" });
     vi.mocked(window.matchMedia).mockImplementation(() => ({

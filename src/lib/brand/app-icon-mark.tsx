@@ -1,10 +1,11 @@
 /** Launcher icon and install splash. Heart logo, never the letters MC.
  *  The 512 splash keeps the heart, name, and tagline inside the center
  *  circle Android shows on open, so it matches the homepage lockup.
+ *  Maskable icons keep the heart inside the Android safe zone (~40% inset).
  */
-export function AppIconMark({ size }: { size: number }) {
-  const splash = size >= 512;
-  const heart = Math.round(size * (splash ? 0.46 : 0.62));
+export function AppIconMark({ size, maskable = false }: { size: number; maskable?: boolean }) {
+  const splash = !maskable && size >= 512;
+  const heart = Math.round(size * (maskable ? 0.42 : splash ? 0.46 : 0.62));
   const name = Math.round(size * 0.086);
   const tld = Math.round(size * 0.064);
   const line = Math.round(size * 0.048);
@@ -25,7 +26,7 @@ export function AppIconMark({ size }: { size: number }) {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          width: splash ? "94%" : "70%",
+          width: maskable ? "70%" : splash ? "94%" : "70%",
         }}
       >
         <svg width={heart} height={Math.round(heart * 0.94)} viewBox="0 0 72 68">

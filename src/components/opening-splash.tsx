@@ -20,9 +20,10 @@ export function OpeningSplash() {
       return;
     }
     root.dataset.opening = "1";
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const timer = window.setTimeout(() => {
       delete root.dataset.opening;
-    }, 2200);
+    }, reduced ? 700 : 2200);
     return () => window.clearTimeout(timer);
   }, []);
 
