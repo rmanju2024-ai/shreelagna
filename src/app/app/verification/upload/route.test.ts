@@ -97,4 +97,17 @@ describe("verification uploads", () => {
     expect(response.ok).toBe(true);
     expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({ metadata: { status: "appealed" } }));
   });
+
+  it("returns cloud when the picked file has no local bytes (Drive stub)", async () => {
+    const form = new FormData();
+    form.set("case_id", "case");
+    form.set("file", new File([], "aadhaar.pdf", { type: "application/pdf" }));
+    const response = await POST(new Request("https://verification.test/app/verification/upload", {
+      method: "POST",
+      body: form,
+    }));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ ok: false, code: "cloud" });
+    expect(mocks.upload).not.toHaveBeenCalled();
+  });
 });

@@ -60,7 +60,15 @@ export async function POST(request: Request) {
     const path = `${folder}/${crypto.randomUUID()}.${extension}`;
     const bucket = store.storage.from(EVIDENCE_BUCKET);
     const contentType = extension === "pdf" ? "application/pdf" : `image/${extension === "jpg" ? "jpeg" : extension}`;
-    const uploaded = await bucket.upload(path, Buffer.from(await file.arrayBuffer()), { contentType, upsert: false });
+    let bytes: ArrayBuffer;
+    try {
+      bytes = await file.arrayBuffer();
+    } catch {
+      // Cloud / Drive picks often fail here when the phone never downloaded the file.
+      return reply("cloud");
+    }
+    if (!bytes.byteLength) return reply("cloud");
+    const uploaded = await bucket.upload(path, Buffer.from(bytes), { contentType, upsert: false });
     if (uploaded.error) return reply(storageFailureCode(uploaded.error.message));
 
     let status: string;

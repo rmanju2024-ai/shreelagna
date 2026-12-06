@@ -30,14 +30,21 @@ export const UPLOAD_NOTES: Record<string, string> = {
   size: "That file is over 4.5 MB. Save a smaller photo or PDF, then choose it again.",
   type: "Use a PDF, JPG, PNG, or HEIC photo. Word files and other formats are not accepted.",
   missing: "Choose a non-empty document and try again.",
+  cloud:
+    "That file is not on this phone yet (often Google Drive or another cloud folder). Open Drive, download or “Make available offline”, then choose the saved copy from Downloads or Files — not the cloud shortcut.",
   limit: "Three documents are already on this request. That is the maximum.",
   closed: "This request is no longer open, so another file cannot be added.",
   auth: "Your sign-in has expired. Sign in again, then choose the file.",
-  network: "We couldn’t confirm the upload. Check your connection and the current request before choosing the file again.",
+  network:
+    "We couldn’t confirm the upload. If the document lives in Google Drive, download it to the phone first, then choose the local copy. Otherwise check your connection and try again.",
   again: "That file was already received. Choose a different page or photo if you still need to add one.",
   unavailable: "The document store is not ready just now. Wait a minute and choose the file again.",
-  storage: "The upload did not finish. Choose the file again. If it keeps failing, use a smaller JPG or PDF.",
+  storage:
+    "The upload did not finish. If this file is only in Google Drive, save it on the phone first. Otherwise choose a smaller JPG or PDF and try again.",
 };
+
+export const EVIDENCE_PICK_HINT =
+  "Choose a PDF, JPG, PNG, or HEIC up to 4.5 MB that is saved on this phone. Google Drive files must be downloaded (or made available offline) before you pick them.";
 
 export function storageFailureCode(message: string): keyof typeof UPLOAD_NOTES {
   const text = message.toLowerCase();
@@ -48,9 +55,20 @@ export function storageFailureCode(message: string): keyof typeof UPLOAD_NOTES {
   return "storage";
 }
 
-export function evidenceFileProblem(file: { type?: string; name?: string; size: number }): "type" | "size" | "missing" | null {
-  if (!file.size) return "missing";
+export function evidenceFileProblem(file: { type?: string; name?: string; size: number }): "type" | "size" | "cloud" | "missing" | null {
+  // Size 0 is the usual Google Drive / cloud stub on phones — not a real local file yet.
+  if (!file.size) return "cloud";
   if (!evidenceExtension(file)) return "type";
   if (file.size > EVIDENCE_MAX_BYTES) return "size";
   return null;
+}
+
+/** Cloud picks can report a size but still fail when the phone has not downloaded the bytes. */
+export async function evidenceFileReadable(file: Blob): Promise<boolean> {
+  try {
+    const buf = await file.slice(0, 64).arrayBuffer();
+    return buf.byteLength > 0;
+  } catch {
+    return false;
+  }
 }

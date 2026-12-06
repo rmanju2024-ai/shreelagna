@@ -2,7 +2,13 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { EVIDENCE_MAX_FILES, UPLOAD_NOTES, evidenceFileProblem } from "@/lib/verification/evidence-rules";
+import {
+  EVIDENCE_MAX_FILES,
+  EVIDENCE_PICK_HINT,
+  UPLOAD_NOTES,
+  evidenceFileProblem,
+  evidenceFileReadable,
+} from "@/lib/verification/evidence-rules";
 
 const ACCEPT = "application/pdf,image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.pdf,.heic,.heif";
 
@@ -26,15 +32,21 @@ export function VerifyDrop({ caseId, uploaded }: { caseId: string; uploaded: num
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  function choose(file: File | null) {
+  async function choose(file: File | null) {
     if (!file || request.current || full) return;
     const problem = evidenceFileProblem(file);
     if (problem) {
       finish(problem);
       return;
     }
+    // Drive / cloud shortcuts often look selected but have no local bytes yet.
     setCode(null);
     setProgress(0);
+    const readable = await evidenceFileReadable(file);
+    if (!readable) {
+      finish("cloud");
+      return;
+    }
     const body = new FormData();
     body.set("case_id", caseId);
     body.set("file", file);
@@ -57,9 +69,10 @@ export function VerifyDrop({ caseId, uploaded }: { caseId: string; uploaded: num
       if (result === "ok" && (xhr.status < 200 || xhr.status >= 300)) result = "storage";
       if (result === "ok") setConfirmed(count + 1);
       finish(result);
-      if (["ok", "closed", "limit", "network"].includes(result)) router.refresh();
+      if (["ok", "closed", "limit", "network", "cloud"].includes(result)) router.refresh();
     };
     const disconnected = () => {
+      // Phone pickers often surface Drive read failures as a generic network abort.
       finish("network");
       router.refresh();
     };
@@ -78,7 +91,7 @@ export function VerifyDrop({ caseId, uploaded }: { caseId: string; uploaded: num
             : count > 0
               ? `${count} of ${EVIDENCE_MAX_FILES} documents in. Choose another to add it.`
               : null}
-        {!full ? " Choose a PDF, JPG, PNG, or HEIC photo up to 4.5 MB. It uploads as soon as you choose it." : null}
+        {!full ? ` ${EVIDENCE_PICK_HINT}` : null}
       </p>
       {full ? null : (
         <label className={`verify-drop-well focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#7a1f2b]${progress !== null ? " is-busy" : ""}`}>
@@ -88,7 +101,9 @@ export function VerifyDrop({ caseId, uploaded }: { caseId: string; uploaded: num
             accept={ACCEPT}
             aria-describedby={helpId}
             disabled={progress !== null}
-            onChange={(event) => choose(event.target.files?.[0] ?? null)}
+            onChange={(event) => {
+              void choose(event.target.files?.[0] ?? null);
+            }}
           />
           <span>{progress !== null ? "Sending your document" : "Choose document"}</span>
         </label>
