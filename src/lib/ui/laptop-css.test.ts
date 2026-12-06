@@ -7,18 +7,18 @@ const search = readFileSync(resolve(process.cwd(), "src/app/search-modern.css"),
 const salon = readFileSync(resolve(process.cwd(), "src/app/app/chat/salon-chat.css"), "utf8");
 
 describe("laptop website browsing layout", () => {
-  it("keeps Discover hero as a two-column header with a side filter", () => {
-    expect(search).toContain("grid-template-columns: minmax(0, 1fr) auto");
-    expect(search).toContain(".sx-filter-link");
+  it("keeps Discover tabs with a toolbar filter control", () => {
+    expect(search).toContain(".sx-discover-toolbar");
+    expect(search).toContain(".sx-discover-filter");
+    expect(search).toContain(".sx-tabs");
     expect(search).toContain(".sx-journey");
   });
 
-  it("lays Discover cards in a multi-column grid and a side-scrolling row", () => {
+  it("lays Discover cards as a results list under the active tab", () => {
     expect(search).toContain("grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr))");
-    expect(search).toContain(".sx-feed .sx-row");
-    expect(search).toContain("display: flex; flex-flow: row nowrap");
-    expect(search).toContain(".sx-row-shell");
-    expect(search).toContain("grid-template-columns: 2.4rem minmax(0, 1fr) 2.4rem");
+    expect(search).toContain(".sx-grid.is-results-list");
+    expect(search).toContain(".sx-card-name");
+    expect(search).toContain(".sx-discover-panel");
   });
 
   it("pins the footer to the bottom of short laptop pages", () => {

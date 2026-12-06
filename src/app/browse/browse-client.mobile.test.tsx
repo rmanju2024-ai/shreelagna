@@ -146,13 +146,15 @@ describe("Discover feed", () => {
     expect(screen.getByRole("link", { name: /open advanced filter/i }).getAttribute("href")).toBe("/browse/filter");
   });
 
-  it("filter page lists nothing until Apply", () => {
-    const { catalog, rows } = makeProfiles(3, "c");
-    show({ catalog, lists: { ...emptyLists(), custom: rows }, initialView: "custom", filterPage: true });
+  it("filter page shows the editor and posts Apply to results", () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    show({ initialView: "custom", filterPage: true, religions: ["Hindu"], communities: ["Iyer"] });
     expect(screen.queryByRole("link", { name: /name 0/i })).toBeNull();
     expect(screen.getByRole("link", { name: /back to discover/i }).getAttribute("href")).toBe("/browse");
     fireEvent.click(screen.getByRole("button", { name: /^apply$/i }));
-    expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
+    expect(assign).toHaveBeenCalled();
+    expect(String(assign.mock.calls[0]?.[0])).toContain("/browse/results");
   });
 });
 

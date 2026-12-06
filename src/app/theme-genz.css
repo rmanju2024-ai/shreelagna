@@ -2232,50 +2232,51 @@ body > .nav-menu {
     background: var(--paper);
     padding-bottom: var(--mobile-dock-clear);
   }
+  /* Compact utility strip: one link grid + one legal line above the dock. */
   .site-footer-inner {
-    padding-block: 0.85rem 0.75rem;
-    padding-inline: max(0.95rem, env(safe-area-inset-left)) max(0.95rem, env(safe-area-inset-right));
+    padding-block: 0.5rem 0.4rem;
+    padding-inline: max(0.85rem, env(safe-area-inset-left)) max(0.85rem, env(safe-area-inset-right));
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.85rem;
+    gap: 0.4rem;
   }
-  .site-footer-brand-block,
-  .site-footer-explore { display: none; }
+  .site-footer-brand-block { display: none; }
   .site-footer-cols {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.95rem;
-  }
-  .site-footer-cols h2 {
-    margin: 0 0 0.4rem;
-    font-size: 0.68rem;
-    letter-spacing: 0.1em;
-  }
-  .site-footer-cols ul {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.2rem 0.75rem;
+    gap: 0.1rem 0.65rem;
   }
+  .site-footer-cols > div,
+  .site-footer-explore,
+  .site-footer-cols ul {
+    display: contents;
+  }
+  .site-footer-cols h2 { display: none; }
   .site-footer-cols li:has(a[href^="mailto"]) {
     grid-column: 1 / -1;
   }
   .site-footer-cols a {
     display: flex;
     align-items: center;
-    min-height: 2rem;
-    padding: 0.1rem 0;
-    font-size: 0.8rem;
-    line-height: 1.3;
+    min-height: 1.55rem;
+    padding: 0;
+    font-size: 0.72rem;
+    line-height: 1.25;
   }
   .site-footer-legal {
-    display: grid;
-    gap: 0.28rem;
-    margin-top: 0.15rem;
-    padding: 0.65rem 0.75rem;
-    font-size: 0.74rem;
-    line-height: 1.45;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.1rem 0;
+    margin: 0;
+    padding: 0.4rem 0.55rem;
+    font-size: 0.66rem;
+    line-height: 1.35;
   }
   .site-footer-legal > p:not(:last-child)::after {
-    content: none;
-    margin: 0;
+    content: "·";
+    margin: 0 0.4rem;
+    color: rgb(243 197 106 / 55%);
+    font-weight: 600;
   }
   .home-final {
     padding: 1.7rem 0 1.35rem;

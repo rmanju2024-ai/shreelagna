@@ -90,14 +90,16 @@ describe("shared mobile CSS contract", () => {
     expect(css).toContain(".wc-pane .wa-stage::-webkit-scrollbar-thumb");
   });
 
-  it("keeps Support and Trust links wrapping above the dock and hides only desktop footer extras", () => {
+  it("keeps a compact footer link grid above the dock and hides only the brand block", () => {
     const mobileFooter = css.match(/@media \(max-width: 820px\) \{[\s\S]*?\n\}/g)
-      ?.find((block) => block.includes(".site-footer-explore"));
+      ?.find((block) => block.includes(".site-footer-brand-block"));
     expect(css).toContain("--mobile-dock-clear: calc(4.65rem + env(safe-area-inset-bottom, 0px))");
     expect(mobileFooter).toContain("padding-bottom: var(--mobile-dock-clear)");
-    expect(mobileFooter).toMatch(/\.site-footer-brand-block,\s*\.site-footer-explore \{\s*display: none;/);
-    expect(mobileFooter).toMatch(/\.site-footer-cols ul \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
-    expect(mobileFooter).toMatch(/\.site-footer-legal \{[^}]*display: grid/);
+    expect(mobileFooter).toMatch(/\.site-footer-brand-block \{\s*display: none;/);
+    expect(mobileFooter).toMatch(/\.site-footer-cols \{\s*display: grid;\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+    expect(mobileFooter).toMatch(/\.site-footer-cols > div,\s*\.site-footer-explore,\s*\.site-footer-cols ul \{\s*display: contents;/);
+    expect(mobileFooter).toMatch(/\.site-footer-cols h2 \{\s*display: none;/);
+    expect(mobileFooter).toMatch(/\.site-footer-legal \{[^}]*display: flex/);
     expect(mobileFooter).toMatch(/\.site-footer-inner \{[^}]*minmax\(0, 1fr\)/);
     expect(mobileFooter).toMatch(/\.site-footer-inner \{[^}]*env\(safe-area-inset-left\)[^}]*env\(safe-area-inset-right\)/);
     expect(css).not.toMatch(/\.site-footer(?:-inner|-cols)? \{\s*display: none/);

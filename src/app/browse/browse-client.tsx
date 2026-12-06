@@ -10,6 +10,7 @@ import type { DiscoverFeedInfo, DiscoverPageInfo } from "@/lib/match/browse-quer
 import { pageCount, pageItems } from "@/lib/match/inbox-card";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 import { withDiscoverResultsReturn } from "@/lib/ui/dismiss";
+import { HardNavLink } from "@/components/hard-nav-link";
 import { NavGlyph } from "@/components/nav-icons";
 import { OwnerGate } from "@/components/owner-gate";
 
@@ -87,7 +88,8 @@ function notesFor(catalog: Record<string, BrowseCardNote>, rows: BrowseScoreRow[
   for (const row of rows ?? []) {
     const card = catalog[row.id];
     if (!card) continue;
-    out.push(row.score ? { ...card, score: row.score } : card);
+    // Ranking labels stay off the card — Discover shows profile facts only.
+    out.push(card);
   }
   return out;
 }
@@ -286,32 +288,20 @@ export function BrowseClient({
           </div>
         ) : listMode ? (
           <section className="sx-results" aria-live="polite">
-            {filterPage && serverResults ? (
-              <BrowseFilterDesk key={filterHref(initialFilters)} discover searchAction="/browse/results"
-                filters={initialFilters} religions={religions} communities={communities} fromProfile={fromProfile} />
-            ) : filterPage ? (
+            {filterPage ? (
               <BrowseFilterDesk
+                key={filterHref(initialFilters)}
                 discover
-                filters={filters}
+                searchAction="/browse/results"
+                filters={initialFilters}
                 religions={religions}
                 communities={communities}
                 fromProfile={fromProfile}
-                onApply={(next) => {
-                  setFilters(next);
-                  setPage(1);
-                  setCustomApplied(true);
-                }}
-                onClear={() => {
-                  setFilters(EMPTY_BROWSE_FILTERS);
-                  setPage(1);
-                  setCustomApplied(false);
-                }}
               />
-            ) : null}
-            {filterPage && serverResults ? null : (
+            ) : (
               <header className="sx-results-head">
                 <p>{resultCount} {resultCount === 1 ? "profile" : "profiles"} · {currentView.hint}</p>
-                {currentView.id === "custom" && !filterPage ? <Link className={btnGhost} href={filterHref(initialFilters)} prefetch={false} scroll={false}>Edit filters</Link> : null}
+                {currentView.id === "custom" ? <Link className={btnGhost} href={filterHref(initialFilters)} prefetch={false} scroll={false}>Edit filters</Link> : null}
               </header>
             )}
             {viewNotes?.[currentView.id] && shown.length ? <p className="sx-note">{viewNotes[currentView.id]}</p> : null}
@@ -327,9 +317,9 @@ export function BrowseClient({
                   />
                 ))}
               </ul>
-            ) : filterPage && serverResults ? null : (
+            ) : filterPage ? null : (
               <div className="sx-empty">
-                <h3>{viewNotes?.[currentView.id] || emptyLine(currentView.id, houseCount, !filterPage || customApplied && !serverResults)}</h3>
+                <h3>{viewNotes?.[currentView.id] || emptyLine(currentView.id, houseCount, customApplied && !serverResults)}</h3>
               </div>
             )}
             {pages > 1 ? (
@@ -378,18 +368,12 @@ export function BrowseClient({
                   );
                 })}
               </div>
-              <Link
-                className="sx-discover-filter"
-                href={ADVANCED_FILTER_HREF}
-                prefetch={false}
-                scroll={false}
-                aria-label="Open advanced filter"
-              >
+              <HardNavLink className="sx-discover-filter" href={ADVANCED_FILTER_HREF} aria-label="Open advanced filter">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
                   <path d="M4 6h16M7 12h10M10 18h4" />
                 </svg>
                 <span>Filter</span>
-              </Link>
+              </HardNavLink>
             </div>
 
             <div
@@ -408,9 +392,9 @@ export function BrowseClient({
                   </p>
                 </div>
                 {feedMore ? (
-                  <Link className="sx-view-all" href={discoverResultsHref(activeFeed.id)} prefetch={false} scroll={false}>
+                  <HardNavLink className="sx-view-all" href={discoverResultsHref(activeFeed.id)}>
                     View all{feedCount == null ? "" : ` ${feedCount}`} profiles <span aria-hidden>→</span>
-                  </Link>
+                  </HardNavLink>
                 ) : null}
               </header>
               {feedGate && feedNotes.length ? <p className="sx-note">{feedGate}</p> : null}

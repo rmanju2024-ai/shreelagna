@@ -162,6 +162,11 @@ export function BrowseFilterDesk({
             if (next) params.append(key, next);
           }
           const href = params.size ? `${searchAction}?${params.toString()}` : searchAction;
+          // Discover filter/results live next to /browse/[id]; soft nav is intercepted as a profile id.
+          if (discover) {
+            window.location.assign(href);
+            return;
+          }
           startTransition(() => {
             router.replace(href, { scroll: false });
           });

@@ -1,7 +1,7 @@
 import { BrowseProfileView, type BrowseProfileSearchParams } from "@/app/browse/browse-profile-view";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
+import { HardRedirect } from "@/components/hard-redirect";
 import { browseSectionHref } from "@/lib/ui/dismiss";
-import { redirect } from "next/navigation";
 
 export default async function BrowseProfilePage({
   params,
@@ -12,7 +12,8 @@ export default async function BrowseProfilePage({
 }) {
   const { id } = await params;
   const section = browseSectionHref(id);
-  if (section) redirect(section);
+  // Reserved section names must hard-navigate; soft redirect loops with the intercept route.
+  if (section) return <HardRedirect href={section} />;
   return (
     <PageShell full>
       <BrowseProfileView params={params} searchParams={searchParams} />

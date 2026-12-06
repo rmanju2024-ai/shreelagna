@@ -140,6 +140,17 @@ async function BrowseFeed({
         mine = await minePromise;
         noticeKind = "restricted";
         notice = "This profile cannot search right now.";
+      } else if (filterPage && !showAll) {
+        // Filter editor only needs the working profile + faith lookups — skip match RPCs.
+        mine = await minePromise;
+        if (!mine) {
+          noticeKind = "retry";
+          notice = "We couldn’t open your selected profile. Please try again.";
+        } else {
+          const want = mine.profile_type === "vadhu" || mine.profile_type === "vara"
+            ? oppositeType(mine.profile_type) : null;
+          lookingFor = want ? profileKindLabel(want) : null;
+        }
       } else {
         const rpc = (fn: string, args: Record<string, unknown>) => supabase.rpc(fn, args);
         const result = await timed("discover_page", discoverResults({

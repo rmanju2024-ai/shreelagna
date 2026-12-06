@@ -84,12 +84,10 @@ function matchPercent(score?: string | null): number | null {
 function CardPhoto({
   note,
   priority,
-  percent,
   featured,
 }: {
   note: BrowseCardNote;
   priority: boolean;
-  percent: number | null;
   featured: boolean;
 }) {
   const album = browseCardAlbum(note);
@@ -126,7 +124,7 @@ function CardPhoto({
     };
   }, [album.length]);
   const shown = album[index] ?? album[0];
-  const facts = [note.age, note.height].filter(Boolean).join(" · ");
+  const staffPct = note.staff?.completePct;
   return (
     <div className="sx-photo" ref={photoRef}>
       {shown ? (
@@ -136,17 +134,14 @@ function CardPhoto({
           <img key={shown} src={shown} alt="" className="is-on" loading={priority ? "eager" : "lazy"} decoding="async" />
         </span>
       ) : note.photoHidden ? (
-        <span className="sx-photo-held"><i aria-hidden>✦</i>{note.reviewing ? "Profile is under review" : "Profile photo is kept hidden"}</span>
+        <span className="sx-photo-held">
+          <i aria-hidden>✦</i>
+          {note.reviewing ? "Under review" : "Photo hidden"}
+        </span>
       ) : (
         <span className="sx-initial">{note.name.slice(0, 1)}</span>
       )}
-      {percent != null ? (
-        <b className="sx-badge">{percent}% match</b>
-      ) : note.staff ? (
-        <b className="sx-badge">{note.staff.completePct}% profile</b>
-      ) : note.score ? (
-        <b className="sx-badge">{note.score}</b>
-      ) : null}
+      {staffPct != null ? <b className="sx-badge">{`${staffPct}% profile`}</b> : null}
       {featured ? <em className="sx-featured">Featured</em> : null}
       {album.length > 1 ? (
         <span className="sx-photo-dots" aria-hidden>
@@ -155,49 +150,50 @@ function CardPhoto({
           ))}
         </span>
       ) : null}
-      <div className="sx-photo-copy">
-        <h3>{note.name}</h3>
-        {facts ? <p>{facts}</p> : null}
-      </div>
+    </div>
+  );
+}
+
+function StaffFacts({ staff }: { staff: NonNullable<BrowseCardNote["staff"]> }) {
+  return (
+    <div className="sx-staff">
+      <p className="sx-staff-complete">
+        <span>{`Profile ${staff.filled}/${staff.total} · ${staff.completePct}%`}</span>
+        <b className={staff.ready ? "is-ready" : "is-gap"}>{staff.ready ? "Ready" : "Incomplete"}</b>
+      </p>
+      <span className="sx-staff-meter" aria-hidden>
+        <i style={{ width: `${staff.completePct}%` }} />
+      </span>
+      <ul className="sx-staff-facts">
+        {staff.memberCode ? <li>{`ID ${staff.memberCode}`}</li> : null}
+        <li>{staff.cover}</li>
+        {staff.income ? <li>{staff.income}</li> : null}
+      </ul>
+      {staff.nextGap && !staff.ready ? <p className="sx-staff-gap">{`Next: ${staff.nextGap}`}</p> : null}
     </div>
   );
 }
 
 export function BrowseCard({ note, priority = false }: { note: BrowseCardNote; priority?: boolean }) {
-  const percent = note.matchPercent ?? matchPercent(note.score);
   const place = [note.city, note.state].filter(Boolean).join(", ");
+  const facts = [note.age, note.height].filter(Boolean).join(" · ");
   const featured = isFeaturedBrowseCard(note);
   return (
     <li className={`sx-card${note.staff ? " is-staff" : ""}${featured ? " is-featured" : ""}`}>
       <Link href={note.href} className="sx-card-link" prefetch={false}>
-        <CardPhoto note={note} priority={priority} percent={percent} featured={featured} />
+        <CardPhoto note={note} priority={priority} featured={featured} />
         <div className="sx-body">
+          <div className="sx-card-identity">
+            <h3 className="sx-card-name">{note.name}</h3>
+            {facts ? <p className="sx-card-facts">{facts}</p> : null}
+          </div>
           {place ? <p className="sx-place">{place}</p> : null}
           <ul className="sx-tags">
             {chips(note).map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
-          {note.score ? <p className="sx-why-match">Why this match: {note.score}</p> : null}
-          {note.staff ? (
-            <div className="sx-staff">
-              <p className="sx-staff-complete">
-                <span>
-                  Profile {note.staff.filled}/{note.staff.total} · {note.staff.completePct}%
-                </span>
-                <b className={note.staff.ready ? "is-ready" : "is-gap"}>{note.staff.ready ? "Ready" : "Incomplete"}</b>
-              </p>
-              <span className="sx-staff-meter" aria-hidden>
-                <i style={{ width: `${note.staff.completePct}%` }} />
-              </span>
-              <ul className="sx-staff-facts">
-                {note.staff.memberCode ? <li>ID {note.staff.memberCode}</li> : null}
-                <li>{note.staff.cover}</li>
-                {note.staff.income ? <li>{note.staff.income}</li> : null}
-              </ul>
-              {note.staff.nextGap && !note.staff.ready ? <p className="sx-staff-gap">Next: {note.staff.nextGap}</p> : null}
-            </div>
-          ) : null}
+          {note.staff ? <StaffFacts staff={note.staff} /> : null}
           {note.interestNote ? <p className="sx-interest-tip">{note.interestNote}</p> : null}
           <div className="sx-foot">
             <em>View profile →</em>

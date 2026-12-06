@@ -56,7 +56,7 @@ it("keeps guest and restricted filter requests out of the lookup tables", async 
   deps.getAuth.mockResolvedValueOnce({ user: null, supabase: null });
   const searchParams = Promise.resolve({ filterPage: "1", view: "custom" });
   await settleBrowse(searchParams);
-  deps.readOwner.mockResolvedValue({ data: { id: "my-profile", status: "rejected" } });
+  deps.listOwnProfiles.mockResolvedValueOnce([{ id: "my-profile", status: "rejected" }]);
   await settleBrowse(searchParams);
   expect(deps.loadFaithCatalog).not.toHaveBeenCalled();
   expect(deps.discoverResults).not.toHaveBeenCalled();
@@ -69,4 +69,6 @@ it("loads filter lookups only when the eligible member opens the editor", async 
   expect(deps.loadFaithCatalog).not.toHaveBeenCalled();
   await settleBrowse(Promise.resolve({ filterPage: "1", view: "custom" }));
   expect(deps.loadFaithCatalog).toHaveBeenCalledOnce();
+  // Filter editor skips match RPCs until Apply sends the member to results.
+  expect(deps.discoverResults).toHaveBeenCalledTimes(2);
 });
