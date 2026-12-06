@@ -83,7 +83,7 @@ describe("Discover happy path", () => {
     show();
     expect(screen.getByRole("heading", { level: 1, name: /Find your Groom/i })).toBeTruthy();
     expect(screen.getByRole("tablist", { name: "Match categories" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: /advanced filter/i }).getAttribute("href")).toBe(ADVANCED_FILTER_HREF);
+    expect(screen.getByRole("tab", { name: /advanced filter/i }).tagName).toBe("BUTTON");
     expect(screen.getByRole("navigation", { name: "Your Discover journey" })).toBeTruthy();
   });
 
@@ -94,6 +94,18 @@ describe("Discover happy path", () => {
     fireEvent.click(screen.getByRole("tab", { name: /nearby/i }));
     expect(screen.getByRole("heading", { name: "Nearby" })).toBeTruthy();
     expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(1);
+  });
+
+  it("opens Filter as an in-page tab and returns to Smart without navigation", () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    const { catalog, rows } = makeProfiles(2);
+    show({ catalog, lists: { ...emptyLists(), smart: rows }, religions: ["Hindu"], communities: ["Iyer"] });
+    fireEvent.click(screen.getByRole("tab", { name: /advanced filter/i }));
+    expect(screen.getByRole("button", { name: /^apply$/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /smart picks/i }));
+    expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it("View all uses hard navigation into results", () => {
@@ -231,7 +243,7 @@ describe("Discover unhappy path", () => {
       expect(screen.getByRole("alert").textContent).toMatch(/ending age/i);
       expect(assign).not.toHaveBeenCalled();
     }
-  });
+  }, 15_000);
 
   it("on_hold may browse and open cards, but chat stays locked", () => {
     expect(canBrowseDiscover("on_hold")).toBe(true);

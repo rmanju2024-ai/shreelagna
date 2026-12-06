@@ -150,13 +150,17 @@ describe("Discover feed", () => {
     expect(viewAll.getAttribute("href")).toBe("/browse/results?view=smart");
   });
 
-  it("links to the advanced filter beside the tabs", () => {
+  it("switches Filter like other tabs on the Discover feed", () => {
     const { catalog, rows } = makeProfiles(3, "c");
-    show({ catalog, lists: { ...emptyLists(), custom: rows } });
-    expect(screen.queryByRole("link", { name: /name 0/i })).toBeNull();
+    show({ catalog, lists: { ...emptyLists(), smart: rows }, religions: ["Hindu"], communities: ["Iyer"] });
     expect(screen.queryByRole("button", { name: /^apply$/i })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Advanced filter" })).toBeNull();
-    expect(screen.getByRole("tab", { name: /advanced filter/i }).getAttribute("href")).toBe("/browse/filter");
+    fireEvent.click(screen.getByRole("tab", { name: /advanced filter/i }));
+    expect(screen.getByRole("tab", { name: /advanced filter/i }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("button", { name: /^apply$/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /smart picks/i }));
+    expect(screen.getByRole("tab", { name: /smart picks/i }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByRole("button", { name: /^apply$/i })).toBeNull();
+    expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
   });
 
   it("filter page shows the editor and posts Apply to results", () => {
@@ -170,7 +174,7 @@ describe("Discover feed", () => {
     expect(String(assign.mock.calls[0]?.[0])).toContain("/browse/results");
   });
 
-  it("leaving Filter hard-navigates to that Discover category", () => {
+  it("dedicated filter route still hard-navigates out to a category", () => {
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, assign });
     show({ initialView: "custom", filterPage: true, religions: [], communities: [] });

@@ -227,7 +227,12 @@ export function BrowseClient({
   const [customApplied, setCustomApplied] = useState(
     initialView === "custom" && JSON.stringify(initialFilters) !== JSON.stringify(EMPTY_BROWSE_FILTERS),
   );
-  const startingFeed = PREVIEW_VIEWS.some((item) => item.id === initialView) ? initialView : "smart";
+  const startingFeed: BrowseView =
+    filterPage || initialView === "custom"
+      ? "custom"
+      : PREVIEW_VIEWS.some((item) => item.id === initialView)
+        ? initialView
+        : "smart";
   const [feedTab, setFeedTab] = useState<BrowseView>(startingFeed);
 
   const rankedByView = useMemo(() => {
@@ -256,6 +261,7 @@ export function BrowseClient({
     restricted: { title: "Discover is unavailable for this profile", href: ownerHref, label: "View your profile" },
   };
 
+  const filterOnFeed = !fullResults && feedTab === "custom";
   const activeFeed = PREVIEW_VIEWS.find((item) => item.id === feedTab) ?? PREVIEW_VIEWS[0];
   const selectedCategory =
     fullResults && currentView.id !== "custom"
@@ -265,7 +271,8 @@ export function BrowseClient({
   const feedCount = feedTabCount(activeFeed, feedNotes, feedInfo);
   const feedGate = viewNotes?.[activeFeed.id];
   const feedMore = feedHasMore(activeFeed, feedNotes, feedCount, feedGate);
-  const filterSelected = filterPage || (fullResults && currentView.id === "custom");
+  const filterSelected = filterPage || filterOnFeed || (fullResults && currentView.id === "custom");
+  const showFilterPanel = filterPage || filterOnFeed;
   const panelLabel = fullResults ? currentView.label : activeFeed.label;
   const panelId = fullResults ? currentView.id : activeFeed.id;
 
@@ -353,10 +360,8 @@ export function BrowseClient({
                     </button>
                   );
                 })}
-                <HardNavLink
-                  className={`sx-tab is-3d sx-tab-filter is-filter${filterSelected ? " is-on" : ""}`}
-                  data-tone="filter"
-                  href={ADVANCED_FILTER_HREF}
+                <button
+                  type="button"
                   role="tab"
                   id="discover-tab-filter"
                   aria-selected={filterSelected}
@@ -364,17 +369,27 @@ export function BrowseClient({
                   aria-label="Advanced filter. Age, city, faith and more"
                   title="Age, city, faith and more"
                   tabIndex={filterSelected ? 0 : -1}
+                  className={`sx-tab is-3d sx-tab-filter is-filter${filterSelected ? " is-on" : ""}`}
+                  data-tone="filter"
+                  onClick={() => {
+                    if (fullResults) {
+                      window.location.assign(filterHref(initialFilters));
+                      return;
+                    }
+                    if (filterPage) return;
+                    setFeedTab("custom");
+                  }}
                 >
                   <span className="sx-tab-glow" aria-hidden />
                   <span className="sx-tab-copy">
                     <b>Filter</b>
                     <small className="sx-tab-hint">Age, city, faith and more</small>
                   </span>
-                </HardNavLink>
+                </button>
               </div>
             </div>
 
-            {filterPage ? (
+            {showFilterPanel ? (
               <div
                 className="sx-discover-panel"
                 role="tabpanel"

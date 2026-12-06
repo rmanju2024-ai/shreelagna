@@ -62,13 +62,16 @@ it("keeps guest and restricted filter requests out of the lookup tables", async 
   expect(deps.discoverResults).not.toHaveBeenCalled();
 });
 
-it("loads filter lookups only when the eligible member opens the editor", async () => {
+it("loads faith on the Discover feed so Filter can switch like other tabs", async () => {
   await settleBrowse(Promise.resolve({}));
+  expect(deps.discoverResults).toHaveBeenCalledTimes(1);
+  expect(deps.loadFaithCatalog).toHaveBeenCalledOnce();
   await settleBrowse(Promise.resolve({ all: "1", view: "custom", city: "Mysuru" }));
   expect(deps.discoverResults).toHaveBeenCalledTimes(2);
-  expect(deps.loadFaithCatalog).not.toHaveBeenCalled();
-  await settleBrowse(Promise.resolve({ filterPage: "1", view: "custom" }));
+  // Results pages skip faith; only feed + dedicated filter editor need it.
   expect(deps.loadFaithCatalog).toHaveBeenCalledOnce();
-  // Filter editor skips match RPCs until Apply sends the member to results.
+  await settleBrowse(Promise.resolve({ filterPage: "1", view: "custom" }));
+  expect(deps.loadFaithCatalog).toHaveBeenCalledTimes(2);
+  // Filter-only route still skips match RPCs until Apply.
   expect(deps.discoverResults).toHaveBeenCalledTimes(2);
 });

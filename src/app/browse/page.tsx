@@ -186,7 +186,8 @@ async function BrowseFeed({
     details: mine.is_complete !== true,
     held: mine.status === "on_hold",
   }) : null;
-  const faith = filterPage && !notice ? await loadFaithCatalog() : null;
+  // Feed + filter editor both need faith lists so Filter can switch like any other tab.
+  const faith = !notice && (filterPage || !showAll) ? await loadFaithCatalog() : null;
 
   return (
     <BrowseClient
