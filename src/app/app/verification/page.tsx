@@ -10,13 +10,19 @@ import { VerificationSubmit } from "@/app/app/verification/verification-submit";
 import { VerifyDrop } from "@/app/app/verification/verify-drop";
 import { createServiceClient } from "@/lib/supabase/server";
 import { EVIDENCE_RETENTION_NOTICE, evidenceFolder, readEvidenceNames } from "@/lib/verification/evidence";
+import { EVIDENCE_MAX_FILES } from "@/lib/verification/evidence-rules";
 import { readMemberVerification, REVIEW_NOTICES } from "@/lib/verification/member-cases";
+import {
+  verificationAwaitingDecision,
+  verificationNeedsUpload,
+  verificationStep,
+} from "@/lib/verification/member-steps";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 
 const STATUS_LABEL: Record<string, string> = {
   requested: "Requested",
   in_review: "In review",
-  appealed: "Appeal",
+  appealed: "Appealed",
   approved: "Approved",
   rejected: "Rejected",
   withdrawn: "Withdrawn",
@@ -24,13 +30,6 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 const STEPS = ["Request", "Upload", "Review", "Decision"];
-
-function stepOf(status: string, files: number | null) {
-  if (status === "withdrawn") return null;
-  if (status === "approved" || status === "rejected" || status === "expired") return 3;
-  if (status === "in_review" || status === "appealed") return 2;
-  return files ? 2 : 1;
-}
 
 async function VerificationCases({ supabase, profileId, memberId }: {
   supabase: SupabaseClient;
@@ -52,7 +51,11 @@ async function VerificationCases({ supabase, profileId, memberId }: {
     ? await readEvidenceNames(store, evidenceFolder(profileId, item.id)).catch(() => null)
     : null;
   const files = evidence?.names?.length ?? null;
-  const step = item ? stepOf(item.status, files) : null;
+  const step = item ? verificationStep(item.status, files) : null;
+  const needsUpload = item ? verificationNeedsUpload(item.status, files) : false;
+  const awaitingDecision = item ? verificationAwaitingDecision(item.status, files) : false;
+  const canAddMore =
+    awaitingDecision && files != null && files > 0 && files < EVIDENCE_MAX_FILES;
   return (
     <>
       <h2>Identity check</h2>
@@ -94,7 +97,15 @@ async function VerificationCases({ supabase, profileId, memberId }: {
             {item.status === "approved" ? <p className="verify-note is-ok">Verified. {EVIDENCE_RETENTION_NOTICE} Re-check due {item.recheck_due_at ? new Date(item.recheck_due_at).toLocaleDateString("en-IN") : "in 2 years"}.</p> : null}
             {hasOpenCase ? (
               <>
-                <VerifyDrop caseId={item.id} uploaded={files} />
+                {awaitingDecision ? (
+                  <p className="verify-note is-ok" role="status">
+                    Document received. Our team will review it within 3 working days.
+                    {canAddMore ? ` You can still add another page (${files} of ${EVIDENCE_MAX_FILES}).` : ""}
+                  </p>
+                ) : null}
+                {needsUpload || canAddMore ? (
+                  <VerifyDrop caseId={item.id} uploaded={files} />
+                ) : null}
                 <form action={withdrawVerification} className="verify-case-actions">
                   <input type="hidden" name="case_id" value={item.id} />
                   <VerificationSubmit className={btnGhost} pendingLabel="Withdrawing…">Withdraw this review</VerificationSubmit>
