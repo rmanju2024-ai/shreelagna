@@ -63,4 +63,13 @@ describe("profile form surface — create / edit look the same", () => {
     expect(container.querySelector(".form-3d-kicker")?.textContent).toBe("Religion");
     expect(container.querySelector(".form-3d-title")?.textContent).toBe("Faith and Kundali");
   });
+
+  it("happy: create and edit keep place checkbox full-width so income/work fields stay aligned", () => {
+    const create = render(<ProfileForm {...shared} mode="create" startStep={2} />);
+    expect(create.container.querySelector(".place-same.form-span-all")).toBeTruthy();
+    expect(create.container.querySelector(".form-fields")).toBeTruthy();
+    create.unmount();
+    const edit = render(<ProfileForm {...shared} mode="edit" section="personal" />);
+    expect(edit.container.querySelector(".place-same.form-span-all")).toBeTruthy();
+  });
 });

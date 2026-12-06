@@ -556,7 +556,7 @@ export function ProfileForm({
               onCity={setNativeCity}
               cityRequired={samePlace && isIndiaNative(nativeCountry)}
             />
-            <label className="place-same">
+            <label className="place-same form-span-all">
               <input
                 type="checkbox"
                 checked={samePlace}
