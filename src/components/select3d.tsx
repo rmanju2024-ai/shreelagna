@@ -17,7 +17,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { preferListedItems } from "@/lib/profile/form-lists";
-import { placeFloat } from "@/lib/ui/place-float";
+import { placeSelectMenu } from "@/lib/ui/place-float";
 
 type Item = { value: string; label: string; disabled?: boolean };
 
@@ -117,6 +117,7 @@ export function Select3d({
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [menuStyle, setMenuStyle] = useState<CSSProperties>();
+  const [sheet, setSheet] = useState(false);
   const [active, setActive] = useState(0);
   const [inner, setInner] = useState(String(defaultValue ?? value ?? ""));
   const [innerList, setInnerList] = useState<string[]>(values ?? []);
@@ -186,18 +187,19 @@ export function Select3d({
   useLayoutEffect(() => {
     if (!open) {
       setMenuStyle(undefined);
+      setSheet(false);
       return;
     }
     function place() {
       const el = triggerRef.current;
       if (!el) return;
       const laptop = window.matchMedia("(min-width: 821px)").matches;
+      setSheet(richMenu && !laptop);
       setMenuStyle(
-        placeFloat(el, {
+        placeSelectMenu(el, {
+          rich: richMenu,
           minWidth: richMenu ? (laptop ? 22 * 16 : 17 * 16) : laptop ? 15 * 16 : undefined,
           maxWidth: richMenu ? (laptop ? 34 * 16 : undefined) : laptop ? 24 * 16 : undefined,
-          // Room for find + letter bands + list + Done without clipping the end.
-          maxHeightCap: richMenu ? (laptop ? 30 * 16 : 26 * 16) : laptop ? 24 * 16 : 20 * 16,
         }),
       );
     }
@@ -335,91 +337,101 @@ export function Select3d({
       </button>
       {open && mounted && menuStyle
         ? createPortal(
-            <div
-              ref={menuRef}
-              id={listId}
-              className={`select-3d-menu${multiple ? " is-multi" : ""}${showFind || showLetters ? " has-tools" : ""}`}
-              role="listbox"
-              aria-label={ariaLabel}
-              style={menuStyle}
-              onKeyDown={onMenuKey}
-            >
-              {showFind ? (
-                <input
-                  className="select-3d-find"
-                  value={query}
-                  onChange={(event) => {
-                    setQuery(event.target.value);
-                    setActive(0);
-                  }}
-                  placeholder="Type to find"
-                  aria-label="Type to find"
+            <>
+              {sheet ? (
+                <button
+                  type="button"
+                  className="select-3d-scrim"
+                  aria-label="Close choices"
+                  onClick={closeMenu}
                 />
               ) : null}
-              {showLetters ? (
-                <div className="select-3d-letters" role="group" aria-label="Starts with">
-                  <button type="button" className={!letter ? "is-on" : ""} onClick={() => pickBand("")}>
-                    All
-                  </button>
-                  {liveBands.map((band) => (
-                    <button
-                      key={band.id}
-                      type="button"
-                      className={letter === band.id ? "is-on" : ""}
-                      onClick={() => pickBand(band.id)}
-                    >
-                      {band.label}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-              <div className="select-3d-options">
-                {multiple ? (
-                  <button
-                    type="button"
-                    className={`select-3d-option select-3d-any${picked.length === 0 ? " is-on" : ""}`}
-                    onClick={chooseAny}
-                  >
-                    <em className="select-3d-tick" aria-hidden>
-                      ✓
-                    </em>
-                    {anyLabel || "Any"}
-                  </button>
+              <div
+                ref={menuRef}
+                id={listId}
+                className={`select-3d-menu${multiple ? " is-multi" : ""}${richMenu ? " has-tools" : ""}${sheet ? " is-sheet" : ""}`}
+                role="listbox"
+                aria-label={ariaLabel}
+                style={menuStyle}
+                onKeyDown={onMenuKey}
+              >
+                {showFind ? (
+                  <input
+                    className="select-3d-find"
+                    value={query}
+                    onChange={(event) => {
+                      setQuery(event.target.value);
+                      setActive(0);
+                    }}
+                    placeholder="Type to find"
+                    aria-label="Type to find"
+                  />
                 ) : null}
-                {shown.length ? (
-                  shown.map((item, index) => (
-                    <button
-                      key={item.value}
-                      type="button"
-                      role="option"
-                      disabled={item.disabled}
-                      aria-selected={multiple ? pickedSet.has(item.value) : item.value === current}
-                      className={`select-3d-option${multiple && pickedSet.has(item.value) ? " is-on" : ""}${!multiple && item.value === current ? " is-on" : ""}${index === active ? " is-active" : ""}`}
-                      onMouseEnter={() => setActive(index)}
-                      onClick={() => choose(item)}
-                    >
-                      {multiple ? (
-                        <em className="select-3d-tick" aria-hidden>
-                          ✓
-                        </em>
-                      ) : null}
-                      {item.label}
+                {showLetters ? (
+                  <div className="select-3d-letters" role="group" aria-label="Starts with">
+                    <button type="button" className={!letter ? "is-on" : ""} onClick={() => pickBand("")}>
+                      All
                     </button>
-                  ))
-                ) : (
-                  <p className="select-3d-empty">
-                    {needle || letter ? "No matches" : "No choices"}
-                  </p>
-                )}
-              </div>
-              {richMenu ? (
-                <div className="select-3d-actions">
-                  <button type="button" className="select-3d-done" onClick={closeMenu}>
-                    Done
-                  </button>
+                    {liveBands.map((band) => (
+                      <button
+                        key={band.id}
+                        type="button"
+                        className={letter === band.id ? "is-on" : ""}
+                        onClick={() => pickBand(band.id)}
+                      >
+                        {band.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                <div className="select-3d-options">
+                  {multiple ? (
+                    <button
+                      type="button"
+                      className={`select-3d-option select-3d-any${picked.length === 0 ? " is-on" : ""}`}
+                      onClick={chooseAny}
+                    >
+                      <em className="select-3d-tick" aria-hidden>
+                        ✓
+                      </em>
+                      {anyLabel || "Any"}
+                    </button>
+                  ) : null}
+                  {shown.length ? (
+                    shown.map((item, index) => (
+                      <button
+                        key={item.value}
+                        type="button"
+                        role="option"
+                        disabled={item.disabled}
+                        aria-selected={multiple ? pickedSet.has(item.value) : item.value === current}
+                        className={`select-3d-option${multiple && pickedSet.has(item.value) ? " is-on" : ""}${!multiple && item.value === current ? " is-on" : ""}${index === active ? " is-active" : ""}`}
+                        onMouseEnter={() => setActive(index)}
+                        onClick={() => choose(item)}
+                      >
+                        {multiple ? (
+                          <em className="select-3d-tick" aria-hidden>
+                            ✓
+                          </em>
+                        ) : null}
+                        {item.label}
+                      </button>
+                    ))
+                  ) : (
+                    <p className="select-3d-empty">
+                      {needle || letter ? "No matches" : "No choices"}
+                    </p>
+                  )}
                 </div>
-              ) : null}
-            </div>,
+                {richMenu ? (
+                  <div className="select-3d-actions">
+                    <button type="button" className="select-3d-done" onClick={closeMenu}>
+                      Done
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            </>,
             document.body,
           )
         : null}

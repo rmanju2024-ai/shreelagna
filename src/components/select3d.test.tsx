@@ -95,6 +95,8 @@ describe("Select3d multi", () => {
     expect(within(list).getByRole("button", { name: /^S–Z$/i })).toBeTruthy();
     expect(within(list).queryByRole("button", { name: /^B$/i })).toBeNull();
     expect(within(list).getByRole("button", { name: /^done$/i })).toBeTruthy();
+    expect(within(list).getByRole("button", { name: /any city/i })).toBeTruthy();
+    expect(within(list).getByRole("option", { name: /ahmedabad/i })).toBeTruthy();
     fireEvent.click(within(list).getByRole("button", { name: /^M–R$/i }));
     expect(within(list).getByRole("option", { name: /mumbai/i })).toBeTruthy();
     expect(within(list).queryByRole("option", { name: /chennai/i })).toBeNull();

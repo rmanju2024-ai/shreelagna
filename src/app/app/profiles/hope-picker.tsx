@@ -7,7 +7,7 @@ import { FieldHelp } from "@/app/app/profiles/field-help";
 import { FieldMark } from "@/app/app/profiles/field-mark";
 import { SELECT_LETTER_BANDS, selectLetterBand } from "@/components/select3d";
 import { compareLabel, preferListedItems } from "@/lib/profile/form-lists";
-import { placeFloat } from "@/lib/ui/place-float";
+import { placeSelectMenu } from "@/lib/ui/place-float";
 
 type Option = { value: string; label: string };
 
@@ -65,6 +65,7 @@ export function HopePicker({
   const [draft, setDraft] = useState<string[]>(start);
   const [mounted, setMounted] = useState(false);
   const [panelStyle, setPanelStyle] = useState<CSSProperties>();
+  const [sheet, setSheet] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -157,17 +158,19 @@ export function HopePicker({
   useLayoutEffect(() => {
     if (!open) {
       setPanelStyle(undefined);
+      setSheet(false);
       return;
     }
     function place() {
       const el = triggerRef.current;
       if (!el) return;
       const laptop = window.matchMedia("(min-width: 821px)").matches;
+      setSheet(!laptop);
       setPanelStyle(
-        placeFloat(el, {
+        placeSelectMenu(el, {
+          rich: true,
           minWidth: laptop ? 24 * 16 : 18 * 16,
           maxWidth: laptop ? 34 * 16 : undefined,
-          maxHeightCap: laptop ? 30 * 16 : 26 * 16,
         }),
       );
     }
@@ -211,9 +214,13 @@ export function HopePicker({
       {disabled && disabledHint ? <p className="hope-picker-note">{disabledHint}</p> : null}
       {open && mounted && panelStyle
         ? createPortal(
+            <>
+              {sheet ? (
+                <button type="button" className="select-3d-scrim" aria-label="Close choices" onClick={() => setOpen(false)} />
+              ) : null}
             <div
               ref={dialogRef}
-              className="hope-dialog"
+              className={`hope-dialog${sheet ? " is-sheet" : ""}`}
               role="dialog"
               aria-label={label}
               style={panelStyle}
@@ -282,7 +289,8 @@ export function HopePicker({
                   Done
                 </button>
               </div>
-            </div>,
+            </div>
+            </>,
             document.body,
           )
         : null}

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { placeFloat, placeMoreMenu } from "./place-float";
+import { placeFloat, placeMoreMenu, placeSelectMenu } from "./place-float";
 
 function trigger(box: { top: number; right: number; bottom: number; left: number; width: number; height: number }) {
   return {
@@ -43,6 +43,41 @@ describe("placeFloat", () => {
     );
     expect(style.top).toBeUndefined();
     expect(style.bottom).toBe(900 - 720 + 8);
+  });
+});
+
+describe("placeSelectMenu", () => {
+  it("gives laptop rich menus a definite height so the option list cannot collapse", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1280 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 900 });
+    const style = placeSelectMenu(
+      trigger({ top: 280, right: 640, bottom: 328, left: 300, width: 340, height: 48 }),
+      { rich: true, minWidth: 22 * 16 },
+    );
+    expect(style.top).toBe(336);
+    expect(Number(style.height)).toBeGreaterThanOrEqual(22 * 16);
+    expect(style["--select-menu-height"]).toMatch(/px$/);
+  });
+
+  it("uses a phone bottom sheet with room for find, bands, list, and Done", () => {
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    });
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 844 });
+    const style = placeSelectMenu(
+      trigger({ top: 420, right: 360, bottom: 468, left: 24, width: 336, height: 48 }),
+      { rich: true },
+    );
+    expect(style.top).toBeUndefined();
+    expect(Number(style.bottom)).toBeGreaterThan(80);
+    expect(Number(style.height)).toBeGreaterThanOrEqual(22 * 16);
   });
 });
 
