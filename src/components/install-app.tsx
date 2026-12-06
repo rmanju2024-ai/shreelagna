@@ -26,6 +26,7 @@ export function useInstallApp() {
 const HINT_KEY = "sl-install-hint";
 const IOS_HINT_KEY = "sl-install-ios-hint";
 const STANDALONE_QUERY = "(display-mode: standalone)";
+const CLOSE_MENUS = "sl-close-nav-menus";
 /** Browser sometimes never fires appinstalled after Accept — don't leave people waiting. */
 const FINISH_WAIT_MS = 8000;
 const DONE_TOAST_MS = 4200;
@@ -50,6 +51,25 @@ function subscribeToDisplayMode(onChange: () => void) {
 
 function notStandalone() {
   return false;
+}
+
+function closeNavMenus() {
+  window.dispatchEvent(new Event(CLOSE_MENUS));
+}
+
+function openGuide(guide: HTMLDialogElement | null) {
+  if (!guide) return false;
+  try {
+    if (!guide.open) guide.showModal();
+    return true;
+  } catch {
+    try {
+      guide.setAttribute("open", "");
+      return true;
+    } catch {
+      return false;
+    }
+  }
 }
 
 function toastCopy(phase: InstallPhase): { title: string; detail: string } | null {
@@ -91,7 +111,6 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
   const ios = mounted && isIosDevice();
   const [banner, setBanner] = useState(false);
   const [iosBanner, setIosBanner] = useState(false);
-  const [manual, setManual] = useState(false);
   const [installed, setInstalled] = useState(false);
   const [phase, setPhase] = useState<InstallPhase>("idle");
 
@@ -166,10 +185,8 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
 
   const api = useMemo<InstallApi>(
     () => ({
-      canInstall:
-        !standalone &&
-        !installed &&
-        Boolean(prompt || ios || manual || phase === "prompting" || phase === "finishing" || phase === "help"),
+      // Always offer a path while browsing in Chrome — never a dead menu item.
+      canInstall: !standalone && !installed,
       standalone,
       ios,
       busy: phase === "prompting" || phase === "finishing",
@@ -177,40 +194,56 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
         if (asking.current || standalone || installed) return;
         const ready = promptRef.current;
         const guide = guideRef.current;
+
         if (!ready) {
-          if ((ios || manual) && guide && !guide.open) guide.showModal();
+          closeNavMenus();
+          if (!openGuide(guide)) setPhase("help");
           return;
         }
-        // A browser install prompt is single-use, even when the member cancels.
+
+        // beforeinstallprompt.prompt() must run inside the same user gesture.
+        // Call it before menu close / React state updates that can drop activation.
         asking.current = true;
+        let prompted: Promise<void>;
+        let choice: Promise<{ outcome: string }>;
+        try {
+          prompted = ready.prompt();
+          choice = ready.userChoice;
+        } catch {
+          asking.current = false;
+          promptRef.current = null;
+          setPrompt(null);
+          closeNavMenus();
+          if (!openGuide(guide)) setPhase("help");
+          return;
+        }
+
         promptRef.current = null;
         setPrompt(null);
         setPhase("prompting");
+        closeNavMenus();
+
         try {
-          const [, choice] = await Promise.all([ready.prompt(), ready.userChoice]);
-          if (choice.outcome === "accepted") {
+          const [, result] = await Promise.all([prompted, choice]);
+          if (result.outcome === "accepted") {
             setPhase("finishing");
             clearFinishWait();
             finishTimer.current = window.setTimeout(() => {
-              // appinstalled never arrived — do not claim failure; guide people gently.
-              setManual(true);
               setPhase("help");
             }, FINISH_WAIT_MS);
           } else {
-            setManual(true);
             setPhase("idle");
-            if (guide && !guide.open) guide.showModal();
+            if (!openGuide(guide)) setPhase("help");
           }
         } catch {
-          setManual(true);
           setPhase("idle");
-          if (guide && !guide.open) guide.showModal();
+          if (!openGuide(guide)) setPhase("help");
         } finally {
           asking.current = false;
         }
       },
     }),
-    [prompt, ios, standalone, installed, manual, phase],
+    [standalone, installed, ios, phase],
   );
 
   function dismissBanner() {
@@ -285,8 +318,8 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
                   </ol>
                 ) : (
                   <ol>
-                    <li>Open your browser menu.</li>
-                    <li>Choose <b>Install app</b> or <b>Add to Home screen</b>, if available.</li>
+                    <li>Tap Chrome’s <b>menu</b> (three dots) at the top right.</li>
+                    <li>Choose <b>Install app</b> or <b>Add to Home screen</b>.</li>
                     <li>There is no App Store download — the icon opens this site as an app.</li>
                   </ol>
                 )}
@@ -317,6 +350,7 @@ export function InstallAppMenuItem() {
       role="menuitem"
       tabIndex={-1}
       className="nav-menu-item"
+      data-keep-menu-open=""
       disabled={api.busy}
       onClick={() => void api.install()}
     >
@@ -327,3 +361,5 @@ export function InstallAppMenuItem() {
     </button>
   );
 }
+
+export { CLOSE_MENUS as INSTALL_CLOSE_MENUS };

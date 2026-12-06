@@ -143,9 +143,14 @@ function NavGroup({
       const target = event.target as Node;
       if (!ref.current?.contains(target) && !menuRef.current?.contains(target)) setOpen(false);
     }
+    function onInstallClose() {
+      setOpen(false);
+    }
     document.addEventListener("mousedown", onDoc);
+    window.addEventListener("sl-close-nav-menus", onInstallClose);
     return () => {
       document.removeEventListener("mousedown", onDoc);
+      window.removeEventListener("sl-close-nav-menus", onInstallClose);
     };
   }, [open]);
 

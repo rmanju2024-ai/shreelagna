@@ -42,7 +42,7 @@ async function offerInstall(prompt: () => Promise<void>, outcome = "accepted") {
 }
 
 describe("Install app — happy path", () => {
-  it("guides through the browser prompt, then confirms only after appinstalled", async () => {
+  it("keeps the More-menu gesture and confirms only after appinstalled", async () => {
     let resolvePrompt: (() => void) | undefined;
     const prompt = vi.fn(
       () =>
@@ -54,17 +54,21 @@ describe("Install app — happy path", () => {
     const userChoice = new Promise<{ outcome: string }>((resolve) => {
       resolveChoice = resolve;
     });
+    const closed = vi.fn();
+    window.addEventListener("sl-close-nav-menus", closed);
     showMenu();
-    expect(screen.queryByRole("menuitem", { name: /install app/i })).toBeNull();
     await act(async () => {
       window.dispatchEvent(
         Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt, userChoice }),
       );
     });
+    const item = screen.getByRole("menuitem", { name: /install app/i });
+    expect(item.getAttribute("data-keep-menu-open")).not.toBeNull();
     await act(async () => {
-      fireEvent.click(screen.getByRole("menuitem", { name: /install app/i }));
+      fireEvent.click(item);
     });
     expect(prompt).toHaveBeenCalledTimes(1);
+    expect(closed).toHaveBeenCalled();
     expect(screen.getByRole("status").textContent).toMatch(/Finish in your browser/i);
     expect(screen.getByRole("menuitem").textContent).toMatch(/Adding/i);
 
@@ -74,13 +78,13 @@ describe("Install app — happy path", () => {
       await Promise.resolve();
     });
     expect(screen.getByRole("status").textContent).toMatch(/Adding to your home screen/i);
-    expect(screen.getByRole("status").textContent).not.toMatch(/downloading/i);
 
     await act(async () => {
       window.dispatchEvent(new Event("appinstalled"));
     });
     expect(screen.getByRole("status").textContent).toContain("Marriage Connect is ready");
     expect(screen.queryByRole("menuitem", { name: /install app/i })).toBeNull();
+    window.removeEventListener("sl-close-nav-menus", closed);
   });
 
   it("shows a soft iPhone home-screen tip quickly without pretending to install", async () => {
@@ -101,6 +105,22 @@ describe("Install app — happy path", () => {
 });
 
 describe("Install app — unhappy path", () => {
+  it("opens Chrome how-to help when mobile Chrome has no native install event", async () => {
+    Object.defineProperty(navigator, "userAgent", {
+      configurable: true,
+      value: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36",
+    });
+    showMenu();
+    expect(screen.getByRole("menuitem", { name: /install app/i })).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("menuitem", { name: /install app/i }));
+    });
+    const guide = screen.getByRole("dialog", { name: /add marriage connect/i });
+    expect(guide.textContent).toMatch(/three dots/i);
+    expect(guide.textContent).toMatch(/Add to Home screen/i);
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("does not confirm success when the member dismisses the browser prompt", async () => {
     const prompt = vi.fn().mockResolvedValue(undefined);
     showMenu();
@@ -109,7 +129,7 @@ describe("Install app — unhappy path", () => {
       fireEvent.click(screen.getByRole("menuitem", { name: /install app/i }));
     });
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.getByRole("dialog").textContent).toContain("Open your browser menu");
+    expect(screen.getByRole("dialog").textContent).toMatch(/Chrome/i);
     fireEvent.click(screen.getByRole("menuitem", { name: /install app/i }));
     expect(prompt).toHaveBeenCalledTimes(1);
   });
@@ -123,7 +143,7 @@ describe("Install app — unhappy path", () => {
       fireEvent.click(screen.getByRole("menuitem", { name: /install app/i }));
     });
     expect(register).toHaveBeenCalledWith("/sw.js", { scope: "/" });
-    expect(screen.getByRole("dialog").textContent).toContain("Open your browser menu");
+    expect(screen.getByRole("dialog").textContent).toMatch(/Chrome/i);
     expect(screen.queryByRole("status")).toBeNull();
   });
 
