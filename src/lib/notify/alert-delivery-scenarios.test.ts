@@ -118,12 +118,12 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 vi.mock("@/lib/notify/web-push", () => ({
-  sendWebPushesToUser: (...args: unknown[]) => mocks.push(...args),
+  sendWebPushesToUser: mocks.push,
 }));
 
 vi.mock("@/lib/notify/channel", () => ({
   notifyConfigured: () => mocks.notifyConfigured(),
-  sendChannelAlert: (...args: unknown[]) => mocks.channel(...args),
+  sendChannelAlert: mocks.channel,
 }));
 
 vi.mock("@/lib/notify/arattai", () => ({
