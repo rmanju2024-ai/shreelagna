@@ -121,12 +121,13 @@ async function BrowseFeed({
       if (listed.length === 1) {
         await syncSingleActiveProfile(supabase, me.id, me.active_profile_id, mineId);
       }
-      const minePromise = supabase
-        .from("profiles")
-        .select(DISCOVER_MINE_SELECT)
-        .eq("id", mineId)
-        .maybeSingle()
-        .then((owner) => (owner.error ? null : owner.data as Record<string, unknown> | null));
+      const minePromise: Promise<Record<string, unknown> | null> = Promise.resolve(
+        supabase
+          .from("profiles")
+          .select(DISCOVER_MINE_SELECT)
+          .eq("id", mineId)
+          .maybeSingle(),
+      ).then((owner) => (owner.error ? null : owner.data as Record<string, unknown> | null));
       if (!canSearchFamilies(listedMine?.status) && listedMine?.status !== "on_hold") {
         mine = await minePromise;
         noticeKind = "restricted";
