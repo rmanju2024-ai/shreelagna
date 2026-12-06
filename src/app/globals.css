@@ -565,6 +565,7 @@ a.card-premium:hover,
 }
 
 .select-3d-find {
+  flex: 0 0 auto;
   width: 100%;
   min-height: 2.55rem;
   box-sizing: border-box;
@@ -584,15 +585,23 @@ a.card-premium:hover,
 }
 
 .select-3d-letters {
+  flex: 0 0 auto;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.1rem 0.1rem 0.35rem;
+  padding: 0.1rem 0.1rem 0.2rem;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.select-3d-letters::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .select-3d-letters button {
@@ -624,12 +633,18 @@ a.card-premium:hover,
 
 .select-3d-options {
   flex: 1 1 auto;
-  min-height: 8rem;
+  min-height: 0;
+  max-height: 100%;
   overflow: auto;
   display: grid;
   gap: 0.28rem;
   padding-right: 0.1rem;
   -webkit-overflow-scrolling: touch;
+}
+
+.select-3d-menu.has-tools .select-3d-options,
+.select-3d-menu.is-multi .select-3d-options {
+  min-height: 7.5rem;
 }
 
 .select-3d-option,
@@ -702,10 +717,12 @@ a.card-premium:hover,
 }
 
 .select-3d-actions {
+  flex: 0 0 auto;
   display: grid;
   gap: 0.45rem;
   padding-top: 0.35rem;
   border-top: 1px solid rgb(184 137 76 / 28%);
+  background: #fffaf3;
 }
 
 .select-3d-done {
@@ -746,8 +763,9 @@ a.card-premium:hover,
     padding: 0.78rem 0.9rem;
     font-size: 1rem;
   }
-  .select-3d-options {
-    min-height: 11rem;
+  .select-3d-menu.has-tools .select-3d-options,
+  .select-3d-menu.is-multi .select-3d-options {
+    min-height: 9.5rem;
   }
   .select-3d-done {
     min-height: 2.85rem;

@@ -187,8 +187,8 @@ export function Select3d({
         placeFloat(el, {
           minWidth: richMenu ? (laptop ? 22 * 16 : 17 * 16) : laptop ? 15 * 16 : undefined,
           maxWidth: richMenu ? (laptop ? 34 * 16 : undefined) : laptop ? 24 * 16 : undefined,
-          maxHeightCap: richMenu ? (laptop ? 36 * 16 : 28 * 16) : laptop ? 28 * 16 : 22 * 16,
-          preferUp: richMenu,
+          // Keep menus compact so Done stays under the list, not on top of the field.
+          maxHeightCap: richMenu ? (laptop ? 26 * 16 : 22 * 16) : laptop ? 24 * 16 : 20 * 16,
         }),
       );
     }

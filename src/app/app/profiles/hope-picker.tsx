@@ -172,8 +172,7 @@ export function HopePicker({
         placeFloat(el, {
           minWidth: laptop ? 24 * 16 : 18 * 16,
           maxWidth: laptop ? 34 * 16 : undefined,
-          maxHeightCap: laptop ? 36 * 16 : 28 * 16,
-          preferUp: true,
+          maxHeightCap: laptop ? 26 * 16 : 22 * 16,
         }),
       );
     }

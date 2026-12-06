@@ -1,13 +1,50 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it } from "vitest";
-import { placeMoreMenu } from "./place-float";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { placeFloat, placeMoreMenu } from "./place-float";
 
 function trigger(box: { top: number; right: number; bottom: number; left: number; width: number; height: number }) {
   return {
     getBoundingClientRect: () => box,
   } as HTMLElement;
 }
+
+beforeEach(() => {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes("min-width: 821px"),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  });
+});
+
+describe("placeFloat", () => {
+  it("opens below mid-page fields so Done stays clear of the trigger", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1280 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 900 });
+    const style = placeFloat(
+      trigger({ top: 320, right: 620, bottom: 368, left: 280, width: 340, height: 48 }),
+      { minWidth: 22 * 16, maxHeightCap: 26 * 16 },
+    );
+    expect(style.top).toBe(376);
+    expect(style.bottom).toBeUndefined();
+    expect(Number(style.maxHeight)).toBeLessThanOrEqual(26 * 16);
+  });
+
+  it("flips upward only when space below is tight", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1280 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 900 });
+    const style = placeFloat(
+      trigger({ top: 720, right: 620, bottom: 768, left: 280, width: 340, height: 48 }),
+      { minWidth: 22 * 16, maxHeightCap: 26 * 16 },
+    );
+    expect(style.top).toBeUndefined();
+    expect(style.bottom).toBe(900 - 720 + 8);
+  });
+});
 
 describe("placeMoreMenu", () => {
   it("opens under a top More chip and lines up with its right edge", () => {

@@ -10,7 +10,10 @@ function isLaptopViewport() {
   return typeof window !== "undefined" && window.matchMedia("(min-width: 821px)").matches;
 }
 
-/** Place a floating menu in the viewport, above footer/nav, flipping upward when needed. */
+/**
+ * Place a floating menu in the viewport.
+ * Prefer opening below the trigger so Done stays clear of the field; flip up only when below is tight.
+ */
 export function placeFloat(
   trigger: HTMLElement,
   opts?: { minWidth?: number; maxWidth?: number; maxHeightCap?: number; preferUp?: boolean },
@@ -22,21 +25,26 @@ export function placeFloat(
   const laptop = isLaptopViewport();
   const minWidth = opts?.minWidth ?? (laptop ? 16 * 16 : 13 * 16);
   const maxWidth = opts?.maxWidth ?? (laptop ? 32 * 16 : vw - 16);
-  const cap = opts?.maxHeightCap ?? (laptop ? 32 * 16 : 24 * 16);
+  const cap = opts?.maxHeightCap ?? (laptop ? 26 * 16 : 22 * 16);
   const width = Math.min(Math.max(box.width, minWidth), maxWidth, vw - 24);
   const left = Math.min(Math.max(12, box.left), vw - width - 12);
+  const edge = 10;
   const below = vh - box.bottom - gap;
-  const above = box.top - 12;
-  const openUp = opts?.preferUp ? above >= below : below < (laptop ? 280 : 220) && above > below;
-  const maxHeight = Math.min(cap, Math.max(laptop ? 14 * 16 : 10 * 16, openUp ? above : below));
+  const above = box.top - edge;
+  const need = laptop ? 260 : 220;
+  const openUp = opts?.preferUp
+    ? above >= below
+    : below < need && above > below;
+  const available = Math.max(0, openUp ? above : below);
+  const maxHeight = Math.min(cap, Math.max(laptop ? 12 * 16 : 9 * 16, available));
   return {
     position: "fixed",
     zIndex: 12050,
     left,
     width,
     maxHeight,
-    top: openUp ? undefined : box.bottom + 6,
-    bottom: openUp ? vh - box.top + 6 : undefined,
+    top: openUp ? undefined : box.bottom + 8,
+    bottom: openUp ? vh - box.top + 8 : undefined,
   };
 }
 
