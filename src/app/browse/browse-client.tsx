@@ -4,9 +4,15 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { BrowseCard, type BrowseCardNote } from "@/app/browse/browse-card";
 import { BrowseFilterDesk } from "@/app/browse/browse-filter-desk";
-import { EMPTY_BROWSE_FILTERS, profileFitsBrowse, type BrowseFilters } from "@/lib/match/browse-filters";
+import {
+  browseFiltersActive, browseFilterSummary, EMPTY_BROWSE_FILTERS, profileFitsBrowse, type BrowseFilters,
+} from "@/lib/match/browse-filters";
 import { type BrowseScoreRow, type BrowseView } from "@/lib/match/browse-match";
-import type { DiscoverFeedInfo, DiscoverPageInfo } from "@/lib/match/browse-query";
+import {
+  DISCOVER_BATCH_SIZE, DISCOVER_SCAN_MAX_BATCHES, type DiscoverFeedInfo, type DiscoverPageInfo,
+} from "@/lib/match/browse-query";
+
+const DISCOVER_VIEW_ALL_CAP = DISCOVER_BATCH_SIZE * DISCOVER_SCAN_MAX_BATCHES;
 import { pageCount, pageItems } from "@/lib/match/inbox-card";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 import { withDiscoverResultsReturn } from "@/lib/ui/dismiss";
@@ -27,16 +33,16 @@ const DEFAULT_VIEWS: ViewItem[] = [
     id: "smart",
     label: "Smart picks",
     short: "Smart",
-    hint: "Suggestions based on stated preferences",
+    hint: "Closest to what you asked for",
     empty: "No matching profiles here yet",
   },
-  { id: "kundali", label: "Kundali match", short: "Kundali", hint: "18 or more of 36", empty: "No kundali matches here yet" },
+  { id: "kundali", label: "Kundali match", short: "Kundali", hint: "Charts that align · 18 of 36+", empty: "No kundali matches here yet" },
 ];
 
 const EXTRA_VIEWS: ViewItem[] = [
-  { id: "nearby", label: "Nearby", short: "Nearby", hint: "Within 100 km, or by region when your city isn’t set", empty: "No nearby profiles yet" },
-  { id: "community", label: "Same community", short: "Same community", hint: "Your community", empty: "No one from your community yet" },
-  { id: "custom", label: "Advanced filter", short: "Advanced filter", hint: "Age, city, community", empty: "No profiles match these choices" },
+  { id: "nearby", label: "Nearby", short: "Nearby", hint: "Close to where you live", empty: "No nearby profiles yet" },
+  { id: "community", label: "Same community", short: "Community", hint: "People from your community", empty: "No one from your community yet" },
+  { id: "custom", label: "Advanced filter", short: "Filter", hint: "Age, city, community and more", empty: "No profiles match these choices" },
 ];
 
 const ALL_VIEWS = [...DEFAULT_VIEWS, ...EXTRA_VIEWS];
@@ -75,7 +81,7 @@ function emptyLine(view: BrowseView, houseCount: number, filtered: boolean): str
   if (view === "custom") {
     return filtered
       ? "No one matches these filters. Widen the age or the city."
-      : "Choose filters, then tap Apply to see profiles.";
+      : "No eligible profiles right now. Blocks, past interests, or hide-from settings can shrink this list.";
   }
   if (houseCount === 0) return "No profiles to show in this category yet.";
   if (view === "nearby") return "No nearby profiles here yet. Try Smart picks or change the location filter.";
@@ -281,7 +287,11 @@ export function BrowseClient({
             <p>{notice}</p>
             <div className="browse-panel-actions">
               {gate === "retry"
-                ? <Link href={stageHref} className={btnPrimary} prefetch={false} scroll={false}>Try again</Link>
+                ? (
+                  stageHref.startsWith("/browse/results") || stageHref.startsWith("/browse/filter")
+                    ? <HardNavLink href={stageHref} className={btnPrimary}>Try again</HardNavLink>
+                    : <Link href={stageHref} className={btnPrimary} prefetch={false} scroll={false}>Try again</Link>
+                )
                 : <Link href={guidance[gate].href} className={btnPrimary}>{guidance[gate].label}</Link>}
               <Link href="/about?tab=help" className={btnGhost} scroll={false}>Contact support</Link>
             </div>
@@ -300,10 +310,20 @@ export function BrowseClient({
               />
             ) : (
               <header className="sx-results-head">
-                <p>{resultCount} {resultCount === 1 ? "profile" : "profiles"} · {currentView.hint}</p>
-                {currentView.id === "custom" ? <Link className={btnGhost} href={filterHref(initialFilters)} prefetch={false} scroll={false}>Edit filters</Link> : null}
+                <p>
+                  {resultCount} {resultCount === 1 ? "profile" : "profiles"} ·{" "}
+                  {currentView.id === "custom" ? browseFilterSummary(initialFilters) : currentView.hint}
+                </p>
+                {currentView.id === "custom" ? (
+                  <HardNavLink className={btnGhost} href={filterHref(initialFilters)}>Edit filters</HardNavLink>
+                ) : null}
               </header>
             )}
+            {fullResults && currentView.id !== "custom" && !viewNotes?.[currentView.id] ? (
+              <p className="sx-note">
+                Ranked from the newest eligible profiles (up to {DISCOVER_VIEW_ALL_CAP}).
+              </p>
+            ) : null}
             {viewNotes?.[currentView.id] && shown.length ? <p className="sx-note">{viewNotes[currentView.id]}</p> : null}
             {shown.length ? (
               <ul className="sx-grid is-results-list">
@@ -319,14 +339,20 @@ export function BrowseClient({
               </ul>
             ) : filterPage ? null : (
               <div className="sx-empty">
-                <h3>{viewNotes?.[currentView.id] || emptyLine(currentView.id, houseCount, customApplied && !serverResults)}</h3>
+                <h3>{viewNotes?.[currentView.id] || emptyLine(
+                  currentView.id,
+                  houseCount,
+                  currentView.id === "custom"
+                    ? (serverResults ? browseFiltersActive(initialFilters) : customApplied)
+                    : false,
+                )}</h3>
               </div>
             )}
             {pages > 1 ? (
               <nav className="sx-pager" aria-label="Search pages">
                 {currentPage > 1 ? (
                   serverResults
-                    ? <Link className={btnGhost} href={pageHref(currentPage - 1)} prefetch={false} scroll={false}>Previous</Link>
+                    ? <HardNavLink className={btnGhost} href={pageHref(currentPage - 1)}>Previous</HardNavLink>
                     : <button type="button" className={btnGhost} onClick={() => setPage(currentPage - 1)}>Previous</button>
                 ) : (
                   <span />
@@ -334,7 +360,7 @@ export function BrowseClient({
                 <p>Page {currentPage} of {pages}</p>
                 {currentPage < pages ? (
                   serverResults
-                    ? <Link className={btnGhost} href={pageHref(currentPage + 1)} prefetch={false} scroll={false}>Next</Link>
+                    ? <HardNavLink className={btnGhost} href={pageHref(currentPage + 1)}>Next</HardNavLink>
                     : <button type="button" className={btnGhost} onClick={() => setPage(currentPage + 1)}>Next</button>
                 ) : (
                   <span />
@@ -345,7 +371,7 @@ export function BrowseClient({
         ) : (
           <section className="sx-discover-tabs" aria-label="Discover categories">
             <div className="sx-discover-toolbar">
-              <div className="sx-tabs" role="tablist" aria-label="Match categories">
+              <div className="sx-tabs is-3d" role="tablist" aria-label="Match categories">
                 {PREVIEW_VIEWS.map((item) => {
                   const notes = rankedByView[item.id] ?? [];
                   const count = feedTabCount(item, notes, feedInfo);
@@ -359,9 +385,10 @@ export function BrowseClient({
                       aria-selected={selected}
                       aria-controls={`discover-panel-${item.id}`}
                       tabIndex={selected ? 0 : -1}
-                      className={`sx-tab${selected ? " is-on" : ""}`}
+                      className={`sx-tab is-3d${selected ? " is-on" : ""}`}
                       onClick={() => setFeedTab(item.id)}
                     >
+                      <span className="sx-tab-glow" aria-hidden />
                       <b>{item.short}</b>
                       {count != null ? <em>{count}</em> : null}
                     </button>
@@ -377,13 +404,15 @@ export function BrowseClient({
             </div>
 
             <div
+              key={activeFeed.id}
               className="sx-discover-panel"
               role="tabpanel"
               id={`discover-panel-${activeFeed.id}`}
               aria-labelledby={`discover-tab-${activeFeed.id}`}
             >
-              <header className="sx-results-head">
+              <header className="sx-results-head is-discover">
                 <div>
+                  <p className="sx-discover-kicker">Discover</p>
                   <h2>{activeFeed.label}</h2>
                   <p>
                     {feedCount != null

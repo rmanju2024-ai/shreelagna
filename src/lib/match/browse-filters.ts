@@ -76,6 +76,26 @@ export function browseFiltersActive(filters: BrowseFilters): boolean {
   );
 }
 
+/** Empty Apply must hit discover_page as `{}` so SQL skips facet checks entirely. */
+export function discoverFiltersPayload(filters: BrowseFilters): BrowseFilters | Record<string, never> {
+  return browseFiltersActive(filters) ? filters : {};
+}
+
+/** Results header line — never imply Age/city/community when nothing was chosen. */
+export function browseFilterSummary(filters: BrowseFilters): string {
+  if (!browseFiltersActive(filters)) return "No filters";
+  const parts: string[] = [];
+  if (filters.ageMin != null && filters.ageMax != null) parts.push(`${filters.ageMin}–${filters.ageMax} yrs`);
+  else if (filters.ageMin != null) parts.push(`${filters.ageMin}+ yrs`);
+  else if (filters.ageMax != null) parts.push(`Up to ${filters.ageMax} yrs`);
+  const kindLabel = (value: string) => (value === "vadhu" ? "Bride" : value === "vara" ? "Groom" : value);
+  for (const value of filters.kind.map(kindLabel)) parts.push(value);
+  for (const key of ["city", "state", "country", "community", "religion", "lifestyle", "education", "income"] as const) {
+    for (const value of filters[key]) parts.push(value);
+  }
+  return parts.slice(0, 4).join(", ") || "Custom filters";
+}
+
 export function namedBrowseFilter(name: string, filters: BrowseFilters, id?: string): SavedBrowseFilter | null {
   const label = name.trim().replace(/\s+/g, " ").slice(0, 48);
   if (!label || !browseFiltersActive(filters)) return null;

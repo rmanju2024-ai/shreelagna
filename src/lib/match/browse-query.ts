@@ -1,6 +1,6 @@
 import { pickPrimaryPhotoMap } from "@/lib/match/inbox-card";
 import { discoverPhotosVisible } from "@/lib/match/photo-privacy";
-import { type BrowseFilters } from "@/lib/match/browse-filters";
+import { discoverFiltersPayload, type BrowseFilters } from "@/lib/match/browse-filters";
 
 export const BROWSE_PROFILE_SELECT_STAR: string = "*, religions(name), communities(name)";
 export const LOOK_PROFILE_SELECT =
@@ -54,7 +54,7 @@ export async function loadDiscoverCustom(
   page: number,
 ): Promise<{ rows: DiscoverRow[]; info: DiscoverPageInfo } | null> {
   const { data, error } = await rpc("discover_page", {
-    p_mine: mine, p_filters: filters, p_page: page, p_limit: DISCOVER_PAGE_SIZE, p_exact: true,
+    p_mine: mine, p_filters: discoverFiltersPayload(filters), p_page: page, p_limit: DISCOVER_PAGE_SIZE, p_exact: true,
   });
   const result = object(data);
   const rows = result?.rows;

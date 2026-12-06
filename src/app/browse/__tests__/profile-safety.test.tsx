@@ -45,7 +45,7 @@ describe("profile safety and close behaviour", () => {
     render(<BackLink fallback="/browse">Close</BackLink>);
     fireEvent.click(screen.getByText("Close"));
     expect(back).not.toHaveBeenCalled();
-    expect(replace).toHaveBeenCalledWith("/browse");
+    expect(replace).toHaveBeenCalledWith("/browse", { scroll: false });
     expect(push).not.toHaveBeenCalled();
   });
 

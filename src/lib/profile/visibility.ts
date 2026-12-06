@@ -13,12 +13,20 @@ export function isListedProfileStatus(status: string | null | undefined): boolea
   return status === "active" || status === "pending_review";
 }
 
-/** A member may open Discover with a draft, a paused listing, or a profile awaiting house review. */
+/**
+ * Chat / interest-side activity: draft, review, live, or self-hidden.
+ * House hold (on_hold) is excluded so messaging stays locked until staff release.
+ */
 export function canSearchFamilies(status: string | null | undefined): boolean {
   if (!status || status === "draft" || status === "pending_review" || status === "active" || status === "hidden") {
     return true;
   }
   return false;
+}
+
+/** Discover list + open opposite cards. Includes on_hold so the feed never shows unopenable cards. */
+export function canBrowseDiscover(status: string | null | undefined): boolean {
+  return canSearchFamilies(status) || status === "on_hold";
 }
 
 export function canViewProfile(args: {
@@ -39,7 +47,7 @@ export function canViewProfile(args: {
     return true;
   }
   if (!isListedProfileStatus(args.targetStatus)) return false;
-  if (args.viewerStatus != null && !canSearchFamilies(args.viewerStatus)) return false;
+  if (args.viewerStatus != null && !canBrowseDiscover(args.viewerStatus)) return false;
   if (!args.viewerType) return false;
   return args.targetType === oppositeType(args.viewerType);
 }

@@ -138,4 +138,14 @@ it("does not treat a failed second batch as the full result", async () => {
     expect(parseDiscoverPage("9999999999")).toBe(2_147_483_647);
     expect(parseDiscoverPage("2z")).toBe(1);
   });
+
+  it("sends empty advanced filters as {} so discover_page skips facets", async () => {
+    const rpc = vi.fn(async () => ({ data: { rows: rows.slice(0, 1), page: 1, total: 1 }, error: null }));
+    expect(await loadDiscoverCustom(rpc, "me", EMPTY_BROWSE_FILTERS, 1)).toEqual({
+      rows: rows.slice(0, 1), info: { total: 1, page: 1, pageSize: 10 },
+    });
+    expect(rpc).toHaveBeenCalledWith("discover_page", {
+      p_mine: "me", p_filters: {}, p_page: 1, p_limit: 10, p_exact: true,
+    });
+  });
 });

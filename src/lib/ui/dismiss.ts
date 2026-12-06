@@ -74,6 +74,21 @@ export function browseSectionHref(id: string) {
   return search ? `${base}?${search}` : base;
 }
 
+/** Preserve real query strings when /browse/[id] intercepts filter|results soft navigations. */
+export function browseSectionHrefWithSearch(
+  id: string,
+  searchParams?: Record<string, string | string[] | undefined>,
+) {
+  const section = browseSectionHref(id);
+  if (!section || !searchParams || (id !== "filter" && id !== "results")) return section;
+  const url = new URL(section, "https://local.invalid");
+  for (const [key, value] of Object.entries(searchParams)) {
+    const raw = Array.isArray(value) ? value[0] : value;
+    if (typeof raw === "string" && raw.trim()) url.searchParams.set(key, raw);
+  }
+  return `${url.pathname}${url.search}`;
+}
+
 export function profileOpenHref(id: string, from: string) {
   if (from === "look") {
     return `/desk/people?open=${encodeURIComponent(id)}&from=look`;

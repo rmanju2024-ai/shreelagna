@@ -15,7 +15,7 @@ import { loadFaithCatalog } from "@/lib/profile/load-form-lists";
 import { formatHeightImperial } from "@/lib/profile/match-compare";
 import { displayFirstName, profileKindLabel } from "@/lib/profile/options";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
-import { canSearchFamilies, oppositeType } from "@/lib/profile/visibility";
+import { canBrowseDiscover, oppositeType } from "@/lib/profile/visibility";
 import { syncSingleActiveProfile, workingProfileId } from "@/lib/profile/working-profile";
 import { profileOpenHref } from "@/lib/ui/dismiss";
 import { Suspense } from "react";
@@ -136,7 +136,7 @@ async function BrowseFeed({
           .maybeSingle();
         return fallback.error ? null : fallback.data as Record<string, unknown> | null;
       })();
-      if (!canSearchFamilies(listedMine?.status) && listedMine?.status !== "on_hold") {
+      if (!canBrowseDiscover(listedMine?.status)) {
         mine = await minePromise;
         noticeKind = "restricted";
         notice = "This profile cannot search right now.";

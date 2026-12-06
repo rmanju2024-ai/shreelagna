@@ -12,11 +12,9 @@ export function BackLink({ fallback, className, children }: { fallback: string; 
       href={fallback}
       className={className}
       onClick={(event) => {
+        // Full document navigation for Discover results — soft replace is intercepted as id "results".
+        if (discoverResultsReturnHref(fallback)) return;
         event.preventDefault();
-        if (discoverResultsReturnHref(fallback)) {
-          router.replace(fallback, { scroll: false });
-          return;
-        }
         dismissTo(router, fallback);
       }}
     >

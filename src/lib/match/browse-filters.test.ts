@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   browseFilterQuery,
+  browseFilterSummary,
+  discoverFiltersPayload,
+  EMPTY_BROWSE_FILTERS,
   namedBrowseFilter,
   parseBrowseFilters,
   profileFitsBrowse,
@@ -58,6 +61,18 @@ describe("browse filters", () => {
         parseBrowseFilters({ religion: "Hindu", community: "Iyer", lifestyle: "Vegetarian", income: "₹15–20 lakh" }),
       ),
     ).toBe(true);
+  });
+
+  it("summarizes active filters and sends {} when nothing is chosen", () => {
+    expect(browseFilterSummary(EMPTY_BROWSE_FILTERS)).toBe("No filters");
+    expect(discoverFiltersPayload(EMPTY_BROWSE_FILTERS)).toEqual({});
+    expect(browseFilterSummary(parseBrowseFilters({ age_min: "25", age_max: "32", city: "Bengaluru" }))).toBe(
+      "25–32 yrs, Bengaluru",
+    );
+    expect(discoverFiltersPayload(parseBrowseFilters({ city: "Mysuru" }))).toEqual({
+      ...EMPTY_BROWSE_FILTERS,
+      city: ["Mysuru"],
+    });
   });
 
   it("names a custom filter and round-trips saved JSON", () => {

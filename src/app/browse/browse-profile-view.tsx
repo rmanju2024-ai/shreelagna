@@ -23,6 +23,7 @@ import { recordAndDeliverNotice } from "@/lib/notify/house-notice";
 import { createServiceClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { HardNavLink } from "@/components/hard-nav-link";
 import { btnGhost } from "@/lib/ui/classes";
 import {
   ageFromDob,
@@ -63,7 +64,7 @@ function UnavailableBrowse({ from, resultsHref }: { from?: string; resultsHref: 
         <p className="mt-4 max-w-xl text-sm text-[var(--muted)]">
           This profile cannot be opened. It may be paused, removed, or no longer on Search.
         </p>
-        {resultsHref ? <Link className={`${btnGhost} mt-4`} href={resultsHref} prefetch={false} scroll={false}>Back to results</Link>
+        {resultsHref ? <HardNavLink className={`${btnGhost} mt-4`} href={resultsHref}>Back to results</HardNavLink>
           : leave ? <Link className={`${btnGhost} mt-4`} href={leave.href} scroll={false}>{leave.label}</Link> : null}
       </div>
     </div>

@@ -95,7 +95,7 @@ describe("Discover feed", () => {
   it("shows categories as tabs and lists the active tab only", () => {
     show();
     expect(screen.getByRole("tablist", { name: "Match categories" })).toBeTruthy();
-    for (const label of ["Smart", "Kundali", "Nearby", "Same community"]) {
+    for (const label of ["Smart", "Kundali", "Nearby", "Community"]) {
       expect(screen.getByRole("tab", { name: new RegExp(label, "i") })).toBeTruthy();
     }
     expect(screen.getByRole("heading", { name: "Smart picks" })).toBeTruthy();

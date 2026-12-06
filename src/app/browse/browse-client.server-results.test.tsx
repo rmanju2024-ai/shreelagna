@@ -1,20 +1,27 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { EMPTY_BROWSE_FILTERS, parseBrowseFilters } from "@/lib/match/browse-filters";
 import { emptyBrowseBuckets, type BrowseScoreRow } from "@/lib/match/browse-match";
 import { BrowseClient } from "./browse-client";
 
 const replace = vi.fn();
+const assign = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
 }));
 
+beforeEach(() => {
+  vi.stubGlobal("location", { ...window.location, assign });
+});
+
 afterEach(() => {
   cleanup();
   replace.mockClear();
+  assign.mockClear();
+  vi.unstubAllGlobals();
 });
 
 it("renders an already filtered server page, exact total and URL-backed pager", () => {
@@ -65,11 +72,9 @@ it("submits edited filters to the server results route and keeps the selected ci
   expect(data.view).toBe("custom");
   expect(parseBrowseFilters(data)).toEqual({ ...filters, ageMin: 25 });
   expect(fireEvent.submit(form)).toBe(false);
-  expect(replace).toHaveBeenCalledWith(
-    expect.stringMatching(/^\/browse\/results\?/),
-    { scroll: false },
-  );
-  const href = String(replace.mock.calls[0]?.[0] ?? "");
+  expect(assign).toHaveBeenCalledWith(expect.stringMatching(/^\/browse\/results\?/));
+  expect(replace).not.toHaveBeenCalled();
+  const href = String(assign.mock.calls[0]?.[0] ?? "");
   expect(href).toContain("view=custom");
   expect(href).toContain("city=Mysuru");
   expect(href).toContain("age_min=25");
@@ -91,7 +96,8 @@ it("keeps a city independently searchable and explains an inverted age range bef
   expect(document.activeElement).toBe(end);
   fireEvent.change(end, { target: { value: "50" } });
   expect(fireEvent.submit(form)).toBe(false);
-  expect(replace).toHaveBeenCalledWith(expect.stringMatching(/^\/browse\/results\?/), { scroll: false });
+  expect(assign).toHaveBeenCalledWith(expect.stringMatching(/^\/browse\/results\?/));
+  expect(replace).not.toHaveBeenCalled();
 });
 
 it("shows a retry with the same search instead of asking the member to create a profile", () => {

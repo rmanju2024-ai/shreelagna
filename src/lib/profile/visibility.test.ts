@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canBrowseDiscover,
   canSearchFamilies,
   canViewProfile,
   isListedProfileStatus,
@@ -44,6 +45,22 @@ describe("visibility", () => {
     expect(canSearchFamilies("on_hold")).toBe(false);
     expect(canSearchFamilies("banned")).toBe(false);
     expect(canSearchFamilies("married")).toBe(false);
+  });
+
+  it("lets on_hold browse Discover and open cards without unlocking chat", () => {
+    expect(canBrowseDiscover("on_hold")).toBe(true);
+    expect(canBrowseDiscover("banned")).toBe(false);
+    expect(
+      canViewProfile({
+        viewerType: "vadhu",
+        viewerStatus: "on_hold",
+        targetType: "vara",
+        targetStatus: "active",
+        isOwner: false,
+        isStaff: false,
+      }),
+    ).toBe(true);
+    expect(canSearchFamilies("on_hold")).toBe(false);
   });
 
   it("blocks hidden and deleted profiles", () => {
