@@ -8,7 +8,10 @@ export function makeOtpCode(): string {
 }
 
 export function otpSecret(): string {
-  return process.env.ARATTAI_OTP_SECRET || process.env.WHATSAPP_OTP_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "marriageconnect-dev-otp";
+  const secret = process.env.ARATTAI_OTP_SECRET || process.env.WHATSAPP_OTP_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV !== "production") return "marriageconnect-dev-otp";
+  throw new Error("OTP secret is not configured");
 }
 
 export function hashOtp(mobile: string, code: string, secret = otpSecret()): string {

@@ -23,10 +23,13 @@ export async function GET(_request: Request, context: { params: Promise<{ caseId
   if (!store) return new Response("Not found", { status: 404 });
   const { data: item } = await store
     .from("profile_verification_cases")
-    .select("id, profile_id, status")
+    .select("id, profile_id, status, assigned_to")
     .eq("id", caseId)
     .maybeSingle();
   if (!item || !isOpenVerification(item.status)) return new Response("Not found", { status: 404 });
+  if (!desk.admin && item.assigned_to !== desk.me.id) {
+    return new Response("Not found", { status: 404 });
+  }
   const path = `${evidenceFolder(item.profile_id, item.id)}/${fileName}`;
   const downloaded = await store.storage.from(EVIDENCE_BUCKET).download(path);
   if (downloaded.error || !downloaded.data) return new Response("Not found", { status: 404 });

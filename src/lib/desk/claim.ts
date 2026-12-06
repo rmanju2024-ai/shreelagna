@@ -35,3 +35,15 @@ export function deskClaimHint(
   }
   return "Only the assigned staff member can change status or add notes.";
 }
+
+export type DeskAssigneeGate = "ok" | "unassigned" | "held";
+
+export function deskAssigneeGate(
+  assignedTo: string | null | undefined,
+  meId: string | null | undefined,
+): DeskAssigneeGate {
+  const owner = deskWorkOwner(assignedTo, meId);
+  if (owner === "mine") return "ok";
+  if (owner === "unassigned") return "unassigned";
+  return "held";
+}

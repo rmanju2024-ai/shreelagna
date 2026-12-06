@@ -75,11 +75,17 @@ export async function sendMobileOtp(profileId: string | null | undefined, mobile
   }
 
   const code = makeOtpCode();
+  let codeHash: string;
+  try {
+    codeHash = hashOtp(mobile, code);
+  } catch {
+    return { ok: false, error: "Mobile verification is not configured. Ask an admin." };
+  }
   const { error: insertError } = await db.from("whatsapp_otps").insert({
     user_id: me.id,
     profile_id: profile?.id ?? null,
     mobile,
-    code_hash: hashOtp(mobile, code),
+    code_hash: codeHash,
     purpose: "verify_mobile",
     expires_at: new Date(Date.now() + OTP_TTL_MS).toISOString(),
   });

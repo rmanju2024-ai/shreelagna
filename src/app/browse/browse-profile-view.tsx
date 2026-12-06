@@ -445,6 +445,10 @@ export async function BrowseProfileView({
   if (!profile) return unavailable();
 
   const own = me.id === profile.created_by;
+  // Member JWT can SELECT the row via RLS; never surface contact numbers except to owner/staff.
+  if (!own && !isStaff && "subject_mobile" in profile) {
+    profile = { ...profile, subject_mobile: null };
+  }
   const staffPreview = Boolean(isStaff && !own && (preview === "1" || isStaffProfilePreview(from)));
   let viewerType: ProfileType | null = null;
   let viewerStatus: string | null = null;

@@ -53,9 +53,11 @@ export default async function DeskAuditPage({
         <p className="browse-saved-note">
           {total} {total === 1 ? "event" : "events"}. Newest first. Staff and admin moves only; ticket work stays on Cases.
         </p>
-        <a href={exportHref} className={btnGhost}>
-          Export latest 5,000
-        </a>
+        {desk.admin ? (
+          <a href={exportHref} className={btnGhost}>
+            Export latest 5,000
+          </a>
+        ) : null}
       </div>
       {rows.length ? (
         <div className="desk-audit-scroll" role="region" aria-label="Staff and admin audit events" tabIndex={0}>

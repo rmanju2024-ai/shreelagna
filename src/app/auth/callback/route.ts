@@ -16,9 +16,8 @@ function googleStateNext(state: string): string | null {
 
 async function exchangeGoogleCode(code: string, redirectUri: string): Promise<string | null> {
   const secret = process.env.GOOGLE_CLIENT_SECRET?.trim();
-  const clientId = process.env.GOOGLE_CLIENT_ID?.trim() ||
-    "529323384894-77f22p3otuk3aglr3hu53jdum22pnd5n.apps.googleusercontent.com";
-  if (!secret) return null;
+  const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+  if (!secret || !clientId) return null;
   const body = new URLSearchParams({
     code,
     client_id: clientId,

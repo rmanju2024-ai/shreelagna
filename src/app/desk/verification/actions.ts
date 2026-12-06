@@ -15,9 +15,10 @@ export async function readVerificationFiles(id: string) {
   const store = createServiceClient();
   if (!store) return null;
   const { data: item, error } = await store.from("profile_verification_cases")
-    .select("id, profile_id, status").eq("id", id).maybeSingle();
+    .select("id, profile_id, status, assigned_to").eq("id", id).maybeSingle();
   if (error || !item) return null;
   if (!isOpenVerification(item.status)) return [];
+  if (!desk.admin && item.assigned_to !== desk.me.id) return null;
   const { names } = await readEvidenceNames(store, evidenceFolder(item.profile_id, item.id));
   return names?.map((name) => ({ url: `/desk/verification/file/${item.id}/${encodeURIComponent(name)}` })) ?? null;
 }

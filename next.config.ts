@@ -4,12 +4,19 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL?.includes("supabase.co
   ? process.env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/$/, "")
   : "https://polctldhftsztcjwsvel.supabase.co";
 
+const siteHost = process.env.NEXT_PUBLIC_SITE_URL
+  ? process.env.NEXT_PUBLIC_SITE_URL.replace(/^https?:\/\//, "").replace(/\/$/, "")
+  : "www.marriageconnect.in";
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
   experimental: {
     optimizePackageImports: ["@supabase/supabase-js", "@supabase/ssr"],
-    serverActions: { bodySizeLimit: "6mb" },
+    serverActions: {
+      bodySizeLimit: "6mb",
+      allowedOrigins: [siteHost, "www.marriageconnect.in", "marriageconnect.in", "localhost:3000"],
+    },
     staleTimes: {
       dynamic: 30,
       static: 180,
@@ -47,10 +54,10 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+              `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
               "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: blob: https:",
-              "media-src 'self' blob: https:",
+              `img-src 'self' data: blob: ${supabaseHost} https://*.supabase.co`,
+              `media-src 'self' blob: ${supabaseHost} https://*.supabase.co`,
               "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://accounts.google.com https://*.zoho.in https://*.arattai.in https://fcm.googleapis.com https://fcmregistrations.googleapis.com https://web.push.apple.com",
               "font-src 'self' data:",
               "worker-src 'self'",
@@ -58,6 +65,10 @@ const nextConfig: NextConfig = {
               "base-uri 'self'",
               "form-action 'self'",
             ].join("; "),
+          },
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000; includeSubDomains; preload",
           },
         ],
       },

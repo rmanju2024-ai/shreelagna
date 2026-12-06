@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canClaimDeskWork, canEditDeskWork, deskClaimHint, deskWorkOwner } from "./claim";
+import { canClaimDeskWork, canEditDeskWork, deskAssigneeGate, deskClaimHint, deskWorkOwner } from "./claim";
 import { isClosedDeskStatus } from "./sla";
 
 describe("desk claim gate", () => {
@@ -27,5 +27,8 @@ describe("desk claim gate", () => {
     expect(deskClaimHint(null, "staff")).toMatch(/Take this first/);
     expect(deskClaimHint("other", "staff")).toMatch(/assigned staff member/);
     expect(deskClaimHint("staff", "staff")).toBeNull();
+    expect(deskAssigneeGate(null, "staff")).toBe("unassigned");
+    expect(deskAssigneeGate("staff", "staff")).toBe("ok");
+    expect(deskAssigneeGate("other", "staff")).toBe("held");
   });
 });

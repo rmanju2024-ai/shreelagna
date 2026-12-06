@@ -91,11 +91,12 @@ export async function setProfileTrustTier(formData: FormData) {
   // publish the states this screen can substantiate today.
   if (!id || !["submitted", "mobile_confirmed", "details_reviewed"].includes(trustTier)) return;
   const db = createServiceClient() ?? desk.supabase;
-  const { data: profile } = await db.from("profiles").select("id, created_by").eq("id", id).maybeSingle();
+  const { data: profile } = await db.from("profiles").select("id, created_by, assigned_to").eq("id", id).maybeSingle();
   if (!profile) return;
+  if (!profile.assigned_to || profile.assigned_to !== desk.me?.id) return;
   const { data: owner } = await db.from("app_users").select("role").eq("id", profile.created_by).maybeSingle();
   if (owner?.role === "admin" && !desk.admin) return;
-  const { error } = await db.from("profiles").update({ trust_tier: trustTier }).eq("id", id);
+  const { error } = await db.from("profiles").update({ trust_tier: trustTier }).eq("id", id).eq("assigned_to", desk.me.id);
   if (error) return;
   await writeAudit({ actorUserId: desk.me?.id, actorRole: desk.me?.role, action: "profile.trust_tier", entityType: "profile", entityId: id, metadata: { trustTier } });
   refresh();
@@ -107,6 +108,7 @@ export async function deleteDeskProfile(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const desk = await requireDesk("/desk/profiles");
   if (!desk.allowed) return { ok: false, error: "Not allowed." };
+  if (!desk.admin) return { ok: false, error: "Only an admin can delete a profile from Desk." };
   const id = String(formData.get("profile_id") ?? "");
   if (!hasDeleteConfirmation(formData.get("confirmation"))) {
     return { ok: false, error: 'Type DELETE to confirm.' };
@@ -142,7 +144,7 @@ async function loadDeskProfile(id: string) {
   const db = createServiceClient() ?? desk.supabase;
   const { data: profile } = await db
     .from("profiles")
-    .select("id, created_by, about, siblings_note")
+    .select("id, created_by, about, siblings_note, assigned_to")
     .eq("id", id)
     .maybeSingle();
   if (!profile) return { error: "Profile not found." as const };
@@ -155,9 +157,12 @@ export async function clearContactFlags(profileId: string): Promise<{ ok: true }
   const loaded = await loadDeskProfile(profileId);
   if ("error" in loaded) return { ok: false, error: String(loaded.error ?? "Not allowed.") };
   const { desk, db, profile } = loaded;
+  if (!profile.assigned_to || profile.assigned_to !== desk.me?.id) {
+    return { ok: false, error: "Take this profile before clearing flags." };
+  }
   const hash = contactTextHash(typeof profile.about === "string" ? profile.about : "");
   const payload = { contact_flags_cleared_hash: hash };
-  const { error } = await db.from("profiles").update(payload).eq("id", profileId);
+  const { error } = await db.from("profiles").update(payload).eq("id", profileId).eq("assigned_to", desk.me.id);
   if (error) {
     if (missingPayloadColumn(error, payload)) {
       return { ok: false, error: "Run SQL 051 in Supabase, then try again." };

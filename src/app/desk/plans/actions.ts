@@ -43,6 +43,9 @@ async function writeMembership(
 ): Promise<PlanActionState> {
   const desk = await requireDesk(deskPath);
   if (!desk.allowed) return { ok: false, error: "Only Desk staff can change memberships." };
+  if (operation === "grant" && !desk.admin) {
+    return { ok: false, error: "Only an admin can grant a plan." };
+  }
 
   const { data, error } = await desk.supabase
     .rpc("write_desk_membership", { p_operation: operation, p_membership_id: id, ...fields })

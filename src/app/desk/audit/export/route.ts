@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const desk = await requireDesk("/desk/audit");
-  if (!desk.allowed) return new Response("Forbidden", { status: 403 });
+  if (!desk.allowed || !desk.admin) return new Response("Forbidden", { status: 403 });
   const kind = parseAuditKind(new URL(request.url).searchParams.get("kind"));
   const db = createServiceClient() ?? desk.supabase;
   const output: ReturnType<typeof formatAuditCsvRow>[] = [];

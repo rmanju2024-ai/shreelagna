@@ -209,8 +209,12 @@ export default async function DeskPlansPage({
           </PlanCatalogForm>
           ) : null}
       </div>
-      <GrantPlanForm catalog={catalog.map(({ code, name, months, priceInr }) => ({ code, name, months, priceInr }))}
-        initialRequestId={randomUUID()} />
+      {desk.admin ? (
+        <GrantPlanForm catalog={catalog.map(({ code, name, months, priceInr }) => ({ code, name, months, priceInr }))}
+          initialRequestId={randomUUID()} />
+      ) : (
+        <p className="browse-saved-note">Only an admin can grant a plan by profile ID. Staff can still confirm paid requests.</p>
+      )}
       <ul className="desk-staff-list">
         {listed.error ? (
           <li className="desk-empty">Could not load memberships. Reload to try again.</li>

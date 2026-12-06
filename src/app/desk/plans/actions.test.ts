@@ -68,6 +68,15 @@ describe("Desk membership actions", () => {
     expect(mocks.notify).not.toHaveBeenCalled();
   });
 
+  it("blocks free plan grants for non-admin staff", async () => {
+    mocks.requireDesk.mockResolvedValueOnce({
+      allowed: true, admin: false, me: { id: "staff", role: "service" }, supabase: { rpc: mocks.rpc },
+    });
+    await expect(grantPlan(null, form({ request_id: id, member: "MC-IN-F-11", plan: "plus5" })))
+      .resolves.toMatchObject({ ok: false, error: "Only an admin can grant a plan." });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
   it("retains a grant key on uncertain failure and suppresses duplicate grant side effects", async () => {
     mocks.single
       .mockResolvedValueOnce({ data: null, error: { code: "transport" } })

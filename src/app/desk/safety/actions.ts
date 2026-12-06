@@ -26,11 +26,13 @@ export async function updateSafetyCase(formData: FormData): Promise<SafetySaveRe
   if (!isSafetyReportId(id) || !STATUSES.includes(status) || !formData.has("expected_status")
     || (expected && !STATUSES.includes(expected))) return { kind: "error" };
   const db = createServiceClient() ?? desk.supabase;
+  const assigneeId = desk.me?.id ?? null;
+  if (!assigneeId) return { kind: "error" };
   const { data: owned, error: ownedError } = await db.from("safety_reports")
     .select("assigned_to").eq("id", id).maybeSingle();
   if (ownedError || !owned) return { kind: "error" };
   if (!owned.assigned_to) return { kind: "unassigned" };
-  if (owned.assigned_to !== desk.me?.id) return { kind: "held" };
+  if (owned.assigned_to !== assigneeId) return { kind: "held" };
   const patch: {
     status: string;
     staff_note?: string;
@@ -38,7 +40,7 @@ export async function updateSafetyCase(formData: FormData): Promise<SafetySaveRe
     reviewed_at?: string;
   } = {
     status,
-    reviewed_by: desk.me?.id ?? null,
+    reviewed_by: assigneeId,
   };
   if (staffNote) {
     patch.staff_note = staffNote;
@@ -46,7 +48,8 @@ export async function updateSafetyCase(formData: FormData): Promise<SafetySaveRe
   } else if (status === "resolved" || status === "dismissed") {
     patch.reviewed_at = new Date().toISOString();
   }
-  const update = db.from("safety_reports").update(patch).eq("id", id);
+  // Keep the assignee predicate on the write so a mid-flight reassign cannot slip through.
+  const update = db.from("safety_reports").update(patch).eq("id", id).eq("assigned_to", assigneeId);
   const { data: report, error } = await (expected ? update.eq("status", expected) : update.is("status", null))
     .select("reporter_profile_id, reported_profile_id").maybeSingle();
   if (error) return { kind: "error" };

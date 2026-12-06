@@ -3,7 +3,7 @@ import { InboxSwitcher, InboxSwitcherNav } from "@/components/inbox-switcher";
 import { LikesSeen } from "@/components/likes-seen";
 import { InboxBoard } from "@/app/app/interests/inbox-board";
 import { SECTIONS, type SectionId } from "@/lib/match/likes-sections";
-import { expireStaleInterests } from "@/app/app/match/actions";
+import { expireStaleInterestsForMember } from "@/lib/match/expire-interests";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import {
@@ -97,7 +97,7 @@ export async function InterestsView({ only, feedback }: {
 
   const working = await requireWorkingProfile(supabase, me);
   const myId = working.id;
-  after(() => expireStaleInterests(working.id));
+  after(() => expireStaleInterestsForMember(working.id));
 
   return (
     <PageShell>
