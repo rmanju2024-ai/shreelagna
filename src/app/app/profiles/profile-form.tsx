@@ -14,6 +14,7 @@ import {
   DONT_KNOW,
   NOT_APPLICABLE,
   choiceLabel,
+  maritalAsksChildren,
 } from "@/lib/profile/options";
 import { GOTRA_OTHER } from "@/lib/profile/gotras";
 import { citiesForState, pickListed, sortLabels, type FormLists } from "@/lib/profile/form-lists";
@@ -103,6 +104,10 @@ export function ProfileForm({
   const [who, setWho] = useState(values?.creator_relationship ?? "self");
   const [poster, setPoster] = useState(who === "self" ? "self" : "family");
   const familyRoles = roles.filter((r) => r.value !== "self");
+  const [maritalStatus, setMaritalStatus] = useState(values?.marital_status ?? "");
+  const [childrenCount, setChildrenCount] = useState(
+    values?.children_count != null ? String(values.children_count) : "0",
+  );
   const [nativeCountry, setNativeCountry] = useState(
     pickListed(lists.countries, values?.native_country ?? "India"),
   );
@@ -172,7 +177,7 @@ export function ProfileForm({
   const needsFamilyConsent = wizard && !values?.id && !self;
   const birthMinYears = profileKind === "vara" ? 21 : 18;
   const birthDate = (
-    <Field label="Date of birth" required className="sm:col-span-2">
+    <Field label="Date of birth" required className="form-span-all">
       <BirthDatePicker
         name="date_of_birth"
         defaultValue={values?.date_of_birth ?? ""}
@@ -396,9 +401,9 @@ export function ProfileForm({
           </label>
         </div>
         )}
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
+        <div className="form-fields is-dense mt-4">
           {wizard ? birthDate : null}
-          <Field label={self ? "Your full name" : "Their full name"} required className="sm:col-span-2">
+          <Field label={self ? "Your full name" : "Their full name"} required className="form-span-all">
             <input
               name="subject_full_name"
               required
@@ -461,7 +466,7 @@ export function ProfileForm({
             </Select3d>
           </Field>
           <HopePicker
-            className="sm:col-span-2"
+            className="form-span-all"
             label="Languages known"
             help="Languages they can speak or read, besides the mother tongue."
             name="known_languages"
@@ -472,7 +477,8 @@ export function ProfileForm({
             <Select3d
               name="marital_status"
               required
-              defaultValue={values?.marital_status ?? ""}
+              value={maritalStatus}
+              onChange={(event) => setMaritalStatus(event.target.value)}
               className={inputClass}
             >
               <option value="">Select</option>
@@ -483,6 +489,29 @@ export function ProfileForm({
               ))}
             </Select3d>
           </Field>
+          {maritalAsksChildren(maritalStatus) ? (
+            <Field
+              label="Children"
+              required
+              help="How many children from the earlier marriage. Enter 0 if none."
+            >
+              <Select3d
+                name="children_count"
+                required
+                value={childrenCount}
+                onChange={(event) => setChildrenCount(event.target.value)}
+                className={inputClass}
+              >
+                {Array.from({ length: 16 }, (_, count) => (
+                  <option key={count} value={count}>
+                    {count}
+                  </option>
+                ))}
+              </Select3d>
+            </Field>
+          ) : (
+            <input type="hidden" name="children_count" value="" />
+          )}
           <Field
             label="Mobile"
             required
@@ -521,13 +550,13 @@ export function ProfileForm({
           {activeSection === "work" ? "Education and work" : activeSection === "personal" ? "Native place and residence" : "Home and vocation"}
         </h2>
         <div className="gold-ornament" />
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
+        <div className="form-fields mt-4">
           {show("personal") ? (
           <>
           <Field
             label="Grew up in"
             help="The country or place where they spent their childhood — it may differ from where they live now."
-            className="sm:col-span-2"
+            className="form-span-all"
           >
             <input
               name="grew_up_in"
@@ -537,7 +566,7 @@ export function ProfileForm({
               className={inputClass}
             />
           </Field>
-          <div className="sm:col-span-2 grid gap-5">
+          <div className="form-span-all form-fields">
             <PlaceBlock
               title="Native place"
               countryName="native_country"
@@ -569,9 +598,9 @@ export function ProfileForm({
               Native place is the same as current residence
             </label>
             {samePlace ? (
-              <div className="place-block">
+              <div className="place-block form-span-all">
                 <p className="place-block-title">Current residence</p>
-                <p className="sm:col-span-2 m-0 text-sm text-[var(--muted)]">
+                <p className="form-span-all m-0 text-sm text-[var(--muted)]">
                   Matches native place.
                 </p>
                 <input type="hidden" name="current_country" value={nativeCountry} />
@@ -733,7 +762,7 @@ export function ProfileForm({
         <p className="form-3d-kicker">{mode === "edit" ? "Habits" : "Health"}</p>
         <h2 className="form-3d-title">Health and habits</h2>
         <div className="gold-ornament" />
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
+        <div className="form-fields is-dense mt-4">
           <Field label="Diet">
             <Select3d
               name="diet"
@@ -765,7 +794,7 @@ export function ProfileForm({
           </Field>
           <Field
             label="Health status"
-            className="sm:col-span-2"
+            className="form-span-all"
             help="Optional. Blood pressure, sugar, thyroid, or any other issue you wish to mention."
           >
             <textarea
@@ -778,7 +807,7 @@ export function ProfileForm({
             />
           </Field>
           <HopePicker
-            className="sm:col-span-2"
+            className="form-span-all"
             label="Hobbies and interests"
             name="hobby_list"
             options={lists.hobbies}
@@ -793,7 +822,7 @@ export function ProfileForm({
         <p className="form-3d-kicker">{mode === "edit" ? "Faith" : "Religion"}</p>
         <h2 className="form-3d-title">Faith and Kundali</h2>
         <div className="gold-ornament" />
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
+        <div className="form-fields mt-4">
           {wizard ? null : birthDate}
           <Field label="Religion" required>
             <Select3d
@@ -866,7 +895,7 @@ export function ProfileForm({
         </div>
         <OptionalSetupDetails wizard={wizard} label="Kundali details">
           <p className="mt-2 text-sm text-[var(--muted)]">Leave anything you don’t know blank. You can add it later. Without a birth time and enough chart details, Kundali matching shows as unavailable.</p>
-          <div className="mt-4 grid gap-5 sm:grid-cols-2">
+          <div className="form-fields mt-4">
           <Field label="Time of birth">
             <BirthTimePicker name="birth_time" defaultValue={values?.birth_time ?? ""} />
           </Field>
@@ -1000,7 +1029,7 @@ export function ProfileForm({
         <p className="mt-3 text-sm text-[var(--muted)]">
           Write About here, or add a short video or voice note later from Introduction.
         </p>
-        <div className="mt-6 grid gap-5">
+        <div className="form-fields mt-4">
           <div className="field-3d">
             <span className="field-3d-label">
               {self ? "About you" : "About them"}
@@ -1029,7 +1058,7 @@ export function ProfileForm({
         <p className="mt-3 text-sm text-[var(--muted)]">
           Say as much as you wish — brothers, sisters, what parents do, and where the family lives.
         </p>
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
+        <div className="form-fields is-dense mt-4">
           <Field
             label="Family type"
             help="Nuclear is parents and children. Joint is a larger household living together."
@@ -1059,7 +1088,7 @@ export function ProfileForm({
               ))}
             </Select3d>
           </Field>
-          <Field label="Where the family lives" className="sm:col-span-2">
+          <Field label="Where the family lives" className="form-span-all">
             <input
               name="family_location"
               maxLength={120}
@@ -1122,7 +1151,7 @@ export function ProfileForm({
             selected={parseParentTags(values?.mother_occupation)}
             help="Tick several if needed — for example Passed away and Homemaker, or Dont Know if you are not sure."
           />
-          <div className="field-3d sm:col-span-2">
+          <div className="field-3d form-span-all">
             <span className="field-3d-label">
               About the family
               <FieldHelp text={`Up to ${FAMILY_NOTE_MAX} characters.`} />
@@ -1152,7 +1181,7 @@ export function ProfileForm({
             : "Set the preferences that matter to you."}
         </p>
         <OptionalSetupDetails wizard={wizard} label="Set partner preferences">
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
+        <div className="form-fields mt-4">
           <Field label="Age from">
             <Select3d
               name="pref_age_min"

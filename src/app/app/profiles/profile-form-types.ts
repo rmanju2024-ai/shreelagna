@@ -9,6 +9,7 @@ export type ProfileFormValues = {
   mother_tongue?: string | null;
   height_cm?: number | null;
   marital_status?: string | null;
+  children_count?: number | null;
   diet?: string | null;
   native_country?: string | null;
   native_state?: string | null;

@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { featuredAgeError, featuredMinAge, isAdult } from "@/lib/profile/completeness";
-import { CREATOR_ROLES, HOPE_ANY, LIVING_ARRANGEMENTS, isIndiaNative } from "@/lib/profile/options";
+import {
+  CREATOR_ROLES, HOPE_ANY, LIVING_ARRANGEMENTS, isIndiaNative, maritalAsksChildren,
+} from "@/lib/profile/options";
 import type { FormLists } from "@/lib/profile/form-lists";
 import { citiesForState } from "@/lib/profile/form-lists";
 import {
@@ -32,6 +34,10 @@ export const profileFormSchema = z.object({
   mother_tongue: z.string().trim().min(1),
   height_cm: z.coerce.number().int().min(120).max(220),
   marital_status: z.string().min(1),
+  children_count: z.preprocess(
+    (v) => (v === "" || v == null ? undefined : v),
+    z.coerce.number().int().min(0).max(15).optional(),
+  ),
   diet: z.string().optional(),
   native_country: z.string().trim().max(80).optional().or(z.literal("")),
   native_state: z.string().optional(),
@@ -244,6 +250,13 @@ export function parseProfileForm(
     }
     if (!d.marital_status || !lists.marital.some((m) => m.value === d.marital_status)) {
       return { ok: false, error: "Pick marital status from the list." };
+    }
+    if (maritalAsksChildren(d.marital_status)) {
+      if (d.children_count == null || !Number.isInteger(d.children_count) || d.children_count < 0 || d.children_count > 15) {
+        return { ok: false, error: "Enter how many children (0 to 15)." };
+      }
+    } else {
+      parsed.data.children_count = undefined;
     }
     const nativeCountry = d.native_country || "India";
     if (!lists.countries.includes(nativeCountry)) {

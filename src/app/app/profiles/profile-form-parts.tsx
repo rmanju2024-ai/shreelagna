@@ -39,10 +39,10 @@ export function PlaceBlock({
   const india = isIndiaNative(country);
   const cities = citiesForState(lists, state);
   return (
-    <div className="place-block">
+    <div className="place-block form-span-all">
       <p className="place-block-title">{title}</p>
       <Field
-        className={india ? "" : "sm:col-span-2"}
+        className={india ? "" : "form-span-all"}
         label="Country"
         help={
           title.startsWith("Native")

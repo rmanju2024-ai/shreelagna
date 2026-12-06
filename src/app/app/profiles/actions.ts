@@ -247,6 +247,7 @@ export async function saveProfile(formData: FormData) {
     mother_tongue: String(formData.get("mother_tongue") ?? "") || undefined,
     height_cm: formData.get("height_cm"),
     marital_status: String(formData.get("marital_status") ?? ""),
+    children_count: formData.get("children_count"),
     diet: String(formData.get("diet") ?? "") || undefined,
     native_country: String(formData.get("native_country") ?? ""),
     native_state: String(formData.get("native_state") ?? "") || undefined,

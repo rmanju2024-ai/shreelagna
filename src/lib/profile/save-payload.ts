@@ -1,5 +1,6 @@
 import { ABOUT_MIN, aboutPlainText } from "@/lib/profile/about-html";
 import { joinHope, packHopeBag } from "@/lib/profile/multi-values";
+import { maritalAsksChildren } from "@/lib/profile/options";
 import {
   pickSectionRecord,
   SECTION_PAYLOAD_KEYS,
@@ -44,6 +45,12 @@ export function buildProfileSaveRow(
     mother_tongue: data.mother_tongue ?? null,
     height_cm: data.height_cm,
     marital_status: data.marital_status,
+    // Always write when marital is present so switching back to never_married clears kids.
+    children_count: !data.marital_status
+      ? undefined
+      : maritalAsksChildren(data.marital_status)
+        ? Math.min(15, Math.max(0, data.children_count ?? 0))
+        : null,
     diet: data.diet ?? null,
     native_country: data.native_country || (data.subject_full_name ? "India" : undefined),
     native_state: data.native_state ?? null,

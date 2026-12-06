@@ -153,6 +153,11 @@ export const MARITAL_STATUSES = [
   { value: "awaiting_divorce", label: "Awaiting divorce" },
 ] as const;
 
+/** Divorced, widowed, or awaiting divorce — ask how many children. */
+export function maritalAsksChildren(status: string | null | undefined): boolean {
+  return status === "divorced" || status === "widowed" || status === "awaiting_divorce";
+}
+
 export const DIETS = [
   "Eggetarian",
   "Jain",

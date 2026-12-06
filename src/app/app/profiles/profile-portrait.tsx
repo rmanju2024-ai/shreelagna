@@ -7,7 +7,9 @@ import {
   smsOtpRequiredFromEnv,
 } from "@/lib/profile/completeness";
 import { asStringList, hopeDisplay, hopeValues, joinDisplay, languagesKnown } from "@/lib/profile/multi-values";
-import { displayFirstName, HOPE_ANY, maritalLabel, postedAsLabel, profileKindLabel, siblingLine } from "@/lib/profile/options";
+import {
+  displayFirstName, HOPE_ANY, maritalAsksChildren, maritalLabel, postedAsLabel, profileKindLabel, siblingLine,
+} from "@/lib/profile/options";
 import { parentWorkLabel } from "@/lib/profile/parent-line";
 import { VAGUE_EDUCATIONS } from "@/lib/profile/catalog";
 import { AlbumViewer } from "@/app/app/profiles/album-viewer";
@@ -132,6 +134,9 @@ export function ProfilePortrait({
         { k: "Mother tongue", v: profile.mother_tongue ?? "—" },
         { k: "Languages known", v: joinDisplay(languagesKnown(profile)) },
         { k: "Marital status", v: maritalLabel(profile.marital_status) || "—", required: true },
+        ...(maritalAsksChildren(profile.marital_status) && profile.children_count != null
+          ? [{ k: "Children", v: String(profile.children_count) }]
+          : []),
         ...(readOnly
           ? contact
             ? [

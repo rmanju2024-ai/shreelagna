@@ -37,6 +37,7 @@ const LABELS: Record<string, string> = {
   father_occupation: "Father's work",
   mother_occupation: "Mother's work",
   marital_status: "Marital status",
+  children_count: "Children",
   date_of_birth: "Date of birth",
   birth_city: "City of birth",
   birth_time: "Time of birth",

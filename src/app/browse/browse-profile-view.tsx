@@ -35,7 +35,9 @@ import {
 } from "@/lib/profile/completeness";
 import { viewerEmailVerified } from "@/lib/profile/house-ready";
 import { verificationMarks } from "@/lib/verification/marks";
-import { maritalLabel, NATIVE_COUNTRIES, HOPE_ANY, MOTHER_TONGUES } from "@/lib/profile/options";
+import {
+  maritalAsksChildren, maritalLabel, NATIVE_COUNTRIES, HOPE_ANY, MOTHER_TONGUES,
+} from "@/lib/profile/options";
 import { asStringList, hopeDisplay, hopeValues, languagesKnown } from "@/lib/profile/multi-values";
 import { ABOUT_MIN, aboutPlainText } from "@/lib/profile/about-html";
 import { hopeComparisons, matchSelfFromProfile, preferenceFitScore } from "@/lib/profile/match-compare";
@@ -828,6 +830,10 @@ export async function BrowseProfileView({
         fact("Mother tongue", profile.mother_tongue),
         spoken ? { k: "Languages known", v: spoken } : null,
         fact("Marital status", marital),
+        maritalAsksChildren(typeof profile.marital_status === "string" ? profile.marital_status : "")
+          && profile.children_count != null
+          ? fact("Children", String(profile.children_count))
+          : null,
         fact("Diet", profile.diet),
         fact("Blood group", profile.blood_group),
         fact("Disability", profile.physical_status),

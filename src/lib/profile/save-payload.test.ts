@@ -122,6 +122,46 @@ describe("tab save payloads", () => {
     expect(payload).not.toHaveProperty("about");
   });
 
+  it("stores children count for divorced or widowed personal saves", () => {
+    const divorced = saveFor("personal", {
+      profile_type: full.profile_type,
+      subject_full_name: full.subject_full_name,
+      surname: full.surname,
+      height_cm: full.height_cm,
+      mother_tongue: full.mother_tongue,
+      marital_status: "divorced",
+      children_count: 2,
+      diet: full.diet,
+      subject_mobile: full.subject_mobile,
+      native_country: full.native_country,
+      native_state: full.native_state,
+      native_city: full.native_city,
+      current_country: full.current_country,
+      current_state: full.current_state,
+      current_city: full.current_city,
+    });
+    expect(divorced.children_count).toBe(2);
+
+    const never = saveFor("personal", {
+      profile_type: full.profile_type,
+      subject_full_name: full.subject_full_name,
+      surname: full.surname,
+      height_cm: full.height_cm,
+      mother_tongue: full.mother_tongue,
+      marital_status: "never_married",
+      children_count: 2,
+      diet: full.diet,
+      subject_mobile: full.subject_mobile,
+      native_country: full.native_country,
+      native_state: full.native_state,
+      native_city: full.native_city,
+      current_country: full.current_country,
+      current_state: full.current_state,
+      current_city: full.current_city,
+    });
+    expect(never.children_count).toBeNull();
+  });
+
   it("saves family sibling counts without touching intro", () => {
     const payload = saveFor("family", {
       creator_relationship: "parent",
