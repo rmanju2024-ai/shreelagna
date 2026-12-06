@@ -397,7 +397,7 @@ export function BrowseClient({
                       <span className="sx-tab-glow" aria-hidden />
                       <span className="sx-tab-copy">
                         <b>{item.short}</b>
-                        {selected ? <small className="sx-tab-hint">{item.hint}</small> : null}
+                        <small className="sx-tab-hint">{item.hint}</small>
                       </span>
                       {count != null ? <em>{count}</em> : null}
                     </button>

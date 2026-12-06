@@ -14,11 +14,12 @@ describe("laptop website browsing layout", () => {
     expect(search).toContain(".sx-journey");
   });
 
-  it("keeps Discover tabs in a premium lacquer + gold foil rail", () => {
+  it("keeps Discover tabs as equal 3D tiles with embossed titles", () => {
     expect(search).toContain(".app-main .sx-tabs.is-3d");
     expect(search).toContain(".app-main .sx-tab.is-3d.is-on");
-    expect(search).toMatch(/\.sx-tabs\.is-3d\s*\{[^}]*border:\s*1px solid rgb\(196 150 78/);
-    expect(search).toMatch(/\.sx-tab\.is-3d\.is-on\s*,\s*\n?\.sx-tab\.is-3d\.is-on|\.app-main \.sx-tab\.is-3d\.is-on/);
+    expect(search).toContain("3D embossed lettering");
+    expect(search).toContain("line-clamp: 2");
+    expect(search).toContain("min-height: 4.15rem");
     expect(genz).toContain(".app-main .sx-tab.is-on:not(.is-3d)");
     expect(genz).toContain(".sx-tab:not(.is-3d) em");
   });
