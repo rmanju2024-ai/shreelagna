@@ -42,13 +42,13 @@ describe("site footer", () => {
     expect(footer.queryByRole("link", { name: "Discover" })).toBeNull();
     expect(footer.queryByRole("link", { name: "Inbox" })).toBeNull();
     expect(footer.queryByRole("link", { name: "Account" })).toBeNull();
-    expect(screen.getByText("18+ · Groom profiles: 21+")).toBeTruthy();
+    expect(screen.getByText("Bride profiles: 18+ · Groom profiles: 21+")).toBeTruthy();
     expect(screen.getByRole("link", { name: "UDYAM-KR-03-0776717" }).getAttribute("href")).toBe(
       "https://udyamregistration.gov.in",
     );
     expect(screen.getByText("MarriageConnect Matrimonial Service")).toBeTruthy();
     expect(screen.getByText(/Micro · Bengaluru, Karnataka/)).toBeTruthy();
-    expect(screen.getByText("18+ · Groom profiles: 21+").closest(".site-footer-legal")).toBeTruthy();
+    expect(screen.getByText("Bride profiles: 18+ · Groom profiles: 21+").closest(".site-footer-legal")).toBeTruthy();
     expect(auth.ensureAppUser).not.toHaveBeenCalled();
   });
 
