@@ -181,8 +181,11 @@ export async function SiteFooter({ glass = false }: { glass?: boolean }) {
             </ul>
           </div>
         </nav>
-        <p className="site-footer-note">18+ · Groom profiles: 21+</p>
         <p className="site-footer-legal">
+          <span className="site-footer-age">18+ · Groom profiles: 21+</span>
+          <span className="site-footer-legal-sep" aria-hidden>
+            ·
+          </span>
           <span className="site-footer-legal-name">MarriageConnect Matrimonial Service</span>
           <span className="site-footer-legal-sep" aria-hidden>
             ·
