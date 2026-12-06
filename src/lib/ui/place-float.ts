@@ -6,23 +6,29 @@ export function chromeBottomGap(): number {
   return window.matchMedia("(max-width: 820px)").matches ? 96 : 80;
 }
 
+function isLaptopViewport() {
+  return typeof window !== "undefined" && window.matchMedia("(min-width: 821px)").matches;
+}
+
 /** Place a floating menu in the viewport, above footer/nav, flipping upward when needed. */
 export function placeFloat(
   trigger: HTMLElement,
-  opts?: { minWidth?: number; maxHeightCap?: number; preferUp?: boolean },
+  opts?: { minWidth?: number; maxWidth?: number; maxHeightCap?: number; preferUp?: boolean },
 ): CSSProperties {
   const box = trigger.getBoundingClientRect();
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const gap = chromeBottomGap();
-  const minWidth = opts?.minWidth ?? 13 * 16;
-  const cap = opts?.maxHeightCap ?? 22 * 16;
-  const width = Math.min(Math.max(box.width, minWidth), vw - 16);
-  const left = Math.min(Math.max(8, box.left), vw - width - 8);
+  const laptop = isLaptopViewport();
+  const minWidth = opts?.minWidth ?? (laptop ? 16 * 16 : 13 * 16);
+  const maxWidth = opts?.maxWidth ?? (laptop ? 32 * 16 : vw - 16);
+  const cap = opts?.maxHeightCap ?? (laptop ? 32 * 16 : 24 * 16);
+  const width = Math.min(Math.max(box.width, minWidth), maxWidth, vw - 24);
+  const left = Math.min(Math.max(12, box.left), vw - width - 12);
   const below = vh - box.bottom - gap;
   const above = box.top - 12;
-  const openUp = opts?.preferUp ? above >= below : below < 220 && above > below;
-  const maxHeight = Math.min(cap, Math.max(10 * 16, openUp ? above : below));
+  const openUp = opts?.preferUp ? above >= below : below < (laptop ? 280 : 220) && above > below;
+  const maxHeight = Math.min(cap, Math.max(laptop ? 14 * 16 : 10 * 16, openUp ? above : below));
   return {
     position: "fixed",
     zIndex: 12050,

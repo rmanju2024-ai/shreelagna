@@ -21,7 +21,8 @@ import { placeFloat } from "@/lib/ui/place-float";
 
 type Item = { value: string; label: string; disabled?: boolean };
 
-const LETTER_THRESHOLD = 12;
+/** Long lists on phone and laptop get find + letter chips. */
+const LETTER_THRESHOLD = 8;
 
 function readOptions(children: ReactNode): Item[] {
   const items: Item[] = [];
@@ -102,11 +103,13 @@ export function Select3d({
   const [inner, setInner] = useState(String(defaultValue ?? value ?? ""));
   const [innerList, setInnerList] = useState<string[]>(values ?? []);
   const [letter, setLetter] = useState("");
+  const [query, setQuery] = useState("");
   const current = value != null ? String(value) : inner;
   const picked = values ?? innerList;
   const pickedSet = useMemo(() => new Set(picked), [picked]);
   const selected = useMemo(() => options.find((item) => item.value === current), [options, current]);
   const selectedMany = useMemo(() => options.filter((item) => pickedSet.has(item.value)), [options, pickedSet]);
+  const choiceCount = options.filter((item) => item.value).length;
 
   const letterKeys = useMemo(() => {
     const keys = new Set<string>();
@@ -118,9 +121,19 @@ export function Select3d({
     return keys;
   }, [options]);
 
+  const liveLetters = useMemo(() => {
+    const rows: string[] = [];
+    if (letterKeys.has("#")) rows.push("#");
+    for (const ch of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") {
+      if (letterKeys.has(ch)) rows.push(ch);
+    }
+    return rows;
+  }, [letterKeys]);
+
+  const showFind = letters === true || choiceCount >= LETTER_THRESHOLD;
   const showLetters =
-    letters === true ||
-    (letters !== false && options.filter((item) => item.value).length >= LETTER_THRESHOLD && letterKeys.size >= 3);
+    letters === true || (letters !== false && choiceCount >= LETTER_THRESHOLD && liveLetters.length >= 3);
+  const richMenu = multiple || showFind || showLetters;
 
   useEffect(() => {
     setMounted(true);
@@ -137,6 +150,7 @@ export function Select3d({
   useEffect(() => {
     if (!open) {
       setLetter("");
+      setQuery("");
       return;
     }
     setActive(0);
@@ -168,7 +182,15 @@ export function Select3d({
     function place() {
       const el = triggerRef.current;
       if (!el) return;
-      setMenuStyle(placeFloat(el));
+      const laptop = window.matchMedia("(min-width: 821px)").matches;
+      setMenuStyle(
+        placeFloat(el, {
+          minWidth: richMenu ? (laptop ? 22 * 16 : 17 * 16) : laptop ? 15 * 16 : undefined,
+          maxWidth: richMenu ? (laptop ? 34 * 16 : undefined) : laptop ? 24 * 16 : undefined,
+          maxHeightCap: richMenu ? (laptop ? 36 * 16 : 28 * 16) : laptop ? 28 * 16 : 22 * 16,
+          preferUp: richMenu,
+        }),
+      );
     }
     place();
     window.addEventListener("scroll", place, true);
@@ -177,7 +199,7 @@ export function Select3d({
       window.removeEventListener("scroll", place, true);
       window.removeEventListener("resize", place);
     };
-  }, [open]);
+  }, [open, richMenu]);
 
   function emit(next: string) {
     setInner(next);
@@ -220,15 +242,15 @@ export function Select3d({
     }
   }
 
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-  const hasDigit = letterKeys.has("#");
+  const needle = query.trim().toLowerCase();
   const shown = useMemo(() => {
-    if (!showLetters || !letter) return options;
     return options.filter((item) => {
-      if (!item.value) return false;
-      return selectLetterKey(item.label) === letter;
+      if (!item.value && multiple) return false;
+      if (needle && !item.label.toLowerCase().includes(needle)) return false;
+      if (showLetters && letter && selectLetterKey(item.label) !== letter) return false;
+      return true;
     });
-  }, [options, showLetters, letter]);
+  }, [options, showLetters, letter, needle, multiple]);
 
   function pickLetter(next: string) {
     setLetter(next);
@@ -307,40 +329,43 @@ export function Select3d({
             <div
               ref={menuRef}
               id={listId}
-              className={`select-3d-menu${multiple ? " is-multi" : ""}${showLetters ? " has-letters" : ""}`}
+              className={`select-3d-menu${multiple ? " is-multi" : ""}${showFind || showLetters ? " has-tools" : ""}`}
               role="listbox"
               aria-label={ariaLabel}
               style={menuStyle}
               onKeyDown={onMenuKey}
             >
+              {showFind ? (
+                <input
+                  className="select-3d-find"
+                  value={query}
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    setActive(0);
+                  }}
+                  placeholder="Type to find"
+                  aria-label="Type to find"
+                />
+              ) : null}
               {showLetters ? (
                 <div className="select-3d-letters" role="group" aria-label="Starts with">
                   <button type="button" className={!letter ? "is-on" : ""} onClick={() => pickLetter("")}>
                     All
                   </button>
-                  {hasDigit ? (
-                    <button type="button" className={letter === "#" ? "is-on" : ""} onClick={() => pickLetter("#")}>
-                      0–9
+                  {liveLetters.map((ch) => (
+                    <button
+                      key={ch}
+                      type="button"
+                      className={letter === ch ? "is-on" : ""}
+                      onClick={() => pickLetter(ch)}
+                    >
+                      {ch === "#" ? "0–9" : ch}
                     </button>
-                  ) : null}
-                  {alphabet.map((ch) => {
-                    const live = letterKeys.has(ch);
-                    return (
-                      <button
-                        key={ch}
-                        type="button"
-                        disabled={!live}
-                        className={letter === ch ? "is-on" : ""}
-                        onClick={() => pickLetter(ch)}
-                      >
-                        {ch}
-                      </button>
-                    );
-                  })}
+                  ))}
                 </div>
               ) : null}
               {multiple ? (
-                <button type="button" className={`select-3d-option${picked.length === 0 ? " is-on" : ""}`} onClick={chooseAny}>
+                <button type="button" className={`select-3d-option select-3d-any${picked.length === 0 ? " is-on" : ""}`} onClick={chooseAny}>
                   <em className="select-3d-tick" aria-hidden>
                     ✓
                   </em>
@@ -369,10 +394,12 @@ export function Select3d({
                     </button>
                   ))
                 ) : (
-                  <p className="select-3d-empty">{letter ? `None start with ${letter === "#" ? "a number" : letter}` : "No choices"}</p>
+                  <p className="select-3d-empty">
+                    {needle || letter ? "No matches" : "No choices"}
+                  </p>
                 )}
               </div>
-              {multiple ? (
+              {richMenu ? (
                 <div className="select-3d-actions">
                   <button type="button" className="select-3d-done" onClick={closeMenu}>
                     Done

@@ -75,22 +75,27 @@ export function HopePicker({
 
   const draftSet = useMemo(() => new Set(draft), [draft]);
   const needle = query.trim().toLowerCase();
-  const letterKeys = useMemo(() => {
+  const liveLetters = useMemo(() => {
     const keys = new Set<string>();
     for (const item of items) {
       const key = selectLetterKey(item.label);
       if (key) keys.add(key);
     }
-    return keys;
+    const rows: string[] = [];
+    if (keys.has("#")) rows.push("#");
+    for (const ch of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") {
+      if (keys.has(ch)) rows.push(ch);
+    }
+    return rows;
   }, [items]);
-  const showLetters = items.length > 12 && letterKeys.size >= 3;
+  const showFind = items.length >= 8;
+  const showLetters = items.length >= 8 && liveLetters.length >= 3;
   const shown = items.filter((item) => {
     if (needle && !item.label.toLowerCase().includes(needle)) return false;
     if (showLetters && letter && selectLetterKey(item.label) !== letter) return false;
     return true;
   });
   const anyOn = Boolean(anyValue && draftSet.has(anyValue));
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
   function commit(next: string[]) {
     setDraft(next);
@@ -162,7 +167,15 @@ export function HopePicker({
     function place() {
       const el = triggerRef.current;
       if (!el) return;
-      setPanelStyle(placeFloat(el, { minWidth: 20 * 16, maxHeightCap: 26 * 16, preferUp: true }));
+      const laptop = window.matchMedia("(min-width: 821px)").matches;
+      setPanelStyle(
+        placeFloat(el, {
+          minWidth: laptop ? 24 * 16 : 18 * 16,
+          maxWidth: laptop ? 34 * 16 : undefined,
+          maxHeightCap: laptop ? 36 * 16 : 28 * 16,
+          preferUp: true,
+        }),
+      );
     }
     place();
     window.addEventListener("scroll", place, true);
@@ -225,7 +238,7 @@ export function HopePicker({
                   </button>
                 </div>
               </div>
-              {items.length > 12 ? (
+              {showFind ? (
                 <input
                   className="hope-dialog-find"
                   value={query}
@@ -239,20 +252,14 @@ export function HopePicker({
                   <button type="button" className={!letter ? "is-on" : ""} onClick={() => setLetter("")}>
                     All
                   </button>
-                  {letterKeys.has("#") ? (
-                    <button type="button" className={letter === "#" ? "is-on" : ""} onClick={() => setLetter("#")}>
-                      0–9
-                    </button>
-                  ) : null}
-                  {alphabet.map((ch) => (
+                  {liveLetters.map((ch) => (
                     <button
                       key={ch}
                       type="button"
-                      disabled={!letterKeys.has(ch)}
                       className={letter === ch ? "is-on" : ""}
                       onClick={() => setLetter(ch)}
                     >
-                      {ch}
+                      {ch === "#" ? "0–9" : ch}
                     </button>
                   ))}
                 </div>

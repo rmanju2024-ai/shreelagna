@@ -553,104 +553,133 @@ a.card-premium:hover,
   z-index: 12050;
   display: flex;
   flex-direction: column;
+  gap: 0.45rem;
   overflow: hidden;
-  border-radius: 1.1rem;
-  border: 1px solid rgba(226, 196, 138, 0.8);
-  background: linear-gradient(180deg, #fffdf8 0%, #f3e4c8 100%);
+  border-radius: 1.15rem;
+  border: 1px solid rgb(184 137 76 / 45%);
+  background: #fffaf3;
   box-shadow:
     inset 0 1px 0 #fff,
-    0 8px 0 #c9ae82,
-    0 22px 36px rgba(47, 22, 14, 0.24);
-  padding: 0.45rem;
+    0 18px 40px -16px rgb(47 22 14 / 42%);
+  padding: 0.65rem 0.65rem 0.7rem;
+}
+
+.select-3d-find {
+  width: 100%;
+  min-height: 2.55rem;
+  box-sizing: border-box;
+  border: 1px solid rgb(184 137 76 / 45%);
+  border-radius: 0.85rem;
+  background: #fffefb;
+  color: #3f0e0d;
+  padding: 0.55rem 0.85rem;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+.select-3d-find:focus {
+  outline: 2px solid rgb(124 45 18 / 28%);
+  outline-offset: 1px;
 }
 
 .select-3d-letters {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.22rem;
-  padding: 0.15rem 0.1rem 0.45rem;
-  margin-bottom: 0.35rem;
-  border-bottom: 1px solid rgba(201, 174, 130, 0.55);
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.1rem 0.1rem 0.35rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
 }
 
 .select-3d-letters button {
-  min-width: 1.55rem;
-  height: 1.55rem;
-  padding: 0 0.28rem;
+  flex: none;
+  min-width: 2.15rem;
+  min-height: 2.15rem;
+  padding: 0 0.55rem;
   border-radius: 999px;
-  border: 1px solid rgba(212, 176, 120, 0.7);
+  border: 1px solid rgb(184 137 76 / 40%);
   background: #fffefb;
   color: #5c1816;
   font: inherit;
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: 0.78rem;
+  font-weight: 780;
   letter-spacing: 0.02em;
   line-height: 1;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 #fff;
 }
 
 .select-3d-letters button.is-on {
-  color: #fff8f0;
-  border-color: #3f0e0d;
-  background: linear-gradient(180deg, #a24a3c, #5c1816);
+  color: #fff8e7;
+  border-color: #7c2d12;
+  background: linear-gradient(180deg, #c2415a, #7c2d12);
 }
 
 .select-3d-letters button:disabled {
-  opacity: 0.32;
-  cursor: default;
+  display: none;
 }
 
 .select-3d-options {
+  flex: 1 1 auto;
+  min-height: 8rem;
   overflow: auto;
   display: grid;
   gap: 0.28rem;
-  min-height: 0;
+  padding-right: 0.1rem;
+  -webkit-overflow-scrolling: touch;
 }
 
-.select-3d-option {
+.select-3d-option,
+.select-3d-any {
   display: block;
   width: 100%;
+  box-sizing: border-box;
   text-align: left;
   border: 1px solid transparent;
-  border-radius: 0.75rem;
+  border-radius: 0.85rem;
   background: transparent;
   color: var(--ink);
-  padding: 0.55rem 0.75rem;
+  padding: 0.7rem 0.8rem;
   font: inherit;
+  font-size: 0.95rem;
+  font-weight: 650;
   cursor: pointer;
 }
 
 .select-3d-option.is-active,
-.select-3d-option:hover {
-  border-color: #e2c48a;
-  background: linear-gradient(180deg, #fff8ec, #f0ddbc);
-  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #d4b078;
+.select-3d-option:hover,
+.select-3d-any:hover {
+  border-color: rgb(184 137 76 / 40%);
+  background: #fff4e4;
 }
 
-.select-3d-option.is-on {
-  color: #fff8f0;
-  border-color: #3f0e0d;
-  background: linear-gradient(180deg, #a24a3c, #5c1816);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 0 #3f0e0d;
+.select-3d-option.is-on,
+.select-3d-any.is-on {
+  color: #3f0e0d;
+  border-color: rgb(184 137 76 / 55%);
+  background: linear-gradient(180deg, #fff8ef, #f3e0c4);
+  box-shadow: inset 0 1px 0 #fff;
 }
 
-.select-3d-menu.is-multi .select-3d-option {
+.select-3d-menu.is-multi .select-3d-option,
+.select-3d-menu.is-multi .select-3d-any {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.65rem;
 }
 
 .select-3d-tick {
   flex-shrink: 0;
-  width: 1.05rem;
-  height: 1.05rem;
+  width: 1.15rem;
+  height: 1.15rem;
   display: grid;
   place-items: center;
-  border-radius: 0.28rem;
+  border-radius: 0.3rem;
   border: 1px solid #d4b078;
   background: #fffefb;
-  box-shadow: inset 0 1px 0 #fff;
   font-size: 0.72rem;
   font-style: normal;
   font-weight: 800;
@@ -658,40 +687,82 @@ a.card-premium:hover,
   line-height: 1;
 }
 
-.select-3d-option.is-on .select-3d-tick {
-  color: #3f0e0d;
-  background: linear-gradient(180deg, #f8e3b8, #c9954a);
-  border-color: #3f0e0d;
+.select-3d-option.is-on .select-3d-tick,
+.select-3d-any.is-on .select-3d-tick {
+  color: #fff8e7;
+  background: #7c2d12;
+  border-color: #7c2d12;
 }
 
 .select-3d-empty {
   margin: 0;
-  padding: 0.7rem 0.75rem;
+  padding: 0.9rem 0.75rem;
   color: var(--muted);
   font-size: 0.9rem;
 }
 
 .select-3d-actions {
-  display: flex;
-  justify-content: flex-end;
+  display: grid;
   gap: 0.45rem;
-  padding: 0.45rem 0.15rem 0.1rem;
-  margin-top: 0.35rem;
-  border-top: 1px solid rgba(201, 174, 130, 0.55);
+  padding-top: 0.35rem;
+  border-top: 1px solid rgb(184 137 76 / 28%);
 }
 
 .select-3d-done {
-  min-height: 2.35rem;
+  width: 100%;
+  min-height: 2.7rem;
   padding: 0 1rem;
   border: 0;
   border-radius: 999px;
   background: linear-gradient(180deg, #c2415a, #7c2d12);
   color: #fff8e7;
   font: inherit;
-  font-size: 0.84rem;
+  font-size: 0.92rem;
   font-weight: 800;
   cursor: pointer;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 3px 0 #5c1816;
+}
+
+@media (min-width: 821px) {
+  .select-3d-menu {
+    padding: 0.75rem 0.8rem 0.85rem;
+    border-radius: 1.2rem;
+  }
+  .select-3d-find {
+    min-height: 2.7rem;
+    font-size: 0.98rem;
+  }
+  .select-3d-letters {
+    gap: 0.4rem;
+    padding-bottom: 0.45rem;
+  }
+  .select-3d-letters button {
+    min-width: 2.35rem;
+    min-height: 2.35rem;
+    font-size: 0.82rem;
+  }
+  .select-3d-option,
+  .select-3d-any {
+    padding: 0.78rem 0.9rem;
+    font-size: 1rem;
+  }
+  .select-3d-options {
+    min-height: 11rem;
+  }
+  .select-3d-done {
+    min-height: 2.85rem;
+  }
+  .hope-dialog {
+    min-width: min(24rem, calc(100vw - 2rem));
+    padding-bottom: 0.15rem;
+  }
+  .hope-dialog-find {
+    min-height: 2.7rem;
+    font-size: 0.98rem;
+  }
+  .hope-dialog-list {
+    min-height: 12rem;
+  }
 }
 
 .gold-ornament {

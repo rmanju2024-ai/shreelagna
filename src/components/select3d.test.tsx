@@ -64,4 +64,79 @@ describe("Select3d multi", () => {
     expect(selectLetterKey("Bengaluru")).toBe("B");
     expect(selectLetterKey("Up to ₹5 lakh")).toBe("#");
   });
+
+  it("happy: long lists offer find + live letter chips, not a full grey A–Z wall", () => {
+    const cities = [
+      "Ahmedabad", "Bengaluru", "Chennai", "Delhi", "Ernakulam", "Hyderabad",
+      "Indore", "Jaipur", "Kolkata", "Lucknow", "Mumbai", "Nagpur", "Pune",
+      "Rajkot", "Surat",
+    ];
+    render(
+      <Select3d
+        multiple
+        name="city"
+        values={[]}
+        items={cities}
+        anyLabel="Any city"
+        onValuesChange={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /any city/i }));
+    const list = screen.getByRole("listbox");
+    expect(within(list).getByPlaceholderText(/type to find/i)).toBeTruthy();
+    expect(within(list).getByRole("button", { name: /^All$/i })).toBeTruthy();
+    expect(within(list).getByRole("button", { name: /^B$/i })).toBeTruthy();
+    expect(within(list).queryByRole("button", { name: /^X$/i })).toBeNull();
+    fireEvent.change(within(list).getByPlaceholderText(/type to find/i), { target: { value: "mum" } });
+    expect(within(list).getByRole("option", { name: /mumbai/i })).toBeTruthy();
+    expect(within(list).queryByRole("option", { name: /chennai/i })).toBeNull();
+  });
+});
+
+describe("Select3d single (phone + laptop)", () => {
+  const communities = [
+    "Brahmin", "Gowda", "Lingayat", "Muslim", "Nair", "Okkaliga", "Reddy",
+    "Shetty", "Sikh", "Vokkaliga",
+  ];
+
+  it("happy: long single lists get find, live letters, and Done on phone and laptop", () => {
+    for (const laptop of [false, true]) {
+      cleanup();
+      Object.defineProperty(window, "matchMedia", {
+        configurable: true,
+        value: vi.fn().mockImplementation((query: string) => ({
+          matches: laptop && query.includes("min-width: 821px"),
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        })),
+      });
+      render(
+        <Select3d name="community" defaultValue="" items={communities} aria-label="Community" />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: /community/i }));
+      const list = screen.getByRole("listbox");
+      expect(within(list).getByPlaceholderText(/type to find/i)).toBeTruthy();
+      expect(within(list).getByRole("button", { name: /^All$/i })).toBeTruthy();
+      expect(within(list).getByRole("button", { name: /^L$/i })).toBeTruthy();
+      expect(within(list).queryByRole("button", { name: /^Z$/i })).toBeNull();
+      expect(within(list).getByRole("button", { name: /^done$/i })).toBeTruthy();
+      fireEvent.change(within(list).getByPlaceholderText(/type to find/i), { target: { value: "red" } });
+      expect(within(list).getByRole("option", { name: /^reddy$/i })).toBeTruthy();
+      expect(within(list).queryByRole("option", { name: /^brahmin$/i })).toBeNull();
+      fireEvent.click(within(list).getByRole("button", { name: /^done$/i }));
+      expect(screen.queryByRole("listbox")).toBeNull();
+    }
+  });
+
+  it("unhappy: short single lists stay compact without find wall or Done", () => {
+    render(
+      <Select3d name="blood" defaultValue="" items={["A+", "B+", "O+"]} aria-label="Blood group" />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /blood group/i }));
+    const list = screen.getByRole("listbox");
+    expect(within(list).queryByPlaceholderText(/type to find/i)).toBeNull();
+    expect(within(list).queryByRole("button", { name: /^All$/i })).toBeNull();
+    expect(within(list).queryByRole("button", { name: /^done$/i })).toBeNull();
+  });
 });
