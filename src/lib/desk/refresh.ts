@@ -1,6 +1,6 @@
 import { revalidatePath, updateTag } from "next/cache";
 
-const AUDITED_DESK_PATHS = new Set(["/desk/audit", "/desk/media", "/desk/plans", "/desk/profiles", "/desk/safety", "/desk/staff", "/desk/verification"]);
+const AUDITED_DESK_PATHS = new Set(["/desk/audit", "/desk/plans", "/desk/profiles", "/desk/safety", "/desk/staff", "/desk/verification"]);
 
 export function refreshDesk(paths: string[] = ["/desk/tickets"]) {
   if (paths.includes("/desk/tickets")) updateTag("desk-tickets");

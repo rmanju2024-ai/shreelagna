@@ -1,12 +1,21 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
 import { EMPTY_BROWSE_FILTERS, parseBrowseFilters } from "@/lib/match/browse-filters";
 import { emptyBrowseBuckets, type BrowseScoreRow } from "@/lib/match/browse-match";
 import { BrowseClient } from "./browse-client";
 
-afterEach(cleanup);
+const replace = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace, push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
+}));
+
+afterEach(() => {
+  cleanup();
+  replace.mockClear();
+});
 
 it("renders an already filtered server page, exact total and URL-backed pager", () => {
   const lists = emptyBrowseBuckets<BrowseScoreRow>();
@@ -55,11 +64,15 @@ it("submits edited filters to the server results route and keeps the selected ci
   const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
   expect(data.view).toBe("custom");
   expect(parseBrowseFilters(data)).toEqual({ ...filters, ageMin: 25 });
-  expect(fireEvent.submit(form)).toBe(true);
-  expect(screen.getByRole("button", { name: "Searching…" }).hasAttribute("disabled")).toBe(true);
   expect(fireEvent.submit(form)).toBe(false);
-  act(() => { window.dispatchEvent(new Event("pageshow")); });
-  expect(screen.getByRole("button", { name: "Apply" }).hasAttribute("disabled")).toBe(false);
+  expect(replace).toHaveBeenCalledWith(
+    expect.stringMatching(/^\/browse\/results\?/),
+    { scroll: false },
+  );
+  const href = String(replace.mock.calls[0]?.[0] ?? "");
+  expect(href).toContain("view=custom");
+  expect(href).toContain("city=Mysuru");
+  expect(href).toContain("age_min=25");
 });
 
 it("keeps a city independently searchable and explains an inverted age range before submitting", () => {
@@ -77,7 +90,8 @@ it("keeps a city independently searchable and explains an inverted age range bef
   expect(screen.getByRole("alert").textContent).toMatch(/ending age/);
   expect(document.activeElement).toBe(end);
   fireEvent.change(end, { target: { value: "50" } });
-  expect(fireEvent.submit(form)).toBe(true);
+  expect(fireEvent.submit(form)).toBe(false);
+  expect(replace).toHaveBeenCalledWith(expect.stringMatching(/^\/browse\/results\?/), { scroll: false });
 });
 
 it("shows a retry with the same search instead of asking the member to create a profile", () => {

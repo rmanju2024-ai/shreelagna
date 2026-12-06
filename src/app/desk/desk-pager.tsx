@@ -30,7 +30,7 @@ export function DeskPager({
 
   if (page > pages) return (
     <nav className="desk-pager" aria-label="Pages">
-      <Link href={href(pages)} prefetch={false} className={btnGhost}>Go to the last available page</Link>
+      <Link href={href(pages)} prefetch={false} scroll={false} className={btnGhost}>Go to the last available page</Link>
     </nav>
   );
   if ((!always && pages <= 1) || count <= 0) return null;
@@ -40,7 +40,7 @@ export function DeskPager({
   return (
     <nav className="desk-pager" aria-label="Pages">
       {page > 1 ? (
-        <Link href={href(page - 1)} prefetch={false} className={btnGhost}>
+        <Link href={href(page - 1)} prefetch={false} scroll={false} className={btnGhost}>
           Previous
         </Link>
       ) : (
@@ -52,7 +52,7 @@ export function DeskPager({
         Showing {start}–{end} of {count}
       </span>
       {page < pages ? (
-        <Link href={href(page + 1)} prefetch={false} className={btnGhost}>
+        <Link href={href(page + 1)} prefetch={false} scroll={false} className={btnGhost}>
           Next
         </Link>
       ) : (

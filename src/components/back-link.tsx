@@ -12,9 +12,11 @@ export function BackLink({ fallback, className, children }: { fallback: string; 
       href={fallback}
       className={className}
       onClick={(event) => {
-        // A saved results URL is exact, even from a new tab or after signing in.
-        if (discoverResultsReturnHref(fallback)) return;
         event.preventDefault();
+        if (discoverResultsReturnHref(fallback)) {
+          router.replace(fallback, { scroll: false });
+          return;
+        }
         dismissTo(router, fallback);
       }}
     >

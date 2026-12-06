@@ -2,6 +2,7 @@ import { DeskLane } from "@/app/desk/desk-lane";
 import { Suspense } from "react";
 import { DeskPager } from "@/app/desk/desk-pager";
 import { AutoSelect } from "@/app/desk/auto-select";
+import { DeskFilterForm } from "@/app/desk/desk-filter-form";
 import { TicketBoard } from "@/app/desk/tickets/ticket-board";
 import { requireDesk } from "@/lib/desk/access";
 import { cachedDeskTickets, cachedStaffRoster } from "@/lib/desk/cached";
@@ -50,7 +51,7 @@ export default async function DeskTicketsPage({
           {count === 1 ? "ticket" : "tickets"}
         </p> : null}
       </header>
-      <form className="desk-id-search" action="/desk/tickets" method="get">
+      <DeskFilterForm className="desk-id-search" action="/desk/tickets">
         <AutoSelect
           name="status"
           label="Status"
@@ -72,7 +73,7 @@ export default async function DeskTicketsPage({
             { id: "newest", label: "Newest" },
           ]}
         />
-      </form>
+      </DeskFilterForm>
       {!loaded ? <p className="desk-empty" role="status">Could not load the ticket list. Try refreshing.</p> : null}
       {openId && !extra ? <p className="desk-empty" role="status">Could not open this ticket. Try again.</p> : null}
       {rows.length || extra ? (

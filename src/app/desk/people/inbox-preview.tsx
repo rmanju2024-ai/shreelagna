@@ -129,7 +129,7 @@ export async function StaffInboxPreview({
               return (
                 <li key={note.id}>
                   {openHref ? (
-                    <Link href={openHref} className={`alert-card${unread ? " is-new" : ""}`}>
+                    <Link href={openHref} scroll={false} className={`alert-card${unread ? " is-new" : ""}`}>
                       {inner}
                     </Link>
                   ) : (

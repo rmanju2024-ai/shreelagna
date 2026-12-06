@@ -1,6 +1,7 @@
 import { BrowseProfileView } from "@/app/browse/browse-profile-view";
 import { AutoSelect } from "@/app/desk/auto-select";
 import { AssignBar } from "@/app/desk/queue-tools";
+import { DeskFilterForm } from "@/app/desk/desk-filter-form";
 import { DeskLane } from "@/app/desk/desk-lane";
 import { DeskPeek } from "@/app/desk/people/desk-peek";
 import { StaffInboxPreview } from "@/app/desk/people/inbox-preview";
@@ -8,16 +9,20 @@ import { MemberDossier } from "@/app/desk/people/member-dossier";
 import { ProfileChangeLog } from "@/app/desk/people/profile-change-log";
 import { StaffMemberEdit } from "@/app/desk/people/staff-edit";
 import { DeskPager } from "@/app/desk/desk-pager";
+import { MediaReviewControls, MediaReviewForm } from "@/app/desk/media/review-controls";
+import { loadMediaQueue } from "@/app/desk/media/queue";
 import { ProfileStatusForm } from "@/app/desk/profiles/profile-status-form";
 import { ReviewComment } from "@/app/desk/profiles/review-comment";
 import { fetchAdminUserIds } from "@/lib/desk/admin-ids";
 import { cachedStaffRoster } from "@/lib/desk/cached";
 import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { canReviewMemberProfile, requireDesk } from "@/lib/desk/access";
+import { mediaRejectLabel } from "@/lib/desk/media-review";
 import { deskPage, deskRange } from "@/lib/desk/pager";
 import { createServiceClient } from "@/lib/supabase/server";
 import { activeContactFlags, contentFlagLabel } from "@/lib/moderation/content-flags";
-import { formatIstDate } from "@/lib/time/ist";
+import { formatIstDate, formatIstDateTime } from "@/lib/time/ist";
+import { profileOpenHref } from "@/lib/ui/dismiss";
 import { btnGhost, btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
 import Link from "next/link";
 const SELECT =
@@ -26,6 +31,7 @@ const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PROFILE_STATUSES = [
   { id: "pending_review", label: "In review" },
+  { id: "uploads", label: "Uploads" },
   { id: "draft", label: "Draft" },
   { id: "on_hold", label: "On hold" },
   { id: "active", label: "Live" },
@@ -33,6 +39,13 @@ const PROFILE_STATUSES = [
   { id: "married", label: "Marriage fixed" },
   { id: "banned", label: "Closed" },
 ] as const;
+
+function mediaKindLabel(kind: string) {
+  if (kind === "audio") return "Voice";
+  if (kind === "video") return "Video";
+  if (kind === "photo") return "Photo";
+  return "File";
+}
 
 function statusLabel(status: string) {
   if (status === "on_hold") return "On hold";
@@ -119,7 +132,7 @@ function ProfileDeskRow({
             </select>
           </label>
         </ProfileStatusForm>
-        <Link href={previewHref} prefetch={false} className={`${btnGhost} btn-3d-sm`}>
+        <Link href={previewHref} prefetch={false} scroll={false} className={`${btnGhost} btn-3d-sm`}>
           Member file
         </Link>
       </div>
@@ -153,19 +166,79 @@ export default async function DeskProfilesPage({
     saved?: string;
     error?: string;
     cpage?: string;
+    after?: string;
+    before?: string;
   }>;
 }) {
   const desk = await requireDesk("/desk/profiles");
   if (!desk.allowed) return null;
+  const params = await searchParams;
   const { q: rawQ, page: rawPage, status: statusRaw, sort: sortRaw, open, peek, thread, tab, section, view, saved, error, cpage } =
-    await searchParams;
+    params;
   const status = PROFILE_STATUSES.some((item) => item.id === statusRaw) ? String(statusRaw) : "pending_review";
+  const uploads = status === "uploads";
   const oldest = sortRaw !== "newest";
   const sort = oldest ? "oldest" : "newest";
   const q = String(rawQ ?? "").trim().slice(0, 100);
   const page = deskPage(rawPage);
   const { from, to } = deskRange(page);
   const db = createServiceClient() ?? desk.supabase;
+
+  if (uploads) {
+    const queue = await loadMediaQueue(db, params);
+    return (
+      <section className="desk-panel">
+        <DeskLane kind="queue" />
+        <header className="desk-panel-head">
+          <div>
+            <p className="browse-kicker">Review</p>
+            <h2>Uploads</h2>
+          </div>
+          <p>{queue.loaded ? `${queue.rows.length} pending on this page` : "Not loaded"}</p>
+        </header>
+        <DeskFilterForm className="desk-id-search" action="/desk/profiles">
+          <AutoSelect name="status" label="Status" value={status} options={[...PROFILE_STATUSES]} />
+        </DeskFilterForm>
+        <MediaReviewControls>
+          {!queue.loaded ? (
+            <p className="desk-empty" role="alert">Could not load the media queue. Refresh to try again.</p>
+          ) : queue.rows.length ? (
+            <>
+              <ul className="desk-media-grid">
+                {queue.rows.map((row) => (
+                  <li key={row.id} className={`${cardClass} desk-media-card`}>
+                    <p className="desk-media-change">
+                      {mediaKindLabel(row.kind)}{row.profile.status === "on_hold" ? " · Profile on hold" : ""}
+                    </p>
+                    <p className="desk-ticket-name">{row.profile.subject_full_name || "Unnamed"}</p>
+                    <p className="desk-ticket-meta">
+                      {row.profile.member_code || row.profile_id} · {formatIstDateTime(row.created_at)}
+                    </p>
+                    {row.review_reason ? <p className="desk-ticket-flags">{mediaRejectLabel(row.review_reason)}</p> : null}
+                    <MediaReviewForm id={row.id} kind={row.kind} />
+                    <Link href={profileOpenHref(row.profile_id, "desk")} className="desk-media-preview">
+                      Open profile
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {queue.previous || queue.next ? (
+                <nav className="desk-media-actions" aria-label="Upload queue pages">
+                  {queue.previous ? <Link className={btnGhost} href={queue.previous} scroll={false}>Previous page</Link> : null}
+                  {queue.next ? <Link className={btnGhost} href={queue.next} scroll={false}>Next page</Link> : null}
+                </nav>
+              ) : null}
+            </>
+          ) : (
+            <p className="desk-empty">
+              {queue.hasCursor ? <>None waiting on this page. <Link href="/desk/profiles?status=uploads" scroll={false}>Back to the first page</Link></> : "None waiting."}
+            </p>
+          )}
+        </MediaReviewControls>
+      </section>
+    );
+  }
+
   const [adminIds, roster] = await Promise.all([
     desk.admin ? new Set<string>() : fetchAdminUserIds(db as never),
     cachedStaffRoster().catch(() => [] as { id: string; email?: string | null; display_name?: string | null }[]),
@@ -225,7 +298,7 @@ export default async function DeskProfilesPage({
           {(PROFILE_STATUSES.find((item) => item.id === status)?.label ?? "In review").toLowerCase()}
         </p>}
       </header>
-      <form className="desk-id-search" action="/desk/profiles" method="get">
+      <DeskFilterForm className="desk-id-search" action="/desk/profiles">
         <label className="sr-only" htmlFor="desk-profile-id">
           Member ID
         </label>
@@ -251,11 +324,11 @@ export default async function DeskProfilesPage({
           Find
         </button>
         {q ? (
-          <Link href={`/desk/profiles?status=${status}&sort=${sort}`} className={btnGhost}>
+          <Link href={`/desk/profiles?status=${status}&sort=${sort}`} className={btnGhost} scroll={false}>
             Clear
           </Link>
         ) : null}
-      </form>
+      </DeskFilterForm>
       {listFailed ? <p className="desk-empty" role="status">Could not load the review queue. Refresh to try again.</p> : shown.length ? (
         <>
           <ul className="desk-ticket-list">

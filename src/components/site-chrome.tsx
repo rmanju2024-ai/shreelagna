@@ -180,16 +180,10 @@ export async function SiteFooter({ glass = false }: { glass?: boolean }) {
             </ul>
           </div>
         </nav>
-        <p className="site-footer-legal">
-          <span className="site-footer-age">Bride profiles: 18+ · Groom profiles: 21+</span>
-          <span className="site-footer-legal-sep" aria-hidden>
-            ·
-          </span>
-          <span className="site-footer-legal-name">MarriageConnect Matrimonial Service</span>
-          <span className="site-footer-legal-sep" aria-hidden>
-            ·
-          </span>
-          <span>
+        <div className="site-footer-legal">
+          <p className="site-footer-age">Bride profiles: 18+ · Groom profiles: 21+</p>
+          <p className="site-footer-legal-name">MarriageConnect Matrimonial Service</p>
+          <p className="site-footer-legal-line">
             Udyam{" "}
             <a
               className="site-footer-udyam"
@@ -199,12 +193,9 @@ export async function SiteFooter({ glass = false }: { glass?: boolean }) {
             >
               UDYAM-KR-03-0776717
             </a>
-          </span>
-          <span className="site-footer-legal-sep" aria-hidden>
-            ·
-          </span>
-          <span>Micro · Bengaluru, Karnataka</span>
-        </p>
+          </p>
+          <p className="site-footer-legal-line">Micro · Bengaluru, Karnataka</p>
+        </div>
       </div>
     </footer>
   );

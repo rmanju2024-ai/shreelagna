@@ -16,7 +16,7 @@ type ReviewResult = {
   profile_held: boolean;
 };
 const UUID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
-const PATH = "/desk/media";
+const PATH = "/desk/profiles";
 
 export async function reviewMediaItem(_previous: ReviewState | null, formData: FormData): Promise<ReviewState> {
   const desk = await requireDesk(PATH);
@@ -80,7 +80,7 @@ export async function reviewMediaItem(_previous: ReviewState | null, formData: F
     entityId: id,
     metadata: { decision, reason, kind, profile: profileId },
   });
-  refreshDesk([PATH, "/desk/profiles", `/app/profiles/${profileId}`, "/browse"]);
+  refreshDesk([PATH, `/app/profiles/${profileId}`, "/browse"]);
   const message = decision === "approved" ? "Media approved."
     : decision === "pending" ? "Media kept on hold."
     : onHold ? "Photo rejected and profile placed on hold." : "Media rejected.";

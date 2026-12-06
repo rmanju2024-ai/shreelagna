@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { DeskLane } from "@/app/desk/desk-lane";
 import { DeskPager } from "@/app/desk/desk-pager";
 import { AutoSelect } from "@/app/desk/auto-select";
+import { DeskFilterForm } from "@/app/desk/desk-filter-form";
 import { requireDesk } from "@/lib/desk/access";
 import { cachedStaffRoster } from "@/lib/desk/cached";
 import { deskPage, deskRange } from "@/lib/desk/pager";
@@ -71,7 +72,7 @@ export default async function DeskVerificationPage({
     <section className="desk-panel">
       <DeskLane kind="cases" />
       <header className="desk-panel-head"><div><p className="browse-kicker">Verify</p><h2>Cases</h2></div>{result.error ? null : <p>{matchedCount} {status ? status.replace(/_/g, " ") : "in every status"} {matchedCount === 1 ? "case" : "cases"}</p>}</header>
-      <form className="desk-id-search" action="/desk/verification" method="get">
+      <DeskFilterForm className="desk-id-search" action="/desk/verification">
         <AutoSelect
           name="status"
           label="Status"
@@ -87,7 +88,7 @@ export default async function DeskVerificationPage({
             { id: "expired", label: "Expired" },
           ]}
         />
-      </form>
+      </DeskFilterForm>
       {result.error ? (
         <p className="desk-empty" role="status">Could not load verification cases. Refresh to try again.</p>
       ) : lines.length ? (

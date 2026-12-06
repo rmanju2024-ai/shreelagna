@@ -27,7 +27,7 @@ describe("dismissTo", () => {
     const router = { back: vi.fn(), replace: vi.fn() };
     dismissTo(router as never, "/browse");
     expect(router.back).toHaveBeenCalled();
-    expect(router.replace).toHaveBeenCalledWith("/browse");
+    expect(router.replace).toHaveBeenCalledWith("/browse", { scroll: false });
     vi.unstubAllGlobals();
   });
 
@@ -40,7 +40,7 @@ describe("dismissTo", () => {
     const router = { back: vi.fn(), replace: vi.fn() };
     dismissTo(router as never, "/browse");
     expect(router.back).not.toHaveBeenCalled();
-    expect(router.replace).toHaveBeenCalledWith("/browse");
+    expect(router.replace).toHaveBeenCalledWith("/browse", { scroll: false });
     vi.unstubAllGlobals();
   });
 

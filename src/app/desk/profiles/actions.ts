@@ -77,7 +77,7 @@ export async function setProfileStatus(_message: string | null, formData: FormDa
       place: [profile.current_city, profile.current_state].filter(Boolean).join(", ") || undefined,
     },
   });
-  refreshDesk(["/desk/profiles", "/desk/media", "/desk/people", `/app/profiles/${id}`, `/browse/${id}`]);
+  refreshDesk(["/desk/profiles", "/desk/people", `/app/profiles/${id}`, `/browse/${id}`]);
   return "Profile decision saved.";
 }
 

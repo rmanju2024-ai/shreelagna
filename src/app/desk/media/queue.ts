@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const PAGE_SIZE = 80;
-const PATH = "/desk/media";
+const PATH = "/desk/profiles";
 const UUID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/;
 
@@ -28,7 +28,7 @@ function readCursor(params: { [key: string]: string | string[] | undefined }): C
 }
 
 function mediaPageHref(direction: Cursor["direction"], row: Boundary) {
-  return `${PATH}?${new URLSearchParams({ [direction]: `${row.created_at},${row.id}` })}`;
+  return `${PATH}?${new URLSearchParams({ status: "uploads", [direction]: `${row.created_at},${row.id}` })}`;
 }
 
 export async function loadMediaQueue(

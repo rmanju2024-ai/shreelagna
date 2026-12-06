@@ -5,6 +5,7 @@ import { requireDesk } from "@/lib/desk/access";
 import { createServiceClient } from "@/lib/supabase/server";
 import { SafetyBoard } from "@/app/desk/safety/safety-board";
 import { AutoSelect } from "@/app/desk/auto-select";
+import { DeskFilterForm } from "@/app/desk/desk-filter-form";
 import { deskPage, deskRange } from "@/lib/desk/pager";
 import { loadSafetyQueue } from "./queue";
 
@@ -35,7 +36,7 @@ export default async function DeskSafetyPage({
           {count === 1 ? "report" : "reports"}
         </p> : null}
       </header>
-      <form className="desk-id-search" action="/desk/safety" method="get">
+      <DeskFilterForm className="desk-id-search" action="/desk/safety">
         <AutoSelect
           name="status"
           label="Status"
@@ -48,11 +49,11 @@ export default async function DeskSafetyPage({
             { id: "dismissed", label: "Dismissed" },
           ]}
         />
-      </form>
+      </DeskFilterForm>
       <SafetyBoard cases={cases} meId={desk.me?.id ?? null} staff={staff} outOfRange={outOfRange} />
       {outOfRange ? (
         <p className="desk-empty">
-          There are no reports on this page. <Link prefetch={false} href={`/desk/safety?status=${status || "all"}`}>Go to the first page</Link>
+          There are no reports on this page. <Link prefetch={false} scroll={false} href={`/desk/safety?status=${status || "all"}`}>Go to the first page</Link>
         </p>
       ) : <DeskPager path="/desk/safety" page={page} count={count} extra={{ status: status || "all" }} always />}
     </section>

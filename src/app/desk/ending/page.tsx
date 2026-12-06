@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { AutoSelect } from "@/app/desk/auto-select";
+import { DeskFilterForm } from "@/app/desk/desk-filter-form";
 import { DeskPager } from "@/app/desk/desk-pager";
 import { requireDesk } from "@/lib/desk/access";
 import { deskPage } from "@/lib/desk/pager";
@@ -51,7 +52,7 @@ export default async function DeskEndingPage({
         </div>
         {list ? <p>{list.total} {countLabel}</p> : null}
       </header>
-      <form className="desk-id-search" action="/desk/ending" method="get">
+      <DeskFilterForm className="desk-id-search" action="/desk/ending">
         <AutoSelect
           name="show"
           label="Show"
@@ -62,7 +63,7 @@ export default async function DeskEndingPage({
             { id: "expired", label: "Expired" },
           ]}
         />
-      </form>
+      </DeskFilterForm>
       {!list ? (
         <p className="desk-empty" role="alert">Could not load renewals. Reload the page to try again.</p>
       ) : lines.length ? (

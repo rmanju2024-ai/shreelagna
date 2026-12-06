@@ -3,7 +3,7 @@ import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.
 /** Close a popup or overlay immediately: prefer history back, then the fallback page. */
 export function dismissTo(router: AppRouterInstance, fallback: string) {
   if (typeof window === "undefined") {
-    router.replace(fallback);
+    router.replace(fallback, { scroll: false });
     return;
   }
   const here = `${window.location.pathname}${window.location.search}`;
@@ -11,12 +11,12 @@ export function dismissTo(router: AppRouterInstance, fallback: string) {
     router.back();
     window.setTimeout(() => {
       if (`${window.location.pathname}${window.location.search}` === here) {
-        router.replace(fallback);
+        router.replace(fallback, { scroll: false });
       }
     }, 120);
     return;
   }
-  router.replace(fallback);
+  router.replace(fallback, { scroll: false });
 }
 
 const PROFILE_LEAVE: Record<string, { href: string; label: string }> = {

@@ -270,7 +270,7 @@ export function ThreadView({
       return;
     }
     setConfirmDelete(false);
-    router.replace(backHref);
+    router.replace(backHref, { scroll: false });
   }
 
   const person = (

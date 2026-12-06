@@ -29,7 +29,7 @@ export function DeskPeek({
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        router.replace(closeHref);
+        router.replace(closeHref, { scroll: false });
       }
     }
     const prev = document.body.style.overflow;
@@ -43,7 +43,7 @@ export function DeskPeek({
 
   if (!mounted) return null;
   return createPortal(
-    <div className="desk-ticket-layer portrait-peek-layer desk-review-layer" role="presentation" onClick={() => router.replace(closeHref)}>
+    <div className="desk-ticket-layer portrait-peek-layer desk-review-layer" role="presentation" onClick={() => router.replace(closeHref, { scroll: false })}>
       <div
         className={`desk-ticket-modal card-3d portrait-peek-modal desk-peek-modal is-premium${wide ? " is-wide" : ""}`}
         role="dialog"
@@ -66,7 +66,7 @@ export function DeskPeek({
             <h2 id="desk-peek-title">{title}</h2>
           </div>
           <em className="desk-peek-mark">Staff review</em>
-          <button type="button" className={`${btnGhost} desk-ticket-modal-close`} onClick={() => router.replace(closeHref)}>
+          <button type="button" className={`${btnGhost} desk-ticket-modal-close`} onClick={() => router.replace(closeHref, { scroll: false })}>
             Close
           </button>
         </header>

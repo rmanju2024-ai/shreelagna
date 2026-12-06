@@ -127,7 +127,7 @@ function RequestsContent({
         </section>
       )}
       <p className="faq-footer">
-        <Link href={tabHref("help")} className={btnGhost}>Contact support</Link>
+        <Link href={tabHref("help")} className={btnGhost} scroll={false}>Contact support</Link>
         {user ? " For an older request that isn’t listed, mention it when you contact us." : null}
       </p>
     </>
@@ -142,7 +142,7 @@ function HelpContent({ user, desk, topic }: { user: boolean; desk: boolean; topi
           <span aria-hidden>✦</span>
           <div><p>{desk ? "Staff support" : "Member support"}</p><h2>How can we help?</h2></div>
         </div>
-        <Link className={btnGhost} href={desk ? "/desk/tickets?status=all" : tabHref("requests")}>
+        <Link className={btnGhost} href={desk ? "/desk/tickets?status=all" : tabHref("requests")} scroll={desk ? undefined : false}>
           {desk ? "Open Desk tickets" : "Track a request"}
         </Link>
       </div>
@@ -150,7 +150,7 @@ function HelpContent({ user, desk, topic }: { user: boolean; desk: boolean; topi
         ? <p>View, assign and respond to member tickets in Desk.</p>
         : <ContactForm key={topic} signedIn={user} topic={topic} />}
       <p className="help-genz-legal help-centre-links">
-        <Link href={tabHref("faq")}>FAQs</Link>{" · "}
+        <Link href={tabHref("faq")} scroll={false}>FAQs</Link>{" · "}
         <Link href="/privacy">Privacy Policy</Link>{" · "}
         <Link href="/terms">Terms</Link>{" · "}
         <Link href="/community-rules">Community Rules &amp; Safety</Link>

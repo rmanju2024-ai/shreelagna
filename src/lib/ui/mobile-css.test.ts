@@ -84,7 +84,7 @@ describe("shared mobile CSS contract", () => {
     expect(css).toContain(".wc-pane .wa-composer");
     expect(css).toContain("position: relative");
     expect(css).toContain(".bird-chat-layer");
-    expect(css).toContain("padding-bottom: calc(5.15rem + env(safe-area-inset-bottom) + var(--bird-kb, 0px))");
+    expect(css).toContain("padding-bottom: calc(var(--mobile-dock-clear) + var(--bird-kb, 0px))");
     expect(css).toContain("overflow-y: scroll !important");
     expect(css).toContain("-webkit-overflow-scrolling: touch");
     expect(css).toContain(".wc-pane .wa-stage::-webkit-scrollbar-thumb");
@@ -93,9 +93,11 @@ describe("shared mobile CSS contract", () => {
   it("keeps Support and Trust links wrapping above the dock and hides only desktop footer extras", () => {
     const mobileFooter = css.match(/@media \(max-width: 820px\) \{[\s\S]*?\n\}/g)
       ?.find((block) => block.includes(".site-footer-explore"));
-    expect(mobileFooter).toContain("padding-bottom: calc(4.65rem + env(safe-area-inset-bottom))");
+    expect(css).toContain("--mobile-dock-clear: calc(4.65rem + env(safe-area-inset-bottom, 0px))");
+    expect(mobileFooter).toContain("padding-bottom: var(--mobile-dock-clear)");
     expect(mobileFooter).toMatch(/\.site-footer-brand-block,\s*\.site-footer-explore \{\s*display: none;/);
-    expect(mobileFooter).toMatch(/\.site-footer-cols ul \{[^}]*flex-wrap: wrap;/);
+    expect(mobileFooter).toMatch(/\.site-footer-cols ul \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+    expect(mobileFooter).toMatch(/\.site-footer-legal \{[^}]*display: grid/);
     expect(mobileFooter).toMatch(/\.site-footer-inner \{[^}]*minmax\(0, 1fr\)/);
     expect(mobileFooter).toMatch(/\.site-footer-inner \{[^}]*env\(safe-area-inset-left\)[^}]*env\(safe-area-inset-right\)/);
     expect(css).not.toMatch(/\.site-footer(?:-inner|-cols)? \{\s*display: none/);

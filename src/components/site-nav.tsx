@@ -76,7 +76,7 @@ function NavChip({
     );
   }
   return (
-    <Link href={item.href} aria-current={current ? "page" : undefined} className={className}>
+    <Link href={item.href} scroll={false} aria-current={current ? "page" : undefined} className={className}>
       {body}
     </Link>
   );
@@ -96,12 +96,12 @@ function MenuLink({ item, current, same }: { item: NavItem; current: boolean; sa
     );
   }
   return (
-    <Link href={item.href} role="menuitem" tabIndex={-1} className={`nav-menu-item${current ? " is-on" : ""}`}>
+    <Link href={item.href} scroll={false} role="menuitem" tabIndex={-1} className={`nav-menu-item${current ? " is-on" : ""}`}>
       <span className="nav-3d-ico">
         <NavGlyph name={item.icon} />
       </span>
       <span>{item.label}</span>
-      {badge ? <b className="nav-menu-badge">{badge}</b> : null}
+      {badge ? <b className="nav-menu-badge">{badge}</b> : null>
     </Link>
   );
 }

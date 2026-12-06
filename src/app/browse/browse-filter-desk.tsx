@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { EMPTY_BROWSE_FILTERS, type BrowseFilters } from "@/lib/match/browse-filters";
 import { enrichFormLists, listsFromSeed } from "@/lib/profile/form-lists-seed";
 import { preferThenList } from "@/lib/profile/form-lists";
@@ -65,24 +66,19 @@ export function BrowseFilterDesk({
   const lifestyles = SEED.diets;
   const educations = SEED.educations;
   const incomes = SEED.incomes;
+  const router = useRouter();
+  const [navigating, startTransition] = useTransition();
   const [source, setSource] = useState(filters);
   const [draft, setDraft] = useState<BrowseFilters>(filters);
   const [ageError, setAgeError] = useState(false);
-  const [pending, setPending] = useState(false);
   const ageErrorId = useId();
+  const pending = navigating;
 
   if (source !== filters) {
     setSource(filters);
     setDraft(filters);
     setAgeError(false);
   }
-
-  useEffect(() => {
-    if (!searchAction) return;
-    const resetPending = () => setPending(false);
-    window.addEventListener("pageshow", resetPending);
-    return () => window.removeEventListener("pageshow", resetPending);
-  }, [searchAction]);
 
   const cityOptions = useMemo(
     () =>
@@ -157,8 +153,18 @@ export function BrowseFilterDesk({
           return;
         }
         if (searchAction) {
-          // A normal GET avoids mistaking "results" for a profile preview.
-          setPending(true);
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          const params = new URLSearchParams();
+          for (const [key, value] of data.entries()) {
+            if (key === "page") continue;
+            const next = String(value).trim();
+            if (next) params.append(key, next);
+          }
+          const href = params.size ? `${searchAction}?${params.toString()}` : searchAction;
+          startTransition(() => {
+            router.replace(href, { scroll: false });
+          });
           return;
         }
         event.preventDefault();

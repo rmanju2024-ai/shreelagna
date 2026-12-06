@@ -1013,7 +1013,7 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   z-index: 12050;
   display: grid;
   place-items: center;
-  padding: max(1.1rem, env(safe-area-inset-top)) 1.1rem calc(5.4rem + env(safe-area-inset-bottom));
+  padding: max(1.1rem, env(safe-area-inset-top)) 1.1rem var(--mobile-dock-clear, calc(4.65rem + env(safe-area-inset-bottom, 0px)));
   background: rgb(47 18 16 / 58%);
   opacity: 0;
   pointer-events: none;

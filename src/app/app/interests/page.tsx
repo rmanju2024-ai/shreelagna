@@ -111,7 +111,7 @@ export async function InterestsView({ only, feedback }: {
           <div className="sx-hero-copy">
             <p className="sx-eyebrow">Inbox</p>
             <h1>{only ? SECTIONS.find((item) => item.id === only)?.label ?? "Interests" : "Interests"}</h1>
-            {only ? <Link href="/app/interests" className="sx-back-to-discover">← Back to Interests</Link> : null}
+            {only ? <Link href="/app/interests" className="sx-back-to-discover" scroll={false}>← Back to Interests</Link> : null}
           </div>
         </header>
         <Suspense fallback={null}>

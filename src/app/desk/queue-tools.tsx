@@ -24,6 +24,7 @@ export function QueueViewLinks({ path, view }: { path: string; view: QueueView }
             key={item.id}
             href={`${path}?view=${item.id}`}
             prefetch={false}
+            scroll={false}
           >
             {item.label}
           </Link>

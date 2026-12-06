@@ -33,7 +33,10 @@ describe("Desk Media queue", () => {
     expect(params.get("limit")).toBe("81");
     expect(result).toMatchObject({ loaded: true, rows: rows.slice(0, 80), previous: null });
     if (!result.loaded || !result.next) throw new Error("Missing next page");
-    expect(new URL(result.next, "https://fixture.invalid").searchParams.get("after")).toBe(`${time},${rows[79].id}`);
+    const next = new URL(result.next, "https://fixture.invalid");
+    expect(next.pathname).toBe("/desk/profiles");
+    expect(next.searchParams.get("status")).toBe("uploads");
+    expect(next.searchParams.get("after")).toBe(`${time},${rows[79].id}`);
   });
 
   it("uses both timestamp and id for stable forward and backward pages", async () => {

@@ -51,18 +51,23 @@ export default async function DeskStartedPage({
             const seen = account.last_seen_at || account.last_login_at || account.created_at;
             return (
               <li key={account.id} className={`${cardClass} card-3d desk-ticket-row desk-profile-row`}>
-                <div className="desk-ticket-row-main desk-profile-summary">
-                  <div className="desk-ticket-row-head">
-                    <span className="desk-ticket-name">{account.display_name || account.email || "Member"}</span>
+                <div className="desk-profile-identity">
+                  <span
+                    className="desk-ticket-name"
+                    title={account.display_name || account.email || "Member"}
+                  >
+                    {account.display_name || account.email || "Member"}
+                  </span>
+                  <span className="desk-profile-sub">
                     <span className={`desk-pill ${account.draft_id ? "is-hold" : "is-new"}`}>
                       {account.draft_id ? "Draft" : "No profile"}
                     </span>
-                  </div>
-                  <span className="desk-ticket-meta">
-                    {account.email || "No Google account"}
-                    {account.member_code ? ` · ${account.member_code}` : ""}
-                    {account.profile_type === "vadhu" ? " · Bride" : account.profile_type === "vara" ? " · Groom" : ""}
-                    {seen ? ` · ${formatIstDate(new Date(String(seen)))}` : ""}
+                    <span className="desk-ticket-meta">
+                      {account.email || "No Google account"}
+                      {account.member_code ? ` · ${account.member_code}` : ""}
+                      {account.profile_type === "vadhu" ? " · Bride" : account.profile_type === "vara" ? " · Groom" : ""}
+                      {seen ? ` · ${formatIstDate(new Date(String(seen)))}` : ""}
+                    </span>
                   </span>
                 </div>
                 {account.draft_id ? (

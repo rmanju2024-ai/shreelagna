@@ -292,8 +292,10 @@ function LikesSection({
       )}
       <div className="sx-view-all-center">
         {count > LIKES_PREVIEW_LIMIT ? (
-          <a
+          <Link
             className="sx-view-all"
+            prefetch={false}
+            scroll={false}
             href={
               deskBaseHref
                 ? deskHref(deskBaseHref, { peek: "inbox", tab: "likes", section: section.id, thread: undefined })
@@ -303,7 +305,7 @@ function LikesSection({
             }
           >
             View all {count} profiles <span aria-hidden>→</span>
-          </a>
+          </Link>
         ) : (
           <span className="sx-view-all-slot" aria-hidden />
         )}

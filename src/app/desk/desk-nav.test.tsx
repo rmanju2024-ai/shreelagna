@@ -45,11 +45,11 @@ describe("Desk menu", () => {
     expect(screen.getByRole("link", { name: "Cases" }).getAttribute("aria-current")).toBeNull();
   });
 
-  it("keeps all profile queues discoverable from Review", () => {
+  it("keeps Started beside Review and folds uploads into Review status", () => {
     path.mockReturnValue("/desk/profiles");
     render(<DeskLane kind="queue" />);
     expect(screen.getByRole("link", { name: /Started/ }).getAttribute("href")).toBe("/desk/started");
-    expect(screen.getByRole("link", { name: /Media/ }).getAttribute("href")).toBe("/desk/media");
+    expect(screen.queryByRole("link", { name: /Media/ })).toBeNull();
     expect(screen.getByRole("navigation", { name: "Profile queues" }).querySelector("[aria-current=page]")?.textContent)
       .toContain("Review");
   });

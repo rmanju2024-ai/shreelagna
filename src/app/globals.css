@@ -12655,7 +12655,7 @@ button.set-switch[aria-checked="true"]::after,
   right: 0.7rem;
   width: min(26rem, calc(100% - 1.4rem));
   margin-inline: auto;
-  bottom: calc(5.2rem + env(safe-area-inset-bottom));
+  bottom: var(--mobile-dock-clear, calc(4.65rem + env(safe-area-inset-bottom, 0px)));
   display: grid;
   gap: 0.2rem;
   padding: 0.75rem 0.9rem 0.85rem;
@@ -12677,7 +12677,7 @@ button.set-switch[aria-checked="true"]::after,
   position: fixed;
   z-index: 12000;
   left: 50%;
-  bottom: calc(5.4rem + env(safe-area-inset-bottom));
+  bottom: var(--mobile-dock-clear, calc(4.65rem + env(safe-area-inset-bottom, 0px)));
   transform: translateX(-50%);
   max-width: min(28rem, calc(100vw - 1.4rem));
   padding: 0.7rem 0.95rem;

@@ -273,10 +273,9 @@ function CategoryRow({
       )}
       <div className="sx-view-all-center">
         {hasMore ? (
-          // Use a document link so the dynamic profile preview cannot intercept "results".
-          <a className="sx-view-all" href={discoverResultsHref(item.id)}>
+          <Link className="sx-view-all" href={discoverResultsHref(item.id)} prefetch={false} scroll={false}>
             View all{count == null ? "" : ` ${count}`} profiles <span aria-hidden>→</span>
-          </a>
+          </Link>
         ) : (
           <span className="sx-view-all-slot" aria-hidden />
         )}
@@ -378,12 +377,11 @@ export function BrowseClient({
         <div className="sx-hero-copy">
           <p className="sx-eyebrow">Search</p>
           <h1>{listMode ? currentView.label : lookingFor ? `Find your ${lookingFor}` : "Find your match"}</h1>
-          {listMode ? <Link href={discoverHref} className="sx-back-to-discover">← Back to Discover</Link> : null}
+          {listMode ? <Link href={discoverHref} className="sx-back-to-discover" prefetch={false} scroll={false}>← Back to Discover</Link> : null}
           {user && !notice ? <DiscoverJourney /> : null}
         </div>
         {!notice && !listMode ? (
-          // "filter" is a page, not a profile to open in the preview slot.
-          <a className="sx-filter-link" href={ADVANCED_FILTER_HREF} aria-label="Open advanced filter">
+          <Link className="sx-filter-link" href={ADVANCED_FILTER_HREF} prefetch={false} scroll={false} aria-label="Open advanced filter">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
               <path d="M4 6h16M7 12h10M10 18h4" />
             </svg>
@@ -392,7 +390,7 @@ export function BrowseClient({
               <em>Age, city, community</em>
             </span>
             <span className="sx-filter-link-go">Open</span>
-          </a>
+          </Link>
         ) : null}
       </header>
       <OwnerGate line={ownerGate} href={ownerHref} />
@@ -412,9 +410,9 @@ export function BrowseClient({
             <p>{notice}</p>
             <div className="browse-panel-actions">
               {gate === "retry"
-                ? <a href={stageHref} className={btnPrimary}>Try again</a>
+                ? <Link href={stageHref} className={btnPrimary} prefetch={false} scroll={false}>Try again</Link>
                 : <Link href={guidance[gate].href} className={btnPrimary}>{guidance[gate].label}</Link>}
-              <Link href="/about?tab=help" className={btnGhost}>Contact support</Link>
+              <Link href="/about?tab=help" className={btnGhost} scroll={false}>Contact support</Link>
             </div>
           </div>
         ) : listMode ? (
@@ -444,7 +442,7 @@ export function BrowseClient({
             {filterPage && serverResults ? null : (
               <header className="sx-results-head">
                 <p>{resultCount} {resultCount === 1 ? "profile" : "profiles"} · {currentView.hint}</p>
-                {currentView.id === "custom" && !filterPage ? <a className={btnGhost} href={filterHref(initialFilters)}>Edit filters</a> : null}
+                {currentView.id === "custom" && !filterPage ? <Link className={btnGhost} href={filterHref(initialFilters)} prefetch={false} scroll={false}>Edit filters</Link> : null}
               </header>
             )}
             {viewNotes?.[currentView.id] && shown.length ? <p className="sx-note">{viewNotes[currentView.id]}</p> : null}
@@ -469,7 +467,7 @@ export function BrowseClient({
               <nav className="sx-pager" aria-label="Search pages">
                 {currentPage > 1 ? (
                   serverResults
-                    ? <a className={btnGhost} href={pageHref(currentPage - 1)}>Previous</a>
+                    ? <Link className={btnGhost} href={pageHref(currentPage - 1)} prefetch={false} scroll={false}>Previous</Link>
                     : <button type="button" className={btnGhost} onClick={() => setPage(currentPage - 1)}>Previous</button>
                 ) : (
                   <span />
@@ -477,7 +475,7 @@ export function BrowseClient({
                 <p>Page {currentPage} of {pages}</p>
                 {currentPage < pages ? (
                   serverResults
-                    ? <a className={btnGhost} href={pageHref(currentPage + 1)}>Next</a>
+                    ? <Link className={btnGhost} href={pageHref(currentPage + 1)} prefetch={false} scroll={false}>Next</Link>
                     : <button type="button" className={btnGhost} onClick={() => setPage(currentPage + 1)}>Next</button>
                 ) : (
                   <span />

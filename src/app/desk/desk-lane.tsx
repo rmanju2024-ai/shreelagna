@@ -4,9 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const QUEUE = [
-  { href: "/desk/profiles", label: "Review", hint: "Profiles in review", tone: "review" },
+  { href: "/desk/profiles", label: "Review", hint: "Profiles and uploads", tone: "review" },
   { href: "/desk/started", label: "Started", hint: "Unfinished profiles", tone: "started" },
-  { href: "/desk/media", label: "Media", hint: "Uploads to review", tone: "media" },
 ] as const;
 
 const CASES = [
@@ -41,6 +40,7 @@ export function DeskLane({ kind }: { kind: "queue" | "cases" }) {
             aria-current={on ? "page" : undefined}
             className={`desk-lane-tab is-${lane.tone}${on ? " is-on" : ""}`}
             prefetch={false}
+            scroll={false}
           >
             <b>{lane.label}</b>
             <span>{lane.hint}</span>

@@ -58,7 +58,7 @@ describe("Desk Media action", () => {
       actorUserId: "actor", actorRole: "service", action: "media.review", entityType: "media", entityId: id,
       metadata: { decision: "rejected", reason: "blur", kind: "photo", profile: "profile" },
     });
-    expect(mocks.refresh).toHaveBeenCalledWith(["/desk/media", "/desk/profiles", "/app/profiles/profile", "/browse"]);
+    expect(mocks.refresh).toHaveBeenCalledWith(["/desk/profiles", "/app/profiles/profile", "/browse"]);
   });
 
   it("does not claim a hold or send a notice for an unapplied review", async () => {
@@ -68,7 +68,7 @@ describe("Desk Media action", () => {
     expect((await reviewMediaItem(null, form("rejected"))).message).toContain("Could not confirm");
     expect(mocks.record).not.toHaveBeenCalled();
     expect(mocks.audit).not.toHaveBeenCalled();
-    expect(mocks.refresh).toHaveBeenCalledExactlyOnceWith(["/desk/media"]);
+    expect(mocks.refresh).toHaveBeenCalledExactlyOnceWith(["/desk/profiles"]);
   });
 
   it("keeps the existing rejection notice when the profile stays active", async () => {

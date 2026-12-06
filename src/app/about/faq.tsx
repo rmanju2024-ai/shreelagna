@@ -114,8 +114,8 @@ export function FaqList({ showSupportLinks = true }: { showSupportLinks?: boolea
       ))}
       {showSupportLinks ? (
         <p className="faq-footer">
-          Something else? <Link href="/about?tab=help">Contact Help</Link> or follow up under{" "}
-          <Link href="/about?tab=requests">Your requests</Link>.
+          Something else? <Link href="/about?tab=help" scroll={false}>Contact Help</Link> or follow up under{" "}
+          <Link href="/about?tab=requests" scroll={false}>Your requests</Link>.
         </p>
       ) : null}
     </section>

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { NavGlyph } from "@/components/nav-icons";
 
 export const DESK_ITEMS = [
-  { href: "/desk/profiles", id: "queue", icon: "profile", label: "Queue", hint: "Profile and media review", group: "review", match: ["/desk/profiles", "/desk/media", "/desk/started"] },
+  { href: "/desk/profiles", id: "queue", icon: "profile", label: "Queue", hint: "Profile and media review", group: "review", match: ["/desk/profiles", "/desk/started"] },
   { href: "/desk/tickets", id: "cases", icon: "tickets", label: "Cases", hint: "Tickets, safety, and verify", group: "review", match: ["/desk/tickets", "/desk/safety", "/desk/verification"] },
   { href: "/desk/analytics", id: "analytics", icon: "analytics", label: "Insights", hint: "Totals and place", group: "analytics" },
   { href: "/desk/audit", id: "audit", icon: "audit", label: "Audit", hint: "Staff and admin log", group: "analytics" },
@@ -61,7 +61,7 @@ export function DeskNav({ admin }: { admin: boolean }) {
                   );
                 }
                 return (
-                  <Link key={item.id} prefetch={false} href={item.href} aria-current={on ? "page" : undefined} className={`desk-menu-chip${on ? " is-on" : ""}`} data-desk={item.id}>
+                  <Link key={item.id} prefetch={false} scroll={false} href={item.href} aria-current={on ? "page" : undefined} className={`desk-menu-chip${on ? " is-on" : ""}`} data-desk={item.id}>
                     {body}
                   </Link>
                 );
