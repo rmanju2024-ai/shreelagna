@@ -360,7 +360,7 @@ export function BrowseFilterDesk({
             className={inputClass}
             onValuesChange={(income) => setDraft((prev) => ({ ...prev, income }))}
           />
-          <small className="sx-filter-hint">More than ₹5 lakh, more than ₹10 lakh, and so on. Tap Done when finished.</small>
+          <small className="sx-filter-hint">Floors like more than ₹10 lakh. Tap Done when finished.</small>
         </div>
         {sort != null ? (
           <label>
