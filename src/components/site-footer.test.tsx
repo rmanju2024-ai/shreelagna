@@ -31,7 +31,7 @@ describe("site footer", () => {
       ["FAQs", "/about?tab=faq"],
       ["Contact support", "/about?tab=help"],
       ["Your Requests", "/about?tab=requests"],
-      ["rmanju2024@gmail.com", "mailto:rmanju2024@gmail.com"],
+      ["care.marriageconnect@gmail.com", "mailto:care.marriageconnect@gmail.com"],
       ["Community Rules & Safety", "/community-rules"],
       ["Terms of Use", "/terms"],
       ["Privacy Policy", "/privacy"],

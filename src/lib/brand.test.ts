@@ -11,7 +11,7 @@ describe("watermark line", () => {
   });
 
   it("exposes the temporary support inbox", () => {
-    expect(SUPPORT_EMAIL).toBe("rmanju2024@gmail.com");
+    expect(SUPPORT_EMAIL).toBe("care.marriageconnect@gmail.com");
   });
 
   it("keeps the brand lines for logo, tagline, promise and day greeting", () => {

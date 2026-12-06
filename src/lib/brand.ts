@@ -6,7 +6,7 @@ export const SITE_PROMISE = "A kind place to begin a marriage.";
 /** Signed-in Home line under the time greeting. */
 export const SITE_DAY_LINE = "Have a kind day today.";
 /** Temporary public support inbox — replace with care@marriageconnect.in when ready. */
-export const SUPPORT_EMAIL = "rmanju2024@gmail.com";
+export const SUPPORT_EMAIL = "care.marriageconnect@gmail.com";
 
 export function watermarkLine(name?: string | null): string {
   const who = (name ?? "").trim();
