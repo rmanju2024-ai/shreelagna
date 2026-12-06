@@ -419,14 +419,11 @@ export function BrowseClient({
                 <h2 className="visually-hidden">{panelLabel}</h2>
                 {fullResults ? (
                   <>
-                    <div className="sx-discover-actions">
-                      <HardNavLink className="sx-view-all is-soft" href="/browse">
-                        ← Preview
-                      </HardNavLink>
-                      {currentView.id === "custom" ? (
+                    {currentView.id === "custom" ? (
+                      <div className="sx-discover-actions">
                         <HardNavLink className={btnGhost} href={filterHref(initialFilters)}>Edit filters</HardNavLink>
-                      ) : null}
-                    </div>
+                      </div>
+                    ) : null}
                     {currentView.id !== "custom" && !viewNotes?.[currentView.id] ? (
                       <p className="sx-note">
                         Ranked from the newest eligible profiles (up to {DISCOVER_VIEW_ALL_CAP}).

@@ -192,7 +192,7 @@ describe("Discover results", () => {
     show({ catalog, lists: { ...emptyLists(), smart: rows }, fullResults: true });
     expect(screen.getByRole("heading", { level: 1, name: "Find your Bride" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /smart picks/i }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("link", { name: /preview/i }).getAttribute("href")).toBe("/browse");
+    expect(screen.queryByRole("link", { name: /preview/i })).toBeNull();
     expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /name 10/i })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /next/i }));

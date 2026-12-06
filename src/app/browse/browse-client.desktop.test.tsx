@@ -122,7 +122,7 @@ describe("laptop Discover browsing", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Find your Bride" })).toBeTruthy();
     expect(screen.getByRole("tablist", { name: "Match categories" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /smart picks/i }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("link", { name: /preview/i }).getAttribute("href")).toBe("/browse");
+    expect(screen.queryByRole("link", { name: /preview/i })).toBeNull();
     expect(screen.getByRole("tab", { name: /advanced filter/i })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /next/i }));
     expect(screen.getByRole("link", { name: /name 10/i })).toBeTruthy();
