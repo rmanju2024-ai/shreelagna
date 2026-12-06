@@ -8,7 +8,6 @@ import { aboutPlainText } from "@/lib/profile/about-html";
 import { missingPayloadColumn } from "@/lib/profile/db-errors";
 import { hasDeleteConfirmation } from "@/lib/profile/delete-confirmation";
 import { createServiceClient } from "@/lib/supabase/server";
-import { revalidatePath } from "next/cache";
 import { refreshDesk } from "@/lib/desk/refresh";
 import { recordStaffReviewNotice } from "@/lib/notify/house-notice";
 
@@ -170,9 +169,7 @@ export async function clearContactFlags(profileId: string): Promise<{ ok: true }
     entityType: "profile",
     entityId: profileId,
   });
-  revalidatePath("/desk/profiles");
-  revalidatePath(`/app/profiles/${profileId}`);
-  revalidatePath(`/browse/${profileId}`);
+  refreshDesk(["/desk/profiles", "/desk/people", "/desk/audit", `/app/profiles/${profileId}`, `/browse/${profileId}`]);
   return { ok: true };
 }
 

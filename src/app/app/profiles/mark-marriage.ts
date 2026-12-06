@@ -1,6 +1,7 @@
 "use server";
 
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
+import { writeAudit } from "@/lib/desk/audit";
 import { createServiceClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 
@@ -55,6 +56,20 @@ export async function markMarriageFixed(_prev: MarriageResult, formData: FormDat
     .select("id")
     .maybeSingle();
   if (saved.error || !saved.data) return { ok: false, error: "Could not save this. Try again." };
+  await writeAudit({
+    actorUserId: me.id,
+    actorRole: me.role,
+    action: "profile.status",
+    entityType: "profile",
+    entityId: id,
+    metadata: {
+      by: "member",
+      status: "married",
+      from: mine.status,
+      partner: partnerId,
+      source: source || null,
+    },
+  });
   revalidatePath("/app/settings/closing");
   revalidatePath("/app/settings");
   revalidatePath("/app");
@@ -63,5 +78,7 @@ export async function markMarriageFixed(_prev: MarriageResult, formData: FormDat
   revalidatePath("/browse");
   revalidatePath(`/browse/${id}`);
   revalidatePath("/");
+  revalidatePath("/desk/people");
+  revalidatePath("/desk/audit");
   return { ok: true };
 }

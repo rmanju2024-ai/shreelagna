@@ -116,8 +116,24 @@ export async function updateSafetyCase(formData: FormData): Promise<SafetySaveRe
     action: "safety.case.review",
     entityType: "safety_report",
     entityId: id,
-    metadata: { status, ...changes, ...(failed.length ? { failed } : {}) },
+    metadata: { status, ...changes, ...(failed.length ? { failed } : {}), ...(reported ? { profile: reported } : {}) },
   });
-  refreshDesk(["/desk/safety", "/desk/analytics", "/desk/profiles", "/app/chat"]);
+  if (reported && typeof changes.hide === "boolean" && !failed.includes("hide")) {
+    await writeAudit({
+      actorUserId: desk.me?.id,
+      actorRole: desk.me?.role,
+      action: "profile.status",
+      entityType: "profile",
+      entityId: reported,
+      metadata: {
+        by: "staff",
+        status: changes.hide ? "hidden" : "active",
+        from: changes.hide ? "active" : "hidden",
+        via: "safety",
+        report: id,
+      },
+    });
+  }
+  refreshDesk(["/desk/safety", "/desk/analytics", "/desk/profiles", "/desk/people", "/desk/audit", "/app/chat"]);
   return failed.length ? { kind: "partial", failed } : { kind: "saved" };
 }

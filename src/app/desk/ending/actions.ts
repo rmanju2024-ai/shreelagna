@@ -1,6 +1,7 @@
 "use server";
 
 import { requireDesk } from "@/lib/desk/access";
+import { refreshDesk } from "@/lib/desk/refresh";
 import { renewalBatch, renewalOutcome, type RenewalBatchResult } from "./renewals";
 
 export async function sendRenewAlerts(input: unknown): Promise<RenewalBatchResult> {
@@ -23,6 +24,7 @@ export async function sendRenewAlerts(input: unknown): Promise<RenewalBatchResul
     const outcome = renewalOutcome.safeParse(row?.outcome);
     if (typeof row?.profile_id === "string" && outcome.success) results.set(row.profile_id, outcome.data);
   }
+  refreshDesk(["/desk/ending", "/desk/audit", "/desk/people"]);
   return {
     ok: true,
     outcomes: ids.map((profileId) => ({ profileId, outcome: results.get(profileId) ?? "unconfirmed" })),

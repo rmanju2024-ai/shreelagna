@@ -26,6 +26,7 @@ import { canEditMemberProfile, isStaffRole } from "@/lib/desk/access";
 import { hasDeleteConfirmation } from "@/lib/profile/delete-confirmation";
 import { contentFlags, MEMBER_CONTACT_WARNING } from "@/lib/moderation/content-flags";
 import { writeAudit } from "@/lib/desk/audit";
+import { refreshDesk } from "@/lib/desk/refresh";
 import { profileFieldChanges } from "@/lib/profile/change-log";
 import { recordAndDeliverNotice } from "@/lib/notify/house-notice";
 import { digitsOnly } from "@/lib/notify/phone";
@@ -548,8 +549,12 @@ export async function saveProfile(formData: FormData) {
   }
 
   revalidatePath(`/app/profiles/${profileId}`);
-  revalidatePath("/desk/profiles");
-  revalidatePath("/desk/people");
+  if (houseEdit) {
+    refreshDesk(["/desk/profiles", "/desk/people", "/desk/audit", `/app/profiles/${profileId}`]);
+  } else {
+    revalidatePath("/desk/profiles");
+    revalidatePath("/desk/people");
+  }
   const desk = profileId
     ? deskPeopleEditReturn(formData, profileId, { saved: "1", section, error: undefined })
     : null;
@@ -1097,6 +1102,7 @@ export async function logMemberMediaChange(profileId: string, kind: "photo" | "v
       changes: [{ field, from: "—", to: what === "replaced" ? "Replaced" : what === "removed" ? "Removed" : "Added" }],
     },
   });
+  if (by === "staff") refreshDesk(["/desk/people", "/desk/profiles", "/desk/audit", `/app/profiles/${profileId}`]);
 }
 
 export async function refreshProfileCompleteness(profileId: string) {

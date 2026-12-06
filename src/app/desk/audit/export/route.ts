@@ -4,20 +4,21 @@ import {
   formatAuditCsvRow,
   toCsv,
 } from "@/lib/desk/audit-log";
-import { fetchAuditActors, fetchAuditExportBatches } from "@/lib/desk/audit-rows";
+import { fetchAuditActors, fetchAuditExportBatches, parseAuditKind } from "@/lib/desk/audit-rows";
 import { loadAuditSubjects, subjectKey } from "@/lib/desk/audit-subjects";
 import { createServiceClient } from "@/lib/supabase/server";
 import { istDayKey } from "@/lib/time/ist";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   const desk = await requireDesk("/desk/audit");
   if (!desk.allowed) return new Response("Forbidden", { status: 403 });
+  const kind = parseAuditKind(new URL(request.url).searchParams.get("kind"));
   const db = createServiceClient() ?? desk.supabase;
   const output: ReturnType<typeof formatAuditCsvRow>[] = [];
   try {
-    for await (const rows of fetchAuditExportBatches(db)) {
+    for await (const rows of fetchAuditExportBatches(db, undefined, kind)) {
       const [actors, subjects] = await Promise.all([fetchAuditActors(db, rows), loadAuditSubjects(db as never, rows)]);
       const actorById = new Map(actors.map((actor) => [actor.id, actor]));
       output.push(...rows.map((row) => formatAuditCsvRow(
@@ -33,10 +34,11 @@ export async function GET() {
   }
   const csv = toCsv(AUDIT_CSV_HEADERS, output);
   const day = istDayKey(new Date());
+  const suffix = kind === "all" ? "" : `-${kind}`;
   return new Response(`\uFEFF${csv}`, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="marriageconnect-audit-${day}.csv"`,
+      "Content-Disposition": `attachment; filename="marriageconnect-audit${suffix}-${day}.csv"`,
       "Cache-Control": "no-store",
     },
   });

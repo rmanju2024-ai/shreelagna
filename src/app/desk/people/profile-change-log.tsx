@@ -81,7 +81,7 @@ export async function ProfileChangeLog({
     <section className="profile-log" aria-label="Change log">
       <header className="profile-log-head">
         <div>
-          <p>Staff</p>
+          <p>Field history</p>
           <h2>Change log{member ? ` · ${member}` : ""}</h2>
         </div>
         <span>{lines.length} changes</span>

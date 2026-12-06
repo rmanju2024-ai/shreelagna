@@ -333,6 +333,8 @@ export function tallyWeekPresence(
 export function auditActionLabel(action: string): string {
   if (action === "ticket.status") return "Ticket status";
   if (action === "ticket.note") return "Ticket note";
+  if (action === "ticket.reply") return "Ticket reply";
+  if (action === "ticket.assign") return "Ticket assigned";
   if (action === "interest.sent") return "Interest sent";
   if (action === "interest.cancelled") return "Interest cancelled";
   if (action === "interest.accepted") return "Interest accepted";
@@ -341,33 +343,49 @@ export function auditActionLabel(action: string): string {
   if (action === "profile.submit") return "Profile submitted";
   if (action === "profile.published") return "Profile published";
   if (action === "profile.status") return "Profile status";
+  if (action === "profile.change") return "Profile fields changed";
   if (action === "profile.edit") return "Profile edited";
   if (action === "profile.privacy") return "Privacy saved";
   if (action === "profile.delete.self") return "Profile deleted";
-  if (action === "profile.translate") return "Profile translated";
+  if (action === "profile.delete.desk") return "Profile deleted by desk";
+  if (action === "profile.trust_tier") return "Trust tier updated";
+  if (action === "profile.translate") return "Profile translation viewed";
   if (action === "profile.flags.clear") return "Flags cleared";
+  if (action === "profile.assign") return "Profile assigned";
+  if (action === "media.review") return "Media reviewed";
   if (action === "contact.reveal") return "Contact revealed";
   if (action === "safety.block") return "Profile blocked";
   if (action === "safety.unblock") return "Profile unblocked";
   if (action === "safety.report") return "Profile reported";
   if (action === "safety.case.review") return "Safety case reviewed";
+  if (action === "safety.assign") return "Safety case assigned";
   if (action === "verification.request") return "Verification requested";
+  if (action === "verification.appeal") return "Verification appealed";
+  if (action === "verification.withdraw") return "Verification withdrawn";
+  if (action === "verification.case.review") return "Verification reviewed";
+  if (action === "verification.assign") return "Verification assigned";
   if (action === "verification.evidence.upload") return "Evidence uploaded";
   if (action === "chat.message.delete") return "Chat message deleted";
+  if (action === "chat.thread.delete") return "Chat thread deleted";
   if (action === "staff.appoint") return "Staff appointed";
   if (action === "staff.remove") return "Staff removed";
   if (action === "membership.confirm") return "Plan payment confirmed";
   if (action === "membership.decline") return "Plan payment declined";
   if (action === "membership.grant") return "Plan granted";
+  if (action === "membership.extend") return "Plan extended";
+  if (action === "membership.refund") return "Plan refunded";
+  if (action === "membership.invoice_note") return "Invoice note saved";
+  if (action === "membership.renewal_alert") return "Renewal reminder sent";
+  if (action === "membership.request") return "Plan requested";
   if (action === "plan.save") return "Plan saved";
   if (action === "plan.add") return "Plan added";
-  if (action === "membership.request") return "Plan requested";
   return action.replace(/[._]/g, " ");
 }
 
 export function houseRoleLabel(role?: string | null): string {
   if (role === "admin") return "Admin";
   if (role === "service") return "Staff";
+  if (!role) return "Staff";
   return "Member";
 }
 

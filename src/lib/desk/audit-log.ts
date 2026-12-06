@@ -86,6 +86,9 @@ export function auditDetails(
     const fields = [...new Set(changes.map((item) => String((item as { field?: string }).field ?? "").trim()).filter(Boolean))];
     if (fields.length) add(fields.join(", "));
     if (metadata.status) add(nice(metadata.status));
+    if (metadata.decision) add(nice(metadata.decision));
+    if (metadata.reason) add(nice(metadata.reason));
+    if (metadata.kind) add(nice(metadata.kind));
     const doc = metadata.documentType ?? metadata.document_type;
     if (doc) add(`${nice(doc)} document`);
     if (metadata.section) add(`edited ${nice(metadata.section)}`);
@@ -93,8 +96,12 @@ export function auditDetails(
     if (metadata.trustTier) add(`trust ${nice(metadata.trustTier)}`);
     if (metadata.category) add(nice(metadata.category));
     if (metadata.paused != null) add(metadata.paused ? "paused" : "live");
+    if (metadata.hide != null) add(metadata.hide ? "profile hidden" : "profile unhidden");
+    if (metadata.block != null) add(metadata.block ? "mutual block" : "block lifted");
+    if (metadata.freeze != null) add(metadata.freeze ? "chat frozen" : "chat unfrozen");
     if (metadata.contactRelease) add(`contact ${nice(metadata.contactRelease)}`);
-    const plan = subject?.plan || metadata.plan || metadata.plan_code;
+    if (metadata.email) add(String(metadata.email));
+    const plan = subject?.plan || metadata.plan || metadata.plan_code || metadata.name;
     if (plan) add(`plan ${nice(plan)}`);
     if (metadata.months) add(`${metadata.months} months`);
     if (metadata.price) add(`price ${metadata.price}`);

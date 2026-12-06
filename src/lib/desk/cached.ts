@@ -21,10 +21,10 @@ export const cachedDeskTickets = (from: number, to: number, status = "", oldest 
     { revalidate: 20, tags: ["desk-tickets"] },
   )();
 
-export const cachedAuditPage = (from: number, to: number) =>
+export const cachedAuditPage = (from: number, to: number, kind = "all") =>
   unstable_cache(
-    () => fetchAuditPage(serviceDb(), from, to),
-    ["desk-audit-no-tickets-v2", String(from), String(to)],
+    () => fetchAuditPage(serviceDb(), from, to, kind as "all"),
+    ["desk-audit-no-tickets-v3", String(from), String(to), kind],
     { revalidate: 20, tags: ["desk-audit"] },
   )();
 
