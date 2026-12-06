@@ -671,6 +671,29 @@ a.card-premium:hover,
   font-size: 0.9rem;
 }
 
+.select-3d-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  padding: 0.45rem 0.15rem 0.1rem;
+  margin-top: 0.35rem;
+  border-top: 1px solid rgba(201, 174, 130, 0.55);
+}
+
+.select-3d-done {
+  min-height: 2.35rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #c2415a, #7c2d12);
+  color: #fff8e7;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 3px 0 #5c1816;
+}
+
 .gold-ornament {
   width: 140px;
   height: 18px;
@@ -10616,10 +10639,6 @@ button.set-switch[aria-checked="true"]::after,
   padding: 0 1.1rem 1.1rem;
 }
 .desk-staff-edit { min-width: 0; }
-.desk-staff-edit .page-head-panel.is-staff-edit {
-  border: 1px solid rgb(166 48 41 / 35%);
-  background: linear-gradient(180deg, #fff8f2, #f6e0d4);
-}
 .desk-staff-edit .profile-studio { margin-top: 0.85rem; }
 .desk-inbox-full { display: grid; gap: 0.7rem; min-width: 0; }
 .desk-inbox-full .inbox-switcher-wrap { padding-top: 0; }

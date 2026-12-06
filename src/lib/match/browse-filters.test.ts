@@ -61,6 +61,10 @@ describe("browse filters", () => {
         parseBrowseFilters({ religion: "Hindu", community: "Iyer", lifestyle: "Vegetarian", income: "₹15–20 lakh" }),
       ),
     ).toBe(true);
+    expect(profileFitsBrowse(row, parseBrowseFilters({ income: "More than ₹10 lakh" }))).toBe(true);
+    expect(profileFitsBrowse(row, parseBrowseFilters({ income: "More than ₹15 lakh" }))).toBe(true);
+    expect(profileFitsBrowse(row, parseBrowseFilters({ income: "More than ₹30 lakh" }))).toBe(false);
+    expect(profileFitsBrowse(row, parseBrowseFilters({ income: "Greater than ₹10 lakh" }))).toBe(true);
   });
 
   it("summarizes active filters and sends {} when nothing is chosen", () => {

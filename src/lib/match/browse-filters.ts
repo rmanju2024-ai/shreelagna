@@ -1,4 +1,5 @@
 import { yearsFromDob } from "@/lib/profile/completeness";
+import { incomeFitsBrowseFilter } from "@/lib/profile/income-floor";
 
 export type BrowseFilters = {
   ageMin: number | null;
@@ -186,6 +187,6 @@ export function profileFitsBrowse(
   if (!inList(profile.community_name, filters.community)) return false;
   if (!inList(profile.diet, filters.lifestyle)) return false;
   if (!inList(profile.qualification, filters.education)) return false;
-  if (!inList(profile.income_band, filters.income)) return false;
+  if (!incomeFitsBrowseFilter(profile.income_band, filters.income)) return false;
   return true;
 }

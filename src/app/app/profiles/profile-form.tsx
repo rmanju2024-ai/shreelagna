@@ -33,7 +33,7 @@ import { ABOUT_MAX, ABOUT_MIN, FAMILY_NOTE_MAX } from "@/lib/profile/about-html"
 
 import type { ProfileFormValues } from "@/app/app/profiles/profile-form-types";
 import { Field, PlaceBlock, SaveButton, SiblingCounts, WizardStepBar } from "@/app/app/profiles/profile-form-parts";
-import { useStudioTab } from "@/app/app/profiles/profile-studio";
+import { StudioTabRail, useStudioTab } from "@/app/app/profiles/profile-studio";
 
 export type { ProfileFormValues };
 
@@ -50,16 +50,9 @@ const PARENT_PROFESSION_OPTIONS = PARENT_PROFESSIONS.map((item) => ({
   label: choiceLabel(item),
 }));
 
-function OptionalSetupDetails({ wizard, label, children }: { wizard: boolean; label: string; children: ReactNode }) {
-  if (!wizard) return children;
-  return (
-    <details className="mt-4 rounded-xl border border-[var(--gold)]/35 px-4 py-3">
-      <summary className="cursor-pointer font-semibold">
-        {label} <span className="font-normal text-[var(--muted)]">· optional</span>
-      </summary>
-      {children}
-    </details>
-  );
+/** Create and edit show the same fields — no collapsed optional pouches on create only. */
+function OptionalSetupDetails({ children }: { wizard?: boolean; label?: string; children: ReactNode }) {
+  return children;
 }
 
 export function ProfileForm({
@@ -229,14 +222,9 @@ export function ProfileForm({
       {nextHref ? <input type="hidden" name="next" value={nextHref} /> : null}
       {values?.member_code ? <input type="hidden" name="member_code" value={values.member_code} /> : null}
       {activeSection ? <input type="hidden" name="section" value={activeSection} /> : null}
-      {mode === "edit" && values?.member_code ? (
+      {values?.member_code ? (
         <p className="rounded-xl border border-[var(--gold)]/40 bg-[#fff8ef] px-4 py-3 text-sm">
-          Editing profile <strong className="tracking-wider">{values.member_code}</strong>
-        </p>
-      ) : null}
-      {mode === "create" && values?.member_code ? (
-        <p className="rounded-xl border border-[var(--gold)]/40 bg-[#fff8ef] px-4 py-3 text-sm">
-          Member ID <strong className="tracking-wider">{values.member_code}</strong>
+          Profile <strong className="tracking-wider">{values.member_code}</strong>
         </p>
       ) : null}
       {error && !/family within 600/i.test(error) ? (
@@ -249,20 +237,12 @@ export function ProfileForm({
 
       {wizard ? (
         <div className="profile-wizard">
-          <div className="profile-wizard-hero">
-            <span aria-hidden>✨</span>
-            <div>
-              <p>Guided profile setup</p>
-              <h2>Tell your story, one easy step at a time</h2>
-              <small>Start with the essentials. You can add optional details later from your profile.</small>
-            </div>
-          </div>
-          <nav className="profile-wizard-steps" aria-label="Profile creation progress">
+          <StudioTabRail label="Create profile sections">
             {WIZARD_STEPS.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                className={wizardStep === item.id ? "is-current" : wizardStep > item.id ? "is-done" : ""}
+                className={`studio-jewel${wizardStep === item.id ? " is-current" : ""}${wizardStep > item.id ? " is-done" : ""}`}
                 aria-current={wizardStep === item.id ? "step" : undefined}
                 disabled={item.id > wizardStep}
                 onClick={() => moveWizard(item.id)}
@@ -274,25 +254,20 @@ export function ProfileForm({
                 </span>
               </button>
             ))}
-          </nav>
-          <div className="profile-wizard-guide">
-            <span aria-hidden>?</span>
-            <p>
-              <b>{WIZARD_STEPS[wizardStep - 1].title}:</b>{" "}
-              {WIZARD_STEPS[wizardStep - 1].hint}. Fields marked <strong>*</strong> help unlock your profile.
-            </p>
-          </div>
-          {wizardStep === 1 ? (
-            <p className="mt-3 text-sm text-[var(--muted)]">
-              After setup, add a profile photo. Once your profile is complete, our team usually reviews it within two to three days. You can send interests after approval.
-            </p>
-          ) : null}
+          </StudioTabRail>
+          <p className="profile-wizard-guide">
+            <b>{WIZARD_STEPS[wizardStep - 1].title}.</b> {WIZARD_STEPS[wizardStep - 1].hint}. Fields marked{" "}
+            <strong>*</strong> help unlock your profile.
+            {wizardStep === 1
+              ? " After setup, add a profile photo. Our team usually reviews a completed profile within two to three days."
+              : ""}
+          </p>
         </div>
       ) : null}
 
       {show("family") && mode !== "edit" ? (
       <section className={panelClass(1)} data-step="1">
-        <p className="form-3d-kicker">Step one</p>
+        <p className="form-3d-kicker">Personal</p>
         <h2 className="form-3d-title">
           {another ? "Who is this next profile for?" : "Who is creating this profile?"}
         </h2>
@@ -360,7 +335,7 @@ export function ProfileForm({
 
       {show("personal") ? (
       <section className={panelClass(1)} data-step="1">
-        <p className="form-3d-kicker">{mode === "edit" ? "Details" : "Step two"}</p>
+        <p className="form-3d-kicker">Personal</p>
         <h2 className="form-3d-title">{self ? "Your details" : "Bride or groom"}</h2>
         <div className="gold-ornament" />
         {mode === "edit" && (type === "vadhu" || type === "vara") ? (
@@ -402,7 +377,7 @@ export function ProfileForm({
         </div>
         )}
         <div className="form-fields is-dense mt-4">
-          {wizard ? birthDate : null}
+          {birthDate}
           <Field label={self ? "Your full name" : "Their full name"} required className="form-span-all">
             <input
               name="subject_full_name"
@@ -544,10 +519,10 @@ export function ProfileForm({
       {show("personal") || show("work") ? (
       <section className={panelClass(2)} data-step="2">
         <p className="form-3d-kicker">
-          {activeSection === "work" ? "Education & work" : activeSection === "personal" ? "Place" : mode === "edit" ? "Home and vocation" : "Step three"}
+          {activeSection === "work" ? "Education & work" : activeSection === "personal" ? "Personal" : "Education & work"}
         </p>
         <h2 className="form-3d-title">
-          {activeSection === "work" ? "Education and work" : activeSection === "personal" ? "Native place and residence" : "Home and vocation"}
+          {activeSection === "work" ? "Education and work" : activeSection === "personal" ? "Native place and residence" : "Home, education and work"}
         </h2>
         <div className="gold-ornament" />
         <div className="form-fields mt-4">
@@ -759,7 +734,7 @@ export function ProfileForm({
 
       {show("personal") ? (
       <section className={panelClass(2)} data-step="2">
-        <p className="form-3d-kicker">{mode === "edit" ? "Habits" : "Health"}</p>
+        <p className="form-3d-kicker">Education & work</p>
         <h2 className="form-3d-title">Health and habits</h2>
         <div className="gold-ornament" />
         <div className="form-fields is-dense mt-4">
@@ -819,11 +794,10 @@ export function ProfileForm({
 
       {show("faith") ? (
       <section className={panelClass(3)} data-step="3">
-        <p className="form-3d-kicker">{mode === "edit" ? "Faith" : "Religion"}</p>
+        <p className="form-3d-kicker">Religion</p>
         <h2 className="form-3d-title">Faith and Kundali</h2>
         <div className="gold-ornament" />
         <div className="form-fields mt-4">
-          {wizard ? null : birthDate}
           <Field label="Religion" required>
             <Select3d
               name="religion_id"
@@ -1023,7 +997,7 @@ export function ProfileForm({
 
       {show("about") ? (
       <section className={panelClass(4)} data-step="4">
-        <p className="form-3d-kicker">Story</p>
+        <p className="form-3d-kicker">Introduction</p>
         <h2 className="form-3d-title">About</h2>
         <div className="gold-ornament" />
         <p className="mt-3 text-sm text-[var(--muted)]">
@@ -1172,7 +1146,7 @@ export function ProfileForm({
 
       {show("partner") ? (
       <section className={panelClass(5)} data-step="5">
-        <p className="form-3d-kicker">{mode === "edit" ? "Hope for a match" : "Step five"}</p>
+        <p className="form-3d-kicker">Partner preference</p>
         <h2 className="form-3d-title">Partner preference</h2>
         <div className="gold-ornament" />
         <p className="mt-3 text-sm text-[var(--muted)]">
@@ -1385,7 +1359,6 @@ export function ProfileForm({
       ) : null}
       {wizard && wizardStep === 5 ? (
         <div className="profile-readiness">
-          <span aria-hidden>💡</span>
           <div>
             <h3>What happens next</h3>
             <ul>

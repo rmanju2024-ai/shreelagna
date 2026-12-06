@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 
 import { FieldHelp } from "@/app/app/profiles/field-help";
 import { FieldMark } from "@/app/app/profiles/field-mark";
+import { selectLetterKey } from "@/components/select3d";
 import { compareLabel, preferListedItems } from "@/lib/profile/form-lists";
 import { placeFloat } from "@/lib/ui/place-float";
 
@@ -60,6 +61,7 @@ export function HopePicker({
   const [picked, setPicked] = useState<string[]>(start);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [letter, setLetter] = useState("");
   const [draft, setDraft] = useState<string[]>(start);
   const [mounted, setMounted] = useState(false);
   const [panelStyle, setPanelStyle] = useState<CSSProperties>();
@@ -73,8 +75,22 @@ export function HopePicker({
 
   const draftSet = useMemo(() => new Set(draft), [draft]);
   const needle = query.trim().toLowerCase();
-  const shown = needle ? items.filter((item) => item.label.toLowerCase().includes(needle)) : items;
+  const letterKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const item of items) {
+      const key = selectLetterKey(item.label);
+      if (key) keys.add(key);
+    }
+    return keys;
+  }, [items]);
+  const showLetters = items.length > 12 && letterKeys.size >= 3;
+  const shown = items.filter((item) => {
+    if (needle && !item.label.toLowerCase().includes(needle)) return false;
+    if (showLetters && letter && selectLetterKey(item.label) !== letter) return false;
+    return true;
+  });
   const anyOn = Boolean(anyValue && draftSet.has(anyValue));
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
   function commit(next: string[]) {
     setDraft(next);
@@ -85,6 +101,8 @@ export function HopePicker({
   function openDialog() {
     if (disabled) return;
     setDraft(picked.length ? picked : anyValue ? [anyValue] : []);
+    setQuery("");
+    setLetter("");
     setOpen(true);
   }
 
@@ -216,17 +234,44 @@ export function HopePicker({
                   aria-label={`Find ${label}`}
                 />
               ) : null}
+              {showLetters ? (
+                <div className="select-3d-letters" role="group" aria-label="Starts with">
+                  <button type="button" className={!letter ? "is-on" : ""} onClick={() => setLetter("")}>
+                    All
+                  </button>
+                  {letterKeys.has("#") ? (
+                    <button type="button" className={letter === "#" ? "is-on" : ""} onClick={() => setLetter("#")}>
+                      0–9
+                    </button>
+                  ) : null}
+                  {alphabet.map((ch) => (
+                    <button
+                      key={ch}
+                      type="button"
+                      disabled={!letterKeys.has(ch)}
+                      className={letter === ch ? "is-on" : ""}
+                      onClick={() => setLetter(ch)}
+                    >
+                      {ch}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
               <div className="hope-dialog-list">
-                {shown.map((item) => (
-                  <label key={item.value} className={draftSet.has(item.value) ? "is-on" : undefined}>
-                    <input
-                      type="checkbox"
-                      checked={draftSet.has(item.value)}
-                      onChange={() => toggle(item.value)}
-                    />
-                    <span>{item.label}</span>
-                  </label>
-                ))}
+                {shown.length ? (
+                  shown.map((item) => (
+                    <label key={item.value} className={draftSet.has(item.value) ? "is-on" : undefined}>
+                      <input
+                        type="checkbox"
+                        checked={draftSet.has(item.value)}
+                        onChange={() => toggle(item.value)}
+                      />
+                      <span>{item.label}</span>
+                    </label>
+                  ))
+                ) : (
+                  <p className="select-3d-empty">{letter || needle ? "No matches" : "No choices"}</p>
+                )}
               </div>
               <div className="hope-dialog-actions">
                 <button type="button" className="hope-dialog-cancel" onClick={() => setOpen(false)}>

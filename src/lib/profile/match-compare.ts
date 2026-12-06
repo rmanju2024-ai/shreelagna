@@ -1,4 +1,5 @@
 import { yearsFromDob } from "@/lib/profile/completeness";
+import { incomeFitsHope } from "@/lib/profile/income-floor";
 import { hopeValues } from "@/lib/profile/multi-values";
 import { HOPE_ANY, maritalLabel } from "@/lib/profile/options";
 
@@ -41,7 +42,7 @@ export function listedFits(mine: string | null, prefs: string[], anyLabel: strin
   if (!mine) return false;
   return prefs.some((p) => {
     if (sameText(p, mine)) return true;
-    return p.split(/[:/,]/).some((part) => sameText(part.trim(), mine));
+    return p.split(/[:/,|;]/).some((part) => sameText(part.trim(), mine));
   });
 }
 
@@ -172,7 +173,7 @@ export function hopeComparisons(
       you: youOrMissing(me.employedIn),
     },
     income: {
-      match: listedFits(me.incomeBand, hopeValues(their, "pref_incomes"), HOPE_ANY.income),
+      match: incomeFitsHope(me.incomeBand, hopeValues(their, "pref_incomes"), HOPE_ANY.income),
       you: youOrMissing(me.incomeBand),
     },
   };

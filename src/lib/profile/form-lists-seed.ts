@@ -110,7 +110,7 @@ export function enrichFormLists(loaded: FormLists): FormLists {
     heights: [...(loaded.heights.length ? loaded.heights : seed.heights)].sort((a, b) => a - b),
     marital: loaded.marital.length ? loaded.marital : seed.marital,
     incomes: take(loaded.incomes, seed.incomes),
-    hopeIncomes: take(loaded.hopeIncomes, seed.hopeIncomes),
+    hopeIncomes: [...new Set(take(loaded.hopeIncomes, seed.hopeIncomes).map((item) => item.replace(/^Greater than\b/i, "More than")))],
     employedIn: take(loaded.employedIn, seed.employedIn, "alpha"),
     families: take(loaded.families, seed.families, "alpha"),
     familyStatuses: take(loaded.familyStatuses, seed.familyStatuses),

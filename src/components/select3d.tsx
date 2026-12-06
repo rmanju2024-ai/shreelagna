@@ -21,6 +21,8 @@ import { placeFloat } from "@/lib/ui/place-float";
 
 type Item = { value: string; label: string; disabled?: boolean };
 
+const LETTER_THRESHOLD = 12;
+
 function readOptions(children: ReactNode): Item[] {
   const items: Item[] = [];
   Children.forEach(children, (child) => {
@@ -40,6 +42,20 @@ function fromItems(items: string[]): Item[] {
   return items.map((item) => ({ value: item, label: item }));
 }
 
+/** First letter used for A–Z jump (skip "More than", currency marks, etc.). */
+export function selectLetterKey(label: string): string {
+  const cleaned = label
+    .replace(/^(more|greater)\s+than\s+/i, "")
+    .replace(/^up to\s+/i, "")
+    .replace(/^above\s+/i, "")
+    .replace(/^[₹$€£]\s*/u, "")
+    .trim();
+  const ch = cleaned.charAt(0).toUpperCase();
+  if (/[0-9]/.test(ch)) return "#";
+  if (/[A-Z]/.test(ch)) return ch;
+  return "";
+}
+
 export function Select3d({
   name,
   value,
@@ -57,7 +73,7 @@ export function Select3d({
   items,
   prefer,
   keepOrder = false,
-  letters = false,
+  letters,
   "aria-label": ariaLabel,
 }: SelectHTMLAttributes<HTMLSelectElement> & {
   multiple?: boolean;
@@ -67,6 +83,7 @@ export function Select3d({
   items?: string[];
   prefer?: string[];
   keepOrder?: boolean;
+  /** true = always, false = never, omit = auto when many options with varied letters */
   letters?: boolean;
 }) {
   const options = useMemo(() => {
@@ -90,6 +107,20 @@ export function Select3d({
   const pickedSet = useMemo(() => new Set(picked), [picked]);
   const selected = useMemo(() => options.find((item) => item.value === current), [options, current]);
   const selectedMany = useMemo(() => options.filter((item) => pickedSet.has(item.value)), [options, pickedSet]);
+
+  const letterKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const item of options) {
+      if (!item.value) continue;
+      const key = selectLetterKey(item.label);
+      if (key) keys.add(key);
+    }
+    return keys;
+  }, [options]);
+
+  const showLetters =
+    letters === true ||
+    (letters !== false && options.filter((item) => item.value).length >= LETTER_THRESHOLD && letterKeys.size >= 3);
 
   useEffect(() => {
     setMounted(true);
@@ -161,6 +192,11 @@ export function Select3d({
     onValuesChange?.(next);
   }
 
+  function closeMenu() {
+    setOpen(false);
+    triggerRef.current?.focus();
+  }
+
   function choose(item: Item) {
     if (item.disabled) return;
     if (multiple) {
@@ -168,8 +204,12 @@ export function Select3d({
       return;
     }
     emit(item.value);
-    setOpen(false);
-    triggerRef.current?.focus();
+    closeMenu();
+  }
+
+  function chooseAny() {
+    emitList([]);
+    closeMenu();
   }
 
   function onTriggerKey(event: ReactKeyboardEvent<HTMLButtonElement>) {
@@ -180,15 +220,13 @@ export function Select3d({
     }
   }
 
-  const showLetters = letters && options.some((item) => item.value !== "");
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-  const hasDigit = options.some((item) => item.value && /^[0-9]/.test(item.label));
+  const hasDigit = letterKeys.has("#");
   const shown = useMemo(() => {
     if (!showLetters || !letter) return options;
     return options.filter((item) => {
       if (!item.value) return false;
-      if (letter === "#") return /^[0-9]/.test(item.label);
-      return item.label.trim().toUpperCase().startsWith(letter);
+      return selectLetterKey(item.label) === letter;
     });
   }, [options, showLetters, letter]);
 
@@ -286,7 +324,7 @@ export function Select3d({
                     </button>
                   ) : null}
                   {alphabet.map((ch) => {
-                    const live = options.some((item) => item.value && item.label.trim().toUpperCase().startsWith(ch));
+                    const live = letterKeys.has(ch);
                     return (
                       <button
                         key={ch}
@@ -302,7 +340,7 @@ export function Select3d({
                 </div>
               ) : null}
               {multiple ? (
-                <button type="button" className={`select-3d-option${picked.length === 0 ? " is-on" : ""}`} onClick={() => emitList([])}>
+                <button type="button" className={`select-3d-option${picked.length === 0 ? " is-on" : ""}`} onClick={chooseAny}>
                   <em className="select-3d-tick" aria-hidden>
                     ✓
                   </em>
@@ -334,6 +372,13 @@ export function Select3d({
                   <p className="select-3d-empty">{letter ? `None start with ${letter === "#" ? "a number" : letter}` : "No choices"}</p>
                 )}
               </div>
+              {multiple ? (
+                <div className="select-3d-actions">
+                  <button type="button" className="select-3d-done" onClick={closeMenu}>
+                    Done
+                  </button>
+                </div>
+              ) : null}
             </div>,
             document.body,
           )

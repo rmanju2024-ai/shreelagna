@@ -46,9 +46,9 @@ describe("CITIES_BY_STATE", () => {
 });
 
 describe("HOPE_INCOME_BANDS", () => {
-  it("uses a greater-than floor and omits student and prefer not to say", () => {
-    expect(HOPE_INCOME_BANDS[0]).toBe("Greater than ₹5 lakh");
-    expect(HOPE_INCOME_BANDS).toContain("Greater than ₹15 lakh");
+  it("uses a more-than floor and omits student and prefer not to say", () => {
+    expect(HOPE_INCOME_BANDS[0]).toBe("More than ₹5 lakh");
+    expect(HOPE_INCOME_BANDS).toContain("More than ₹15 lakh");
     expect(HOPE_INCOME_BANDS).not.toContain("Prefer not to say");
     expect(HOPE_INCOME_BANDS).not.toContain("Student / not earning");
   });

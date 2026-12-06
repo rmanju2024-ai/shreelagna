@@ -802,8 +802,11 @@ a.sx-tab.is-3d.sx-tab-filter {
 .is-discover-filter > .sx-filter-actions { justify-self: end; }
 .sx-filter-error { color: #8c2033; font-weight: 650; }
 .sx-fields { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
-.sx-fields label { display: grid; gap: 0.35rem; }
-.sx-fields label span { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+.sx-fields label,
+.sx-fields .sx-filter-field { display: grid; gap: 0.35rem; }
+.sx-fields label span,
+.sx-fields .sx-filter-field > span { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+.sx-filter-hint { color: var(--muted); font-size: 0.72rem; line-height: 1.35; }
 
 .sx-skel { border-radius: 1.4rem; background: linear-gradient(100deg, #efe3cf 30%, #f8f0e2 50%, #efe3cf 70%) 0 0 / 200% 100%; animation: sx-shimmer 1.2s linear infinite; }
 .sx-skel-hero { height: 7rem; }

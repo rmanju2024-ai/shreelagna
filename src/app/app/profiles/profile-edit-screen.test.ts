@@ -23,4 +23,11 @@ describe("amend profile tabs", () => {
     expect(screen).toMatch(/\n\s+Save\r?\n/);
     expect(screen).toContain("section={formSection}");
   });
+
+  it("uses the same Edit profile head for member and staff", () => {
+    expect(screen).toContain("Edit profile");
+    expect(screen).not.toContain("is-staff-edit");
+    expect(screen).not.toContain("Amend profile");
+    expect(screen).not.toContain("Staff edit");
+  });
 });

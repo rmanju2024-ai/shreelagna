@@ -165,21 +165,21 @@ function incomeBandsEveryFiveLakh(): string[] {
 
 export const INCOME_BANDS = incomeBandsEveryFiveLakh();
 
-/** Partner hopes: a floor, not a closed band. No student or prefer-not-to-say. */
+/** Partner hopes / browse filters: a floor, not a closed band. No student or prefer-not-to-say. */
 export const HOPE_INCOME_BANDS = [
-  "Greater than ₹5 lakh",
-  "Greater than ₹10 lakh",
-  "Greater than ₹15 lakh",
-  "Greater than ₹20 lakh",
-  "Greater than ₹25 lakh",
-  "Greater than ₹30 lakh",
-  "Greater than ₹35 lakh",
-  "Greater than ₹40 lakh",
-  "Greater than ₹45 lakh",
-  "Greater than ₹50 lakh",
-  "Greater than ₹60 lakh",
-  "Greater than ₹75 lakh",
-  "Greater than ₹1 crore",
+  "More than ₹5 lakh",
+  "More than ₹10 lakh",
+  "More than ₹15 lakh",
+  "More than ₹20 lakh",
+  "More than ₹25 lakh",
+  "More than ₹30 lakh",
+  "More than ₹35 lakh",
+  "More than ₹40 lakh",
+  "More than ₹45 lakh",
+  "More than ₹50 lakh",
+  "More than ₹60 lakh",
+  "More than ₹75 lakh",
+  "More than ₹1 crore",
 ] as const;
 
 export const EMPLOYED_IN = [

@@ -65,7 +65,7 @@ export function BrowseFilterDesk({
   const cities = SEED.cities;
   const lifestyles = SEED.diets;
   const educations = SEED.educations;
-  const incomes = SEED.incomes;
+  const incomes = SEED.hopeIncomes;
   const router = useRouter();
   const [navigating, startTransition] = useTransition();
   const [source, setSource] = useState(filters);
@@ -231,7 +231,7 @@ export function BrowseFilterDesk({
           {ageError ? <small id={ageErrorId} className="sx-filter-error" role="alert">Enter an ending age that is at least the starting age.</small> : null}
         </label>
         {includeKind ? (
-          <label>
+          <div className="sx-filter-field">
             <span>Bride or Groom</span>
             <Select3d
               multiple
@@ -244,9 +244,9 @@ export function BrowseFilterDesk({
               <option value="vadhu">Bride</option>
               <option value="vara">Groom</option>
             </Select3d>
-          </label>
+          </div>
         ) : null}
-        <label>
+        <div className="sx-filter-field">
           <span>Residence country</span>
           <Select3d
             multiple
@@ -258,8 +258,8 @@ export function BrowseFilterDesk({
             className={inputClass}
             onValuesChange={(country) => setDraft((prev) => ({ ...prev, country }))}
           />
-        </label>
-        <label>
+        </div>
+        <div className="sx-filter-field">
           <span>Residence state</span>
           <Select3d
             multiple
@@ -278,8 +278,8 @@ export function BrowseFilterDesk({
               }));
             }}
           />
-        </label>
-        <label>
+        </div>
+        <div className="sx-filter-field">
           <span>Residence city</span>
           <Select3d
             multiple
@@ -292,8 +292,8 @@ export function BrowseFilterDesk({
             className={inputClass}
             onValuesChange={(city) => setDraft((prev) => ({ ...prev, city }))}
           />
-        </label>
-        <label>
+        </div>
+        <div className="sx-filter-field">
           <span>Religion</span>
           <Select3d
             multiple
@@ -305,8 +305,8 @@ export function BrowseFilterDesk({
             className={inputClass}
             onValuesChange={(religion) => setDraft((prev) => ({ ...prev, religion }))}
           />
-        </label>
-        <label>
+        </div>
+        <div className="sx-filter-field">
           <span>Community</span>
           <Select3d
             multiple
@@ -318,8 +318,8 @@ export function BrowseFilterDesk({
             className={inputClass}
             onValuesChange={(community) => setDraft((prev) => ({ ...prev, community }))}
           />
-        </label>
-        <label>
+        </div>
+        <div className="sx-filter-field">
           <span>Lifestyle</span>
           <Select3d
             multiple
@@ -331,8 +331,8 @@ export function BrowseFilterDesk({
             className={inputClass}
             onValuesChange={(lifestyle) => setDraft((prev) => ({ ...prev, lifestyle }))}
           />
-        </label>
-        <label>
+        </div>
+        <div className="sx-filter-field">
           <span>Education</span>
           <Select3d
             multiple
@@ -344,9 +344,9 @@ export function BrowseFilterDesk({
             className={inputClass}
             onValuesChange={(education) => setDraft((prev) => ({ ...prev, education }))}
           />
-        </label>
-        <label>
-          <span>Income range</span>
+        </div>
+        <div className="sx-filter-field">
+          <span>Income</span>
           <Select3d
             multiple
             name="income"
@@ -354,11 +354,14 @@ export function BrowseFilterDesk({
             items={incomeOptions}
             prefer={fromProfile?.income}
             keepOrder
+            letters={false}
             anyLabel="Any income"
+            aria-label="Income more than"
             className={inputClass}
             onValuesChange={(income) => setDraft((prev) => ({ ...prev, income }))}
           />
-        </label>
+          <small className="sx-filter-hint">More than ₹5 lakh, more than ₹10 lakh, and so on. Tap Done when finished.</small>
+        </div>
         {sort != null ? (
           <label>
             <span>Sort by</span>

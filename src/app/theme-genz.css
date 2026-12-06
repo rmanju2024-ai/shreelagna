@@ -1164,19 +1164,17 @@ table { max-width: 100%; }
 .profile-wizard-steps button.is-current > b { background: rgb(255 255 255 / 20%); }
 .profile-wizard-steps button.is-done > b { background: #25d366; color: #fff; }
 .profile-wizard-guide {
-  display: flex; align-items: center; gap: 0.55rem; padding: 0.6rem 0.75rem;
-  border-radius: 0.9rem; background: rgb(124 92 255 / 9%); color: var(--ink-soft);
+  margin: 0.75rem 0 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgb(184 137 76 / 35%);
+  background: #fff8ef;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  line-height: 1.45;
 }
 .profile-wizard-guide > span {
-  display: grid; place-items: center; flex: none; width: 1.35rem; height: 1.35rem;
-  border-radius: 50%;
-  background: linear-gradient(180deg, #fffdf8 0%, #f3e4c8 100%);
-  color: #8a3a22;
-  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(184, 137, 76, 0.55);
-  font-family: ui-sans-serif, system-ui, sans-serif;
-  font-size: 0.78rem;
-  font-weight: 800;
-  line-height: 1;
+  display: none;
 }
 .profile-wizard-guide p { margin: 0; font-size: 0.8rem; }
 .profile-wizard-actions {

@@ -1,5 +1,4 @@
 import { InnerShell as PageShell } from "@/components/chrome-layout";
-import { HomeBannerArtwork } from "@/components/home/home-banner-artwork";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { canAddProfile } from "@/lib/profile/caps";
 import { isAdminRole, isStaffRole } from "@/lib/desk/access";
@@ -39,42 +38,51 @@ export default async function NewProfilePage({
     draftPromise,
   ]);
   const draftValues = (draftResult.data as Record<string, unknown> | null) ?? undefined;
+  const draftName =
+    typeof draftValues?.subject_full_name === "string" && draftValues.subject_full_name.trim()
+      ? draftValues.subject_full_name.trim()
+      : listed.length > 0
+        ? "Another profile"
+        : "New profile";
 
   return (
     <PageShell>
-      <div className="profile-create-shell atelier grid items-start gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)]">
-        <aside className="profile-create-intro relative overflow-hidden rounded-[1.8rem] border border-[var(--gold)]/35 shadow-[0_28px_50px_rgba(47,22,14,0.18)] lg:sticky lg:top-32">
-          <h1 className="visually-hidden">Register a profile</h1>
-          <div className="profile-create-stage banner-art-frame">
-            <HomeBannerArtwork />
+      {house ? (
+        <section className="house-hold" aria-label="Desk logins do not create a profile">
+          <p className="house-hold-kicker">{isAdminRole(me.role) ? "Admin" : "Staff"}</p>
+          <h2>{isAdminRole(me.role) ? "Admin login" : "Staff login"}</h2>
+          <p>No profile on this Google account.</p>
+        </section>
+      ) : (
+        <>
+          {listed.length === 0 ? <FirstProfileGate from={firstProfileFrom(from)} /> : null}
+          <div className="page-head-panel atelier">
+            <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent)]">
+              {draftRow ? "Continue profile" : "Create profile"}
+              {typeof draftValues?.member_code === "string" && draftValues.member_code
+                ? ` · ${draftValues.member_code}`
+                : ""}
+            </p>
+            <h1 className="mt-2 font-[family-name:var(--font-british)] text-4xl">{draftName}</h1>
+            {saved ? (
+              <p className="mt-3 text-sm font-medium text-emerald-800">Saved. You can leave and come back.</p>
+            ) : null}
           </div>
-        </aside>
-        <div>
-          {house ? (
-            <section className="house-hold" aria-label="Desk logins do not create a profile">
-              <p className="house-hold-kicker">{isAdminRole(me.role) ? "Admin" : "Staff"}</p>
-              <h2>{isAdminRole(me.role) ? "Admin login" : "Staff login"}</h2>
-              <p>No profile on this Google account.</p>
-            </section>
-          ) : listed.length === 0 ? (
-            <FirstProfileGate from={firstProfileFrom(from)} />
-          ) : null}
-          {saved ? <p className="profile-wizard-saved">This step is saved. You can leave and come back.</p> : null}
-          {house ? null : (
-          <ProfileForm
-            key={`${draftRow?.id ?? "new"}-${step ?? "1"}`}
-            error={error}
-            values={draftValues as ProfileFormValues | undefined}
-            startStep={Number(step) || 1}
-            loginEmail={me.email ?? user.email ?? ""}
-            religions={religions ?? []}
-            communities={communities ?? []}
-            lists={lists}
-            another={listed.length > 0}
-          />
-          )}
-        </div>
-      </div>
+          <div className="profile-studio mt-8">
+            <ProfileForm
+              key={`${draftRow?.id ?? "new"}-${step ?? "1"}`}
+              error={error}
+              values={draftValues as ProfileFormValues | undefined}
+              startStep={Number(step) || 1}
+              loginEmail={me.email ?? user.email ?? ""}
+              religions={religions ?? []}
+              communities={communities ?? []}
+              lists={lists}
+              another={listed.length > 0}
+            />
+          </div>
+        </>
+      )}
     </PageShell>
   );
 }

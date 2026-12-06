@@ -1,0 +1,66 @@
+// @vitest-environment jsdom
+
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { emptyFormLists } from "@/lib/profile/form-lists";
+import { ProfileForm } from "./profile-form";
+
+vi.mock("@/app/app/profiles/actions", () => ({ saveProfile: vi.fn() }));
+vi.mock("@/app/app/profiles/mobile-otp-field", () => ({
+  MobileOtpField: () => <div data-testid="mobile-otp" />,
+}));
+
+afterEach(cleanup);
+
+const lists = emptyFormLists();
+const shared = {
+  lists,
+  religions: [{ id: "r1", name: "Hindu" }],
+  communities: [{ id: "c1", name: "Community", religion_id: "r1" }],
+  values: {
+    id: "p1",
+    member_code: "MC-KA-F-1",
+    subject_full_name: "Chinnamma",
+    profile_type: "vadhu" as const,
+    creator_relationship: "self",
+    date_of_birth: "1998-01-01",
+  },
+};
+
+describe("profile form surface — create / edit look the same", () => {
+  it("happy: create and edit personal panels share kickers, titles, and date of birth", () => {
+    const create = render(<ProfileForm {...shared} mode="create" />);
+    const createPersonal = [...create.container.querySelectorAll("section")].find(
+      (node) => node.querySelector(".form-3d-title")?.textContent === "Your details",
+    );
+    expect(createPersonal?.querySelector(".form-3d-kicker")?.textContent).toBe("Personal");
+    expect(createPersonal?.querySelector('input[name="date_of_birth"]')).toBeTruthy();
+    expect(screen.getByText(/Profile/).textContent).toContain("MC-KA-F-1");
+    create.unmount();
+
+    const edit = render(<ProfileForm {...shared} mode="edit" section="personal" />);
+    const editPersonal = edit.container.querySelector("section.form-3d-panel");
+    expect(editPersonal?.querySelector(".form-3d-kicker")?.textContent).toBe("Personal");
+    expect(editPersonal?.querySelector(".form-3d-title")?.textContent).toBe("Your details");
+    expect(editPersonal?.querySelector('input[name="date_of_birth"]')).toBeTruthy();
+    expect(within(edit.container).getByText(/Profile/).textContent).toContain("MC-KA-F-1");
+  });
+
+  it("happy: partner preference kicker matches across create and edit", () => {
+    const create = render(<ProfileForm {...shared} mode="create" startStep={5} />);
+    const createPartner = create.container.querySelector(".wizard-panel.is-current");
+    expect(createPartner?.querySelector(".form-3d-kicker")?.textContent).toBe("Partner preference");
+    expect(createPartner?.querySelector(".form-3d-title")?.textContent).toBe("Partner preference");
+    create.unmount();
+    const edit = render(<ProfileForm {...shared} mode="edit" section="partner" />);
+    expect(edit.container.querySelector(".form-3d-kicker")?.textContent).toBe("Partner preference");
+    expect(edit.container.querySelector(".form-3d-title")?.textContent).toBe("Partner preference");
+  });
+
+  it("unhappy: edit faith no longer hides date of birth in a different chapter", () => {
+    const { container } = render(<ProfileForm {...shared} mode="edit" section="faith" />);
+    expect(container.querySelector('input[name="date_of_birth"]')).toBeNull();
+    expect(container.querySelector(".form-3d-kicker")?.textContent).toBe("Religion");
+    expect(container.querySelector(".form-3d-title")?.textContent).toBe("Faith and Kundali");
+  });
+});

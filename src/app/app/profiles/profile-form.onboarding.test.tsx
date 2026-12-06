@@ -13,15 +13,16 @@ afterEach(cleanup);
 const props = { lists: emptyFormLists(), religions: [], communities: [] };
 
 describe("profile onboarding", { timeout: 20_000 }, () => {
-  it("introduces photo review and places the required birth date in Basics", () => {
+  it("uses the same atelier section chrome as edit and keeps birth date in Personal", () => {
     const { container } = render(<ProfileForm {...props} />);
-    expect(screen.getByText(/our team usually reviews it within two to three days/i)).toBeTruthy();
+    expect(screen.getByLabelText(/create profile sections/i)).toBeTruthy();
+    expect(container.querySelector(".studio-jewel.is-current")).toBeTruthy();
+    expect(screen.getByText(/our team usually reviews a completed profile/i)).toBeTruthy();
     const birthDates = container.querySelectorAll('input[name="date_of_birth"]');
     expect(birthDates).toHaveLength(1);
     expect(birthDates[0].closest(".wizard-panel")?.getAttribute("data-step")).toBe("1");
-    const kundali = container.querySelector('[name="birth_city"]')?.closest("details");
-    expect(kundali?.open).toBe(false);
-    expect(kundali?.querySelector("[required]")).toBeNull();
+    expect(birthDates[0].closest("section")?.querySelector(".form-3d-kicker")?.textContent).toBe("Personal");
+    expect(container.querySelector('[name="birth_city"]')?.closest("details")).toBeNull();
   });
 
   it("asks the family manager for permission before the first save", () => {
@@ -38,16 +39,26 @@ describe("profile onboarding", { timeout: 20_000 }, () => {
   });
 
   it("lets a saved draft continue without repeating the attestation", () => {
-    const { container } = render(<ProfileForm {...props} values={{ id: "profile", creator_relationship: "parent" }} startStep={5} />);
+    const { container } = render(
+      <ProfileForm {...props} values={{ id: "profile", creator_relationship: "parent" }} startStep={5} />,
+    );
     expect(container.querySelector('[name="family_consent"]')).toBeNull();
-    expect(screen.getByText("Set partner preferences").closest("details")?.open).toBe(false);
+    expect(screen.getByText("Partner preference", { selector: ".form-3d-title" })).toBeTruthy();
     expect(screen.getByText("Save profile", { selector: "button" })).toBeTruthy();
   });
 
-  it("preserves previously saved Kundali fields when the disclosure stays closed", () => {
-    const { container } = render(<ProfileForm {...props} startStep={3} values={{
-      id: "saved-draft", birth_time: "06:30", birth_city: "Mysuru",
-    }} />);
+  it("preserves previously saved Kundali fields on the open faith panel", () => {
+    const { container } = render(
+      <ProfileForm
+        {...props}
+        startStep={3}
+        values={{
+          id: "saved-draft",
+          birth_time: "06:30",
+          birth_city: "Mysuru",
+        }}
+      />,
+    );
     const form = container.querySelector("form")!;
     expect(new FormData(form).get("birth_time")).toBe("06:30");
     expect(new FormData(form).get("birth_city")).toBe("Mysuru");

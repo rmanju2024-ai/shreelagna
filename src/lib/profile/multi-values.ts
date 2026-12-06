@@ -35,9 +35,11 @@ export function listedSubmitted(values: string[], allowed: string[]): string[] {
 }
 
 export function listedHope(values: string[], allowed: string[], anyLabel: string): string[] {
-  const unique = [...new Set(values.filter(Boolean))];
+  const normalize = (value: string) => value.replace(/^Greater than\b/i, "More than");
+  const unique = [...new Set(values.filter(Boolean).map(normalize))];
   if (unique.includes(anyLabel) || unique.length === 0) return [anyLabel];
-  const kept = listedOnly(unique, allowed);
+  const allowedNorm = [...new Set(allowed.map(normalize))];
+  const kept = listedOnly(unique, allowedNorm);
   return kept.length ? kept : unique.slice(0, 24);
 }
 
