@@ -36,81 +36,161 @@
 .sx-tab.is-on { background: linear-gradient(135deg, #8c2a27, #5a1413); color: #fff8e7; }
 .sx-tab.is-on em { background: rgb(245 200 76 / 25%); color: #f5c84c; }
 
+/* Premium Discover rail — lacquer + gold foil, beats theme flattening. */
+.app-main .sx-tabs.is-3d,
 .sx-tabs.is-3d {
-  gap: 0.35rem;
-  padding: 0.38rem;
-  border-radius: 1.35rem;
-  border: 1px solid rgb(201 163 106 / 55%);
+  gap: 0.32rem;
+  padding: 0.34rem;
+  border-radius: 1.45rem;
+  border: 1px solid rgb(196 150 78 / 70%);
   background:
-    linear-gradient(180deg, rgb(255 252 246 / 96%), rgb(247 234 208 / 92%)),
-    radial-gradient(120% 140% at 0% 0%, rgb(245 200 76 / 22%), transparent 55%);
+    linear-gradient(180deg, rgb(255 253 248 / 98%) 0%, rgb(250 239 216 / 94%) 55%, rgb(243 226 188 / 90%) 100%),
+    radial-gradient(130% 160% at 8% 0%, rgb(245 200 76 / 28%), transparent 52%);
   box-shadow:
-    0 14px 28px -18px rgb(63 14 13 / 45%),
-    inset 0 1px 0 rgb(255 255 255 / 85%),
-    inset 0 -1px 0 rgb(184 120 40 / 18%);
+    0 16px 32px -20px rgb(63 14 13 / 42%),
+    inset 0 1px 0 rgb(255 255 255 / 92%),
+    inset 0 -1px 0 rgb(184 120 40 / 22%),
+    inset 0 0 0 1px rgb(255 248 220 / 55%);
+  position: relative;
+  isolation: isolate;
 }
+.app-main .sx-tabs.is-3d::before,
+.sx-tabs.is-3d::before {
+  content: "";
+  position: absolute;
+  inset: 0.18rem;
+  border-radius: 1.25rem;
+  pointer-events: none;
+  z-index: 0;
+  border: 1px solid rgb(232 198 118 / 28%);
+}
+.app-main .sx-tab.is-3d,
 .sx-tab.is-3d {
   position: relative;
+  z-index: 1;
   overflow: hidden;
-  gap: 0.42rem;
-  min-height: 2.55rem;
-  padding: 0.48rem 0.95rem;
-  border-radius: 1.05rem;
+  gap: 0.45rem;
+  min-height: 2.65rem;
+  padding: 0.5rem 1.05rem;
+  border-radius: 1.15rem;
+  border: 1px solid transparent;
   color: #5a2a1f;
-  background: linear-gradient(180deg, rgb(255 255 255 / 55%), rgb(255 248 231 / 18%));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 72%) 0%, rgb(255 248 231 / 28%) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 78%);
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s var(--ease-pop, cubic-bezier(0.2, 0.8, 0.2, 1));
 }
+.app-main .sx-tab.is-3d .sx-tab-glow,
 .sx-tab.is-3d .sx-tab-glow {
   position: absolute;
-  inset: auto -20% -70% -20%;
-  height: 70%;
-  background: radial-gradient(circle, rgb(245 200 76 / 35%), transparent 70%);
+  inset: auto -18% -85% -18%;
+  height: 78%;
+  background: radial-gradient(circle at 50% 0%, rgb(245 200 76 / 42%), transparent 68%);
   opacity: 0;
-  transition: opacity 0.2s;
+  transition: opacity 0.25s ease;
   pointer-events: none;
 }
+.app-main .sx-tab.is-3d b,
 .sx-tab.is-3d b {
   position: relative;
   z-index: 1;
   font-family: var(--font-display), ui-serif, serif;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 800;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.015em;
+  text-shadow: 0 1px 0 rgb(255 255 255 / 45%);
 }
+.app-main .sx-tab.is-3d em,
 .sx-tab.is-3d em {
   position: relative;
   z-index: 1;
-  min-width: 1.35rem;
-  padding: 0.16rem 0.48rem;
+  min-width: 1.4rem;
+  padding: 0.18rem 0.5rem;
   border-radius: 999px;
   font-family: var(--font-british), Georgia, serif;
   font-size: 0.72rem;
   font-weight: 800;
-  background: linear-gradient(180deg, #fff8e7, #f0d48a);
+  font-style: normal;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #fff9eb 0%, #f3d78a 100%);
   color: #6f1d1b;
-  box-shadow: 0 4px 10px -6px rgb(111 29 27 / 45%), inset 0 1px 0 #fff;
+  border: 1px solid rgb(196 150 78 / 45%);
+  box-shadow:
+    0 3px 8px -5px rgb(111 29 27 / 40%),
+    inset 0 1px 0 #fffef8;
 }
+.app-main .sx-tab.is-3d:hover,
 .sx-tab.is-3d:hover {
   transform: translateY(-1px);
-  background: linear-gradient(180deg, #fff, rgb(255 248 231 / 55%));
+  border-color: rgb(196 150 78 / 35%);
+  background: linear-gradient(180deg, #ffffff 0%, rgb(255 248 231 / 62%) 100%);
 }
+.app-main .sx-tab.is-3d:focus-visible,
+.sx-tab.is-3d:focus-visible {
+  outline: 2px solid rgb(196 150 78 / 75%);
+  outline-offset: 2px;
+}
+.app-main .sx-tab.is-3d.is-on,
 .sx-tab.is-3d.is-on {
   color: #fff8e7;
+  border-color: rgb(245 200 76 / 55%);
   background:
-    radial-gradient(120% 140% at 15% 0%, rgb(245 200 76 / 35%), transparent 50%),
-    linear-gradient(165deg, #9a322c 0%, #6f1d1b 48%, #4a0f0e 100%);
+    linear-gradient(115deg, rgb(255 230 160 / 28%) 0%, transparent 42%),
+    linear-gradient(165deg, #a33830 0%, #6f1d1b 46%, #3f0e0d 100%);
   box-shadow:
-    0 12px 22px -14px rgb(63 14 13 / 70%),
-    inset 0 1px 0 rgb(255 248 231 / 35%),
-    inset 0 0 0 1px rgb(245 200 76 / 35%);
+    0 14px 26px -16px rgb(63 14 13 / 72%),
+    inset 0 1px 0 rgb(255 248 231 / 38%),
+    inset 0 -1px 0 rgb(0 0 0 / 18%);
+  text-shadow: 0 1px 0 rgb(40 8 8 / 35%);
 }
+.app-main .sx-tab.is-3d.is-on b,
+.sx-tab.is-3d.is-on b {
+  text-shadow: 0 1px 0 rgb(40 8 8 / 40%);
+}
+.app-main .sx-tab.is-3d.is-on .sx-tab-glow,
 .sx-tab.is-3d.is-on .sx-tab-glow { opacity: 1; }
+.app-main .sx-tab.is-3d.is-on em,
 .sx-tab.is-3d.is-on em {
-  background: linear-gradient(180deg, #ffe9a8, #f0c14b);
+  background: linear-gradient(180deg, #ffe9a8 0%, #efbf45 100%);
   color: #3f0e0d;
-  box-shadow: 0 6px 12px -8px rgb(0 0 0 / 45%), inset 0 1px 0 #fff6d4;
+  border-color: rgb(255 236 180 / 65%);
+  box-shadow:
+    0 5px 10px -7px rgb(0 0 0 / 50%),
+    inset 0 1px 0 #fff6d4;
 }
+.app-main .sx-tab.is-3d.is-on:hover,
 .sx-tab.is-3d.is-on:hover { transform: translateY(-1px); }
+
+.app-main .sx-discover-filter,
+.sx-discover-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  flex: none;
+  min-height: 2.65rem;
+  padding: 0.55rem 1.05rem;
+  border-radius: 1.15rem;
+  text-decoration: none;
+  font-family: var(--font-display), ui-serif, serif;
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #3f0e0d;
+  border: 1.5px solid rgb(184 120 40 / 58%);
+  background:
+    linear-gradient(165deg, #fffaf0 0%, #f4d897 62%, #e6b64a 100%);
+  box-shadow:
+    0 12px 22px -16px rgb(63 14 13 / 48%),
+    inset 0 1px 0 #fffef8,
+    inset 0 -1px 0 rgb(184 120 40 / 18%);
+  white-space: nowrap;
+  transition: transform 0.18s var(--ease-pop, cubic-bezier(0.2, 0.8, 0.2, 1)), filter 0.15s;
+}
 
 .sx-discover-tabs { display: grid; gap: 0.95rem; min-width: 0; }
 .sx-discover-toolbar {
@@ -124,26 +204,8 @@
   position: relative;
   top: 0;
 }
-.sx-discover-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  flex: none;
-  padding: 0.62rem 1rem;
-  border-radius: 1.05rem;
-  text-decoration: none;
-  font-family: var(--font-display), ui-serif, serif;
-  font-size: 0.88rem;
-  font-weight: 800;
-  color: #3f0e0d;
-  border: 1.5px solid rgb(184 120 40 / 50%);
-  background: linear-gradient(165deg, #fff8e8, #f3d48a 70%, #e8b84a);
-  box-shadow:
-    0 10px 20px -14px rgb(63 14 13 / 50%),
-    inset 0 1px 0 #fff;
-  white-space: nowrap;
-  transition: transform 0.18s var(--ease-pop, cubic-bezier(0.2, 0.8, 0.2, 1)), filter 0.15s;
-}
+.app-main .sx-discover-filter:hover,
+.app-main .sx-discover-filter:focus-visible,
 .sx-discover-filter:hover,
 .sx-discover-filter:focus-visible {
   transform: translateY(-1px);
@@ -191,19 +253,32 @@
   .sx-discover-toolbar {
     grid-template-columns: 1fr;
   }
+  .app-main .sx-discover-filter,
   .sx-discover-filter {
     width: 100%;
     justify-content: center;
   }
+  .app-main .sx-tab.is-3d,
   .sx-tab.is-3d {
-    min-height: 2.4rem;
-    padding: 0.42rem 0.8rem;
+    min-height: 2.5rem;
+    padding: 0.42rem 0.85rem;
   }
-  .sx-tab.is-3d b { font-size: 0.84rem; }
+  .app-main .sx-tab.is-3d b,
+  .sx-tab.is-3d b { font-size: 0.86rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sx-discover-panel,
-  .sx-tab.is-3d { animation: none; transition: none; }
+  .app-main .sx-tab.is-3d,
+  .sx-tab.is-3d {
+    animation: none;
+    transition: none;
+  }
+  .app-main .sx-tab.is-3d:hover,
+  .sx-tab.is-3d:hover,
+  .app-main .sx-tab.is-3d.is-on:hover,
+  .sx-tab.is-3d.is-on:hover {
+    transform: none;
+  }
 }
 
 .sx-results { display: grid; gap: 0.9rem; transition: opacity 0.15s; }

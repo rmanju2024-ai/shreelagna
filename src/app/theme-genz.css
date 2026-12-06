@@ -2436,11 +2436,11 @@ html[data-scene="rain"] .app-main {
   background-image: linear-gradient(145deg, var(--theme-surface), var(--theme-surface-alt));
   border-color: color-mix(in srgb, var(--theme-accent) 28%, transparent);
 }
-.app-main .sx-tab.is-on {
+.app-main .sx-tab.is-on:not(.is-3d) {
   background: linear-gradient(135deg, var(--theme-accent), var(--theme-ink));
   color: #fff;
 }
-.app-main :where(.sx-tab em, .sx-badge) {
+.app-main :where(.sx-tab:not(.is-3d) em, .sx-badge) {
   color: var(--theme-accent);
   background-color: var(--theme-accent-soft);
 }

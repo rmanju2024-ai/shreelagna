@@ -14,6 +14,15 @@ describe("laptop website browsing layout", () => {
     expect(search).toContain(".sx-journey");
   });
 
+  it("keeps Discover tabs in a premium lacquer + gold foil rail", () => {
+    expect(search).toContain(".app-main .sx-tabs.is-3d");
+    expect(search).toContain(".app-main .sx-tab.is-3d.is-on");
+    expect(search).toMatch(/\.sx-tabs\.is-3d\s*\{[^}]*border:\s*1px solid rgb\(196 150 78/);
+    expect(search).toMatch(/\.sx-tab\.is-3d\.is-on\s*,\s*\n?\.sx-tab\.is-3d\.is-on|\.app-main \.sx-tab\.is-3d\.is-on/);
+    expect(genz).toContain(".app-main .sx-tab.is-on:not(.is-3d)");
+    expect(genz).toContain(".sx-tab:not(.is-3d) em");
+  });
+
   it("lays Discover cards as a results list under the active tab", () => {
     expect(search).toContain("grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr))");
     expect(search).toContain(".sx-grid.is-results-list");
