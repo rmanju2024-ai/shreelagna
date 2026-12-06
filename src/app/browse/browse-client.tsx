@@ -235,7 +235,6 @@ export function BrowseClient({
   }, [catalog, lists, filters, customApplied, serverResults]);
 
   const houseCount = feedInfo?.sampled ?? notesFor(catalog, lists.custom).length;
-  const listMode = fullResults || filterPage;
   const currentView = ALL_VIEWS.find((item) => item.id === initialView) ?? DEFAULT_VIEWS[0];
   const ranked = !serverResults && currentView.id === "custom" && !customApplied ? [] : rankedByView[currentView.id] ?? [];
   const resultCount = serverResults?.total ?? ranked.length;
@@ -243,8 +242,6 @@ export function BrowseClient({
   const currentPage = serverResults?.page ?? Math.min(page, pages);
   const shown = serverResults ? ranked : pageItems(ranked, currentPage, DISCOVER_RESULTS_PAGE_SIZE);
   const pageHref = (next: number) => `${discoverResultsHref(currentView.id, initialFilters)}&page=${next}`;
-  const resultHref = discoverResultsHref(currentView.id, filters);
-  const discoverHref = filterPage ? "/browse" : resultHref.replace("/browse/results", "/browse");
   const stageHref = filterPage ? filterHref(initialFilters) : fullResults ? pageHref(currentPage) : "/browse";
   const gate = noticeKind ?? (user ? "new_profile" : "sign_in");
   const guidance = {
@@ -255,18 +252,27 @@ export function BrowseClient({
   };
 
   const activeFeed = PREVIEW_VIEWS.find((item) => item.id === feedTab) ?? PREVIEW_VIEWS[0];
+  const selectedCategory =
+    fullResults && currentView.id !== "custom"
+      ? (PREVIEW_VIEWS.find((item) => item.id === currentView.id) ?? activeFeed)
+      : activeFeed;
   const feedNotes = rankedByView[activeFeed.id] ?? [];
   const feedCount = feedTabCount(activeFeed, feedNotes, feedInfo);
   const feedGate = viewNotes?.[activeFeed.id];
   const feedMore = feedHasMore(activeFeed, feedNotes, feedCount, feedGate);
+  const filterSelected = filterPage || (fullResults && currentView.id === "custom");
+  const panelLabel = fullResults ? currentView.label : activeFeed.label;
+  const panelId = fullResults ? currentView.id : activeFeed.id;
 
   return (
     <div className="sx-stage">
       <header className="sx-hero is-house">
         <div className="sx-hero-copy">
           <p className="sx-eyebrow">Search</p>
-          <h1>{listMode ? currentView.label : lookingFor ? `Find your ${lookingFor}` : "Find your match"}</h1>
-          {listMode ? <Link href={discoverHref} className="sx-back-to-discover" prefetch={false} scroll={false}>← Back to Discover</Link> : null}
+          <h1>{lookingFor ? `Find your ${lookingFor}` : "Find your match"}</h1>
+          {filterPage ? (
+            <HardNavLink href="/browse" className="sx-back-to-discover">← Back to Discover</HardNavLink>
+          ) : null}
           {user && !notice ? <DiscoverJourney /> : null}
         </div>
       </header>
@@ -296,86 +302,16 @@ export function BrowseClient({
               <Link href="/about?tab=help" className={btnGhost} scroll={false}>Contact support</Link>
             </div>
           </div>
-        ) : listMode ? (
-          <section className="sx-results" aria-live="polite">
-            {filterPage ? (
-              <BrowseFilterDesk
-                key={filterHref(initialFilters)}
-                discover
-                searchAction="/browse/results"
-                filters={initialFilters}
-                religions={religions}
-                communities={communities}
-                fromProfile={fromProfile}
-              />
-            ) : (
-              <header className="sx-results-head">
-                <p>
-                  {resultCount} {resultCount === 1 ? "profile" : "profiles"} ·{" "}
-                  {currentView.id === "custom" ? browseFilterSummary(initialFilters) : currentView.hint}
-                </p>
-                {currentView.id === "custom" ? (
-                  <HardNavLink className={btnGhost} href={filterHref(initialFilters)}>Edit filters</HardNavLink>
-                ) : null}
-              </header>
-            )}
-            {fullResults && currentView.id !== "custom" && !viewNotes?.[currentView.id] ? (
-              <p className="sx-note">
-                Ranked from the newest eligible profiles (up to {DISCOVER_VIEW_ALL_CAP}).
-              </p>
-            ) : null}
-            {viewNotes?.[currentView.id] && shown.length ? <p className="sx-note">{viewNotes[currentView.id]}</p> : null}
-            {shown.length ? (
-              <ul className="sx-grid is-results-list">
-                {shown.map((note, index) => (
-                  <BrowseCard
-                    key={`${currentView.id}-${note.id}`}
-                    note={fullResults && serverResults
-                      ? { ...note, href: withDiscoverResultsReturn(note.href, pageHref(currentPage)) }
-                      : note}
-                    priority={index < 3}
-                  />
-                ))}
-              </ul>
-            ) : filterPage ? null : (
-              <div className="sx-empty">
-                <h3>{viewNotes?.[currentView.id] || emptyLine(
-                  currentView.id,
-                  houseCount,
-                  currentView.id === "custom"
-                    ? (serverResults ? browseFiltersActive(initialFilters) : customApplied)
-                    : false,
-                )}</h3>
-              </div>
-            )}
-            {pages > 1 ? (
-              <nav className="sx-pager" aria-label="Search pages">
-                {currentPage > 1 ? (
-                  serverResults
-                    ? <HardNavLink className={btnGhost} href={pageHref(currentPage - 1)}>Previous</HardNavLink>
-                    : <button type="button" className={btnGhost} onClick={() => setPage(currentPage - 1)}>Previous</button>
-                ) : (
-                  <span />
-                )}
-                <p>Page {currentPage} of {pages}</p>
-                {currentPage < pages ? (
-                  serverResults
-                    ? <HardNavLink className={btnGhost} href={pageHref(currentPage + 1)}>Next</HardNavLink>
-                    : <button type="button" className={btnGhost} onClick={() => setPage(currentPage + 1)}>Next</button>
-                ) : (
-                  <span />
-                )}
-              </nav>
-            ) : null}
-          </section>
         ) : (
           <section className="sx-discover-tabs" aria-label="Discover categories">
             <div className="sx-discover-toolbar">
               <div className="sx-tabs is-3d" role="tablist" aria-label="Match categories">
                 {PREVIEW_VIEWS.map((item) => {
                   const notes = rankedByView[item.id] ?? [];
-                  const count = feedTabCount(item, notes, feedInfo);
-                  const selected = item.id === activeFeed.id;
+                  const count = fullResults && item.id === currentView.id
+                    ? resultCount
+                    : feedTabCount(item, notes, feedInfo);
+                  const selected = !filterSelected && item.id === selectedCategory.id;
                   const countLabel =
                     count == null
                       ? ""
@@ -391,8 +327,16 @@ export function BrowseClient({
                       aria-label={`${item.label}${countLabel}. ${item.hint}`}
                       title={item.hint}
                       tabIndex={selected ? 0 : -1}
-                      className={`sx-tab is-3d${selected ? " is-on" : ""}`}
-                      onClick={() => setFeedTab(item.id)}
+                      className={`sx-tab is-3d is-${item.id}${selected ? " is-on" : ""}`}
+                      data-tone={item.id}
+                      onClick={() => {
+                        if (fullResults) {
+                          if (item.id === currentView.id) return;
+                          window.location.assign(discoverResultsHref(item.id));
+                          return;
+                        }
+                        setFeedTab(item.id);
+                      }}
                     >
                       <span className="sx-tab-glow" aria-hidden />
                       <span className="sx-tab-copy">
@@ -403,48 +347,149 @@ export function BrowseClient({
                     </button>
                   );
                 })}
+                <HardNavLink
+                  className={`sx-tab is-3d sx-tab-filter is-filter${filterSelected ? " is-on" : ""}`}
+                  data-tone="filter"
+                  href={ADVANCED_FILTER_HREF}
+                  role="tab"
+                  id="discover-tab-filter"
+                  aria-selected={filterSelected}
+                  aria-controls="discover-panel-filter"
+                  aria-label="Advanced filter. Age, city, faith and more"
+                  title="Age, city, faith and more"
+                  tabIndex={filterSelected ? 0 : -1}
+                >
+                  <span className="sx-tab-glow" aria-hidden />
+                  <span className="sx-tab-copy">
+                    <b>Filter</b>
+                    <small className="sx-tab-hint">Age, city, faith and more</small>
+                  </span>
+                </HardNavLink>
               </div>
-              <HardNavLink className="sx-discover-filter" href={ADVANCED_FILTER_HREF} aria-label="Open advanced filter">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                  <path d="M4 6h16M7 12h10M10 18h4" />
-                </svg>
-                <span>Filter</span>
-              </HardNavLink>
             </div>
 
-            <div
-              key={activeFeed.id}
-              className="sx-discover-panel"
-              role="tabpanel"
-              id={`discover-panel-${activeFeed.id}`}
-              aria-labelledby={`discover-tab-${activeFeed.id}`}
-            >
-              <h2 className="visually-hidden">{activeFeed.label}</h2>
-              {feedMore ? (
-                <div className="sx-discover-actions">
-                  <HardNavLink className="sx-view-all" href={discoverResultsHref(activeFeed.id)}>
-                    View all{feedCount == null ? "" : ` ${feedCount}`} profiles <span aria-hidden>→</span>
-                  </HardNavLink>
-                </div>
-              ) : null}
-              {feedGate && feedNotes.length ? <p className="sx-note">{feedGate}</p> : null}
-              {feedNotes.length ? (
-                <ul className="sx-grid is-results-list">
-                  {feedNotes.map((note, index) => (
-                    <BrowseCard key={`${activeFeed.id}-${note.id}`} note={note} priority={index < 3} />
-                  ))}
-                </ul>
-              ) : (
-                <div className="sx-empty">
-                  <h3>
-                    {feedGate
-                      || (feedMore
-                        ? "No profiles in this preview. View all to check the full list."
-                        : emptyLine(activeFeed.id, houseCount, false))}
-                  </h3>
-                </div>
-              )}
-            </div>
+            {filterPage ? (
+              <div
+                className="sx-discover-panel"
+                role="tabpanel"
+                id="discover-panel-filter"
+                aria-labelledby="discover-tab-filter"
+              >
+                <h2 className="visually-hidden">Advanced filter</h2>
+                <BrowseFilterDesk
+                  key={filterHref(initialFilters)}
+                  discover
+                  searchAction="/browse/results"
+                  filters={initialFilters}
+                  religions={religions}
+                  communities={communities}
+                  fromProfile={fromProfile}
+                />
+              </div>
+            ) : (
+              <div
+                key={panelId}
+                className="sx-discover-panel"
+                role="tabpanel"
+                id={`discover-panel-${panelId}`}
+                aria-labelledby={`discover-tab-${panelId}`}
+                aria-live="polite"
+              >
+                <h2 className="visually-hidden">{panelLabel}</h2>
+                {fullResults ? (
+                  <>
+                    <div className="sx-discover-actions">
+                      <HardNavLink className="sx-view-all is-soft" href="/browse">
+                        ← Preview
+                      </HardNavLink>
+                      {currentView.id === "custom" ? (
+                        <HardNavLink className={btnGhost} href={filterHref(initialFilters)}>Edit filters</HardNavLink>
+                      ) : null}
+                    </div>
+                    {currentView.id !== "custom" && !viewNotes?.[currentView.id] ? (
+                      <p className="sx-note">
+                        Ranked from the newest eligible profiles (up to {DISCOVER_VIEW_ALL_CAP}).
+                      </p>
+                    ) : null}
+                    {currentView.id === "custom" ? (
+                      <p className="sx-note">
+                        {resultCount} {resultCount === 1 ? "profile" : "profiles"} · {browseFilterSummary(initialFilters)}
+                      </p>
+                    ) : null}
+                    {viewNotes?.[currentView.id] && shown.length ? <p className="sx-note">{viewNotes[currentView.id]}</p> : null}
+                    {shown.length ? (
+                      <ul className="sx-grid is-results-list">
+                        {shown.map((note, index) => (
+                          <BrowseCard
+                            key={`${currentView.id}-${note.id}`}
+                            note={serverResults
+                              ? { ...note, href: withDiscoverResultsReturn(note.href, pageHref(currentPage)) }
+                              : note}
+                            priority={index < 3}
+                          />
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className="sx-empty">
+                        <h3>{viewNotes?.[currentView.id] || emptyLine(
+                          currentView.id,
+                          houseCount,
+                          currentView.id === "custom"
+                            ? (serverResults ? browseFiltersActive(initialFilters) : customApplied)
+                            : false,
+                        )}</h3>
+                      </div>
+                    )}
+                    {pages > 1 ? (
+                      <nav className="sx-pager" aria-label="Search pages">
+                        {currentPage > 1 ? (
+                          serverResults
+                            ? <HardNavLink className={btnGhost} href={pageHref(currentPage - 1)}>Previous</HardNavLink>
+                            : <button type="button" className={btnGhost} onClick={() => setPage(currentPage - 1)}>Previous</button>
+                        ) : (
+                          <span />
+                        )}
+                        <p>Page {currentPage} of {pages}</p>
+                        {currentPage < pages ? (
+                          serverResults
+                            ? <HardNavLink className={btnGhost} href={pageHref(currentPage + 1)}>Next</HardNavLink>
+                            : <button type="button" className={btnGhost} onClick={() => setPage(currentPage + 1)}>Next</button>
+                        ) : (
+                          <span />
+                        )}
+                      </nav>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    {feedMore ? (
+                      <div className="sx-discover-actions">
+                        <HardNavLink className="sx-view-all" href={discoverResultsHref(activeFeed.id)}>
+                          View all{feedCount == null ? "" : ` ${feedCount}`} profiles <span aria-hidden>→</span>
+                        </HardNavLink>
+                      </div>
+                    ) : null}
+                    {feedGate && feedNotes.length ? <p className="sx-note">{feedGate}</p> : null}
+                    {feedNotes.length ? (
+                      <ul className="sx-grid is-results-list">
+                        {feedNotes.map((note, index) => (
+                          <BrowseCard key={`${activeFeed.id}-${note.id}`} note={note} priority={index < 3} />
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className="sx-empty">
+                        <h3>
+                          {feedGate
+                            || (feedMore
+                              ? "No profiles in this preview. View all to check the full list."
+                              : emptyLine(activeFeed.id, houseCount, false))}
+                        </h3>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
           </section>
         )}
       </div>

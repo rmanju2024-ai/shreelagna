@@ -95,7 +95,7 @@ describe("Discover feed", () => {
   it("shows categories as tabs and lists the active tab only", () => {
     show();
     expect(screen.getByRole("tablist", { name: "Match categories" })).toBeTruthy();
-    for (const label of ["Smart", "Kundali", "Nearby", "Community"]) {
+    for (const label of ["Smart picks", "Kundali match", "Nearby", "Same community", "Advanced filter"]) {
       expect(screen.getByRole("tab", { name: new RegExp(label, "i") })).toBeTruthy();
     }
     expect(screen.getByRole("heading", { name: "Smart picks" })).toBeTruthy();
@@ -143,7 +143,7 @@ describe("Discover feed", () => {
     expect(screen.queryByRole("link", { name: /name 0/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /^apply$/i })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Advanced filter" })).toBeNull();
-    expect(screen.getByRole("link", { name: /open advanced filter/i }).getAttribute("href")).toBe("/browse/filter");
+    expect(screen.getByRole("tab", { name: /advanced filter/i }).getAttribute("href")).toBe("/browse/filter");
   });
 
   it("filter page shows the editor and posts Apply to results", () => {
@@ -162,8 +162,9 @@ describe("Discover results", () => {
   it("lists one category vertically with ten per page", () => {
     const { catalog, rows } = makeProfiles(11);
     show({ catalog, lists: { ...emptyLists(), smart: rows }, fullResults: true });
-    expect(screen.getByRole("heading", { level: 1, name: "Smart picks" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /back to discover/i }).getAttribute("href")).toBe("/browse?view=smart");
+    expect(screen.getByRole("heading", { level: 1, name: "Find your Bride" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /smart picks/i }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("link", { name: /preview/i }).getAttribute("href")).toBe("/browse");
     expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /name 10/i })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /next/i }));

@@ -83,7 +83,7 @@ describe("Discover happy path", () => {
     show();
     expect(screen.getByRole("heading", { level: 1, name: /Find your Groom/i })).toBeTruthy();
     expect(screen.getByRole("tablist", { name: "Match categories" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /open advanced filter/i }).getAttribute("href")).toBe(ADVANCED_FILTER_HREF);
+    expect(screen.getByRole("tab", { name: /advanced filter/i }).getAttribute("href")).toBe(ADVANCED_FILTER_HREF);
     expect(screen.getByRole("navigation", { name: "Your Discover journey" })).toBeTruthy();
   });
 
@@ -319,7 +319,7 @@ describe("Discover responsive surfaces", () => {
     expect(window.innerWidth).toBe(width);
     expect(window.innerHeight).toBe(height);
     expect(screen.getByRole("tablist", { name: "Match categories" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /open advanced filter/i })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /advanced filter/i })).toBeTruthy();
     expect(within(container).getAllByRole("link", { name: /name \d/i }).length).toBeGreaterThan(0);
   });
 

@@ -20,6 +20,11 @@ describe("laptop website browsing layout", () => {
     expect(search).toContain("3D embossed lettering");
     expect(search).toContain("line-clamp: 2");
     expect(search).toContain("min-height: 4.15rem");
+    expect(search).toContain(".sx-tab.is-3d.is-smart");
+    expect(search).toContain(".sx-tab.is-3d.is-kundali");
+    expect(search).toContain(".sx-tab.is-3d.is-nearby");
+    expect(search).toContain(".sx-tab.is-3d.is-community");
+    expect(search).toContain(".sx-tab.is-3d.is-filter");
     expect(genz).toContain(".app-main .sx-tab.is-on:not(.is-3d)");
     expect(genz).toContain(".sx-tab:not(.is-3d) em");
   });

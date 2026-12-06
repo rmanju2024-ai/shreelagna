@@ -63,7 +63,7 @@ describe("laptop Discover browsing", () => {
     show();
     expect(screen.getByRole("heading", { level: 1, name: "Find your Bride" })).toBeTruthy();
     expect(screen.getByRole("tablist", { name: "Match categories" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /open advanced filter/i }).getAttribute("href")).toBe("/browse/filter");
+    expect(screen.getByRole("tab", { name: /advanced filter/i }).getAttribute("href")).toBe("/browse/filter");
     expect(screen.getByText("Filter")).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Your Discover journey" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /shortlist — saved to revisit/i })).toBeTruthy();
@@ -112,16 +112,18 @@ describe("laptop Discover browsing", () => {
     expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /nearby/i }));
     expect(screen.getByRole("heading", { name: "Nearby" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: /community/i }));
+    fireEvent.click(screen.getByRole("tab", { name: /same community/i }));
     expect(screen.getByRole("heading", { name: "Same community" })).toBeTruthy();
   });
 
   it("opens a tall results list with paging on a laptop", () => {
     const { catalog, rows } = makeProfiles(11);
     show({ catalog, lists: { ...emptyLists(), smart: rows }, fullResults: true });
-    expect(screen.getByRole("heading", { level: 1, name: "Smart picks" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /back to discover/i })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /open advanced filter/i })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Find your Bride" })).toBeTruthy();
+    expect(screen.getByRole("tablist", { name: "Match categories" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /smart picks/i }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("link", { name: /preview/i }).getAttribute("href")).toBe("/browse");
+    expect(screen.getByRole("tab", { name: /advanced filter/i })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /next/i }));
     expect(screen.getByRole("link", { name: /name 10/i })).toBeTruthy();
   });
