@@ -12681,7 +12681,7 @@ button.set-switch[aria-checked="true"]::after,
   line-height: 1.45;
 }
 .install-app-card .install-app-go { width: 100%; min-height: 44px; }
-.install-progress {
+.install-app-toast {
   position: fixed;
   z-index: 12000;
   left: 0.7rem;
@@ -12698,8 +12698,19 @@ button.set-switch[aria-checked="true"]::after,
   box-shadow: 0 12px 28px rgb(63 14 13 / 22%);
   color: #3f0e0d;
 }
-.install-progress b { font-size: 0.92rem; }
-.install-progress span { font-size: 0.78rem; color: #7d6b63; }
+.install-app-toast b { font-size: 0.92rem; }
+.install-app-toast span { font-size: 0.78rem; color: #7d6b63; line-height: 1.35; }
+.install-app-toast.is-prompting,
+.install-app-toast.is-finishing {
+  border-color: rgb(124 45 18 / 35%);
+}
+.install-app-toast.is-done {
+  border-color: rgb(47 125 78 / 45%);
+}
+/* Keep legacy class harmless if an old build still references it. */
+.install-progress {
+  display: none;
+}
 
 .push-alerts-note {
   margin: 0.25rem 0.65rem 0.5rem;

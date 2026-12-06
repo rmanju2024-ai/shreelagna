@@ -80,7 +80,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)document.documentElement.dataset.opening='1'}catch(e){}",
+              "try{var s=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(s&&sessionStorage.getItem('sl-opened')!=='1')document.documentElement.dataset.opening='1'}catch(e){}",
           }}
         />
         <OpeningSplash />
