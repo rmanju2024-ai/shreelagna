@@ -1,5 +1,5 @@
 import { InnerShell as PageShell } from "@/components/chrome-layout";
-import { KalyanBanner } from "@/components/home/kalyan-banner";
+import { HomeBannerArtwork } from "@/components/home/home-banner-artwork";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { canAddProfile } from "@/lib/profile/caps";
 import { isAdminRole, isStaffRole } from "@/lib/desk/access";
@@ -23,22 +23,22 @@ export default async function NewProfilePage({
   if (!me) redirect("/login?error=account");
 
   const house = isStaffRole(me.role);
+  const listedPromise = listOwnProfiles(supabase, me.id);
+  const catalogsPromise = Promise.all([loadFaithCatalog(), loadFormLists()]);
   if (house) await parkHouseProfiles(supabase, me.id, me.role);
-  const listed = await listOwnProfiles(supabase, me.id);
-  if (house) {
-    /* Desk logins stay on this notice. Existing profiles are hidden, not opened. */
-  }
+  const listed = await listedPromise;
   const draftRow = draft ? listed.find((row) => row.id === draft) : undefined;
   if (!draftRow && !canAddProfile(listed.length)) {
     redirect(listed[0]?.id ? `/app/profiles/${listed[0].id}` : "/");
   }
-  let draftValues: Record<string, unknown> | undefined;
-  if (draftRow) {
-    const { data } = await supabase.from("profiles").select("*").eq("id", draftRow.id).maybeSingle();
-    draftValues = (data as Record<string, unknown> | null) ?? undefined;
-  }
-
-  const [{ religions, communities }, lists] = await Promise.all([loadFaithCatalog(), loadFormLists()]);
+  const draftPromise = draftRow
+    ? supabase.from("profiles").select("*").eq("id", draftRow.id).maybeSingle()
+    : Promise.resolve({ data: null });
+  const [[{ religions, communities }, lists], draftResult] = await Promise.all([
+    catalogsPromise,
+    draftPromise,
+  ]);
+  const draftValues = (draftResult.data as Record<string, unknown> | null) ?? undefined;
 
   return (
     <PageShell>
@@ -46,7 +46,7 @@ export default async function NewProfilePage({
         <aside className="profile-create-intro relative overflow-hidden rounded-[1.8rem] border border-[var(--gold)]/35 shadow-[0_28px_50px_rgba(47,22,14,0.18)] lg:sticky lg:top-32">
           <h1 className="visually-hidden">Register a profile</h1>
           <div className="profile-create-stage">
-            <KalyanBanner intensity="hero" />
+            <HomeBannerArtwork video={false} />
           </div>
         </aside>
         <div>

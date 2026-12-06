@@ -110,16 +110,20 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
 
   const solo = listed.length === 1;
   const db = createServiceClient() ?? supabase;
-  const [photos, rejectedMedia, paidRows, lockRows, reviewNotes, renewalNotes] = await Promise.all([
+  const [photos, rejectedMedia, paidRows, profileRows, renewalNotes] = await Promise.all([
     db.from("media").select("profile_id, storage_path, is_primary, status").in("profile_id", ids).eq("kind", "photo").neq("status", "rejected").order("created_at"),
     db.from("media").select("profile_id, kind, review_reason").in("profile_id", ids).eq("status", "rejected"),
     db.from("memberships").select("profile_id, plan_code, status, starts_at, ends_at").eq("user_id", me.id).eq("status", "active"),
-    supabase.from("profiles").select("id, hide_photo_until_accept, is_complete, phone_otp_verified_at").in("id", ids),
-    db.from("profiles").select("id, trust_review_note").in("id", ids),
+    supabase
+      .from("profiles")
+      .select("id, hide_photo_until_accept, is_complete, phone_otp_verified_at, trust_review_note")
+      .in("id", ids),
     supabase.from("notices").select("id, for_profile_id, body")
       .eq("user_id", me.id).eq("kind", "renewal_reminder").is("read_at", null)
       .in("for_profile_id", ids).order("created_at", { ascending: false }).limit(24),
   ]);
+  const lockRows = profileRows;
+  const reviewNotes = profileRows;
   const paidByProfile = new Map<string, PaidRow>();
   for (const row of paidRows.data ?? []) {
     const pid = String((row as { profile_id?: string | null }).profile_id ?? "");

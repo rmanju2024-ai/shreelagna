@@ -8,7 +8,6 @@ import { SiteName } from "@/components/site-name";
 import { LiveClock } from "@/components/live-clock";
 import { getAuth, ensureAppUser } from "@/lib/auth/session";
 import { isStaffRole } from "@/lib/desk/access";
-import { KalyanBanner } from "@/components/home/kalyan-banner";
 import { HeaderNav } from "@/components/site-nav";
 import { SceneLayer } from "@/components/scene-layer";
 import { NavigationFeedback } from "@/components/navigation-feedback";
@@ -216,25 +215,19 @@ export async function PageShell({
   bleed = false,
   full = false,
   overlay = false,
-  atmosphere,
 }: {
   children: React.ReactNode;
   bleed?: boolean;
   full?: boolean;
   overlay?: boolean;
+  /** @deprecated Atmosphere video wash removed for speed. */
   atmosphere?: boolean;
 }) {
   const scene = await readScene();
-  const showAtmosphere = atmosphere === true;
   return (
     <div className={`relative flex min-h-dvh w-full flex-col page-scene is-${scene}`}>
       <NavigationFeedback />
       <SceneLayer initial={scene} />
-      {showAtmosphere ? (
-        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-          <KalyanBanner intensity="wash" />
-        </div>
-      ) : null}
       <Suspense fallback={<HeaderSkeleton overlay={overlay} />}>
         <SiteHeader overlay={overlay} glass={!overlay} />
       </Suspense>

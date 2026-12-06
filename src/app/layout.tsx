@@ -8,7 +8,6 @@ import { SITE_BRAND, SITE_TAGLINE } from "@/lib/brand";
 import "./globals.css";
 import "./search-modern.css";
 import "./theme-genz.css";
-import "./app/chat/salon-chat.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

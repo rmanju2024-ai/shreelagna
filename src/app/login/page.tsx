@@ -2,12 +2,10 @@ import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { GoogleSignIn } from "./google-button";
 import { getAuth } from "@/lib/auth/session";
 import { safeNextPath } from "@/lib/auth/safe-next";
-import { KalyanBanner } from "@/components/home/kalyan-banner";
+import { HomeBannerArtwork } from "@/components/home/home-banner-artwork";
 import { BrandMotto } from "@/components/brand-motto";
 import { ProposalScene } from "@/components/proposal-scene";
 import { redirect } from "next/navigation";
-
-export const dynamic = "force-dynamic";
 
 export default async function LoginPage({
   searchParams,
@@ -23,7 +21,7 @@ export default async function LoginPage({
     <PageShell bleed>
       <div className="login-genz grid min-h-0 flex-1 lg:grid-cols-2">
         <section className="login-genz-visual home-split-art relative overflow-hidden" aria-hidden>
-          <KalyanBanner intensity="hero" presentation="complete" veil={false} />
+          <HomeBannerArtwork />
         </section>
         <section className="login-genz-action home-split-copy relative flex flex-col justify-center">
           <div className="home-invite is-guest">

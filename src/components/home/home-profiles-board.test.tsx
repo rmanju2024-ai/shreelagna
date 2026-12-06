@@ -27,9 +27,13 @@ const db = createClient("https://home-fixture.invalid", "fixture-key", { global:
       return Response.json([{ id: noticeId, for_profile_id: profileId, body: "Renew your plan." }]);
     }
     if (url.pathname.endsWith("/profiles")) {
-      return Response.json(url.searchParams.get("select")?.includes("trust_review_note")
-        ? [{ id: profileId, trust_review_note: expertNote }]
-        : [{ id: profileId, hide_photo_until_accept: false, is_complete: true, phone_otp_verified_at: "2026-01-01" }]);
+      return Response.json([{
+        id: profileId,
+        hide_photo_until_accept: false,
+        is_complete: true,
+        phone_otp_verified_at: "2026-01-01",
+        trust_review_note: expertNote,
+      }]);
     }
     return Response.json([]);
   },

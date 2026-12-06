@@ -1,20 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { GoogleSignIn } from "@/app/login/google-button";
-import { HomeBannerArtwork } from "@/components/home/kalyan-banner";
-import { HomeProfilesBoard } from "@/components/home/home-profiles-board";
+import { Suspense } from "react";
+import { HomeBannerArtwork } from "@/components/home/home-banner-artwork";
+import { HomeInvite, HomeInviteFallback } from "@/components/home/home-invite";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { pageInner } from "@/components/site-chrome";
+import { SITE_BRAND } from "@/lib/brand";
+import { GoogleSignIn } from "@/app/login/google-button";
 import { getAuth } from "@/lib/auth/session";
-import { SITE_BRAND, SITE_PROMISE } from "@/lib/brand";
-import { BrandMotto } from "@/components/brand-motto";
-import { ProposalScene } from "@/components/proposal-scene";
 import { btnHeroGhost } from "@/lib/ui/classes";
 
-export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: { absolute: `Indian Matrimony for Individuals & Families | ${SITE_BRAND}` },
-  description: "Find a marriage match for yourself or a family member on MarriageConnect.in. Discover profiles, control who sees your photos, and connect through mutual interest.",
+  description:
+    "Find a marriage match for yourself or a family member on MarriageConnect.in. Discover profiles, control who sees your photos, and connect through mutual interest.",
 };
 
 export default async function HomePage({
@@ -23,7 +22,6 @@ export default async function HomePage({
   searchParams: Promise<{ pick?: string }>;
 }) {
   const { pick } = await searchParams;
-  const { user } = await getAuth();
 
   return (
     <PageShell bleed>
@@ -32,30 +30,13 @@ export default async function HomePage({
           <HomeBannerArtwork />
         </div>
         <div className="home-split-copy">
-          <div className={`home-invite${user ? "" : " is-guest"}`}>
-            {user ? (
-              <HomeProfilesBoard pick={pick === "1"} />
-            ) : (
-              <>
-                <BrandMotto />
-                <h1 className="home-landing-title">Find a marriage match</h1>
-                <p className="home-invite-line">{SITE_PROMISE}</p>
-                <p className="home-invite-line is-soft">Create a profile for yourself or a family member, with their consent.</p>
-                <div className="home-invite-actions">
-                  <GoogleSignIn label="Continue with Google" mark="google" />
-                </div>
-                <ul className="home-landing-trust" aria-label="Privacy and verification">
-                  <li><Link href="/privacy">Photo visibility controls</Link></li>
-                  <li><Link href="/verification">Identity review</Link></li>
-                </ul>
-                <ProposalScene decorative />
-              </>
-            )}
-          </div>
+          <Suspense fallback={<HomeInviteFallback />}>
+            <HomeInvite pick={pick === "1"} />
+          </Suspense>
         </div>
       </section>
 
-      <section className="home-values relative w-full">
+      <section className="home-values relative w-full home-defer">
         <div className={`${pageInner} home-values-intro`}>
           <p>The house</p>
           <h2 className="font-[family-name:var(--font-display)]">What we keep.</h2>
@@ -75,7 +56,7 @@ export default async function HomePage({
         </ul>
       </section>
 
-      <section className="home-steps">
+      <section className="home-steps home-defer">
         <div className={pageInner}>
           <h2 className="font-[family-name:var(--font-display)]">Begin in three steps</h2>
           <ol>
@@ -94,16 +75,26 @@ export default async function HomePage({
         </div>
       </section>
 
-      <section className="home-final">
+      <section className="home-final home-defer">
         <div className={pageInner}>
           <h2 className="font-[family-name:var(--font-display)]">Begin when you are ready</h2>
           <p>A simple, careful start.</p>
           <div className="home-welcome-buttons">
-            {!user ? <GoogleSignIn label="Continue with Google" tone="ivory" mark="google" /> : null}
-            <Link href="/about" className={btnHeroGhost}>About us</Link>
+            <Suspense fallback={null}>
+              <HomeFinalSignIn />
+            </Suspense>
+            <Link href="/about" className={btnHeroGhost}>
+              About us
+            </Link>
           </div>
         </div>
       </section>
     </PageShell>
   );
+}
+
+async function HomeFinalSignIn() {
+  const { user } = await getAuth();
+  if (user) return null;
+  return <GoogleSignIn label="Continue with Google" tone="ivory" mark="google" />;
 }

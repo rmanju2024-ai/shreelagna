@@ -12189,6 +12189,12 @@ button.set-switch[aria-checked="true"]::after,
   }
 }
 
+.scene-layer.is-paused .foil-ring,
+.scene-layer.is-paused .foil-lotus,
+.scene-layer.is-paused .foil-orb {
+  animation-play-state: paused !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .foil-ring,
   .foil-lotus,

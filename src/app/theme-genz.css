@@ -4615,6 +4615,10 @@ button.field-help-btn,
 }
 .home-value-count { position: static; display: block; top: auto; right: auto; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.16em; color: #b8894c; margin-bottom: 0.45rem; }
 .home-split,
+.home-defer {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 28rem;
+}
 .home-values,
 .home-steps,
 .home-final {

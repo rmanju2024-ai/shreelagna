@@ -9,6 +9,9 @@ export function ProposalScene({ decorative = false }: { decorative?: boolean }) 
       alt={decorative ? "" : "A couple offering each other a rose"}
       width={560}
       height={560}
+      sizes="(max-width: 640px) 0px, 12rem"
+      loading={decorative ? "lazy" : "eager"}
+      decoding="async"
       unoptimized
     />
   );
