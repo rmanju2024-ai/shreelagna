@@ -57,6 +57,24 @@ export function selectLetterKey(label: string): string {
   return "";
 }
 
+/** Compact letter groups so chips fit without a dense A–Z wall. */
+export const SELECT_LETTER_BANDS = [
+  { id: "#", label: "0–9", match: (key: string) => key === "#" },
+  { id: "A-F", label: "A–F", match: (key: string) => key >= "A" && key <= "F" },
+  { id: "G-L", label: "G–L", match: (key: string) => key >= "G" && key <= "L" },
+  { id: "M-R", label: "M–R", match: (key: string) => key >= "M" && key <= "R" },
+  { id: "S-Z", label: "S–Z", match: (key: string) => key >= "S" && key <= "Z" },
+] as const;
+
+export function selectLetterBand(label: string): string {
+  const key = selectLetterKey(label);
+  if (!key) return "";
+  for (const band of SELECT_LETTER_BANDS) {
+    if (band.match(key)) return band.id;
+  }
+  return "";
+}
+
 export function Select3d({
   name,
   value,
@@ -111,28 +129,19 @@ export function Select3d({
   const selectedMany = useMemo(() => options.filter((item) => pickedSet.has(item.value)), [options, pickedSet]);
   const choiceCount = options.filter((item) => item.value).length;
 
-  const letterKeys = useMemo(() => {
+  const liveBands = useMemo(() => {
     const keys = new Set<string>();
     for (const item of options) {
       if (!item.value) continue;
-      const key = selectLetterKey(item.label);
-      if (key) keys.add(key);
+      const band = selectLetterBand(item.label);
+      if (band) keys.add(band);
     }
-    return keys;
+    return SELECT_LETTER_BANDS.filter((band) => keys.has(band.id));
   }, [options]);
-
-  const liveLetters = useMemo(() => {
-    const rows: string[] = [];
-    if (letterKeys.has("#")) rows.push("#");
-    for (const ch of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") {
-      if (letterKeys.has(ch)) rows.push(ch);
-    }
-    return rows;
-  }, [letterKeys]);
 
   const showFind = letters === true || choiceCount >= LETTER_THRESHOLD;
   const showLetters =
-    letters === true || (letters !== false && choiceCount >= LETTER_THRESHOLD && liveLetters.length >= 3);
+    letters === true || (letters !== false && choiceCount >= LETTER_THRESHOLD && liveBands.length >= 2);
   const richMenu = multiple || showFind || showLetters;
 
   useEffect(() => {
@@ -187,8 +196,8 @@ export function Select3d({
         placeFloat(el, {
           minWidth: richMenu ? (laptop ? 22 * 16 : 17 * 16) : laptop ? 15 * 16 : undefined,
           maxWidth: richMenu ? (laptop ? 34 * 16 : undefined) : laptop ? 24 * 16 : undefined,
-          // Keep menus compact so Done stays under the list, not on top of the field.
-          maxHeightCap: richMenu ? (laptop ? 26 * 16 : 22 * 16) : laptop ? 24 * 16 : 20 * 16,
+          // Room for find + letter bands + list + Done without clipping the end.
+          maxHeightCap: richMenu ? (laptop ? 30 * 16 : 26 * 16) : laptop ? 24 * 16 : 20 * 16,
         }),
       );
     }
@@ -247,12 +256,12 @@ export function Select3d({
     return options.filter((item) => {
       if (!item.value && multiple) return false;
       if (needle && !item.label.toLowerCase().includes(needle)) return false;
-      if (showLetters && letter && selectLetterKey(item.label) !== letter) return false;
+      if (showLetters && letter && selectLetterBand(item.label) !== letter) return false;
       return true;
     });
   }, [options, showLetters, letter, needle, multiple]);
 
-  function pickLetter(next: string) {
+  function pickBand(next: string) {
     setLetter(next);
     setActive(0);
   }
@@ -349,30 +358,34 @@ export function Select3d({
               ) : null}
               {showLetters ? (
                 <div className="select-3d-letters" role="group" aria-label="Starts with">
-                  <button type="button" className={!letter ? "is-on" : ""} onClick={() => pickLetter("")}>
+                  <button type="button" className={!letter ? "is-on" : ""} onClick={() => pickBand("")}>
                     All
                   </button>
-                  {liveLetters.map((ch) => (
+                  {liveBands.map((band) => (
                     <button
-                      key={ch}
+                      key={band.id}
                       type="button"
-                      className={letter === ch ? "is-on" : ""}
-                      onClick={() => pickLetter(ch)}
+                      className={letter === band.id ? "is-on" : ""}
+                      onClick={() => pickBand(band.id)}
                     >
-                      {ch === "#" ? "0–9" : ch}
+                      {band.label}
                     </button>
                   ))}
                 </div>
               ) : null}
-              {multiple ? (
-                <button type="button" className={`select-3d-option select-3d-any${picked.length === 0 ? " is-on" : ""}`} onClick={chooseAny}>
-                  <em className="select-3d-tick" aria-hidden>
-                    ✓
-                  </em>
-                  {anyLabel || "Any"}
-                </button>
-              ) : null}
               <div className="select-3d-options">
+                {multiple ? (
+                  <button
+                    type="button"
+                    className={`select-3d-option select-3d-any${picked.length === 0 ? " is-on" : ""}`}
+                    onClick={chooseAny}
+                  >
+                    <em className="select-3d-tick" aria-hidden>
+                      ✓
+                    </em>
+                    {anyLabel || "Any"}
+                  </button>
+                ) : null}
                 {shown.length ? (
                   shown.map((item, index) => (
                     <button

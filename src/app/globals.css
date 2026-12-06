@@ -606,9 +606,9 @@ a.card-premium:hover,
 
 .select-3d-letters button {
   flex: none;
-  min-width: 2.15rem;
+  min-width: 2.55rem;
   min-height: 2.15rem;
-  padding: 0 0.55rem;
+  padding: 0 0.7rem;
   border-radius: 999px;
   border: 1px solid rgb(184 137 76 / 40%);
   background: #fffefb;
@@ -618,6 +618,7 @@ a.card-premium:hover,
   font-weight: 780;
   letter-spacing: 0.02em;
   line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -632,19 +633,21 @@ a.card-premium:hover,
 }
 
 .select-3d-options {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-height: 0;
-  max-height: 100%;
   overflow: auto;
   display: grid;
+  align-content: start;
   gap: 0.28rem;
   padding-right: 0.1rem;
   -webkit-overflow-scrolling: touch;
 }
 
-.select-3d-menu.has-tools .select-3d-options,
-.select-3d-menu.is-multi .select-3d-options {
-  min-height: 7.5rem;
+.select-3d-menu .select-3d-any {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fffaf3;
 }
 
 .select-3d-option,
@@ -720,7 +723,8 @@ a.card-premium:hover,
   flex: 0 0 auto;
   display: grid;
   gap: 0.45rem;
-  padding-top: 0.35rem;
+  margin-top: auto;
+  padding-top: 0.45rem;
   border-top: 1px solid rgb(184 137 76 / 28%);
   background: #fffaf3;
 }
@@ -754,7 +758,7 @@ a.card-premium:hover,
     padding-bottom: 0.45rem;
   }
   .select-3d-letters button {
-    min-width: 2.35rem;
+    min-width: 2.85rem;
     min-height: 2.35rem;
     font-size: 0.82rem;
   }
@@ -762,10 +766,6 @@ a.card-premium:hover,
   .select-3d-any {
     padding: 0.78rem 0.9rem;
     font-size: 1rem;
-  }
-  .select-3d-menu.has-tools .select-3d-options,
-  .select-3d-menu.is-multi .select-3d-options {
-    min-height: 9.5rem;
   }
   .select-3d-done {
     min-height: 2.85rem;
@@ -777,9 +777,6 @@ a.card-premium:hover,
   .hope-dialog-find {
     min-height: 2.7rem;
     font-size: 0.98rem;
-  }
-  .hope-dialog-list {
-    min-height: 12rem;
   }
 }
 
@@ -5601,6 +5598,7 @@ a.card-premium:hover,
 }
 
 .hope-dialog-find {
+  flex: 0 0 auto;
   width: 100%;
   margin-top: 0.45rem;
   padding: 0.4rem 0.6rem;
@@ -5609,22 +5607,24 @@ a.card-premium:hover,
   background: #fff;
   font-size: 0.85rem;
 }
+
 .hope-dialog-list {
   margin-top: 0.45rem;
   overflow: auto;
-  flex: 1 1 auto;
-  min-height: 7rem;
+  flex: 1 1 0;
+  min-height: 0;
   display: grid;
+  align-content: start;
   gap: 0.18rem;
 }
 
 .hope-dialog-actions {
   display: flex;
   justify-content: flex-end;
-  flex-shrink: 0;
+  flex: 0 0 auto;
   gap: 0.35rem;
-  margin-top: 0.4rem;
-  padding-top: 0.2rem;
+  margin-top: auto;
+  padding-top: 0.4rem;
 }
 
 .hope-dialog-list label {

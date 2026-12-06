@@ -31,12 +31,13 @@ export function placeFloat(
   const edge = 10;
   const below = vh - box.bottom - gap;
   const above = box.top - edge;
-  const need = laptop ? 260 : 220;
+  const need = laptop ? 300 : 260;
   const openUp = opts?.preferUp
     ? above >= below
     : below < need && above > below;
   const available = Math.max(0, openUp ? above : below);
-  const maxHeight = Math.min(cap, Math.max(laptop ? 12 * 16 : 9 * 16, available));
+  // Never taller than free space — list shrinks so Done stays visible.
+  const maxHeight = Math.max(8 * 16, Math.min(cap, available));
   return {
     position: "fixed",
     zIndex: 12050,

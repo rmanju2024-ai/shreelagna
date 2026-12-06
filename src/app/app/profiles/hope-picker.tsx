@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 
 import { FieldHelp } from "@/app/app/profiles/field-help";
 import { FieldMark } from "@/app/app/profiles/field-mark";
-import { selectLetterKey } from "@/components/select3d";
+import { SELECT_LETTER_BANDS, selectLetterBand } from "@/components/select3d";
 import { compareLabel, preferListedItems } from "@/lib/profile/form-lists";
 import { placeFloat } from "@/lib/ui/place-float";
 
@@ -75,24 +75,19 @@ export function HopePicker({
 
   const draftSet = useMemo(() => new Set(draft), [draft]);
   const needle = query.trim().toLowerCase();
-  const liveLetters = useMemo(() => {
+  const liveBands = useMemo(() => {
     const keys = new Set<string>();
     for (const item of items) {
-      const key = selectLetterKey(item.label);
-      if (key) keys.add(key);
+      const band = selectLetterBand(item.label);
+      if (band) keys.add(band);
     }
-    const rows: string[] = [];
-    if (keys.has("#")) rows.push("#");
-    for (const ch of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") {
-      if (keys.has(ch)) rows.push(ch);
-    }
-    return rows;
+    return SELECT_LETTER_BANDS.filter((band) => keys.has(band.id));
   }, [items]);
   const showFind = items.length >= 8;
-  const showLetters = items.length >= 8 && liveLetters.length >= 3;
+  const showLetters = items.length >= 8 && liveBands.length >= 2;
   const shown = items.filter((item) => {
     if (needle && !item.label.toLowerCase().includes(needle)) return false;
-    if (showLetters && letter && selectLetterKey(item.label) !== letter) return false;
+    if (showLetters && letter && selectLetterBand(item.label) !== letter) return false;
     return true;
   });
   const anyOn = Boolean(anyValue && draftSet.has(anyValue));
@@ -172,7 +167,7 @@ export function HopePicker({
         placeFloat(el, {
           minWidth: laptop ? 24 * 16 : 18 * 16,
           maxWidth: laptop ? 34 * 16 : undefined,
-          maxHeightCap: laptop ? 26 * 16 : 22 * 16,
+          maxHeightCap: laptop ? 30 * 16 : 26 * 16,
         }),
       );
     }
@@ -251,14 +246,14 @@ export function HopePicker({
                   <button type="button" className={!letter ? "is-on" : ""} onClick={() => setLetter("")}>
                     All
                   </button>
-                  {liveLetters.map((ch) => (
+                  {liveBands.map((band) => (
                     <button
-                      key={ch}
+                      key={band.id}
                       type="button"
-                      className={letter === ch ? "is-on" : ""}
-                      onClick={() => setLetter(ch)}
+                      className={letter === band.id ? "is-on" : ""}
+                      onClick={() => setLetter(band.id)}
                     >
-                      {ch === "#" ? "0–9" : ch}
+                      {band.label}
                     </button>
                   ))}
                 </div>

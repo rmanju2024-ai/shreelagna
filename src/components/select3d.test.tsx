@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Select3d, selectLetterKey } from "./select3d";
+import { Select3d, selectLetterBand, selectLetterKey } from "./select3d";
 
 afterEach(cleanup);
 
@@ -63,9 +63,13 @@ describe("Select3d multi", () => {
     expect(selectLetterKey("More than ₹15 lakh")).toBe("#");
     expect(selectLetterKey("Bengaluru")).toBe("B");
     expect(selectLetterKey("Up to ₹5 lakh")).toBe("#");
+    expect(selectLetterBand("Bengaluru")).toBe("A-F");
+    expect(selectLetterBand("Hyderabad")).toBe("G-L");
+    expect(selectLetterBand("Mumbai")).toBe("M-R");
+    expect(selectLetterBand("Surat")).toBe("S-Z");
   });
 
-  it("happy: long lists offer find + live letter chips, not a full grey A–Z wall", () => {
+  it("happy: long lists use A–F style bands and keep Done visible", () => {
     const cities = [
       "Ahmedabad", "Bengaluru", "Chennai", "Delhi", "Ernakulam", "Hyderabad",
       "Indore", "Jaipur", "Kolkata", "Lucknow", "Mumbai", "Nagpur", "Pune",
@@ -85,11 +89,17 @@ describe("Select3d multi", () => {
     const list = screen.getByRole("listbox");
     expect(within(list).getByPlaceholderText(/type to find/i)).toBeTruthy();
     expect(within(list).getByRole("button", { name: /^All$/i })).toBeTruthy();
-    expect(within(list).getByRole("button", { name: /^B$/i })).toBeTruthy();
-    expect(within(list).queryByRole("button", { name: /^X$/i })).toBeNull();
-    fireEvent.change(within(list).getByPlaceholderText(/type to find/i), { target: { value: "mum" } });
+    expect(within(list).getByRole("button", { name: /^A–F$/i })).toBeTruthy();
+    expect(within(list).getByRole("button", { name: /^G–L$/i })).toBeTruthy();
+    expect(within(list).getByRole("button", { name: /^M–R$/i })).toBeTruthy();
+    expect(within(list).getByRole("button", { name: /^S–Z$/i })).toBeTruthy();
+    expect(within(list).queryByRole("button", { name: /^B$/i })).toBeNull();
+    expect(within(list).getByRole("button", { name: /^done$/i })).toBeTruthy();
+    fireEvent.click(within(list).getByRole("button", { name: /^M–R$/i }));
     expect(within(list).getByRole("option", { name: /mumbai/i })).toBeTruthy();
     expect(within(list).queryByRole("option", { name: /chennai/i })).toBeNull();
+    fireEvent.change(within(list).getByPlaceholderText(/type to find/i), { target: { value: "mum" } });
+    expect(within(list).getByRole("option", { name: /mumbai/i })).toBeTruthy();
   });
 });
 
@@ -99,7 +109,7 @@ describe("Select3d single (phone + laptop)", () => {
     "Shetty", "Sikh", "Vokkaliga",
   ];
 
-  it("happy: long single lists get find, live letters, and Done on phone and laptop", () => {
+  it("happy: long single lists get find, letter bands, and Done on phone and laptop", () => {
     for (const laptop of [false, true]) {
       cleanup();
       Object.defineProperty(window, "matchMedia", {
@@ -118,8 +128,8 @@ describe("Select3d single (phone + laptop)", () => {
       const list = screen.getByRole("listbox");
       expect(within(list).getByPlaceholderText(/type to find/i)).toBeTruthy();
       expect(within(list).getByRole("button", { name: /^All$/i })).toBeTruthy();
-      expect(within(list).getByRole("button", { name: /^L$/i })).toBeTruthy();
-      expect(within(list).queryByRole("button", { name: /^Z$/i })).toBeNull();
+      expect(within(list).getByRole("button", { name: /^G–L$/i })).toBeTruthy();
+      expect(within(list).queryByRole("button", { name: /^L$/i })).toBeNull();
       expect(within(list).getByRole("button", { name: /^done$/i })).toBeTruthy();
       fireEvent.change(within(list).getByPlaceholderText(/type to find/i), { target: { value: "red" } });
       expect(within(list).getByRole("option", { name: /^reddy$/i })).toBeTruthy();
