@@ -289,6 +289,7 @@ export function BrowseFilterDesk({
             prefer={fromProfile?.city}
             disabled={!discover && !draft.state.length}
             anyLabel={discover || draft.state.length ? "Any city" : "Choose a state first"}
+            aria-label="Residence city"
             className={inputClass}
             onValuesChange={(city) => setDraft((prev) => ({ ...prev, city }))}
           />

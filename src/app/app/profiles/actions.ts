@@ -17,6 +17,7 @@ import { contactViewedCopy, interestReceivedCopy, interestSentCopy } from "@/lib
 import { contactMayRelease, parseContactReleaseMode } from "@/lib/match/profile-settings";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
+import { contactRevealPlanError } from "@/lib/match/contact-access";
 import { canSendInterest, effectiveInterestStatus, openInterestBlocksSend } from "@/lib/match/interest-status";
 import { joinParentTags } from "@/lib/profile/parent-line";
 import { parseProfileForm } from "@/lib/validation/profile";
@@ -903,6 +904,12 @@ export async function revealContact(toId: string): Promise<{
 
   if (!viewRes.data) {
     const access = await loadMembership(supabase, me, { id: mine.id });
+    const planError = contactRevealPlanError({
+      live: access.live,
+      accepted,
+      alreadyViewed: false,
+    });
+    if (planError) return { ok: false, error: planError };
     if (access.live) {
       const quota = await loadInterestQuota(supabase, me, access, [mine.id]);
       if (!quota.canSend && !quota.touchedIds.includes(toId)) {

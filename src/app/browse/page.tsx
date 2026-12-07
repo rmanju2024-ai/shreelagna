@@ -39,7 +39,7 @@ function cardFromRow(
     photoUrl: photoUrls[0] ?? null,
     photoUrls,
     photoHidden: reviewing || allowedPhotos === undefined,
-    lastOnline: inboxLastOnlineNow(row.hide_last_seen !== false, browseText(row.last_seen_at), browseText(row.status)),
+    lastOnline: inboxLastOnlineNow(row.hide_last_seen === true, browseText(row.last_seen_at), browseText(row.status)),
     age: age != null ? `${age} yrs` : null,
     height: typeof row.height_cm === "number" ? formatHeightImperial(row.height_cm) : null,
     religion: browseName(row.religions),

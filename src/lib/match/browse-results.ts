@@ -133,7 +133,7 @@ function rankDiscoverRows({
       subscribed: browseSubscribed(row),
       complete: row.is_complete === true,
       nearbyKm: km ?? UNKNOWN_NEARBY_KM,
-      activity: activityTier(row.last_seen_at, row.hide_last_seen !== false, now),
+      activity: activityTier(row.last_seen_at, row.hide_last_seen === true, now),
       income: incomeRank(row.income_band),
       ageGap: theirSelf.ageYears != null && mySelf.ageYears != null ? Math.abs(theirSelf.ageYears - mySelf.ageYears) : 99,
     });
