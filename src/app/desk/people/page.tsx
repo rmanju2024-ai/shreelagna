@@ -11,7 +11,7 @@ import { deskPage, deskRange } from "@/lib/desk/pager";
 import { parsePeopleSort, peopleSortSpec } from "@/lib/desk/people-sort";
 import { PeopleToolbar } from "@/app/desk/people/people-toolbar";
 import { isMemberCode, memberCodeLookup } from "@/lib/profile/member-code";
-import { pickPrimaryPhotoMap, publicMediaUrl } from "@/lib/match/inbox-card";
+import { pickPrimaryPhotoMap, publicMediaUrl, type PrimaryPhotoRow } from "@/lib/match/inbox-card";
 import { createServiceClient } from "@/lib/supabase/server";
 import Image from "next/image";
 import Link from "next/link";
@@ -94,7 +94,7 @@ export default async function DeskPeoplePage({
   let hits: PeopleHit[] = [];
   let total = 0;
   let listError: { message?: string } | null = null;
-  let photoRows: { profile_id?: string; storage_path?: string; is_primary?: boolean | null }[] = [];
+  let photoRows: PrimaryPhotoRow[] = [];
   try {
     const adminIds = desk.admin ? new Set<string>() : await fetchAdminUserIds(db as never);
     let query = db
@@ -125,7 +125,9 @@ export default async function DeskPeoplePage({
         .eq("status", "approved")
         .in("profile_id", hitIds)
         .order("created_at");
-      photoRows = (photos.data ?? []) as typeof photoRows;
+      photoRows = ((photos.data ?? []) as PrimaryPhotoRow[]).filter(
+        (row): row is PrimaryPhotoRow => Boolean(row.profile_id),
+      );
     }
   } catch (error) {
     console.error("Desk members directory failed", error);

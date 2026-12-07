@@ -139,6 +139,7 @@ export default async function DeskPlansPage({
   let pending = 0;
   let live = 0;
   let expired = 0;
+  let listFailed = false;
   let liveOwners = new Set<string>();
   let liveProfiles = new Set<string | null>();
   try {
@@ -160,6 +161,7 @@ export default async function DeskPlansPage({
     catalog = nextCatalog;
     list = listed.data ?? [];
     total = listed.count ?? list.length;
+    listFailed = Boolean(listed.error);
     pending = pendingCount.count ?? 0;
     live = liveCount.count ?? 0;
     expired = expiredCount.count ?? 0;
@@ -240,7 +242,7 @@ export default async function DeskPlansPage({
         <p className="browse-saved-note">Only an admin can grant a plan by profile ID. Staff can still confirm paid requests.</p>
       )}
       <ul className="desk-staff-list">
-        {listed.error ? (
+        {listFailed ? (
           <li className="desk-empty">Could not load memberships. Reload to try again.</li>
         ) : list.length ? (
           list.map((row) => {
