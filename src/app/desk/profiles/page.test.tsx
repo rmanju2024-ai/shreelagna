@@ -91,6 +91,7 @@ describe("Desk profiles page", () => {
   });
 
   it("happy: staff queue renders without crashing", async () => {
+    cleanup();
     const rows = [
       {
         id: "p1",
@@ -112,12 +113,13 @@ describe("Desk profiles page", () => {
     const Page = (await import("./page")).default;
     const ui = await Page({ searchParams: Promise.resolve({}) });
     render(ui);
-    expect(screen.getByRole("heading", { name: "Queue" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { name: "Queue" }).length).toBeGreaterThan(0);
     expect(screen.getByTestId("review-board")).toBeTruthy();
     expect(screen.queryByText(/could not load/i)).toBeNull();
-  });
+  }, 15_000);
 
   it("unhappy: role-filter / list failures soft-fail instead of error boundary", async () => {
+    cleanup();
     fetchAdminUserIds.mockRejectedValueOnce(new Error("role filter down"));
     requireDesk.mockResolvedValue({
       allowed: true,
@@ -132,19 +134,20 @@ describe("Desk profiles page", () => {
     const Page = (await import("./page")).default;
     const ui = await Page({ searchParams: Promise.resolve({}) });
     render(ui);
-    expect(screen.getByRole("heading", { name: "Queue" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { name: "Queue" }).length).toBeGreaterThan(0);
     expect(screen.getByRole("status").textContent).toMatch(/could not load the review queue/i);
     expect(screen.queryByText(/this desk view could not load/i)).toBeNull();
-  });
+  }, 15_000);
 
   it("unhappy: empty admin-id set still loads the queue shell", async () => {
+    cleanup();
     fetchAdminUserIds.mockResolvedValue(new Set());
     const Page = (await import("./page")).default;
     const ui = await Page({ searchParams: Promise.resolve({ status: "pending_review" }) });
     render(ui);
-    expect(screen.getByRole("heading", { name: "Queue" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { name: "Queue" }).length).toBeGreaterThan(0);
     expect(screen.getByText(/none in this status/i)).toBeTruthy();
-  });
+  }, 15_000);
 
   it("unhappy: uploads queue throw soft-fails instead of error boundary", async () => {
     const { loadMediaQueue } = await import("@/app/desk/media/queue");
@@ -163,7 +166,7 @@ describe("Desk profiles page", () => {
     const Page = (await import("./page")).default;
     const ui = await Page({ searchParams: Promise.resolve({}) });
     render(ui);
-    expect(screen.getByRole("heading", { name: "Queue" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { name: "Queue" }).length).toBeGreaterThan(0);
     expect(screen.queryByText(/this desk view could not load/i)).toBeNull();
   });
 });

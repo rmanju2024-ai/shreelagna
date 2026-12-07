@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sendRenewAlerts } from "./actions";
 
-const mocks = vi.hoisted(() => ({ requireDesk: vi.fn(), rpc: vi.fn() }));
+const mocks = vi.hoisted(() => ({ requireDesk: vi.fn(), rpc: vi.fn(), refreshDesk: vi.fn() }));
 vi.mock("@/lib/desk/access", () => ({ requireDesk: mocks.requireDesk }));
+vi.mock("@/lib/desk/refresh", () => ({ refreshDesk: (...args: unknown[]) => mocks.refreshDesk(...args) }));
 
 const guid = (n: number) => `00000000-0000-0000-0000-${n.toString(16).padStart(12, "0")}`;
 const requestId = guid(999);

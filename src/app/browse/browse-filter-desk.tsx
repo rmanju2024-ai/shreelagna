@@ -1,10 +1,10 @@
 "use client";
 
 import { useId, useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { EMPTY_BROWSE_FILTERS, type BrowseFilters } from "@/lib/match/browse-filters";
 import { enrichFormLists, listsFromSeed } from "@/lib/profile/form-lists-seed";
 import { preferThenList } from "@/lib/profile/form-lists";
+import { useSafeRouter } from "@/lib/nav/safe-router";
 import { Select3d } from "@/components/select3d";
 import { btnGhost, btnPrimary, inputClass } from "@/lib/ui/classes";
 
@@ -66,7 +66,7 @@ export function BrowseFilterDesk({
   const lifestyles = SEED.diets;
   const educations = SEED.educations;
   const incomes = SEED.hopeIncomes;
-  const router = useRouter();
+  const router = useSafeRouter();
   const [navigating, startTransition] = useTransition();
   const [source, setSource] = useState(filters);
   const [draft, setDraft] = useState<BrowseFilters>(filters);
@@ -168,7 +168,8 @@ export function BrowseFilterDesk({
             return;
           }
           startTransition(() => {
-            router.replace(href, { scroll: false });
+            if (router) router.replace(href, { scroll: false });
+            else window.location.assign(href);
           });
           return;
         }
