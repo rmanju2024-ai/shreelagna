@@ -30,15 +30,17 @@ vi.mock("@/app/desk/media/queue", () => ({
 }));
 
 vi.mock("@/app/desk/profiles/profile-review-board", () => ({
-  PROFILE_REVIEW_STATUSES: [
-    { id: "pending_review", label: "In review" },
-    { id: "uploads", label: "Uploads" },
-    { id: "draft", label: "Draft" },
-  ],
   ProfileReviewBoard: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="review-board">{children}</div>
   ),
 }));
+
+vi.mock("@/lib/desk/profile-review-statuses", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/desk/profile-review-statuses")>(
+    "@/lib/desk/profile-review-statuses",
+  );
+  return actual;
+});
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/desk/profiles",

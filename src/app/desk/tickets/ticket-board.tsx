@@ -2,11 +2,12 @@
 
 import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { TicketNoteTrail, TicketReplyTrail } from "@/app/desk/tickets/ticket-status";
 import { useTicketDialog } from "@/lib/desk/ticket-dialog";
 import { TICKET_STATUSES, ticketEnquiryLabel, ticketStatusClass, ticketStatusLabel, type TicketNote, type TicketReply } from "@/lib/desk/tickets";
 import type { DeskTicketRow } from "@/lib/desk/ticket-rows";
+import { useSafeRouter } from "@/lib/nav/safe-router";
 import { formatIstDateTime } from "@/lib/time/ist";
 import { btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
 import { AssignBar } from "@/app/desk/queue-tools";
@@ -30,7 +31,7 @@ function TicketWorkForm({
   assignedTo: string | null;
   meId: string | null;
 }) {
-  const router = useRouter();
+  const router = useSafeRouter();
   const [statusDraft, setStatusDraft] = useState<{ value: string; expected: string } | null>(null);
   const [phase, setPhase] = useState<"idle" | "saving" | "saved" | "stale" | "unassigned" | "held" | "failed">("idle");
   const formRef = useRef<HTMLFormElement>(null);
@@ -54,7 +55,7 @@ function TicketWorkForm({
         setPhase(result);
         if (result === "stale") {
           setStatusDraft(null);
-          router.refresh();
+          router?.refresh();
         }
         return;
       }
@@ -154,7 +155,7 @@ export function TicketBoard({
   admin?: boolean;
   children: React.ReactNode;
 }) {
-  const router = useRouter();
+  const router = useSafeRouter();
   const path = usePathname() ?? "/desk/tickets";
   const params = useSearchParams();
   const mounted = useSyncExternalStore(subscribeToMount, mountedClient, mountedServer);
@@ -177,17 +178,24 @@ export function TicketBoard({
   }
   const openId = params.get("open");
   const ticket = extra?.id === openId ? extra : null;
+  function go(href: string) {
+    if (router) {
+      router.replace(href, { scroll: false });
+      return;
+    }
+    if (typeof window !== "undefined") window.location.assign(href);
+  }
   function close() {
     const q = new URLSearchParams(params.toString());
     q.delete("open");
     const next = q.toString();
-    router.replace(next ? `${path}?${next}` : path, { scroll: false });
+    go(next ? `${path}?${next}` : path);
   }
 
   function open(id: string) {
     const q = new URLSearchParams(params.toString());
     q.set("open", id);
-    startOpening(() => router.replace(`${path}?${q.toString()}`, { scroll: false }));
+    startOpening(() => go(`${path}?${q.toString()}`));
   }
 
   const dialogRef = useTicketDialog(mounted ? ticket?.id ?? null : null, close);

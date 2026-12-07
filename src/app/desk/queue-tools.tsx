@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { assignDeskWork } from "@/app/desk/assign-actions";
 import { canClaimDeskWork, type DeskClaimKind } from "@/lib/desk/claim";
+import { useSafeRouter } from "@/lib/nav/safe-router";
 import { slaChip, type QueueView } from "@/lib/desk/sla";
 import { btnPrimary, inputClass } from "@/lib/ui/classes";
 
@@ -56,7 +56,7 @@ export function AssignBar({
   admin?: boolean;
   onTaken?: (assigneeId?: string, label?: string) => void;
 }) {
-  const router = useRouter();
+  const router = useSafeRouter();
   const [phase, setPhase] = useState<"idle" | "saving" | "claimed" | "assigned" | "changed" | "failed">("idle");
   const claimable = canClaimDeskWork(kind, status);
   const mine = Boolean(meId && assignedTo && assignedTo === meId);
@@ -71,9 +71,9 @@ export function AssignBar({
         const assigneeId = String(formData.get("assignee") ?? "");
         const label = staff.find((person) => person.id === assigneeId)?.label;
         onTaken?.(assigneeId, label);
-        router.refresh();
+        router?.refresh();
       }
-      if (result === "changed") router.refresh();
+      if (result === "changed") router?.refresh();
     } catch {
       setPhase("failed");
     }

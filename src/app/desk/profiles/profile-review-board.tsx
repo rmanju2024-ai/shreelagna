@@ -3,49 +3,26 @@
 import { useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { AssignBar } from "@/app/desk/queue-tools";
 import { ReviewComment } from "@/app/desk/profiles/review-comment";
 import { setProfileStatus } from "@/app/desk/profiles/actions";
 import { useTicketDialog } from "@/lib/desk/ticket-dialog";
 import { canEditDeskWork, deskClaimHint } from "@/lib/desk/claim";
 import { activeContactFlags, contentFlagLabel } from "@/lib/moderation/content-flags";
+import { useSafeRouter } from "@/lib/nav/safe-router";
 import { formatIstDate, formatIstDateTime } from "@/lib/time/ist";
+import {
+  PROFILE_REVIEW_STATUSES,
+  type DeskProfileRow,
+} from "@/lib/desk/profile-review-statuses";
 import { btnGhost, btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
 
 const subscribeToMount = () => () => {};
 const mountedClient = () => true;
 const mountedServer = () => false;
 
-export const PROFILE_REVIEW_STATUSES = [
-  { id: "pending_review", label: "In review" },
-  { id: "uploads", label: "Uploads" },
-  { id: "draft", label: "Draft" },
-  { id: "on_hold", label: "On hold" },
-  { id: "active", label: "Live" },
-  { id: "hidden", label: "Hidden" },
-  { id: "married", label: "Marriage fixed" },
-  { id: "banned", label: "Closed" },
-] as const;
-
-export type DeskProfileRow = {
-  id: string;
-  member_code?: string | null;
-  subject_full_name?: string | null;
-  status?: string | null;
-  is_complete?: boolean | null;
-  profile_type?: string | null;
-  created_by?: string | null;
-  created_at?: string | null;
-  updated_at: string;
-  about?: string | null;
-  trust_tier?: string | null;
-  trust_review_note?: string | null;
-  current_city?: string | null;
-  current_state?: string | null;
-  assigned_to?: string | null;
-  assigned_name?: string | null;
-};
+export { PROFILE_REVIEW_STATUSES, type DeskProfileRow };
 
 function needsReview(row: DeskProfileRow) {
   const status = String(row.status ?? "draft");
@@ -84,7 +61,7 @@ function ProfileWorkForm({
   assignedTo: string | null;
   meId: string | null;
 }) {
-  const router = useRouter();
+  const router = useSafeRouter();
   const [phase, setPhase] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -104,14 +81,14 @@ function ProfileWorkForm({
       if (result !== "Profile decision saved.") {
         setPhase("error");
         setMessage(result);
-        if (/changed|refresh/i.test(result)) router.refresh();
+        if (/changed|refresh/i.test(result)) router?.refresh();
         return;
       }
       const comment = form.elements.namedItem("review_comment");
       if (comment instanceof HTMLTextAreaElement) comment.value = "";
       setPhase("saved");
       setMessage("Saved.");
-      router.refresh();
+      router?.refresh();
     } catch {
       setPhase("error");
       setMessage("Could not save. Try again.");
@@ -190,7 +167,7 @@ export function ProfileReviewBoard({
   admin?: boolean;
   children: ReactNode;
 }) {
-  const router = useRouter();
+  const router = useSafeRouter();
   const path = usePathname() ?? "/desk/profiles";
   const params = useSearchParams();
   const mounted = useSyncExternalStore(subscribeToMount, mountedClient, mountedServer);
@@ -214,6 +191,14 @@ export function ProfileReviewBoard({
     return row.assigned_to ? String(row.assigned_to) : handlers[row.id]?.id ?? null;
   }
 
+  function go(href: string) {
+    if (router) {
+      router.replace(href, { scroll: false });
+      return;
+    }
+    if (typeof window !== "undefined") window.location.assign(href);
+  }
+
   function close() {
     const q = new URLSearchParams(params.toString());
     q.delete("open");
@@ -226,14 +211,14 @@ export function ProfileReviewBoard({
     q.delete("error");
     q.delete("cpage");
     const next = q.toString();
-    router.replace(next ? `${path}?${next}` : path, { scroll: false });
+    go(next ? `${path}?${next}` : path);
   }
 
   function open(id: string) {
     const q = new URLSearchParams(params.toString());
     q.set("open", id);
     q.delete("peek");
-    startOpening(() => router.replace(`${path}?${q.toString()}`, { scroll: false }));
+    startOpening(() => go(`${path}?${q.toString()}`));
   }
 
   function fileHref(id: string) {

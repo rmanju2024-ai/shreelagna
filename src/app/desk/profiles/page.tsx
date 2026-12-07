@@ -10,13 +10,14 @@ import { StaffMemberEdit } from "@/app/desk/people/staff-edit";
 import { DeskPager } from "@/app/desk/desk-pager";
 import { MediaReviewControls, MediaReviewForm } from "@/app/desk/media/review-controls";
 import { loadMediaQueue } from "@/app/desk/media/queue";
-import {
-  PROFILE_REVIEW_STATUSES,
-  ProfileReviewBoard,
-  type DeskProfileRow,
-} from "@/app/desk/profiles/profile-review-board";
+import { ProfileReviewBoard } from "@/app/desk/profiles/profile-review-board";
 import { fetchAdminUserIds } from "@/lib/desk/admin-ids";
 import { cachedStaffRoster } from "@/lib/desk/cached";
+import {
+  PROFILE_REVIEW_STATUSES,
+  sanitizeDeskProfileRow,
+  type DeskProfileRow,
+} from "@/lib/desk/profile-review-statuses";
 import { staffOptionLabel } from "@/lib/desk/staff-options";
 import { canReviewMemberProfile, requireDesk } from "@/lib/desk/access";
 import { mediaRejectLabel } from "@/lib/desk/media-review";
@@ -27,6 +28,12 @@ import { profileOpenHref } from "@/lib/ui/dismiss";
 import { btnGhost, btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
 import Link from "next/link";
 import { Suspense } from "react";
+
+function isNextNavigationError(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  const digest = "digest" in error ? String((error as { digest?: unknown }).digest ?? "") : "";
+  return digest.startsWith("NEXT_");
+}
 
 const SELECT =
   "id, member_code, subject_full_name, status, is_complete, profile_type, created_by, created_at, updated_at, about, trust_tier, trust_review_note, current_city, current_state, assigned_to";
@@ -70,6 +77,55 @@ export default async function DeskProfilesPage({
     before?: string;
   }>;
 }) {
+  try {
+    return await renderDeskProfiles(searchParams);
+  } catch (error) {
+    if (isNextNavigationError(error)) throw error;
+    console.error("Desk profiles page failed", error);
+    const message = error instanceof Error ? error.message : "Could not load the review queue.";
+    return (
+      <section className="desk-panel">
+        <header className="desk-panel-head">
+          <div>
+            <p className="browse-kicker">Review</p>
+            <h2>Queue</h2>
+          </div>
+        </header>
+        <p className="desk-empty" role="alert">
+          {message}
+        </p>
+        <div className="desk-media-actions">
+          <Link className={btnPrimary} href="/desk/profiles" scroll={false}>
+            Open Queue
+          </Link>
+          <Link className={btnGhost} href="/desk/tickets" scroll={false}>
+            Open Cases
+          </Link>
+        </div>
+      </section>
+    );
+  }
+}
+
+async function renderDeskProfiles(
+  searchParams: Promise<{
+    q?: string;
+    page?: string;
+    status?: string;
+    sort?: string;
+    open?: string;
+    peek?: string;
+    thread?: string;
+    tab?: string;
+    section?: string;
+    view?: string;
+    saved?: string;
+    error?: string;
+    cpage?: string;
+    after?: string;
+    before?: string;
+  }>,
+) {
   const desk = await requireDesk("/desk/profiles");
   if (!desk.allowed) return null;
   const params = await searchParams;
@@ -230,11 +286,18 @@ export default async function DeskProfilesPage({
   const staffOptions = safeRoster.map((person) => ({ id: person.id, label: staffOptionLabel(person) }));
   const extra =
     extraRaw && (desk.admin || !safeAdminIds.has(String(extraRaw.created_by)))
-      ? {
+      ? sanitizeDeskProfileRow({
           ...extraRaw,
           assigned_name: extraRaw.assigned_to ? staffNames.get(String(extraRaw.assigned_to)) || "Staff" : null,
-        }
+        })
       : null;
+
+  const clientProfiles = shown.map((row) =>
+    sanitizeDeskProfileRow({
+      ...row,
+      assigned_name: row.assigned_to ? staffNames.get(String(row.assigned_to)) || "Staff" : null,
+    }),
+  );
 
   const listHref = `/desk/profiles?${new URLSearchParams({ status, sort, ...(q ? { q } : {}), ...(page > 1 ? { page: String(page) } : {}) }).toString()}`;
   const fileHref = open
@@ -293,13 +356,10 @@ export default async function DeskProfilesPage({
       </DeskFilterForm>
       {listFailed ? <p className="desk-empty" role="status">Could not load the review queue. Refresh to try again.</p> : null}
       {open && !peek && !extra ? <p className="desk-empty" role="status">Could not open this profile. Try again.</p> : null}
-      {!listFailed && (shown.length || extra) ? (
+      {!listFailed && (clientProfiles.length || extra) ? (
         <Suspense fallback={<p className="desk-empty">Opening profiles…</p>}>
           <ProfileReviewBoard
-            profiles={shown.map((row) => ({
-              ...row,
-              assigned_name: row.assigned_to ? staffNames.get(String(row.assigned_to)) || "Staff" : null,
-            }))}
+            profiles={clientProfiles}
             extra={extra}
             staff={staffOptions}
             meLabel={desk.me ? staffOptionLabel(desk.me) : "Staff"}
