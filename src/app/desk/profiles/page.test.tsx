@@ -3,10 +3,13 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const requireDesk = vi.fn();
-const fetchAdminUserIds = vi.fn();
-const cachedStaffRoster = vi.fn();
-const createServiceClient = vi.fn();
+const requireDesk = vi.hoisted(() => vi.fn());
+const fetchAdminUserIds = vi.hoisted(() => vi.fn());
+const cachedStaffRoster = vi.hoisted(() => vi.fn());
+const createServiceClient = vi.hoisted(() => vi.fn());
+const loadMediaQueue = vi.hoisted(() =>
+  vi.fn(async () => ({ loaded: true, rows: [], hasCursor: false, previous: null, next: null })),
+);
 
 vi.mock("@/lib/desk/access", () => ({
   requireDesk: (...args: unknown[]) => requireDesk(...args),
@@ -26,7 +29,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 vi.mock("@/app/desk/media/queue", () => ({
-  loadMediaQueue: vi.fn(async () => ({ loaded: true, rows: [], hasCursor: false, previous: null, next: null })),
+  loadMediaQueue: (...args: unknown[]) => loadMediaQueue(...args),
 }));
 
 vi.mock("@/app/desk/profiles/profile-review-board", () => ({
@@ -35,12 +38,25 @@ vi.mock("@/app/desk/profiles/profile-review-board", () => ({
   ),
 }));
 
-vi.mock("@/lib/desk/profile-review-statuses", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/desk/profile-review-statuses")>(
-    "@/lib/desk/profile-review-statuses",
-  );
-  return actual;
-});
+// Keep the page import light under a contended full suite.
+vi.mock("@/app/browse/browse-profile-view", () => ({ BrowseProfileView: () => null }));
+vi.mock("@/app/desk/people/desk-peek", () => ({
+  DeskPeek: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+}));
+vi.mock("@/app/desk/people/inbox-preview", () => ({ StaffInboxPreview: () => null }));
+vi.mock("@/app/desk/people/member-dossier", () => ({ MemberDossier: () => null }));
+vi.mock("@/app/desk/people/profile-change-log", () => ({ ProfileChangeLog: () => null }));
+vi.mock("@/app/desk/people/staff-edit", () => ({ StaffMemberEdit: () => null }));
+vi.mock("@/app/desk/media/review-controls", () => ({
+  MediaReviewControls: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  MediaReviewForm: () => null,
+}));
+vi.mock("@/app/desk/desk-lane", () => ({
+  DeskLane: () => <nav aria-label="Profile queues" />,
+}));
+vi.mock("@/app/desk/desk-pager", () => ({
+  DeskPager: () => <nav aria-label="Pages" />,
+}));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/desk/profiles",
@@ -53,6 +69,8 @@ vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
 }));
 
+import Page from "./page";
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -60,20 +78,12 @@ afterEach(() => {
 
 function chain(result: { data?: unknown; count?: number; error?: unknown | null } = { data: [], count: 0, error: null }) {
   const api: Record<string, unknown> = {};
-  const methods = [
-    "select",
-    "eq",
-    "or",
-    "order",
-    "range",
-    "not",
-    "in",
-    "maybeSingle",
-  ];
+  const methods = ["select", "eq", "or", "order", "range", "not", "in", "maybeSingle"];
   for (const name of methods) {
     api[name] = vi.fn(() => api);
   }
-  api.then = (resolve: (value: unknown) => unknown) => Promise.resolve(resolve(result));
+  api.then = (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
+    Promise.resolve(result).then(resolve, reject);
   return api;
 }
 
@@ -88,10 +98,10 @@ describe("Desk profiles page", () => {
     fetchAdminUserIds.mockResolvedValue(new Set(["admin-1"]));
     cachedStaffRoster.mockResolvedValue([{ id: "staff-1", email: "staff@test", display_name: "Staff" }]);
     createServiceClient.mockReturnValue(null);
+    loadMediaQueue.mockResolvedValue({ loaded: true, rows: [], hasCursor: false, previous: null, next: null });
   });
 
   it("happy: staff queue renders without crashing", async () => {
-    cleanup();
     const rows = [
       {
         id: "p1",
@@ -110,16 +120,14 @@ describe("Desk profiles page", () => {
       me: { id: "staff-1", role: "service", email: "staff@test" },
       supabase: { from: vi.fn(() => chain({ data: rows, count: 1, error: null })) },
     });
-    const Page = (await import("./page")).default;
     const ui = await Page({ searchParams: Promise.resolve({}) });
     render(ui);
     expect(screen.getAllByRole("heading", { name: "Queue" }).length).toBeGreaterThan(0);
     expect(screen.getByTestId("review-board")).toBeTruthy();
     expect(screen.queryByText(/could not load/i)).toBeNull();
-  }, 15_000);
+  });
 
   it("unhappy: role-filter / list failures soft-fail instead of error boundary", async () => {
-    cleanup();
     fetchAdminUserIds.mockRejectedValueOnce(new Error("role filter down"));
     requireDesk.mockResolvedValue({
       allowed: true,
@@ -131,28 +139,23 @@ describe("Desk profiles page", () => {
         }),
       },
     });
-    const Page = (await import("./page")).default;
     const ui = await Page({ searchParams: Promise.resolve({}) });
     render(ui);
     expect(screen.getAllByRole("heading", { name: "Queue" }).length).toBeGreaterThan(0);
     expect(screen.getByRole("status").textContent).toMatch(/could not load the review queue/i);
     expect(screen.queryByText(/this desk view could not load/i)).toBeNull();
-  }, 15_000);
+  });
 
   it("unhappy: empty admin-id set still loads the queue shell", async () => {
-    cleanup();
     fetchAdminUserIds.mockResolvedValue(new Set());
-    const Page = (await import("./page")).default;
     const ui = await Page({ searchParams: Promise.resolve({ status: "pending_review" }) });
     render(ui);
     expect(screen.getAllByRole("heading", { name: "Queue" }).length).toBeGreaterThan(0);
     expect(screen.getByText(/none in this status/i)).toBeTruthy();
-  }, 15_000);
+  });
 
   it("unhappy: uploads queue throw soft-fails instead of error boundary", async () => {
-    const { loadMediaQueue } = await import("@/app/desk/media/queue");
-    vi.mocked(loadMediaQueue).mockRejectedValueOnce(new Error("media down"));
-    const Page = (await import("./page")).default;
+    loadMediaQueue.mockRejectedValueOnce(new Error("media down"));
     const ui = await Page({ searchParams: Promise.resolve({ status: "uploads" }) });
     render(ui);
     expect(screen.getByRole("heading", { name: "Uploads" })).toBeTruthy();
@@ -163,7 +166,6 @@ describe("Desk profiles page", () => {
   it("unhappy: broken roster payload still renders queue chrome", async () => {
     cachedStaffRoster.mockResolvedValueOnce(null as never);
     fetchAdminUserIds.mockResolvedValueOnce("nope" as never);
-    const Page = (await import("./page")).default;
     const ui = await Page({ searchParams: Promise.resolve({}) });
     render(ui);
     expect(screen.getAllByRole("heading", { name: "Queue" }).length).toBeGreaterThan(0);

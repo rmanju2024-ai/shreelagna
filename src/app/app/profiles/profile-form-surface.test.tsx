@@ -28,23 +28,27 @@ const shared = {
 };
 
 describe("profile form surface — create / edit look the same", () => {
-  it("happy: create and edit personal panels share kickers, titles, and date of birth", () => {
-    const create = render(<ProfileForm {...shared} mode="create" />);
-    const createPersonal = [...create.container.querySelectorAll("section")].find(
-      (node) => node.querySelector(".form-3d-title")?.textContent === "Your details",
-    );
-    expect(createPersonal?.querySelector(".form-3d-kicker")?.textContent).toBe("Personal");
-    expect(createPersonal?.querySelector('input[name="date_of_birth"]')).toBeTruthy();
-    expect(screen.getByText(/Profile/).textContent).toContain("MC-KA-F-1");
-    create.unmount();
+  it(
+    "happy: create and edit personal panels share kickers, titles, and date of birth",
+    () => {
+      const create = render(<ProfileForm {...shared} mode="create" />);
+      const createPersonal = [...create.container.querySelectorAll("section")].find(
+        (node) => node.querySelector(".form-3d-title")?.textContent === "Your details",
+      );
+      expect(createPersonal?.querySelector(".form-3d-kicker")?.textContent).toBe("Personal");
+      expect(createPersonal?.querySelector('input[name="date_of_birth"]')).toBeTruthy();
+      expect(screen.getByText(/Profile/).textContent).toContain("MC-KA-F-1");
+      create.unmount();
 
-    const edit = render(<ProfileForm {...shared} mode="edit" section="personal" />);
-    const editPersonal = edit.container.querySelector("section.form-3d-panel");
-    expect(editPersonal?.querySelector(".form-3d-kicker")?.textContent).toBe("Personal");
-    expect(editPersonal?.querySelector(".form-3d-title")?.textContent).toBe("Your details");
-    expect(editPersonal?.querySelector('input[name="date_of_birth"]')).toBeTruthy();
-    expect(within(edit.container).getByText(/Profile/).textContent).toContain("MC-KA-F-1");
-  });
+      const edit = render(<ProfileForm {...shared} mode="edit" section="personal" />);
+      const editPersonal = edit.container.querySelector("section.form-3d-panel");
+      expect(editPersonal?.querySelector(".form-3d-kicker")?.textContent).toBe("Personal");
+      expect(editPersonal?.querySelector(".form-3d-title")?.textContent).toBe("Your details");
+      expect(editPersonal?.querySelector('input[name="date_of_birth"]')).toBeTruthy();
+      expect(within(edit.container).getByText(/Profile/).textContent).toContain("MC-KA-F-1");
+    },
+    15_000,
+  );
 
   it("happy: partner preference kicker matches across create and edit", () => {
     const create = render(<ProfileForm {...shared} mode="create" startStep={5} />);

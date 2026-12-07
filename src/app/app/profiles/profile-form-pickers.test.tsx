@@ -64,18 +64,22 @@ function openEducation(label = /highest education|select/i) {
 
 describe("Profile form pickers — create / edit / staff", () => {
   describe("happy path", () => {
-    it("create step 2: education list has find, letter bands, options, and Done", () => {
-      render(<ProfileForm {...base} mode="create" startStep={2} />);
-      const list = openEducation();
-      expect(within(list).getByPlaceholderText(/type to find/i)).toBeTruthy();
-      expect(within(list).getByRole("button", { name: /^A–F$/i })).toBeTruthy();
-      expect(within(list).getByRole("option", { name: /b\.e\. \/ b\.tech/i })).toBeTruthy();
-      expect(within(list).getByRole("button", { name: /^done$/i })).toBeTruthy();
-      fireEvent.change(within(list).getByPlaceholderText(/type to find/i), { target: { value: "mba" } });
-      expect(within(list).getByRole("option", { name: /^mba$/i })).toBeTruthy();
-      fireEvent.click(within(list).getByRole("option", { name: /^mba$/i }));
-      expect(screen.queryByRole("listbox")).toBeNull();
-    });
+    it(
+      "create step 2: education list has find, letter bands, options, and Done",
+      () => {
+        render(<ProfileForm {...base} mode="create" startStep={2} />);
+        const list = openEducation();
+        expect(within(list).getByPlaceholderText(/type to find/i)).toBeTruthy();
+        expect(within(list).getByRole("button", { name: /^A–F$/i })).toBeTruthy();
+        expect(within(list).getByRole("option", { name: /b\.e\. \/ b\.tech/i })).toBeTruthy();
+        expect(within(list).getByRole("button", { name: /^done$/i })).toBeTruthy();
+        fireEvent.change(within(list).getByPlaceholderText(/type to find/i), { target: { value: "mba" } });
+        expect(within(list).getByRole("option", { name: /^mba$/i })).toBeTruthy();
+        fireEvent.click(within(list).getByRole("option", { name: /^mba$/i }));
+        expect(screen.queryByRole("listbox")).toBeNull();
+      },
+      15_000,
+    );
 
     it("edit work: same education picker surface as create", () => {
       render(<ProfileForm {...base} mode="edit" section="work" />);

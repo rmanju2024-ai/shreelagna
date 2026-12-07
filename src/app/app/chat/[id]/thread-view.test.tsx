@@ -203,7 +203,7 @@ describe("ThreadView member flows", () => {
     expect((await dialog.findByRole("alert")).textContent).toContain("Couldn’t delete the conversation");
     expect(router.replace).not.toHaveBeenCalled();
     fireEvent.click(dialog.getByRole("button", { name: "Delete conversation" }));
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app/chat"));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app/chat", { scroll: false }));
   });
 
   it("does not offer message edits or deletes when the chat is frozen", () => {

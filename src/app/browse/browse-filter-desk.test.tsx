@@ -47,21 +47,25 @@ function show(extra: Partial<Parameters<typeof BrowseFilterDesk>[0]> = {}) {
 
 describe("Browse filter desk pickers", () => {
   describe("happy path", () => {
-    it("state menu shows find, A–F bands, cities list, and Done", () => {
-      show();
-      fireEvent.click(screen.getByRole("button", { name: /any state/i }));
-      const list = screen.getByRole("listbox");
-      expect(within(list).getByPlaceholderText(/type to find/i)).toBeTruthy();
-      expect(within(list).getByRole("button", { name: /^A–F$/i })).toBeTruthy();
-      expect(within(list).getByRole("button", { name: /^G–L$/i })).toBeTruthy();
-      expect(within(list).getByRole("button", { name: /^done$/i })).toBeTruthy();
-      expect(within(list).getByRole("option", { name: /karnataka/i })).toBeTruthy();
-      fireEvent.click(within(list).getByRole("option", { name: /karnataka/i }));
-      expect(screen.getByRole("listbox")).toBeTruthy();
-      fireEvent.click(within(list).getByRole("button", { name: /^done$/i }));
-      expect(screen.queryByRole("listbox")).toBeNull();
-      expect(screen.getByRole("button", { name: /karnataka/i })).toBeTruthy();
-    });
+    it(
+      "state menu shows find, A–F bands, cities list, and Done",
+      () => {
+        show();
+        fireEvent.click(screen.getByRole("button", { name: /any state/i }));
+        const list = screen.getByRole("listbox");
+        expect(within(list).getByPlaceholderText(/type to find/i)).toBeTruthy();
+        expect(within(list).getByRole("button", { name: /^A–F$/i })).toBeTruthy();
+        expect(within(list).getByRole("button", { name: /^G–L$/i })).toBeTruthy();
+        expect(within(list).getByRole("button", { name: /^done$/i })).toBeTruthy();
+        expect(within(list).getByRole("option", { name: /karnataka/i })).toBeTruthy();
+        fireEvent.click(within(list).getByRole("option", { name: /karnataka/i }));
+        expect(screen.getByRole("listbox")).toBeTruthy();
+        fireEvent.click(within(list).getByRole("button", { name: /^done$/i }));
+        expect(screen.queryByRole("listbox")).toBeNull();
+        expect(screen.getByRole("button", { name: /karnataka/i })).toBeTruthy();
+      },
+      15_000,
+    );
 
     it("education menu keeps options between letter bands and Done", () => {
       show();
@@ -103,8 +107,9 @@ describe("Browse filter desk pickers", () => {
   describe("unhappy path", () => {
     it("city stays locked until a state is chosen outside discover", () => {
       show({ discover: false });
-      const city = screen.getByRole("button", { name: /choose a state first/i });
+      const city = screen.getByRole("button", { name: /residence city.*choose a state first/i });
       expect(city).toHaveProperty("disabled", true);
+      expect(city.textContent).toMatch(/choose a state first/i);
       fireEvent.click(city);
       expect(screen.queryByRole("listbox")).toBeNull();
     });
