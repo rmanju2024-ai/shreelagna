@@ -12,24 +12,24 @@ const loadMediaQueue = vi.hoisted(() =>
 );
 
 vi.mock("@/lib/desk/access", () => ({
-  requireDesk: (...args: unknown[]) => requireDesk(...args),
+  requireDesk,
   canReviewMemberProfile: () => true,
 }));
 
 vi.mock("@/lib/desk/admin-ids", () => ({
-  fetchAdminUserIds: (...args: unknown[]) => fetchAdminUserIds(...args),
+  fetchAdminUserIds,
 }));
 
 vi.mock("@/lib/desk/cached", () => ({
-  cachedStaffRoster: (...args: unknown[]) => cachedStaffRoster(...args),
+  cachedStaffRoster,
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
-  createServiceClient: (...args: unknown[]) => createServiceClient(...args),
+  createServiceClient,
 }));
 
 vi.mock("@/app/desk/media/queue", () => ({
-  loadMediaQueue: (...args: unknown[]) => loadMediaQueue(...args),
+  loadMediaQueue,
 }));
 
 vi.mock("@/app/desk/profiles/profile-review-board", () => ({
