@@ -64,8 +64,14 @@ export function LiveClock({
       suppressHydrationWarning
     >
       <p className={`live-clock-date text-sm font-medium ${light ? "text-[var(--gold-soft)]" : "text-[var(--muted)]"}`}>
-        <span className="live-clock-long">{date}</span>
-        <span className="live-clock-short">{label?.short ?? "—"}</span>
+        {/* CSS toggles long/short by width; hide the unused one from assistive tech. */}
+        <span className="live-clock-long" aria-hidden="true">
+          {date}
+        </span>
+        <span className="live-clock-short" aria-hidden="true">
+          {label?.short ?? "—"}
+        </span>
+        <span className="sr-only">{date}</span>
       </p>
       <p className="live-clock-time font-[family-name:var(--font-display)] tabular-nums tracking-wide">
         {time}
