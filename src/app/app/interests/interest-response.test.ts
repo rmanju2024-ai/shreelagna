@@ -91,6 +91,7 @@ describe("member interest responses", () => {
     await expect(respondInterest(response("declined"))).rejects.toThrow("/app/interests/all?error=unavailable&s=received");
     expect(updates).toEqual([]);
     expect(mocks.notice).not.toHaveBeenCalled();
+    expect(mocks.revalidate).not.toHaveBeenCalled();
   });
 
   it("only expires a stale interest if it is still pending when the write executes", async () => {
@@ -100,6 +101,8 @@ describe("member interest responses", () => {
       patch: { status: "expired", responded_at: expect.any(String) },
       filters: [["id", "interest"], ["status", "pending"]],
     }]);
+    expect(mocks.revalidate).toHaveBeenCalledWith("/app/interests");
+    expect(mocks.revalidate).toHaveBeenCalledWith("/app/interests/all");
   });
 
   it("rejects a response if the counterpart was blocked after the board loaded", async () => {
@@ -107,6 +110,7 @@ describe("member interest responses", () => {
     mocks.loadInterestBlocks.mockResolvedValue({ blocked: new Set(["peer"]), error: null });
     await expect(respondInterest(response("accepted"))).rejects.toThrow("/app/interests/all?error=unavailable&s=received");
     expect(updates).toEqual([]);
+    expect(mocks.revalidate).not.toHaveBeenCalled();
     expect(threads).not.toHaveBeenCalled();
     expect(mocks.notice).not.toHaveBeenCalled();
   });
@@ -117,6 +121,7 @@ describe("member interest responses", () => {
     await expect(respondInterest(response("declined"))).rejects.toThrow("/app/interests/all?error=sql&s=received");
     expect(updates).toEqual([]);
     expect(mocks.notice).not.toHaveBeenCalled();
+    expect(mocks.revalidate).not.toHaveBeenCalled();
   });
 
   it("returns to the selected Received section with feedback after declining", async () => {
@@ -126,6 +131,10 @@ describe("member interest responses", () => {
     await expect(respondInterest(form)).rejects.toThrow("/app/interests/all?result=declined&s=received");
     expect(updates[0].patch).toMatchObject({ status: "declined", decline_reason: "not a match" });
     expect(mocks.revalidate).toHaveBeenCalledWith("/app/interests/all");
+    // "Corner cache" for the header/inbox badge is driven by /app/alerts.
+    expect(mocks.revalidate).toHaveBeenCalledWith("/app/alerts");
+    // Chat sidebar + thread list also depends on /app/chat.
+    expect(mocks.revalidate).toHaveBeenCalledWith("/app/chat");
     expect(mocks.notice).toHaveBeenCalledTimes(1);
   });
 
@@ -136,12 +145,15 @@ describe("member interest responses", () => {
     expect(threads).not.toHaveBeenCalled();
     expect(mocks.notice).not.toHaveBeenCalled();
     expect(mocks.audit).not.toHaveBeenCalled();
+    expect(mocks.revalidate).not.toHaveBeenCalled();
   });
 
   it("opens the newly accepted conversation from Interests and preserves the profile dock's destination", async () => {
     const { threads } = setup();
     await expect(respondInterest(response("accepted"))).rejects.toThrow(/^\/app\/chat\/thread$/);
     expect(threads).toHaveBeenCalledWith({ profile_a: "mine", profile_b: "peer" });
+    expect(mocks.revalidate).toHaveBeenCalledWith("/app/alerts");
+    expect(mocks.revalidate).toHaveBeenCalledWith("/app/chat");
     await expect(respondInterest(response("accepted", null))).rejects.toThrow(/^\/app\/chat$/);
   });
 });
