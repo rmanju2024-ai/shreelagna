@@ -25,5 +25,6 @@ describe("Desk error boundary", () => {
     fireEvent.click(screen.getByRole("button", { name: /try again/i }));
     expect(reset).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("alert").textContent).toMatch(/retry this view/i);
+    expect(screen.getByRole("status").textContent).toMatch(/offline/i);
   });
 });

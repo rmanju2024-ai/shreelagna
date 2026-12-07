@@ -11,7 +11,7 @@ const TABS = [
 ] as const;
 
 export function AnalyticsTabs() {
-  const path = usePathname();
+  const path = usePathname() ?? "";
   return (
     <nav className="desk-tabs" aria-label="Analytics">
       {TABS.map((tab) => {

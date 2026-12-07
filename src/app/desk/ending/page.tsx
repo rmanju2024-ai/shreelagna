@@ -21,8 +21,14 @@ export default async function DeskEndingPage({
   const query = await searchParams;
   const show = renewalFilter.safeParse(query.show).data ?? "both";
   const requestedPage = Math.min(deskPage(typeof query.page === "string" ? query.page : undefined), 2_147_483_647);
-  const { data, error } = await desk.supabase.rpc("list_desk_renewals", { p_show: show, p_page: requestedPage });
-  const list = error ? undefined : renewalPage.safeParse(data).data;
+  let list: ReturnType<typeof renewalPage.safeParse>["data"];
+  try {
+    const { data, error } = await desk.supabase.rpc("list_desk_renewals", { p_show: show, p_page: requestedPage });
+    list = error ? undefined : renewalPage.safeParse(data).data;
+  } catch (error) {
+    console.error("Desk renewals failed", error);
+    list = undefined;
+  }
   const now = list ? Date.parse(list.asOf) : 0;
   const lines = list?.rows.map((row) => {
     const until = new Date(row.endsAt);

@@ -27,6 +27,12 @@ export default function DeskError({
       <p className="desk-empty" role="alert">
         Retry this view or switch to another queue. If you were saving, check the latest status before submitting again.
       </p>
+      {error?.message ? (
+        <p className="desk-ticket-meta" role="status">
+          {error.digest ? `Ref ${error.digest}. ` : ""}
+          {error.message}
+        </p>
+      ) : null}
       <div className="desk-media-actions">
         <button type="button" className={btnPrimary} onClick={recover}>
           Try again

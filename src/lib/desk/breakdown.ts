@@ -80,7 +80,7 @@ export function ageBand(years: number | null | undefined): string {
 
 export function livingCountry(row: ProfilePulseRow): string {
   const value = row.current_country || row.native_country || row.citizenship || "India";
-  return value.trim() || "India";
+  return String(value ?? "").trim() || "India";
 }
 
 export function isIndiaPlace(country: string): boolean {

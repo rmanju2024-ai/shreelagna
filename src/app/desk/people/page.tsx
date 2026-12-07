@@ -20,6 +20,19 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const HIT_COLS =
   "id, member_code, subject_full_name, status, profile_type, current_city, current_state, created_at, updated_at, last_seen_at";
 
+type PeopleHit = {
+  id: string;
+  member_code?: string | null;
+  subject_full_name?: string | null;
+  status?: string | null;
+  profile_type?: string | null;
+  current_city?: string | null;
+  current_state?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  last_seen_at?: string | null;
+};
+
 function statusLabel(status: string | null | undefined) {
   if (status === "on_hold") return "On hold";
   if (status === "hidden") return "Hidden";
@@ -78,36 +91,47 @@ export default async function DeskPeoplePage({
   const { from, to } = deskRange(page);
   const db = createServiceClient() ?? desk.supabase;
 
-  const adminIds = desk.admin ? new Set<string>() : await fetchAdminUserIds(db as never);
-  let query = db
-    .from("profiles")
-    .select(HIT_COLS, { count: "exact" })
-    .order(spec.column, { ascending: spec.ascending, nullsFirst: false }).order("id");
-  if (!desk.admin && adminIds.size) {
-    query = query.not("created_by", "in", `(${[...adminIds].join(",")})`);
-  }
-  if (status) query = query.eq("status", status);
-  if (q && !UUID.test(q) && !isMemberCode(q)) {
-    query = query.ilike("subject_full_name", `%${q.replace(/[\\%_]/g, "\\$&")}%`);
-  } else if (q && isMemberCode(q)) {
-    query = query.eq("member_code", memberCodeLookup(q));
-  } else if (q && UUID.test(q)) {
-    query = query.eq("id", q);
-  }
-  const { data, count, error: listError } = await query.range(from, to);
-  const hits = data ?? [];
-  const total = count ?? hits.length;
-  const hitIds = hits.map((row) => String(row.id));
-  const { data: photoRows } = hitIds.length
-    ? await db
+  let hits: PeopleHit[] = [];
+  let total = 0;
+  let listError: { message?: string } | null = null;
+  let photoRows: { profile_id?: string; storage_path?: string; is_primary?: boolean | null }[] = [];
+  try {
+    const adminIds = desk.admin ? new Set<string>() : await fetchAdminUserIds(db as never);
+    let query = db
+      .from("profiles")
+      .select(HIT_COLS, { count: "exact" })
+      .order(spec.column, { ascending: spec.ascending, nullsFirst: false }).order("id");
+    if (!desk.admin && adminIds.size) {
+      query = query.not("created_by", "in", `(${[...adminIds].join(",")})`);
+    }
+    if (status) query = query.eq("status", status);
+    if (q && !UUID.test(q) && !isMemberCode(q)) {
+      query = query.ilike("subject_full_name", `%${q.replace(/[\\%_]/g, "\\$&")}%`);
+    } else if (q && isMemberCode(q)) {
+      query = query.eq("member_code", memberCodeLookup(q));
+    } else if (q && UUID.test(q)) {
+      query = query.eq("id", q);
+    }
+    const listed = await query.range(from, to);
+    hits = (listed.data ?? []) as PeopleHit[];
+    total = listed.count ?? hits.length;
+    listError = listed.error;
+    const hitIds = hits.map((row) => String(row.id));
+    if (hitIds.length) {
+      const photos = await db
         .from("media")
         .select("profile_id, storage_path, is_primary")
         .eq("kind", "photo")
         .eq("status", "approved")
         .in("profile_id", hitIds)
-        .order("created_at")
-    : { data: [] };
-  const photoMap = pickPrimaryPhotoMap(photoRows ?? []);
+        .order("created_at");
+      photoRows = (photos.data ?? []) as typeof photoRows;
+    }
+  } catch (error) {
+    console.error("Desk members directory failed", error);
+    listError = { message: "directory failed" };
+  }
+  const photoMap = pickPrimaryPhotoMap(photoRows);
   const listQuery = (keepPage = false) => {
     const params = new URLSearchParams();
     if (q) params.set("q", q);

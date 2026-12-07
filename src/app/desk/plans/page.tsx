@@ -133,34 +133,58 @@ export default async function DeskPlansPage({
   const db = createServiceClient() ?? desk.supabase;
   const now = new Date().toISOString();
   const liveFilter = `ends_at.is.null,ends_at.gt.${now}`;
-  const [catalog, listed, pendingCount, liveCount, expiredCount] = await Promise.all([
-    fetchPlans(db),
-    db
-      .from("memberships")
-      .select(
-        "id, user_id, profile_id, plan_code, source, status, created_at, ends_at, note, profile:profiles!memberships_profile_id_fkey(member_code), person:app_users!memberships_user_id_fkey(email, display_name)",
-        { count: "exact" },
-      )
-      .order("created_at", { ascending: false })
-      .range(from, to)
-      .overrideTypes<Row[], { merge: false }>(),
-    db.from("memberships").select("id", { count: "exact", head: true }).eq("status", "pending"),
-    db.from("memberships").select("id", { count: "exact", head: true }).eq("status", "active").or(liveFilter),
-    db.from("memberships").select("id", { count: "exact", head: true }).eq("status", "active").lt("ends_at", now),
-  ]);
-  const list = listed.data ?? [];
-  const total = listed.count ?? list.length;
-  const userIds = [...new Set(list.filter((row) => row.status === "pending" && !isAddonPlan(row.plan_code))
-    .map((row) => row.user_id))];
-  const { data: liveRows } = userIds.length
-    ? await db.from("memberships").select("user_id, profile_id").eq("status", "active").or(liveFilter).in("user_id", userIds)
-    : { data: [] as { user_id: string; profile_id: string | null }[] };
-  const liveOwners = new Set((liveRows ?? []).map((row) => row.user_id));
-  const liveProfiles = new Set((liveRows ?? []).map((row) => row.profile_id));
+  let catalog: Awaited<ReturnType<typeof fetchPlans>> = [];
+  let list: Row[] = [];
+  let total = 0;
+  let pending = 0;
+  let live = 0;
+  let expired = 0;
+  let liveOwners = new Set<string>();
+  let liveProfiles = new Set<string | null>();
+  try {
+    const [nextCatalog, listed, pendingCount, liveCount, expiredCount] = await Promise.all([
+      fetchPlans(db),
+      db
+        .from("memberships")
+        .select(
+          "id, user_id, profile_id, plan_code, source, status, created_at, ends_at, note, profile:profiles!memberships_profile_id_fkey(member_code), person:app_users!memberships_user_id_fkey(email, display_name)",
+          { count: "exact" },
+        )
+        .order("created_at", { ascending: false })
+        .range(from, to)
+        .overrideTypes<Row[], { merge: false }>(),
+      db.from("memberships").select("id", { count: "exact", head: true }).eq("status", "pending"),
+      db.from("memberships").select("id", { count: "exact", head: true }).eq("status", "active").or(liveFilter),
+      db.from("memberships").select("id", { count: "exact", head: true }).eq("status", "active").lt("ends_at", now),
+    ]);
+    catalog = nextCatalog;
+    list = listed.data ?? [];
+    total = listed.count ?? list.length;
+    pending = pendingCount.count ?? 0;
+    live = liveCount.count ?? 0;
+    expired = expiredCount.count ?? 0;
+    const userIds = [...new Set(list.filter((row) => row.status === "pending" && !isAddonPlan(row.plan_code))
+      .map((row) => row.user_id))];
+    const { data: liveRows } = userIds.length
+      ? await db.from("memberships").select("user_id, profile_id").eq("status", "active").or(liveFilter).in("user_id", userIds)
+      : { data: [] as { user_id: string; profile_id: string | null }[] };
+    liveOwners = new Set((liveRows ?? []).map((row) => row.user_id));
+    liveProfiles = new Set((liveRows ?? []).map((row) => row.profile_id));
+  } catch (error) {
+    console.error("Desk plans failed", error);
+    return (
+      <section className="desk-panel">
+        <header className="desk-panel-head">
+          <div>
+            <p className="browse-kicker">Plans</p>
+            <h2>Membership</h2>
+          </div>
+        </header>
+        <p className="desk-empty" role="status">Could not load memberships. Reload to try again.</p>
+      </section>
+    );
+  }
   const grants = list.filter((row) => row.source === "grant");
-  const pending = pendingCount.count ?? 0;
-  const live = liveCount.count ?? 0;
-  const expired = expiredCount.count ?? 0;
 
   return (
     <section className="desk-panel">

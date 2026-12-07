@@ -191,7 +191,7 @@ export function ProfileReviewBoard({
   children: ReactNode;
 }) {
   const router = useRouter();
-  const path = usePathname();
+  const path = usePathname() ?? "/desk/profiles";
   const params = useSearchParams();
   const mounted = useSyncExternalStore(subscribeToMount, mountedClient, mountedServer);
   const [opening, startOpening] = useTransition();

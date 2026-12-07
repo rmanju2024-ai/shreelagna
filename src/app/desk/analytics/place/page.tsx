@@ -9,25 +9,30 @@ import { createServiceClient } from "@/lib/supabase/server";
 export default async function AnalyticsPlacePage() {
   const desk = await requireDesk("/desk/analytics/place");
   if (!desk.allowed) return null;
-  const profiles = await cachedPulseProfiles().catch(async () =>
-    fetchPulseProfiles(createServiceClient() ?? desk.supabase),
-  );
-  const db = createServiceClient() ?? desk.supabase;
-  const adminIds = desk.admin ? new Set<string>() : await fetchAdminUserIds(db as never);
-  const place = placeBreakdown(profilesStaffCanList(profiles, adminIds, desk.admin));
+  try {
+    const db = createServiceClient() ?? desk.supabase;
+    const profiles = await cachedPulseProfiles()
+      .catch(() => fetchPulseProfiles(db))
+      .catch(() => [] as Awaited<ReturnType<typeof fetchPulseProfiles>>);
+    const adminIds = desk.admin ? new Set<string>() : await fetchAdminUserIds(db as never);
+    const place = placeBreakdown(profilesStaffCanList(profiles, adminIds, desk.admin));
 
-  return (
-    <>
-      <div className="desk-stats">
-        <Stat label="India" value={place.indiaCount} />
-        <Stat label="Outside India" value={place.abroadCount} />
-      </div>
-      <div className="desk-break-grid">
-        <BreakdownCard title="Region" rows={place.region} />
-        <BreakdownCard title="India — state" rows={place.states} />
-        <BreakdownCard title="Top cities" rows={place.cities} />
-        <BreakdownCard title="Outside India" rows={place.abroad} />
-      </div>
-    </>
-  );
+    return (
+      <>
+        <div className="desk-stats">
+          <Stat label="India" value={place.indiaCount} />
+          <Stat label="Outside India" value={place.abroadCount} />
+        </div>
+        <div className="desk-break-grid">
+          <BreakdownCard title="Region" rows={place.region} />
+          <BreakdownCard title="India — state" rows={place.states} />
+          <BreakdownCard title="Top cities" rows={place.cities} />
+          <BreakdownCard title="Outside India" rows={place.abroad} />
+        </div>
+      </>
+    );
+  } catch (error) {
+    console.error("Desk analytics place failed", error);
+    return <p className="desk-empty" role="status">Could not load place insights. Refresh to try again.</p>;
+  }
 }

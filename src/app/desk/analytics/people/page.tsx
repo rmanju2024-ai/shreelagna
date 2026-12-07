@@ -9,21 +9,26 @@ import { createServiceClient } from "@/lib/supabase/server";
 export default async function AnalyticsPeoplePage() {
   const desk = await requireDesk("/desk/analytics/people");
   if (!desk.allowed) return null;
-  const profiles = await cachedPulseProfiles().catch(async () =>
-    fetchPulseProfiles(createServiceClient() ?? desk.supabase),
-  );
-  const db = createServiceClient() ?? desk.supabase;
-  const adminIds = desk.admin ? new Set<string>() : await fetchAdminUserIds(db as never);
-  const people = peopleBreakdown(profilesStaffCanList(profiles, adminIds, desk.admin));
+  try {
+    const db = createServiceClient() ?? desk.supabase;
+    const profiles = await cachedPulseProfiles()
+      .catch(() => fetchPulseProfiles(db))
+      .catch(() => [] as Awaited<ReturnType<typeof fetchPulseProfiles>>);
+    const adminIds = desk.admin ? new Set<string>() : await fetchAdminUserIds(db as never);
+    const people = peopleBreakdown(profilesStaffCanList(profiles, adminIds, desk.admin));
 
-  return (
-    <div className="desk-break-grid">
-      <BreakdownCard title="Created by" rows={people.createdBy} />
-      <BreakdownCard title="Age" rows={people.age} />
-      <BreakdownCard title="Profession" rows={people.profession} />
-      <BreakdownCard title="Married status" rows={people.marital} />
-      <BreakdownCard title="Income" rows={people.income} />
-      <BreakdownCard title="Education" rows={people.education} />
-    </div>
-  );
+    return (
+      <div className="desk-break-grid">
+        <BreakdownCard title="Created by" rows={people.createdBy} />
+        <BreakdownCard title="Age" rows={people.age} />
+        <BreakdownCard title="Profession" rows={people.profession} />
+        <BreakdownCard title="Married status" rows={people.marital} />
+        <BreakdownCard title="Income" rows={people.income} />
+        <BreakdownCard title="Education" rows={people.education} />
+      </div>
+    );
+  } catch (error) {
+    console.error("Desk analytics people failed", error);
+    return <p className="desk-empty" role="status">Could not load people insights. Refresh to try again.</p>;
+  }
 }

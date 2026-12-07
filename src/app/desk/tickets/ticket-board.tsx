@@ -155,7 +155,7 @@ export function TicketBoard({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const path = usePathname();
+  const path = usePathname() ?? "/desk/tickets";
   const params = useSearchParams();
   const mounted = useSyncExternalStore(subscribeToMount, mountedClient, mountedServer);
   const [opening, startOpening] = useTransition();
