@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { HomeBannerArtwork } from "@/components/home/home-banner-artwork";
+import { HomeGuestSearch } from "@/components/home/home-guest-search";
 import { HomeInvite, HomeInviteFallback } from "@/components/home/home-invite";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { pageInner } from "@/components/site-chrome";
@@ -19,9 +20,10 @@ export const metadata: Metadata = {
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ pick?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { pick } = await searchParams;
+  const params = await searchParams;
+  const pick = params.pick === "1" || (Array.isArray(params.pick) && params.pick[0] === "1");
 
   return (
     <PageShell bleed>
@@ -31,10 +33,14 @@ export default async function HomePage({
         </div>
         <div className="home-split-copy">
           <Suspense fallback={<HomeInviteFallback />}>
-            <HomeInvite pick={pick === "1"} />
+            <HomeInvite pick={pick} />
           </Suspense>
         </div>
       </section>
+
+      <Suspense fallback={null}>
+        <HomeGuestSearchGate params={params} />
+      </Suspense>
 
       <section className="home-values relative w-full home-defer">
         <div className={`${pageInner} home-values-intro`}>
@@ -97,4 +103,14 @@ async function HomeFinalSignIn() {
   const { user } = await getAuth();
   if (user) return null;
   return <GoogleSignIn label="Continue with Google" tone="ivory" mark="google" />;
+}
+
+async function HomeGuestSearchGate({
+  params,
+}: {
+  params: Record<string, string | string[] | undefined>;
+}) {
+  const { user } = await getAuth();
+  if (user) return null;
+  return <HomeGuestSearch params={params} />;
 }

@@ -22,6 +22,8 @@ describe("kundali score", () => {
     expect(score.max).toBe(36);
     expect(score.total).toBeGreaterThanOrEqual(24);
     expect(score.label).toBe("Favourable");
+    expect(score.summary).toMatch(/favourable/i);
+    expect(score.parts.every((part) => part.note)).toBe(true);
   });
 
   it("drops points when mangalik differs", () => {

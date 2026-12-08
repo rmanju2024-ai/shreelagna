@@ -63,15 +63,17 @@ export function LiveClock({
       className={`live-clock select-none ${light ? "text-[#fff7ea]" : "text-[var(--ink)]"}`}
       suppressHydrationWarning
     >
-      <p className={`live-clock-date text-sm font-medium ${light ? "text-[var(--gold-soft)]" : "text-[var(--muted)]"}`}>
-        {/* CSS toggles long/short by width; hide the unused one from assistive tech. */}
+      <p
+        className={`live-clock-date text-sm font-medium ${light ? "text-[var(--gold-soft)]" : "text-[var(--muted)]"}`}
+        aria-label={date}
+      >
+        {/* CSS toggles long/short by width; one aria-label avoids triple date announcements. */}
         <span className="live-clock-long" aria-hidden="true">
           {date}
         </span>
         <span className="live-clock-short" aria-hidden="true">
           {label?.short ?? "—"}
         </span>
-        <span className="sr-only">{date}</span>
       </p>
       <p className="live-clock-time font-[family-name:var(--font-display)] tabular-nums tracking-wide">
         {time}

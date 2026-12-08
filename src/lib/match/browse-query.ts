@@ -13,7 +13,9 @@ export const DISCOVER_PAGE_SIZE = 10;
 export const DISCOVER_FEED_LIMIT = 10;
 export const DISCOVER_BATCH_SIZE = 100;
 /** View all ranks at most this many RPC batches (not the whole catalogue). */
-export const DISCOVER_SCAN_MAX_BATCHES = 3;
+export const DISCOVER_SCAN_MAX_BATCHES = 5;
+/** Matches discover_page exact-mode max_rows — deep OFFSET stays bounded at ~100k scale. */
+export const DISCOVER_EXACT_MAX_ROWS = 1000;
 
 export type DiscoverPageInfo = { total: number; page: number; pageSize: number };
 export type DiscoverFeedInfo = {
@@ -46,15 +48,16 @@ export function discoverPageInfo(total: number, requested: number): DiscoverPage
   };
 }
 
-/** Custom search uses the database's exact filtered count and page. */
+/** Custom search uses the database's bounded filtered count and page. */
 export async function loadDiscoverCustom(
   rpc: DiscoverRpc,
   mine: string,
   filters: BrowseFilters,
   page: number,
 ): Promise<{ rows: DiscoverRow[]; info: DiscoverPageInfo } | null> {
+  const cappedPage = Math.min(page, Math.max(1, Math.ceil(DISCOVER_EXACT_MAX_ROWS / DISCOVER_PAGE_SIZE)));
   const { data, error } = await rpc("discover_page", {
-    p_mine: mine, p_filters: discoverFiltersPayload(filters), p_page: page, p_limit: DISCOVER_PAGE_SIZE, p_exact: true,
+    p_mine: mine, p_filters: discoverFiltersPayload(filters), p_page: cappedPage, p_limit: DISCOVER_PAGE_SIZE, p_exact: true,
   });
   const result = object(data);
   const rows = result?.rows;

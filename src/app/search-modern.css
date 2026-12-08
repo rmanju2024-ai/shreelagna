@@ -3448,6 +3448,42 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   border: 1px solid rgb(184 137 76 / 45%);
   box-shadow: inset 0 1px 0 #fff, 0 2px 0 #c9ae82;
 }
+.pv-shell .pv-kundali-summary {
+  margin: 0 0 0.85rem;
+  color: #6b3a32;
+  line-height: 1.5;
+  font-size: 0.92rem;
+}
+.pv-shell .pv-kundali-parts {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pv-shell .pv-kundali-parts li {
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #e6d2ae;
+  border-radius: 0.85rem;
+  background: #fffaf2;
+}
+.pv-shell .pv-kundali-parts li > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.pv-shell .pv-kundali-parts p {
+  margin: 0.35rem 0 0;
+  color: #7a4a3c;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.pv-shell .pv-kundali-footnote {
+  margin: 0.85rem 0 0;
+  color: #8a5a4a;
+  font-size: 0.78rem;
+}
 .pv-shell .pv-lock { position: relative; isolation: isolate; }
 .pv-shell .pv-lock-body { filter: blur(5px); pointer-events: none; user-select: none; max-height: 12rem; overflow: hidden; }
 .pv-shell .pv-lock-veil {

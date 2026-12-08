@@ -40,6 +40,9 @@ export async function HomeInvite({ pick = false }: { pick?: boolean }) {
       </div>
       <ul className="home-landing-trust" aria-label="Privacy and verification">
         <li>
+          <Link href="/#quick-search">Quick search</Link>
+        </li>
+        <li>
           <Link href="/privacy">Photo visibility controls</Link>
         </li>
         <li>

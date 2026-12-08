@@ -8,14 +8,34 @@ export type KundaliInput = {
   manglik?: string | null;
 };
 
-export type KundaliPart = { k: string; score: number; max: number };
+export type KundaliPart = { k: string; score: number; max: number; note?: string };
 
 export type KundaliScore = {
   total: number;
   max: 36;
   parts: KundaliPart[];
   label: string;
+  summary: string;
 };
+
+const PART_NOTES: Record<string, string> = {
+  Gana: "Temperament match from Gana. Same or friendly Ganas score higher.",
+  Yoni: "Natural affinity from Yoni. Matching animals score best.",
+  Tara: "Nakshatra distance (Tara). Even counts are kinder.",
+  Rashi: "Moon-sign harmony. Opposite Rashis score lowest.",
+  Mangalik: "Manglik balance. Matching Yes/No is strongest.",
+  Details: "Chart completeness. Full Rashi and Nakshatra on both sides helps.",
+};
+
+export function kundaliSummary(total: number): string {
+  if (total >= 24) {
+    return "This pairing reads favourable on the points we score. Families still confirm with their own priest or astrologer.";
+  }
+  if (total >= 18) {
+    return "This pairing is average on our points. Talk through the weaker gunas before deciding.";
+  }
+  return "This pairing needs care on our points. Treat it as guidance, not a final verdict.";
+}
 
 function indexOf(list: readonly string[], value: string | null | undefined): number {
   if (!value) return -1;
@@ -119,6 +139,7 @@ export function kundaliScore(a: KundaliInput, b: KundaliInput): KundaliScore {
   ];
   const filled = [a.rashi, a.nakshatra, b.rashi, b.nakshatra].filter(Boolean).length;
   parts.push({ k: "Details", score: filled === 4 ? 8 : filled >= 2 ? 4 : 0, max: 8 });
+  for (const part of parts) part.note = PART_NOTES[part.k];
   const total = parts.reduce((sum, part) => sum + part.score, 0);
-  return { total, max: 36, parts, label: kundaliLabel(total) };
+  return { total, max: 36, parts, label: kundaliLabel(total), summary: kundaliSummary(total) };
 }

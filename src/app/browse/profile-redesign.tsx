@@ -97,7 +97,13 @@ export type ProfileData = {
   matches?: string[];
   hope?: HopeItem[];
   fitScore?: { hit: number; total: number } | null;
-  kundali?: { total?: number; max?: number; label?: string } | null;
+  kundali?: {
+    total?: number;
+    max?: number;
+    label?: string;
+    summary?: string;
+    parts?: { k: string; score: number; max: number; note?: string }[];
+  } | null;
   kundaliHeld?: boolean;
   kundaliUnavailable?: boolean;
   shortlisted: boolean;
@@ -862,6 +868,36 @@ export function ProfileRedesign(props: ProfileData) {
                   </div>
                 ))}
               </div>
+            </section>
+          ) : null}
+
+          {!locked && props.kundali?.parts?.length ? (
+            <section className="pv-panel pv-kundali-report" aria-label="Kundali report">
+              <div className="pv-panel-head">
+                <span className="pv-ico">☽</span>
+                <span>Kundali report</span>
+                <em className="pv-hope-fit">
+                  {props.kundali.total}/{props.kundali.max ?? 36}
+                  {props.kundali.label ? ` · ${props.kundali.label}` : ""}
+                </em>
+              </div>
+              {props.kundali.summary ? <p className="pv-kundali-summary">{props.kundali.summary}</p> : null}
+              <ul className="pv-kundali-parts">
+                {props.kundali.parts.map((part) => (
+                  <li key={part.k}>
+                    <div>
+                      <strong>{part.k}</strong>
+                      <span>
+                        {part.score}/{part.max}
+                      </span>
+                    </div>
+                    {part.note ? <p>{part.note}</p> : null}
+                  </li>
+                ))}
+              </ul>
+              <p className="pv-kundali-footnote">
+                Guidance only — confirm important matches with your family astrologer.
+              </p>
             </section>
           ) : null}
 
