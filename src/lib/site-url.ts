@@ -22,16 +22,39 @@ export function isRenderHost(host: string | null | undefined): boolean {
   return name.endsWith(".onrender.com");
 }
 
-export function requestSiteOrigin(request: { nextUrl: { protocol: string; host: string } }): string {
-  const host = request.nextUrl.host.split(":")[0].toLowerCase();
-  if (
-    liveSiteHost(host) ||
-    isVercelPreviewHost(host) ||
-    isRenderHost(host) ||
-    host === "localhost" ||
-    host.startsWith("127.")
-  ) {
-    return `${request.nextUrl.protocol}//${host}`;
+type OriginRequest = {
+  nextUrl: { protocol: string; host: string };
+  headers?: { get(name: string): string | null };
+};
+
+function firstHeader(headers: OriginRequest["headers"], name: string): string {
+  return headers?.get?.(name)?.split(",")[0]?.trim() ?? "";
+}
+
+/** Public site origin for OAuth redirects. Prefer proxy host (Render/Vercel) over internal localhost. */
+export function requestSiteOrigin(request: OriginRequest): string {
+  const forwardedHost = firstHeader(request.headers, "x-forwarded-host").toLowerCase();
+  const forwardedProto = firstHeader(request.headers, "x-forwarded-proto").toLowerCase();
+  const host = (forwardedHost || request.nextUrl.host).split(":")[0].toLowerCase();
+  const protocol = forwardedProto ? `${forwardedProto}:` : request.nextUrl.protocol;
+  const isLocal = host === "localhost" || host.startsWith("127.");
+
+  // Render (and similar) often present nextUrl.host as localhost behind the proxy.
+  if (isLocal) {
+    const configured = publicSiteOrigin();
+    try {
+      const configuredHost = new URL(configured).hostname.toLowerCase();
+      if (configuredHost && configuredHost !== "localhost" && !configuredHost.startsWith("127.")) {
+        return configured;
+      }
+    } catch {
+      /* fall through to localhost for local `next dev` */
+    }
+    return `${protocol}//${host}`;
+  }
+
+  if (liveSiteHost(host) || isVercelPreviewHost(host) || isRenderHost(host)) {
+    return `${protocol}//${host}`;
   }
   return publicSiteOrigin();
 }

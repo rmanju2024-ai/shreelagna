@@ -41,6 +41,29 @@ describe("site url", () => {
     ).toBe("https://shreelagna.onrender.com");
   });
 
+  it("uses forwarded Render host instead of internal localhost", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://shreelagna.onrender.com");
+    expect(
+      requestSiteOrigin({
+        nextUrl: { protocol: "http:", host: "localhost:10000" },
+        headers: {
+          get(name: string) {
+            if (name === "x-forwarded-host") return "shreelagna.onrender.com";
+            if (name === "x-forwarded-proto") return "https";
+            return null;
+          },
+        },
+      }),
+    ).toBe("https://shreelagna.onrender.com");
+  });
+
+  it("falls back to NEXT_PUBLIC_SITE_URL when production host looks like localhost", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://shreelagna.onrender.com");
+    expect(
+      requestSiteOrigin({ nextUrl: { protocol: "https:", host: "localhost" } }),
+    ).toBe("https://shreelagna.onrender.com");
+  });
+
   it("honours NEXT_PUBLIC_SITE_URL", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://marriageconnect.in/");
     expect(publicSiteOrigin()).toBe("https://marriageconnect.in");
