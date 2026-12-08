@@ -3448,41 +3448,73 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   border: 1px solid rgb(184 137 76 / 45%);
   box-shadow: inset 0 1px 0 #fff, 0 2px 0 #c9ae82;
 }
+.pv-shell .pv-kundali-fold {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.pv-shell .pv-kundali-fold.is-open {
+  flex: 1 1 100%;
+}
+.pv-shell .pv-kundali-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  border: 0;
+  font: inherit;
+}
+.pv-shell .pv-kundali-caret {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.1rem;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+.pv-shell .pv-kundali-panel {
+  min-width: min(100%, 22rem);
+  max-width: 28rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #e6d2ae;
+  border-radius: 0.9rem;
+  background: #fffaf2;
+}
 .pv-shell .pv-kundali-summary {
-  margin: 0 0 0.85rem;
+  margin: 0 0 0.65rem;
   color: #6b3a32;
-  line-height: 1.5;
-  font-size: 0.92rem;
+  line-height: 1.45;
+  font-size: 0.84rem;
 }
 .pv-shell .pv-kundali-parts {
   display: grid;
-  gap: 0.65rem;
+  gap: 0.45rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .pv-shell .pv-kundali-parts li {
-  padding: 0.7rem 0.8rem;
-  border: 1px solid #e6d2ae;
-  border-radius: 0.85rem;
-  background: #fffaf2;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #edd9b4;
+  border-radius: 0.7rem;
+  background: #fffdf8;
 }
 .pv-shell .pv-kundali-parts li > div {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.75rem;
+  font-size: 0.86rem;
 }
 .pv-shell .pv-kundali-parts p {
-  margin: 0.35rem 0 0;
+  margin: 0.25rem 0 0;
   color: #7a4a3c;
-  font-size: 0.82rem;
-  line-height: 1.45;
+  font-size: 0.78rem;
+  line-height: 1.4;
 }
 .pv-shell .pv-kundali-footnote {
-  margin: 0.85rem 0 0;
+  margin: 0.65rem 0 0;
   color: #8a5a4a;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
 }
 .pv-shell .pv-lock { position: relative; isolation: isolate; }
 .pv-shell .pv-lock-body { filter: blur(5px); pointer-events: none; user-select: none; max-height: 12rem; overflow: hidden; }
