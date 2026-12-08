@@ -18,9 +18,6 @@ import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { canBrowseDiscover, oppositeType } from "@/lib/profile/visibility";
 import { syncSingleActiveProfile, workingProfileId } from "@/lib/profile/working-profile";
 import { profileOpenHref } from "@/lib/ui/dismiss";
-import { Suspense } from "react";
-import BrowseLoading from "@/app/browse/loading";
-
 function cardFromRow(
   row: Record<string, unknown> & { id: string },
   allowedPhotos: string[] | undefined,
@@ -71,9 +68,8 @@ export default async function BrowsePage({
   return (
     <PageShell>
       <SafetyFlash code={one(params.safety)} />
-      <Suspense fallback={<BrowseLoading />}>
-        <BrowseFeed params={params} />
-      </Suspense>
+      {/* Route `loading.tsx` is the only wait UI — nested Suspense duplicated it. */}
+      <BrowseFeed params={params} />
     </PageShell>
   );
 }

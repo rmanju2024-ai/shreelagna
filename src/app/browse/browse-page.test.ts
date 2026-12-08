@@ -45,10 +45,16 @@ async function settleBrowse(searchParams: Promise<Record<string, string | string
   const page = await BrowsePage({ searchParams });
   const kids = Array.isArray(page.props.children) ? page.props.children.flat() : [page.props.children];
   for (const child of kids) {
-    const feed = child?.props?.children;
-    if (!feed) continue;
-    if (typeof feed.then === "function") await feed;
-    else if (typeof feed.type === "function") await feed.type(feed.props);
+    if (!child) continue;
+    // BrowseFeed is a direct child (no nested Suspense); still accept a wrapper if present.
+    const candidates = [child, child.props?.children].filter(Boolean);
+    for (const feed of candidates) {
+      if (typeof feed.then === "function") await feed;
+      else if (typeof feed.type === "function") {
+        const result = feed.type(feed.props);
+        if (result != null && typeof (result as Promise<unknown>).then === "function") await result;
+      }
+    }
   }
 }
 

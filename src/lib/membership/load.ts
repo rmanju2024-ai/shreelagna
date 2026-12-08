@@ -113,9 +113,20 @@ async function fetchPlansUncached(db: unknown): Promise<PlanCard[]> {
 /** One plans catalogue read per request for Account, Plans, and quota helpers. */
 export const fetchPlans = cache(fetchPlansUncached);
 
+/** Prefer a single-plan read — Account hub should not wait on the full catalogue. */
 export async function fetchPlanByCode(db: unknown, code: string): Promise<PlanCard | null> {
-  const plans = await fetchPlans(db);
-  return plans.find((plan) => plan.code === code) ?? null;
+  const sale = SALE_PLANS.find((plan) => plan.code === code) ?? null;
+  try {
+    const { data } = await asDb(db)
+      .from("member_plans")
+      .select("code, name, tagline, months, price_inr, featured, for_sale, sort_order, perks, interest_limit")
+      .eq("code", code)
+      .maybeSingle();
+    const mapped = data ? mapPlanRow(data as PlanRow) : null;
+    return mapped ?? sale;
+  } catch {
+    return sale;
+  }
 }
 
 export async function loadInterestQuota(

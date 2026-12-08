@@ -5,6 +5,7 @@ import { loadMemberSupportRequests } from "@/lib/desk/member-requests";
 import { isOpenTicket } from "@/lib/desk/tickets";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { planHeaderMarks } from "@/lib/membership/account-plan";
+import { SALE_PLANS } from "@/lib/membership/catalog";
 import { fetchPendingPlanCode, fetchPlanByCode, loadInterestQuota, loadMembership } from "@/lib/membership/load";
 import { workingProfileId } from "@/lib/profile/working-profile";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -18,13 +19,15 @@ export default async function AccountHubPage() {
   if (!me) redirect("/login?error=account");
   const staff = isStaffRole(me.role);
   const db = createServiceClient() ?? supabase;
-  // Support tickets do not need the profile list — start them immediately.
-  const requestsPromise = staff
-    ? Promise.resolve([])
-    : loadMemberSupportRequests(supabase, false).catch(() => []);
-  const mine = staff
-    ? null
-    : await supabase.from("profiles").select("id, subject_full_name, surname, created_at").eq("created_by", me.id);
+
+  // Profiles + support tickets in parallel — neither waits on the other.
+  const [mine, requests] = await Promise.all([
+    staff
+      ? Promise.resolve(null)
+      : supabase.from("profiles").select("id, subject_full_name, surname, created_at").eq("created_by", me.id),
+    staff ? Promise.resolve([]) : loadMemberSupportRequests(supabase, false).catch(() => []),
+  ]);
+
   const rows = mine?.data ?? [];
   const selectedId = workingProfileId(me.active_profile_id, rows.map(({ id }) => id));
   const selected = rows.find(({ id }) => id === selectedId);
@@ -36,19 +39,22 @@ export default async function AccountHubPage() {
     : rows.length ? { label: "Choose a profile", href: "/?pick=1" }
     : { label: "Create a profile", href: "/app/profiles/new?from=account" };
 
-  const [requests, access, pendingCode] = await Promise.all([
-    requestsPromise,
+  const [access, pendingCode] = await Promise.all([
     staff || selected ? loadMembership(db, me, selected) : Promise.resolve(null),
     selected ? fetchPendingPlanCode(db, me.id, selected.id, { throwOnError: true }).catch(() => undefined) : Promise.resolve(null),
   ]);
 
-  // One plan row when needed — skip the full catalogue on Account hub.
+  // Prefer in-memory sale plans for quota so we avoid a second catalogue round-trip when possible.
+  const knownPlan = access?.planCode ? SALE_PLANS.find((plan) => plan.code === access.planCode) : null;
   const [pending, quota] = await Promise.all([
     pendingCode ? fetchPlanByCode(db, pendingCode).catch(() => null) : Promise.resolve(null),
     selected && access?.live
-      ? loadInterestQuota(db, me, access, [selected.id])
+      ? (knownPlan
+          ? loadInterestQuota(db, me, access, [selected.id], [knownPlan])
+          : loadInterestQuota(db, me, access, [selected.id]))
       : Promise.resolve(null),
   ]);
+
   const planMarks = access ? planHeaderMarks({
     access,
     pendingName: pending ? pending.name : pendingCode ? "Plan request" : null,

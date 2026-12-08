@@ -846,20 +846,19 @@ a.sx-tab.is-3d.sx-tab-filter {
 .sx-skel-card { aspect-ratio: 4 / 6; }
 @keyframes sx-shimmer { to { background-position: -200% 0; } }
 
-/* Discover wait state — clear and premium; no fake empty cards. */
+/* Discover wait state — one premium panel; no duplicate hero copy. */
 .discover-loading {
-  gap: 1rem;
-}
-.discover-loading-hero .sx-hero-sub {
-  margin: 0.35rem 0 0;
-  color: var(--muted, #7d6b63);
-  font-size: 0.95rem;
+  display: grid;
+  place-items: center;
+  min-height: min(52vh, 28rem);
+  padding-block: 1.25rem;
 }
 .discover-loading-panel {
   display: grid;
   justify-items: center;
   gap: 0.85rem;
-  padding: 1.6rem 1.25rem 1.45rem;
+  width: min(100%, 28rem);
+  padding: 1.75rem 1.35rem 1.55rem;
   border-radius: 1.35rem;
   border: 1px solid rgb(196 154 98 / 42%);
   background:
