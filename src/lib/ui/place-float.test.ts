@@ -89,6 +89,7 @@ describe("placeMoreMenu", () => {
       trigger({ top: 12, right: 382, bottom: 64, left: 302, width: 80, height: 52 }),
     );
     expect(style.position).toBe("fixed");
+    expect(style.zIndex).toBe(12050);
     expect(style.top).toBe(72);
     expect(style.bottom).toBe("auto");
     expect(Number(style.left) + Number(style.width)).toBeLessThanOrEqual(390 - 8);
@@ -103,6 +104,7 @@ describe("placeMoreMenu", () => {
     );
     expect(style.top).toBe("auto");
     expect(style.bottom).toBe(800 - 730 + 8);
+    expect(style.zIndex).toBe(12050);
     void vh;
   });
 });

@@ -88,16 +88,21 @@ describe("Discover photos", () => {
 describe("Discover paging", () => {
   const rows = Array.from({ length: 101 }, (_, index) => ({ id: `${index}`, created_at: "2020-01-01" }));
 
-  it("loads past 100 with a tied timestamp and full keyset cursor, but bounds preview to one batch", async () => {
-    const rpc = vi.fn().mockResolvedValueOnce({ data: { rows: rows.slice(0, 100) }, error: null })
-      .mockResolvedValueOnce({ data: { rows: rows.slice(100) }, error: null });
+  it("loads past one full batch with a tied timestamp and full keyset cursor, but bounds preview to one batch", async () => {
+    const rpc = vi.fn()
+      .mockResolvedValueOnce({ data: { rows: rows.slice(0, 48) }, error: null })
+      .mockResolvedValueOnce({ data: { rows: rows.slice(48, 96) }, error: null })
+      .mockResolvedValueOnce({ data: { rows: rows.slice(96) }, error: null });
     const visit = vi.fn();
     expect(await loadDiscoverCandidates(rpc, "me", true, visit)).toBe(true);
     expect(visit.mock.calls.flat(2)).toEqual(rows);
     expect(rpc.mock.calls[1]).toEqual(["discover_page", {
-      p_mine: "me", p_limit: 100, p_after_created: "2020-01-01", p_after_id: "99",
+      p_mine: "me", p_limit: 48, p_after_created: "2020-01-01", p_after_id: "47",
     }]);
-    rpc.mockClear().mockResolvedValueOnce({ data: { rows: rows.slice(0, 100) }, error: null });
+    expect(rpc.mock.calls[2]).toEqual(["discover_page", {
+      p_mine: "me", p_limit: 48, p_after_created: "2020-01-01", p_after_id: "95",
+    }]);
+    rpc.mockClear().mockResolvedValueOnce({ data: { rows: rows.slice(0, 48) }, error: null });
     expect(await loadDiscoverCandidates(rpc, "me", false, visit)).toBe(true);
     expect(rpc).toHaveBeenCalledOnce();
   });
@@ -108,7 +113,7 @@ describe("Discover paging", () => {
       const start = args.p_after_id ? Number(args.p_after_id) + 1 : 0;
       return {
         data: {
-          rows: Array.from({ length: 100 }, (_, index) => ({
+          rows: Array.from({ length: 48 }, (_, index) => ({
             id: String(start + index),
             created_at: "2020-01-01",
           })),
@@ -121,7 +126,7 @@ describe("Discover paging", () => {
   });
 
 it("does not treat a failed second batch as the full result", async () => {
-    const rpc = vi.fn().mockResolvedValueOnce({ data: { rows: rows.slice(0, 100) }, error: null })
+    const rpc = vi.fn().mockResolvedValueOnce({ data: { rows: rows.slice(0, 48) }, error: null })
       .mockResolvedValueOnce({ data: null, error: "unavailable" });
     expect(await loadDiscoverCandidates(rpc, "me", true, vi.fn())).toBe(false);
   });

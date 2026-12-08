@@ -1508,7 +1508,24 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
 .plans-btn.is-primary { color: #fff; background: linear-gradient(135deg, #c2415a, #7c2d12); border: 0; }
 
 /* Shortlist toast message (replaces banner) */
-.shortlist-toast { position: fixed; bottom: clamp(1rem, env(safe-area-inset-bottom), 2rem); left: 50%; transform: translateX(-50%); padding: 0.7rem 1.2rem; border-radius: 999px; background: #fff; color: #14532d; font-weight: 800; font-size: 0.9rem; box-shadow: 0 16px 30px -12px rgb(63 14 13 / 70%); z-index: 200; animation: toast-in 0.3s ease both; }
+.shortlist-toast {
+  position: fixed;
+  bottom: calc(var(--mobile-dock-clear, 4.65rem) + 0.55rem);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.7rem 1.2rem;
+  border-radius: 999px;
+  background: #fff;
+  color: #14532d;
+  font-weight: 800;
+  font-size: 0.9rem;
+  box-shadow: 0 16px 30px -12px rgb(63 14 13 / 70%);
+  z-index: 10050;
+  animation: toast-in 0.3s ease both;
+}
+@media (min-width: 821px) {
+  .shortlist-toast { bottom: clamp(1rem, env(safe-area-inset-bottom), 2rem); }
+}
 @keyframes toast-in { from { opacity: 0; transform: translateX(-50%) translateY(10px); } }
 
 .quota-soft-layer {

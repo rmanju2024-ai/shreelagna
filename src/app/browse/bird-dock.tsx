@@ -33,7 +33,11 @@ const CHIRPS: Record<string, string[]> = {
   ],
   sent: ["Your request is with them. Give them a little time."],
   received: ["They sent you a request. You can accept or decline it here."],
-  accepted: ["You are connected. Open chat and keep it kind.", "The request was accepted. A short hello goes a long way."],
+  accepted: [
+    "You are connected. Open chat and keep it kind.",
+    "The request was accepted. A short hello goes a long way.",
+    "Stay on MarriageConnect first. Do not share mobile or email until you trust them.",
+  ],
   closed: ["You can send a fresh request if this still feels right."],
   declined: ["They declined this request. You can send a new one if this still feels right."],
   expired: ["This request expired with no reply. You can send a fresh one if this still feels right."],

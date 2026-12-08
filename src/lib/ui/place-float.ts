@@ -124,10 +124,12 @@ export function placeMoreMenu(trigger: HTMLElement): CSSProperties {
   const left = Math.min(Math.max(8, box.right - width), vw - width - 8);
   const openDown = box.top < vh * 0.55;
   const room = openDown ? vh - box.bottom - 12 : box.top - 12;
+  // Above the phone dock (z-index 9990) so More never sits under the tab bar.
+  const zIndex = 12050;
   if (openDown) {
     return {
       position: "fixed",
-      zIndex: 1100,
+      zIndex,
       left,
       width,
       maxHeight: Math.min(14.5 * 16, Math.max(8 * 16, room)),
@@ -137,7 +139,7 @@ export function placeMoreMenu(trigger: HTMLElement): CSSProperties {
   }
   return {
     position: "fixed",
-    zIndex: 1100,
+    zIndex,
     left,
     width,
     maxHeight: Math.min(14.5 * 16, Math.max(8 * 16, room)),

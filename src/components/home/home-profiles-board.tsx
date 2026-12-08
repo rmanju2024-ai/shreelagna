@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BannerGreeting } from "@/components/home/banner-greeting";
 import { FirstProfileGate } from "@/components/home/first-profile-gate";
+import { MemberSafetyBrief } from "@/components/safety/member-safety-brief";
 import { setActiveProfile } from "@/app/app/profiles/actions";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
@@ -104,6 +105,7 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
     return (
       <div className="home-family">
         <BannerGreeting asMember />
+        <MemberSafetyBrief />
         <FirstProfileGate compact />
       </div>
     );
@@ -266,6 +268,7 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
           .join("|")}
       />
       <BannerGreeting asMember holdName />
+      <MemberSafetyBrief />
       {needPick || pick ? (
         <p className="home-invite-line home-invite-pick">Choose a bride or groom</p>
       ) : null}

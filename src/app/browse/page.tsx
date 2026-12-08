@@ -99,6 +99,7 @@ async function BrowseFeed({
   let viewNotes: Partial<Record<BrowseView, string>> = {};
   let serverResults: DiscoverPageInfo | undefined;
   let feedInfo: DiscoverFeedInfo | undefined;
+  let browseFaith: Awaited<ReturnType<typeof loadFaithCatalog>> | null = null;
 
   if (!supabase || !user) {
     noticeKind = "sign_in";
@@ -142,7 +143,8 @@ async function BrowseFeed({
         notice = "This profile cannot search right now.";
       } else if (filterPage && !showAll) {
         // Filter editor only needs the working profile + faith lookups — skip match RPCs.
-        mine = await minePromise;
+        const [opened, faithEarly] = await Promise.all([minePromise, loadFaithCatalog()]);
+        mine = opened;
         if (!mine) {
           noticeKind = "retry";
           notice = "We couldn’t open your selected profile. Please try again.";
@@ -150,9 +152,12 @@ async function BrowseFeed({
           const want = mine.profile_type === "vadhu" || mine.profile_type === "vara"
             ? oppositeType(mine.profile_type) : null;
           lookingFor = want ? profileKindLabel(want) : null;
+          browseFaith = faithEarly;
         }
       } else {
         const rpc = (fn: string, args: Record<string, unknown>) => supabase.rpc(fn, args);
+        // Faith catalogue overlaps Discover RPCs so Filter can open without a second wait.
+        const faithPromise = showAll ? Promise.resolve(null) : loadFaithCatalog();
         const result = await timed("discover_page", discoverResults({
           rpc, mineId, resolveMine: () => minePromise, filters, full: showAll || filterPage,
           showCustom: showAll, view, page,
@@ -172,7 +177,11 @@ async function BrowseFeed({
           viewNotes = result.viewNotes;
           serverResults = result.info;
           feedInfo = result.feedInfo;
-          const photos = await timed("discover_photos", loadDiscoverPhotos(rpc, mineId, [...result.cards.keys()]));
+          const [photos, faithEarly] = await Promise.all([
+            timed("discover_photos", loadDiscoverPhotos(rpc, mineId, [...result.cards.keys()])),
+            faithPromise,
+          ]);
+          browseFaith = faithEarly;
           for (const [id, card] of result.cards) {
             catalog[id] = cardFromRow(card.row, photos.get(id), card.matchPercent);
           }
@@ -186,8 +195,7 @@ async function BrowseFeed({
     details: mine.is_complete !== true,
     held: mine.status === "on_hold",
   }) : null;
-  // Feed + filter editor both need faith lists so Filter can switch like any other tab.
-  const faith = !notice && (filterPage || !showAll) ? await loadFaithCatalog() : null;
+  const faith = !notice ? browseFaith : null;
 
   return (
     <BrowseClient

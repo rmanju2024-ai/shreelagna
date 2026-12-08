@@ -269,6 +269,7 @@ export function HeaderNav({
   likesPending?: number;
 }) {
   const pathname = usePathname();
+  // Start false for SSR/hydration match; CSS already pins the dock on phones before this flips.
   const [dock, setDock] = useState(false);
 
   useLayoutEffect(() => {

@@ -74,47 +74,70 @@ export async function SiteHeader({ overlay = false, glass = false }: { overlay?:
     <HeaderNav overlay={overlay} user={Boolean(user)} staff={staff} needsProfile={needsProfile} chatUnread={0} alertUnread={0} likesPending={0} />
   );
 
+  // Nav is a sibling of <header>, not a child — sticky/backdrop on the brand bar
+  // must not become the containing block for the mobile bottom dock on first paint.
   return (
-    <header
+    <div
       className={
         overlay
-          ? "absolute inset-x-0 top-0 z-50 w-full border-b border-white/15 bg-gradient-to-b from-black/70 via-black/35 to-transparent"
+          ? "site-topbar is-overlay absolute inset-x-0 top-0 z-50 w-full"
           : glass
-            ? "sticky top-0 z-40 w-full border-b border-[var(--gold)]/25 bg-[var(--paper)]/92"
-            : "sticky top-0 z-40 w-full border-b border-[var(--stroke)]/80 bg-[var(--paper)]"
+            ? "site-topbar is-glass sticky top-0 z-40 w-full border-b border-[var(--gold)]/25 bg-[var(--paper)]/92"
+            : "site-topbar sticky top-0 z-40 w-full border-b border-[var(--stroke)]/80 bg-[var(--paper)]"
       }
     >
-      <div className={`${pageInner} site-head-inner flex min-h-24 items-center justify-between gap-4 py-3 sm:min-h-[6.5rem]`}>
-        <div className="site-head-brand flex min-w-0 items-center gap-3 sm:gap-6">
-          <BrandMark light={overlay} />
-          <LiveClock light={overlay} />
+      <header
+        className={
+          overlay
+            ? "site-topbar-brand w-full border-b border-white/15 bg-gradient-to-b from-black/70 via-black/35 to-transparent"
+            : "site-topbar-brand w-full bg-transparent"
+        }
+      >
+        <div className={`${pageInner} site-head-inner flex min-h-24 items-center justify-between gap-4 py-3 sm:min-h-[6.5rem]`}>
+          <div className="site-head-brand flex min-w-0 items-center gap-3 sm:gap-6">
+            <BrandMark light={overlay} />
+            <LiveClock light={overlay} />
+          </div>
+          <SyncSession guest={!user} />
         </div>
-        <SyncSession guest={!user} />
-        {userId ? (
-          <Suspense fallback={nav}>
-            <HeaderNavWithBadges overlay={overlay} user staff={staff} userId={userId} needsProfile={needsProfile} />
-          </Suspense>
-        ) : (
-          nav
-        )}
-      </div>
-    </header>
+      </header>
+      {userId ? (
+        <Suspense fallback={nav}>
+          <HeaderNavWithBadges overlay={overlay} user staff={staff} userId={userId} needsProfile={needsProfile} />
+        </Suspense>
+      ) : (
+        nav
+      )}
+    </div>
   );
 }
 
 export function HeaderSkeleton({ overlay }: { overlay: boolean }) {
   return (
-    <header
+    <div
       className={
         overlay
-          ? "absolute inset-x-0 top-0 z-50 w-full border-b border-white/15"
-          : "sticky top-0 z-40 w-full border-b border-[var(--gold)]/25 bg-[var(--paper)]/92"
+          ? "site-topbar is-overlay absolute inset-x-0 top-0 z-50 w-full"
+          : "site-topbar is-glass sticky top-0 z-40 w-full border-b border-[var(--gold)]/25 bg-[var(--paper)]/92"
       }
     >
-      <div className={`${pageInner} site-head-inner flex min-h-24 items-center gap-4 py-3 sm:min-h-[6.5rem]`}>
-        <BrandMark light={overlay} />
-      </div>
-    </header>
+      <header className="site-topbar-brand w-full">
+        <div className={`${pageInner} site-head-inner flex min-h-24 items-center gap-4 py-3 sm:min-h-[6.5rem]`}>
+          <BrandMark light={overlay} />
+        </div>
+      </header>
+      {/* Static dock shell so phones keep a footer bar while the real header streams in. */}
+      <nav className="site-nav is-mobile-dock is-skeleton-dock" aria-hidden="true" aria-busy="true">
+        <div className="site-nav-row">
+          {["Home", "Discover", "Inbox", "Account", "More"].map((label) => (
+            <span key={label} className="nav-3d">
+              <span className="nav-3d-ico" aria-hidden />
+              <span className="nav-3d-label">{label}</span>
+            </span>
+          ))}
+        </div>
+      </nav>
+    </div>
   );
 }
 

@@ -22,7 +22,7 @@ vi.mock("@/lib/desk/member-requests", () => ({ loadMemberSupportRequests: mocks.
 vi.mock("@/lib/membership/load", () => ({
   loadMembership: mocks.membership,
   fetchPendingPlanCode: mocks.pending,
-  fetchPlans: mocks.catalog,
+  fetchPlanByCode: mocks.catalog,
   loadInterestQuota: mocks.quota,
 }));
 vi.mock("@/components/chrome-layout", () => ({
@@ -93,7 +93,7 @@ describe("Account Hub", () => {
     expect(screen.getByText("First Example")).toBeTruthy();
     expect(screen.getByText("4 of 20")).toBeTruthy();
     expect(screen.getByText(/reveal contact details or send interest/)).toBeTruthy();
-    expect(mocks.quota).toHaveBeenCalledExactlyOnceWith(db, member, expect.anything(), [first.id], []);
+    expect(mocks.quota).toHaveBeenCalledExactlyOnceWith(db, member, expect.anything(), [first.id]);
   });
 
   it("does not mistake a failed profile query for an empty account", async () => {

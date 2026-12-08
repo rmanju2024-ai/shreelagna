@@ -161,6 +161,31 @@ async function InterestsBoardSection({
   const db = supabase;
   const mediaClient = createServiceClient() ?? db;
 
+  const needInbox = !only || only === "received" || only === "sent" || only === "accepted" || only === "history";
+  const needReceived = !only || only === "received" || only === "accepted" || only === "history";
+  const needSent = !only || only === "sent" || only === "accepted" || only === "history";
+  const needArchive = !only || only === "history";
+  const needViews = !only || only === "viewed";
+  const needVisits = !only || only === "visited";
+  const emptyRows = { data: [] as InterestRow[], error: null };
+  const emptyViews = { data: [] as { viewer_profile_id: string; viewed_at: string }[], error: null };
+  const emptyVisits = { data: [] as { viewed_profile_id: string; viewed_at: string }[], error: null };
+  const emptyArchive = {
+    data: [] as {
+      id: string;
+      interest_id: string | null;
+      from_profile_id: string | null;
+      to_profile_id: string | null;
+      from_user_id: string | null;
+      to_user_id: string | null;
+      from_name: string | null;
+      to_name: string | null;
+      created_at: string;
+      closed_at: string;
+    }[],
+    error: null,
+  };
+
   const loadInterests = (direction: "to_profile_id" | "from_profile_id") =>
     collectInterestRows<InterestRow>(async (from, to) => {
       const read = <Columns extends string,>(columns: Columns) => db.from("interests").select(columns).eq(direction, myId)
@@ -168,23 +193,29 @@ async function InterestsBoardSection({
       const base = "id, created_at, from_profile_id, to_profile_id, status, responded_at";
       const rich = await read(`${base}, decline_reason`);
       return rich.error && isMissingColumnError(rich.error, "decline_reason") ? read(base) : rich;
-    }, 100, 200);
+    }, 40, 60);
 
   const [rec, sen, archivedQuery, viewsResult, visitsResult, blocks] = await Promise.all([
-    loadInterests("to_profile_id"),
-    loadInterests("from_profile_id"),
-    collectInterestRows((from, to) => db
-      .from("interest_archive")
-      .select("id, interest_id, from_profile_id, to_profile_id, from_user_id, to_user_id, from_name, to_name, created_at, closed_at")
-      .or(archiveInterestScope(meId, myId))
-      .order("closed_at", { ascending: false }).order("id").range(from, to), 100, 80),
-    collectInterestRows((from, to) => db
-      .from("profile_views").select("viewer_profile_id, viewed_at").eq("viewed_profile_id", myId)
-      .order("viewed_at", { ascending: false }).order("viewer_profile_id").range(from, to), 100, 80),
-    collectInterestRows((from, to) => db
-      .from("profile_views").select("viewed_profile_id, viewed_at").eq("viewer_profile_id", myId)
-      .order("viewed_at", { ascending: false }).order("viewed_profile_id").range(from, to), 100, 80),
-    loadInterestBlocks(mediaClient, myId),
+    needReceived ? loadInterests("to_profile_id") : Promise.resolve(emptyRows),
+    needSent ? loadInterests("from_profile_id") : Promise.resolve(emptyRows),
+    needArchive
+      ? collectInterestRows((from, to) => db
+          .from("interest_archive")
+          .select("id, interest_id, from_profile_id, to_profile_id, from_user_id, to_user_id, from_name, to_name, created_at, closed_at")
+          .or(archiveInterestScope(meId, myId))
+          .order("closed_at", { ascending: false }).order("id").range(from, to), 40, 40)
+      : Promise.resolve(emptyArchive),
+    needViews
+      ? collectInterestRows((from, to) => db
+          .from("profile_views").select("viewer_profile_id, viewed_at").eq("viewed_profile_id", myId)
+          .order("viewed_at", { ascending: false }).order("viewer_profile_id").range(from, to), 40, 40)
+      : Promise.resolve(emptyViews),
+    needVisits
+      ? collectInterestRows((from, to) => db
+          .from("profile_views").select("viewed_profile_id, viewed_at").eq("viewer_profile_id", myId)
+          .order("viewed_at", { ascending: false }).order("viewed_profile_id").range(from, to), 40, 40)
+      : Promise.resolve(emptyVisits),
+    needInbox || needViews || needVisits ? loadInterestBlocks(mediaClient, myId) : Promise.resolve({ blocked: new Set<string>(), error: null }),
   ]);
   const canShow = (id: string) => !blocks.error && id !== myId && !blocks.blocked.has(id);
   const views = viewsResult.data.filter((v) => canShow(v.viewer_profile_id));

@@ -9,9 +9,10 @@ import {
   type GuestPreviewQuery,
 } from "@/lib/match/guest-preview";
 import { INDIAN_STATES } from "@/lib/profile/options";
-import { loadFaithCatalog } from "@/lib/profile/load-form-lists";
 
 const LOCKED_LINES = ["Education & work", "Family details", "Kundali & birth", "Contact & chat"];
+/** Static list — avoids a faith-catalog DB round-trip on every guest homepage load. */
+const GUEST_RELIGIONS = ["Hindu", "Muslim", "Christian", "Sikh", "Jain", "Buddhist", "Parsi", "Jewish", "Other"];
 
 function GuestCard({ card }: { card: GuestPreviewCard }) {
   const place = [card.city, card.state].filter(Boolean).join(", ");
@@ -138,12 +139,9 @@ export async function HomeGuestSearch({
   params: Record<string, string | string[] | undefined>;
 }) {
   const query = parseGuestPreviewQuery(params);
-  const faith = await loadFaithCatalog();
-  const religions = faith.religions
-    .map((row) => (typeof row.name === "string" ? row.name.trim() : ""))
-    .filter(Boolean);
-  const cards = guestPreviewActive(query) ? await loadGuestPreviewCards(query) : [];
   const searched = guestPreviewActive(query);
+  const cards = searched ? await loadGuestPreviewCards(query) : [];
+  const religions = GUEST_RELIGIONS;
 
   return (
     <section id="quick-search" className="home-guest-search home-defer">

@@ -11,9 +11,10 @@ export const DISCOVER_MINE_SELECT =
 
 export const DISCOVER_PAGE_SIZE = 10;
 export const DISCOVER_FEED_LIMIT = 10;
-export const DISCOVER_BATCH_SIZE = 100;
+/** Keep Discover payloads small — feed only needs a bounded sample to rank. */
+export const DISCOVER_BATCH_SIZE = 48;
 /** View all ranks at most this many RPC batches (not the whole catalogue). */
-export const DISCOVER_SCAN_MAX_BATCHES = 5;
+export const DISCOVER_SCAN_MAX_BATCHES = 3;
 /** Matches discover_page exact-mode max_rows — deep OFFSET stays bounded at ~100k scale. */
 export const DISCOVER_EXACT_MAX_ROWS = 1000;
 

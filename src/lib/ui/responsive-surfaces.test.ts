@@ -17,6 +17,14 @@ describe("mobile + laptop surface contracts", () => {
     expect(genz).toContain("padding-bottom: var(--mobile-dock-clear)");
   });
 
+  it("pins the phone dock outside the sticky header on first paint", () => {
+    expect(genz).toContain("display: contents");
+    expect(genz).toContain(".site-topbar > .site-nav");
+    expect(genz).toContain(".page-scene > .site-nav");
+    expect(layout).toContain("--mobile-dock-clear");
+    expect(layout).toContain("display:contents");
+  });
+
   it("stacks Desk to one column and keeps 44px chips on phones", () => {
     expect(genz).toContain("@media (max-width: 899px)");
     expect(genz).toContain(".desk-board { display: grid; grid-template-columns: minmax(0, 1fr); }");

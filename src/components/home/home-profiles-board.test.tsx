@@ -12,6 +12,7 @@ vi.mock("@/lib/supabase/server", () => ({ createServiceClient: () => null }));
 vi.mock("@/app/app/profiles/actions", () => ({ setActiveProfile: vi.fn() }));
 vi.mock("@/components/home/note-watch", () => ({ NoteWatch: () => null }));
 vi.mock("@/components/home/banner-greeting", () => ({ BannerGreeting: () => null }));
+vi.mock("@/components/safety/member-safety-brief", () => ({ MemberSafetyBrief: () => null }));
 vi.mock("@/app/app/profiles/clear-note", () => ({ dismissHomeNotice: vi.fn() }));
 vi.mock("@/lib/notify/house-notice", () => ({ recordCollapsibleNotice: vi.fn(), recordStaffReviewNotice: vi.fn() }));
 vi.mock("next/server", () => ({ after: vi.fn() }));

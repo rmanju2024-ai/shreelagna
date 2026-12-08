@@ -3,7 +3,6 @@ import { Geist, Playfair_Display, Source_Serif_4 } from "next/font/google";
 import { ChromeLayout } from "@/components/chrome-layout";
 import { OpeningSplash } from "@/components/opening-splash";
 import { WebVitals } from "@/components/web-vitals";
-import { Butterflies } from "@/components/butterflies";
 import { SITE_BRAND, SITE_TAGLINE } from "@/lib/brand";
 import "./globals.css";
 import "./theme-genz.css";
@@ -12,18 +11,24 @@ const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
   display: "swap",
+  preload: true,
 });
 
 const sourceSerif = Source_Serif_4({
   variable: "--font-source-serif",
   subsets: ["latin"],
   display: "swap",
+  weight: ["400", "600"],
+  preload: true,
 });
 
 const playfair = Playfair_Display({
   variable: "--font-british",
   subsets: ["latin"],
-  display: "block",
+  display: "swap",
+  weight: ["600", "700"],
+  // Display face is secondary — avoid competing with body font preload.
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -58,6 +63,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${sourceSerif.variable} ${playfair.variable} h-full antialiased`}
     >
       <head>
+        {/* Pin the phone dock to the footer before the full theme CSS arrives. */}
+        <style
+          dangerouslySetInnerHTML={{
+            __html:
+              ":root{--mobile-dock-clear:calc(4.65rem + env(safe-area-inset-bottom,0px))}@media(max-width:820px){.site-topbar{display:contents}.site-topbar>.site-topbar-brand{position:sticky;top:0;z-index:50;width:100%;padding-top:env(safe-area-inset-top);background:linear-gradient(180deg,#fffaf2,#f6ead6)}.site-nav,.site-topbar>.site-nav,.page-scene>.site-nav,body>.site-nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;width:100%!important;z-index:9990!important;padding:0 .4rem max(.55rem,env(safe-area-inset-bottom,0px))}.site-nav-row{display:flex;justify-content:space-between;gap:0;padding:.3rem .2rem;border-radius:1.4rem;border:1px solid rgb(212 168 90 / 45%);background:linear-gradient(180deg,#fffdf8,#f3e4cc)}}",
+          }}
+        />
         {/* iOS home-screen open: cream splash before the HTML OpeningSplash. */}
         <link rel="apple-touch-startup-image" href="/pwa/splash" />
         <link
@@ -85,7 +97,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
         <OpeningSplash />
         <ChromeLayout>{children}</ChromeLayout>
-        <Butterflies />
         <WebVitals />
       </body>
     </html>

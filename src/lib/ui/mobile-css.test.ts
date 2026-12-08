@@ -29,8 +29,14 @@ describe("shared mobile CSS contract", () => {
   it("provides touch-size controls and a scrollable More sheet", () => {
     expect(css).toContain("min-height: 44px");
     expect(css).toContain("body > .nav-menu.is-mobile-sheet");
+    expect(css).toContain("z-index: 12050 !important");
     expect(css).toContain("body > .nav-menu {");
     expect(css).toContain("overflow-y: auto !important");
+  });
+
+  it("hides the phone dock for chat keyboard whether or not it has portaled yet", () => {
+    expect(css).toContain("body.is-chat-keyboard .site-topbar > .site-nav");
+    expect(css).toContain("body.is-chat-keyboard .page-scene > .site-nav");
   });
 
   it("styles the current Desk queue view and delegates audit table scrolling to its wrapper", () => {
