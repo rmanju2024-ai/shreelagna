@@ -34,6 +34,13 @@ describe("site url", () => {
     ).toBe("https://www.marriageconnect.in");
   });
 
+  it("keeps Google sign-in on the Render host that was opened", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://www.marriageconnect.in");
+    expect(
+      requestSiteOrigin({ nextUrl: { protocol: "https:", host: "shreelagna.onrender.com" } }),
+    ).toBe("https://shreelagna.onrender.com");
+  });
+
   it("honours NEXT_PUBLIC_SITE_URL", () => {
     vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://marriageconnect.in/");
     expect(publicSiteOrigin()).toBe("https://marriageconnect.in");

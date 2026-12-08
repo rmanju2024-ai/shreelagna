@@ -17,9 +17,20 @@ export function liveSiteHost(host: string | null | undefined): boolean {
   return name === "marriageconnect.in" || name === "www.marriageconnect.in";
 }
 
+export function isRenderHost(host: string | null | undefined): boolean {
+  const name = String(host ?? "").split(":")[0].toLowerCase();
+  return name.endsWith(".onrender.com");
+}
+
 export function requestSiteOrigin(request: { nextUrl: { protocol: string; host: string } }): string {
   const host = request.nextUrl.host.split(":")[0].toLowerCase();
-  if (liveSiteHost(host) || isVercelPreviewHost(host) || host === "localhost" || host.startsWith("127.")) {
+  if (
+    liveSiteHost(host) ||
+    isVercelPreviewHost(host) ||
+    isRenderHost(host) ||
+    host === "localhost" ||
+    host.startsWith("127.")
+  ) {
     return `${request.nextUrl.protocol}//${host}`;
   }
   return publicSiteOrigin();
