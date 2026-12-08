@@ -1,6 +1,6 @@
 import { HouseCrest } from "@/components/house-crest";
 
-/** Route wait for Account — avoid a blank main while hub queries finish. */
+/** One Account wait — no skeleton card grid. */
 export default function AccountLoading() {
   return (
     <div className="account-hub sx-stage account-hub-loading" aria-busy="true" aria-live="polite">
@@ -15,20 +15,6 @@ export default function AccountLoading() {
           <i />
         </div>
       </section>
-      <div className="account-hub-board is-skeleton" aria-hidden>
-        {["My journey", "Privacy & safety", "Membership & help"].map((title) => (
-          <section key={title} className="account-hub-panel">
-            <header className="account-hub-panel-head">
-              <p className="account-hub-section-kicker">Loading</p>
-              <h2>{title}</h2>
-            </header>
-            <ul className="account-hub-list">
-              <li className="account-skel-row" />
-              <li className="account-skel-row" />
-            </ul>
-          </section>
-        ))}
-      </div>
     </div>
   );
 }

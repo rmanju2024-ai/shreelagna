@@ -42,16 +42,26 @@ beforeEach(() => {
 });
 
 async function settleBrowse(searchParams: Promise<Record<string, string | string[] | undefined>>) {
-  const page = await BrowsePage({ searchParams });
+  const page = BrowsePage({ searchParams });
   const kids = Array.isArray(page.props.children) ? page.props.children.flat() : [page.props.children];
   for (const child of kids) {
     if (!child) continue;
-    // BrowseFeed is a direct child (no nested Suspense); still accept a wrapper if present.
-    const candidates = [child, child.props?.children].filter(Boolean);
-    for (const feed of candidates) {
-      if (typeof feed.then === "function") await feed;
-      else if (typeof feed.type === "function") {
-        const result = feed.type(feed.props);
+    // Suspense → BrowseBody → SafetyFlash + BrowseFeed
+    const body = child.props?.children;
+    if (!body || typeof body.type !== "function") continue;
+    const settled = await body.type(body.props);
+    const nested = Array.isArray(settled?.props?.children)
+      ? settled.props.children.flat()
+      : settled?.props?.children
+        ? [settled.props.children]
+        : Array.isArray(settled)
+          ? settled.flat()
+          : [settled];
+    for (const node of nested) {
+      if (!node) continue;
+      if (typeof node.then === "function") await node;
+      else if (typeof node.type === "function") {
+        const result = node.type(node.props);
         if (result != null && typeof (result as Promise<unknown>).then === "function") await result;
       }
     }

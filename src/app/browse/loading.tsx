@@ -1,7 +1,8 @@
 import { HouseCrest } from "@/components/house-crest";
+import { InnerShell as PageShell } from "@/components/chrome-layout";
 
-/** Shown while Discover matches load — one clear wait, no duplicate copy. */
-export default function BrowseLoading() {
+/** Single premium wait panel — no duplicate “preparing” copy. */
+export function BrowseLoadingPanel() {
   return (
     <div className="sx-stage discover-loading" aria-busy="true" aria-live="polite">
       <section className="discover-loading-panel" role="status">
@@ -18,5 +19,14 @@ export default function BrowseLoading() {
         </div>
       </section>
     </div>
+  );
+}
+
+/** Route-level wait (full refresh / segment navigation). */
+export default function BrowseLoading() {
+  return (
+    <PageShell>
+      <BrowseLoadingPanel />
+    </PageShell>
   );
 }

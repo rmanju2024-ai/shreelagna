@@ -31,17 +31,13 @@ export function MemberSafetyBrief() {
   return (
     <section className="safety-brief" aria-label="Safety do’s and don’ts" role="region">
       <header className="safety-brief-head">
-        <div>
-          <p className="safety-brief-kicker">{copy.kicker}</p>
-          <h2>{copy.title}</h2>
-          <p className="safety-brief-lead">{copy.lead}</p>
-        </div>
-        <button type="button" className="safety-brief-dismiss" onClick={dismiss} aria-label="Dismiss safety tips">
-          Got it
-        </button>
+        <p className="safety-brief-kicker">{copy.kicker}</p>
+        <h2>{copy.title}</h2>
+        <p className="safety-brief-lead">{copy.lead}</p>
       </header>
+
       <div className="safety-brief-grid">
-        <div>
+        <div className="safety-brief-col is-do">
           <h3>Do</h3>
           <ul>
             {copy.dos.map((line) => (
@@ -49,7 +45,7 @@ export function MemberSafetyBrief() {
             ))}
           </ul>
         </div>
-        <div>
+        <div className="safety-brief-col is-dont">
           <h3>Don’t</h3>
           <ul>
             {copy.donts.map((line) => (
@@ -58,15 +54,15 @@ export function MemberSafetyBrief() {
           </ul>
         </div>
       </div>
-      <p className="safety-brief-more">
-        <Link href={copy.moreHref} onClick={dismiss}>
+
+      <footer className="safety-brief-actions">
+        <button type="button" className="safety-brief-dismiss" onClick={dismiss} aria-label="Dismiss safety tips">
+          Got it
+        </button>
+        <Link href={copy.moreHref} className="safety-brief-more-link" onClick={dismiss}>
           {copy.moreLabel}
         </Link>
-        {" · "}
-        <button type="button" className="safety-brief-linkish" onClick={dismiss}>
-          Dismiss
-        </button>
-      </p>
+      </footer>
     </section>
   );
 }

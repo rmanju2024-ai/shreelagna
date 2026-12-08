@@ -4,16 +4,16 @@ export const MEMBER_SAFETY_BRIEF_KEY = "mc-safety-brief-v1";
 export const MEMBER_SAFETY_BRIEF = {
   kicker: "Stay safe",
   title: "Quick do’s and don’ts",
-  lead: "A profile is only an introduction. Take time before you trust someone.",
+  lead: "A profile is only an introduction. Take time before you trust.",
   dos: [
-    "Verify carefully — talk, ask questions, and involve family before you trust.",
-    "Keep early chats on MarriageConnect until you feel comfortable.",
-    "Block and report anyone who asks for money, OTPs, or secrecy.",
+    "Verify carefully — talk, ask family, then trust.",
+    "Keep early chats on MarriageConnect.",
+    "Block and report money, OTP, or secrecy asks.",
   ],
   donts: [
-    "Don’t share your mobile number, email, or WhatsApp too soon.",
-    "Don’t trust a profile photo or story alone — investigate first.",
-    "Don’t send money, UPI PINs, passwords, or private documents.",
+    "Don’t share mobile, email, or WhatsApp too soon.",
+    "Don’t trust photos or stories alone.",
+    "Don’t send money, UPI PINs, or private docs.",
   ],
   moreHref: "/app/safety",
   moreLabel: "Safety centre",

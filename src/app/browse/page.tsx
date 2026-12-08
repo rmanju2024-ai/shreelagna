@@ -18,6 +18,9 @@ import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { canBrowseDiscover, oppositeType } from "@/lib/profile/visibility";
 import { syncSingleActiveProfile, workingProfileId } from "@/lib/profile/working-profile";
 import { profileOpenHref } from "@/lib/ui/dismiss";
+import { Suspense } from "react";
+import { BrowseLoadingPanel } from "@/app/browse/loading";
+
 function cardFromRow(
   row: Record<string, unknown> & { id: string },
   allowedPhotos: string[] | undefined,
@@ -59,18 +62,32 @@ function one(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-export default async function BrowsePage({
+/** Sync shell so refresh instantly shows one wait panel (not an empty scene). */
+export default function BrowsePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return (
+    <PageShell>
+      <Suspense fallback={<BrowseLoadingPanel />}>
+        <BrowseBody searchParams={searchParams} />
+      </Suspense>
+    </PageShell>
+  );
+}
+
+async function BrowseBody({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
   return (
-    <PageShell>
+    <>
       <SafetyFlash code={one(params.safety)} />
-      {/* Route `loading.tsx` is the only wait UI — nested Suspense duplicated it. */}
       <BrowseFeed params={params} />
-    </PageShell>
+    </>
   );
 }
 
