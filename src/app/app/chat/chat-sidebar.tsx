@@ -24,28 +24,29 @@ const loadChatData = cache(async () => {
   const ids = [working.id];
   type Preview = { body: string; created_at: string; deleted_at?: string | null };
   type PreviewThread = { id: string; profile_a: string; profile_b: string; created_at: string; messages: Preview[] };
-  const [threadResult, interestResult] = await Promise.all([
-    supabase
+  const threadSelect = (withDeleted: boolean) => {
+    const columns = withDeleted
+      ? "id, profile_a, profile_b, created_at, messages(body, created_at, deleted_at)"
+      : "id, profile_a, profile_b, created_at, messages(body, created_at)";
+    return supabase
       .from("threads")
-      .select("id, profile_a, profile_b, created_at, messages(body, created_at, deleted_at)")
+      .select(columns)
       .or(`profile_a.eq.${working.id},profile_b.eq.${working.id}`)
       .order("created_at", { ascending: false, referencedTable: "messages" })
       .order("id", { ascending: false, referencedTable: "messages" })
       .limit(1, { referencedTable: "messages" })
-      .then((first) => isMissingColumnError(first.error, "deleted_at")
-        ? supabase
-            .from("threads")
-            .select("id, profile_a, profile_b, created_at, messages(body, created_at)")
-            .or(`profile_a.eq.${working.id},profile_b.eq.${working.id}`)
-            .order("created_at", { ascending: false, referencedTable: "messages" })
-            .order("id", { ascending: false, referencedTable: "messages" })
-            .limit(1, { referencedTable: "messages" })
-        : first),
+      .limit(40);
+  };
+  const [threadResult, interestResult] = await Promise.all([
+    threadSelect(true).then((first) =>
+      isMissingColumnError(first.error, "deleted_at") ? threadSelect(false) : first,
+    ),
     supabase
       .from("interests")
       .select("from_profile_id, to_profile_id, status, created_at")
       .or(`from_profile_id.eq.${working.id},to_profile_id.eq.${working.id}`)
-      .in("status", ["pending", "accepted"]),
+      .in("status", ["pending", "accepted"])
+      .limit(120),
   ]);
   const acceptedThreads = ((threadResult.data ?? []) as PreviewThread[])
     .filter((thread) => pairCanChat(interestResult.data ?? [], thread.profile_a, thread.profile_b))
@@ -120,8 +121,8 @@ const loadChatData = cache(async () => {
     return !blocked.has(other);
   }).map((thread) => thread.id);
   const unreadMap = new Map<string, number>();
-  const batchSize = 200;
-  const maxUnreadPages = 2;
+  const batchSize = 100;
+  const maxUnreadPages = 1;
   let includeDeleted = false;
   let unreadQueryFailed = false;
   let afterId: string | null = null;
@@ -211,19 +212,20 @@ export async function ChatSidebar({ activeId }: { activeId?: string; autoOpen?: 
 
 export function ChatSidebarSkeleton() {
   return (
-    <aside className="wc-side" aria-busy="true">
+    <aside className="wc-side is-opening" aria-busy="true" aria-label="Opening chats">
       <header className="wc-side-head">
         <div>
-          <p className="wc-loading-label">Your circle</p>
+          <p className="wc-loading-label">Inbox</p>
           <h1>Chats</h1>
         </div>
         <span className="wc-loading-status">
           <i aria-hidden />
-          Syncing
+          Opening…
         </span>
       </header>
-      <div className="wc-skel">
-        {Array.from({ length: 6 }, (_, i) => (
+      <div className="wc-skel" role="status">
+        <p className="wc-skel-copy">Preparing your conversations…</p>
+        {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="wc-skel-row">
             <i className="wc-skel-avatar" />
             <span>

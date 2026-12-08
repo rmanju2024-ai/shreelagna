@@ -540,15 +540,39 @@ a.inbox-photo { color: inherit; text-decoration: none; display: block; }
 .wc-row-bottom .wa-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.82rem; color: var(--muted); }
 .wc-row-bottom .wa-preview.is-new { color: var(--ink); font-weight: 700; }
 .wc-row-bottom .wa-unread { flex-shrink: 0; min-width: 1.3rem; text-align: center; padding: 0.05rem 0.4rem; border-radius: 999px; font-size: 0.68rem; font-weight: 800; }
-.wc-skel { display: grid; gap: 0.6rem; padding: 0.8rem; }
+.wc-skel { display: grid; gap: 0.55rem; padding: 0.85rem 0.8rem 1rem; }
 .wc-skel .sx-skel { height: 3.6rem; border-radius: 1rem; }
 .wc-loading-label { margin: 0 0 0.12rem; color: #667085; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
 .wc-loading-status { display: inline-flex; align-items: center; gap: 0.35rem; color: #667085; font-size: 0.72rem; font-weight: 700; }
 .wc-loading-status i { width: 0.48rem; height: 0.48rem; border-radius: 50%; background: #c2415a; box-shadow: 0 0 0 0 rgb(194 65 90 / 45%); animation: wc-pulse 1.5s infinite; }
-.wc-skel-row { display: flex; align-items: center; gap: 0.7rem; min-height: 4.15rem; padding: 0.35rem; border-radius: 1rem; }
-.wc-skel-avatar, .wc-skel-row b, .wc-skel-row em { display: block; background: linear-gradient(100deg, #edf0f3 20%, #fff 42%, #edf0f3 65%); background-size: 230% 100%; animation: wc-shimmer 1.4s linear infinite; }
-.wc-skel-avatar { width: 3.15rem; height: 3.15rem; flex: 0 0 auto; border-radius: 50%; }
-.wc-skel-row > span { display: grid; flex: 1; gap: 0.55rem; }
+.wc-side.is-opening .wc-loading-label { color: rgb(255 248 231 / 78%); }
+.wc-side.is-opening .wc-loading-status { color: rgb(255 248 231 / 88%); }
+.wc-skel-copy {
+  margin: 0 0 0.35rem;
+  padding: 0 0.2rem;
+  color: #7c2d12;
+  font-size: 0.84rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.wc-skel-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 3.9rem;
+  padding: 0.4rem 0.35rem;
+  border-radius: 1rem;
+  background: rgb(255 253 248 / 70%);
+  border: 1px solid rgb(196 154 98 / 18%);
+}
+.wc-skel-avatar, .wc-skel-row b, .wc-skel-row em {
+  display: block;
+  background: linear-gradient(100deg, #efe3cf 20%, #fff8ef 45%, #efe3cf 70%);
+  background-size: 230% 100%;
+  animation: wc-shimmer 1.4s linear infinite;
+}
+.wc-skel-avatar { width: 3rem; height: 3rem; flex: 0 0 auto; border-radius: 50%; }
+.wc-skel-row > span { display: grid; flex: 1; gap: 0.5rem; }
 .wc-skel-row b { width: 55%; height: 0.72rem; border-radius: 999px; }
 .wc-skel-row em { width: 82%; height: 0.52rem; border-radius: 999px; }
 
@@ -560,6 +584,52 @@ a.inbox-photo { color: inherit; text-decoration: none; display: block; }
 .wc-loading-welcome > div:last-child { position: relative; z-index: 1; max-width: 25rem; }
 .wc-loading-welcome h2 { margin-top: 0.7rem; font-size: clamp(1.4rem, 3vw, 2rem); }
 .wc-loading-welcome p:not(.browse-kicker) { max-width: 21rem; margin-inline: auto; line-height: 1.55; }
+.wc-loading-welcome.is-inbox {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.9rem;
+  padding: 2rem 1.25rem;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 10%, rgb(255 248 230 / 90%), transparent 65%),
+    linear-gradient(180deg, #fffdf8, #f4e6d0);
+}
+.wc-loading-welcome.is-inbox .browse-kicker { color: #9a3412; }
+.wc-loading-welcome.is-inbox h2 {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-british), Georgia, serif;
+  color: #6f1d1b;
+}
+.wc-loading-welcome.is-inbox p:not(.browse-kicker) { color: #7c2d12; }
+.wc-loading-crest {
+  display: grid;
+  place-items: center;
+  width: 4.25rem;
+  height: 4.25rem;
+  border-radius: 999px;
+  background: radial-gradient(circle at 40% 30%, #fff8e7, #f0d7a2 55%, #c9a36a);
+  box-shadow: 0 10px 22px -12px rgb(63 14 13 / 50%), inset 0 1px 0 #fff;
+}
+.wc-loading-crest svg { width: 3.15rem; height: 3.15rem; }
+.wc-loading-bar {
+  width: min(100%, 15rem);
+  height: 0.35rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgb(196 154 98 / 28%);
+}
+.wc-loading-bar i {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8c2a32, #c45258, #e8b84a, #c45258, #8c2a32);
+  background-size: 200% 100%;
+  animation: discover-loading-slide 1.1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wc-loading-bar i { animation: none; width: 100%; opacity: 0.85; }
+}
 .wc-loading-orbit { position: relative; display: grid; width: 5.5rem; height: 5.5rem; place-items: center; margin: 0 auto 1.2rem; border: 1px solid rgb(194 65 90 / 20%); border-radius: 50%; background: rgb(255 255 255 / 75%); box-shadow: 0 1rem 2.5rem rgb(194 65 90 / 16%); }
 .wc-loading-orbit::before, .wc-loading-orbit::after { position: absolute; content: ""; border-radius: 50%; border: 1px dashed rgb(194 65 90 / 30%); }
 .wc-loading-orbit::before { inset: -0.65rem; animation: wc-spin 8s linear infinite; }
@@ -3950,6 +4020,60 @@ button.field-help-btn,
 .home-invite.is-guest h2 {
   margin: 0;
   color: #5c1816;
+}
+.home-invite.is-opening {
+  width: min(100%, 28rem);
+  align-items: center;
+  text-align: center;
+  gap: 0.65rem;
+  padding: 1.35rem 1.2rem 1.25rem;
+  border-radius: 1.35rem;
+  border: 1px solid rgb(196 154 98 / 40%);
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 0%, rgb(255 248 230 / 95%), transparent 70%),
+    linear-gradient(180deg, #fffdf8, #f4e6d0);
+  box-shadow: 0 18px 40px -28px rgb(63 14 13 / 40%), inset 0 1px 0 #fff;
+}
+.home-opening-crest {
+  display: grid;
+  place-items: center;
+  width: 3.85rem;
+  height: 3.85rem;
+  border-radius: 999px;
+  background: radial-gradient(circle at 40% 30%, #fff8e7, #f0d7a2 55%, #c9a36a);
+  box-shadow: 0 10px 22px -12px rgb(63 14 13 / 45%), inset 0 1px 0 #fff;
+}
+.home-opening-crest svg { width: 2.85rem; height: 2.85rem; }
+.home-opening-kicker {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9a3412;
+}
+.home-invite.is-opening .home-landing-title {
+  font-size: clamp(1.45rem, 3.2vw, 1.9rem);
+}
+.home-opening-bar {
+  width: min(100%, 14rem);
+  height: 0.35rem;
+  margin-top: 0.25rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgb(196 154 98 / 28%);
+}
+.home-opening-bar i {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8c2a32, #c45258, #e8b84a, #c45258, #8c2a32);
+  background-size: 200% 100%;
+  animation: discover-loading-slide 1.1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-opening-bar i { animation: none; width: 100%; opacity: 0.85; }
 }
 @media (max-width: 1023px) {
   .login-genz-visual { display: none; }
