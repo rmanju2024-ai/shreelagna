@@ -417,19 +417,19 @@ function KundaliMatchFold({ match, masked }: { match: KundaliMatch; masked?: boo
       {open ? (
         <div id="pv-kundali-panel" className="pv-kundali-panel">
           {match.summary ? <p className="pv-kundali-summary">{match.summary}</p> : null}
-          <ul className="pv-kundali-parts">
+          <div className="pv-kundali-parts">
             {match.parts.map((part) => (
-              <li key={part.k}>
-                <div>
+              <article key={part.k} className="pv-kundali-part">
+                <header>
                   <strong>{part.k}</strong>
-                  <span>
+                  <b>
                     {part.score}/{part.max}
-                  </span>
-                </div>
+                  </b>
+                </header>
                 {part.note ? <p>{part.note}</p> : null}
-              </li>
+              </article>
             ))}
-          </ul>
+          </div>
           <p className="pv-kundali-footnote">
             Guidance only — confirm important matches with your family astrologer.
           </p>
