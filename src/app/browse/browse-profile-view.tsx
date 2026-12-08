@@ -947,8 +947,18 @@ export async function BrowseProfileView({
         fact("Yoni", profile.yoni_animal),
         fact("Mangalik", profile.manglik),
       ),
+      match:
+        kundali?.parts?.length
+          ? {
+              total: kundali.total,
+              max: kundali.max,
+              label: kundali.label,
+              summary: kundali.summary,
+              parts: kundali.parts,
+            }
+          : null,
     },
-  ].filter((group) => group.lines.length || group.items.length || group.note);
+  ].filter((group) => group.lines.length || group.items.length || group.note || group.match);
 
   const licenceLocked = !own && !isStaff && !staffPreview && access.lapsed && !accepted;
   const showFullDetails =

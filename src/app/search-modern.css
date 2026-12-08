@@ -3448,21 +3448,35 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   border: 1px solid rgb(184 137 76 / 45%);
   box-shadow: inset 0 1px 0 #fff, 0 2px 0 #c9ae82;
 }
+.pv-shell .pv-kundali-head-score {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 0.82rem;
+  font-weight: 750;
+  color: #166534;
+}
 .pv-shell .pv-kundali-fold {
   display: grid;
   gap: 0.55rem;
   min-width: 0;
-}
-.pv-shell .pv-kundali-fold.is-open {
-  flex: 1 1 100%;
+  margin: 0 0 0.75rem;
 }
 .pv-shell .pv-kundali-toggle {
   display: inline-flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.45rem;
+  width: 100%;
+  min-height: 2.4rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid #e2c79a;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffdf8, #f7ebda);
+  color: #5c2418;
   cursor: pointer;
-  border: 0;
   font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
 }
 .pv-shell .pv-kundali-caret {
   display: inline-grid;
@@ -3472,8 +3486,7 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   line-height: 1;
 }
 .pv-shell .pv-kundali-panel {
-  min-width: min(100%, 22rem);
-  max-width: 28rem;
+  width: 100%;
   padding: 0.7rem 0.8rem;
   border: 1px solid #e6d2ae;
   border-radius: 0.9rem;

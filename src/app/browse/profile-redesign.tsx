@@ -21,6 +21,14 @@ import { emitQuotaSoft } from "@/components/quota-soft-toast";
 import { buildQuotaSoftNotice } from "@/lib/membership/quota-notice";
 import { DAILY_NEW_FAMILY_CAP } from "@/lib/membership/quota";
 
+type KundaliMatch = {
+  total: number;
+  max: number;
+  label?: string;
+  summary?: string;
+  parts: { k: string; score: number; max: number; note?: string }[];
+};
+
 type DetailGroup = {
   icon: string;
   title: string;
@@ -29,6 +37,8 @@ type DetailGroup = {
   lines?: string[];
   items?: { k: string; v: string; lock?: boolean }[];
   note?: string | null;
+  /** Match breakdown — shown inside the Kundali tile behind an expander. */
+  match?: KundaliMatch | null;
 };
 type HopeItem = { k: string; v: string; fit?: boolean | null; lock?: boolean };
 
@@ -386,6 +396,49 @@ function LockedChip({ licence = false }: { licence?: boolean }) {
   );
 }
 
+function KundaliMatchFold({ match, masked }: { match: KundaliMatch; masked?: boolean }) {
+  const [open, setOpen] = useState(false);
+  if (masked) return null;
+  const score = `${match.total}/${match.max}${match.label ? ` · ${match.label}` : ""}`;
+  return (
+    <div className={`pv-kundali-fold${open ? " is-open" : ""}`}>
+      <button
+        type="button"
+        className="pv-kundali-toggle"
+        aria-expanded={open}
+        aria-controls="pv-kundali-panel"
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span>Match {score}</span>
+        <span className="pv-kundali-caret" aria-hidden="true">
+          {open ? "▾" : "▸"}
+        </span>
+      </button>
+      {open ? (
+        <div id="pv-kundali-panel" className="pv-kundali-panel">
+          {match.summary ? <p className="pv-kundali-summary">{match.summary}</p> : null}
+          <ul className="pv-kundali-parts">
+            {match.parts.map((part) => (
+              <li key={part.k}>
+                <div>
+                  <strong>{part.k}</strong>
+                  <span>
+                    {part.score}/{part.max}
+                  </span>
+                </div>
+                {part.note ? <p>{part.note}</p> : null}
+              </li>
+            ))}
+          </ul>
+          <p className="pv-kundali-footnote">
+            Guidance only — confirm important matches with your family astrologer.
+          </p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function DetailTiles({ groups, mask = false, licence = false }: { groups: DetailGroup[]; mask?: boolean; licence?: boolean }) {
   return (
     <div className="pv-grid">
@@ -394,7 +447,14 @@ function DetailTiles({ groups, mask = false, licence = false }: { groups: Detail
           <h2>
             <i>{group.icon}</i>
             {group.title}
+            {group.match && !mask ? (
+              <em className="pv-kundali-head-score">
+                {group.match.total}/{group.match.max}
+                {group.match.label ? ` · ${group.match.label}` : ""}
+              </em>
+            ) : null}
           </h2>
+          {group.match ? <KundaliMatchFold match={group.match} masked={mask} /> : null}
           {group.lead ? (
             <p className="pv-lead">
               {mask ? <HiddenValue /> : <strong>{group.lead.text}</strong>}
@@ -555,7 +615,6 @@ export function ProfileRedesign(props: ProfileData) {
   const [lightbox, setLightbox] = useState<number | null>(null);
   const [videoOpen, setVideoOpen] = useState<number | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [kundaliOpen, setKundaliOpen] = useState(false);
   const photos = props.photoUrls?.length ? props.photoUrls : props.photoUrl ? [props.photoUrl] : [];
   const gate = props.preview
     ? false
@@ -715,47 +774,8 @@ export function ProfileRedesign(props: ProfileData) {
             </p>
           ) : null}
           {(props.kundali?.total != null || props.kundaliHeld || props.kundaliUnavailable || (props.fitScore && props.fitScore.total > 0)) && !gate ? (
-            <div className="pv-scores">
-              {props.kundali?.total != null && props.kundali.parts?.length ? (
-                <div className={`pv-kundali-fold${kundaliOpen ? " is-open" : ""}`}>
-                  <button
-                    type="button"
-                    className="pv-match-chip pv-kundali-toggle"
-                    aria-expanded={kundaliOpen}
-                    aria-controls="pv-kundali-panel"
-                    onClick={() => setKundaliOpen((open) => !open)}
-                  >
-                    <span>
-                      Kundali {props.kundali.total}/{props.kundali.max ?? 36}
-                      {props.kundali.label ? ` · ${props.kundali.label}` : ""}
-                    </span>
-                    <span className="pv-kundali-caret" aria-hidden="true">
-                      {kundaliOpen ? "▾" : "▸"}
-                    </span>
-                  </button>
-                  {kundaliOpen ? (
-                    <div id="pv-kundali-panel" className="pv-kundali-panel">
-                      {props.kundali.summary ? <p className="pv-kundali-summary">{props.kundali.summary}</p> : null}
-                      <ul className="pv-kundali-parts">
-                        {props.kundali.parts.map((part) => (
-                          <li key={part.k}>
-                            <div>
-                              <strong>{part.k}</strong>
-                              <span>
-                                {part.score}/{part.max}
-                              </span>
-                            </div>
-                            {part.note ? <p>{part.note}</p> : null}
-                          </li>
-                        ))}
-                      </ul>
-                      <p className="pv-kundali-footnote">
-                        Guidance only — confirm important matches with your family astrologer.
-                      </p>
-                    </div>
-                  ) : null}
-                </div>
-              ) : props.kundali?.total != null ? (
+            <p className="pv-scores">
+              {props.kundali?.total != null ? (
                 <span className="pv-match-chip">
                   Kundali {props.kundali.total}/{props.kundali.max ?? 36}
                   {props.kundali.label ? ` · ${props.kundali.label}` : ""}
@@ -775,7 +795,7 @@ export function ProfileRedesign(props: ProfileData) {
                   {` · ${Math.round((props.fitScore.hit / props.fitScore.total) * 100)}% fit`}
                 </span>
               ) : null}
-            </div>
+            </p>
           ) : null}
           {(() => {
             const shown = visibleVerificationMarks(props.verify ?? [], Boolean(props.own));
