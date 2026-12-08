@@ -12,15 +12,74 @@ export function isProfileEditTarget(value: string): value is ProfileEditTarget {
   return value === "album" || isProfileEditSection(value);
 }
 
+/** One vocabulary for create wizard, edit tabs, and profile view. */
+export const PROFILE_SECTION_NAV = [
+  { id: "album", short: "Photos", label: "Photos", mark: "Photograph" },
+  { id: "personal", short: "Personal", label: "Personal", mark: "Name" },
+  { id: "about", short: "Intro", label: "Introduction", mark: "Introduction" },
+  { id: "work", short: "Education", label: "Education & work", mark: "Occupation" },
+  { id: "family", short: "Family", label: "Family", mark: "Family" },
+  { id: "faith", short: "Faith", label: "Faith & Kundali", mark: "Religion" },
+  { id: "partner", short: "Match", label: "Partner preference", mark: "Partner" },
+] as const;
+
+export type ProfileNavId = (typeof PROFILE_SECTION_NAV)[number]["id"];
+
+export const PROFILE_CREATE_STEPS = [
+  {
+    id: 1,
+    short: "Personal",
+    title: "Personal",
+    hint: "Who, identity and contact",
+    mark: "Name",
+  },
+  {
+    id: 2,
+    short: "Education",
+    title: "Education & work",
+    hint: "Home, work and lifestyle",
+    mark: "Occupation",
+  },
+  {
+    id: 3,
+    short: "Faith",
+    title: "Faith & Kundali",
+    hint: "Religion plus optional Kundali — birth time, Rashi and Nakshatra (date of birth alone is not enough)",
+    mark: "Religion",
+  },
+  {
+    id: 4,
+    short: "Story",
+    title: "Introduction & family",
+    hint: "About you and your family",
+    mark: "About",
+  },
+  {
+    id: 5,
+    short: "Match",
+    title: "Partner preference",
+    hint: "What you are looking for",
+    mark: "Partner",
+  },
+] as const;
+
 export const SECTION_TITLES: Record<ProfileEditTarget, string> = {
-  about: "About",
+  about: "Introduction",
   personal: "Personal",
-  faith: "Religion & astronomy",
+  faith: "Faith & Kundali",
   work: "Education & work",
   family: "Family",
   partner: "Partner preference",
-  album: "Album",
+  album: "Photos",
 };
+
+export const PROFILE_VIEW_PANEL = {
+  photos: "Photos",
+  personal: "Personal",
+  more: "Education, family & more",
+  partner: "Partner preference",
+  kundali: "Kundali report",
+} as const;
 
 export const SECTION_FORM_KEYS: Record<ProfileEditSection, readonly string[]> = {
   about: ["about"],

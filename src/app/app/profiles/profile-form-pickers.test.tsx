@@ -136,7 +136,7 @@ describe("Profile form pickers — create / edit / staff", () => {
 
     it("edit faith stays on faith fields — no education picker on that chapter", () => {
       render(<ProfileForm {...base} mode="edit" section="faith" />);
-      expect(screen.getByText("Faith and Kundali", { selector: ".form-3d-title" })).toBeTruthy();
+      expect(screen.getByText("Faith & Kundali", { selector: ".form-3d-title" })).toBeTruthy();
       expect(screen.queryByText("Highest education")).toBeNull();
       expect(screen.queryByRole("button", { name: /any education/i })).toBeNull();
     });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kundaliScore } from "./kundali";
+import { kundaliScore, kundaliUnavailableLabel } from "./kundali";
 
 describe("kundali score", () => {
   it("scores a complete pair out of 36", () => {
@@ -31,5 +31,10 @@ describe("kundali score", () => {
     const mixed = kundaliScore({ manglik: "Yes" }, { manglik: "No" });
     expect(same.parts.find((p) => p.k === "Mangalik")?.score).toBe(8);
     expect(mixed.parts.find((p) => p.k === "Mangalik")?.score).toBe(2);
+  });
+
+  it("explains that date of birth alone is not enough for Kundali", () => {
+    const onlyDob = { date_of_birth: "1998-01-01" };
+    expect(kundaliUnavailableLabel(onlyDob, onlyDob)).toMatch(/birth time, Rashi/i);
   });
 });

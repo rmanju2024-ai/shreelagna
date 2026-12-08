@@ -13,13 +13,13 @@ export const STUDIO_TABS: readonly {
   mark: string;
   page?: number;
 }[] = [
-  { id: "album", label: "Album", short: "Album", mark: "Photograph" },
+  { id: "album", label: "Photos", short: "Photos", mark: "Photograph" },
   { id: "personal", label: "Personal", short: "Personal", mark: "Name", page: 1 },
-  { id: "life", label: "Life", short: "Life", mark: "Occupation", page: 2 },
-  { id: "faith", label: "Faith", short: "Faith", mark: "Religion", page: 3 },
+  { id: "life", label: "Education & work", short: "Education", mark: "Occupation", page: 2 },
+  { id: "faith", label: "Faith & Kundali", short: "Faith", mark: "Religion", page: 3 },
   { id: "family", label: "Family", short: "Family", mark: "Family", page: 4 },
-  { id: "about", label: "About", short: "About", mark: "About" },
-  { id: "partner", label: "Preference", short: "Match", mark: "Partner", page: 5 },
+  { id: "about", label: "Introduction", short: "Intro", mark: "About" },
+  { id: "partner", label: "Partner preference", short: "Match", mark: "Partner", page: 5 },
 ];
 
 const StudioCtx = createContext<{

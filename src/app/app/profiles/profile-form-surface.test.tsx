@@ -64,8 +64,8 @@ describe("profile form surface — create / edit look the same", () => {
   it("unhappy: edit faith no longer hides date of birth in a different chapter", () => {
     const { container } = render(<ProfileForm {...shared} mode="edit" section="faith" />);
     expect(container.querySelector('input[name="date_of_birth"]')).toBeNull();
-    expect(container.querySelector(".form-3d-kicker")?.textContent).toBe("Religion");
-    expect(container.querySelector(".form-3d-title")?.textContent).toBe("Faith and Kundali");
+    expect(container.querySelector(".form-3d-kicker")?.textContent).toBe("Faith & Kundali");
+    expect(container.querySelector(".form-3d-title")?.textContent).toBe("Faith & Kundali");
   });
 
   it("happy: create and edit keep place checkbox full-width so income/work fields stay aligned", () => {

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { PROFILE_CREATE_STEPS } from "@/lib/profile/sections";
 
 const form = [
   readFileSync(resolve(process.cwd(), "src/app/app/profiles/profile-form.tsx"), "utf8"),
@@ -11,9 +12,14 @@ const birthDatePicker = readFileSync(resolve(process.cwd(), "src/app/app/profile
 
 describe("guided profile creation contract", () => {
   it("contains all five guided stages", () => {
-    for (const stage of ["Basics", "Life today", "Faith", "Your story", "Preferences"]) {
-      expect(form).toContain(`title: "${stage}"`);
-    }
+    expect(PROFILE_CREATE_STEPS.map((step) => step.title)).toEqual([
+      "Personal",
+      "Education & work",
+      "Faith & Kundali",
+      "Introduction & family",
+      "Partner preference",
+    ]);
+    expect(form).toContain("PROFILE_CREATE_STEPS");
     expect(form).toContain("Step {step} of {total}");
   });
 

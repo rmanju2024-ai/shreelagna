@@ -5,7 +5,7 @@ import { contactMayRelease, parseContactReleaseMode, shouldDeliverProfileViewAle
 import { displayFirstName, profileCreatorInfo } from "@/lib/profile/options";
 import { parentSentence } from "@/lib/profile/parent-line";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { compareKundaliProfiles } from "@/lib/match/kundali";
+import { compareKundaliProfiles, kundaliUnavailableLabel } from "@/lib/match/kundali";
 import { hiddenFromViewer } from "@/lib/match/hide-from";
 import { detailsVisible, discoverPhotosVisible } from "@/lib/match/photo-privacy";
 import { workingProfileId } from "@/lib/profile/working-profile";
@@ -1156,6 +1156,10 @@ export async function BrowseProfileView({
     kundali: staffPreview || !revealDetails ? null : kundali,
     kundaliHeld: !staffPreview && !revealDetails && kundali?.total != null,
     kundaliUnavailable: Boolean(!own && !isStaff && mine && revealDetails && !kundali),
+    kundaliUnavailableLabel:
+      !own && !isStaff && mine && revealDetails && !kundali
+        ? kundaliUnavailableLabel(mine, profile)
+        : null,
     interestId: staffPreview ? null : interestId,
     thread: staffPreview ? "none" : thread,
     outcome:

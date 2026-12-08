@@ -148,12 +148,12 @@ describe("member interest responses", () => {
     expect(mocks.revalidate).not.toHaveBeenCalled();
   });
 
-  it("opens the newly accepted conversation from Interests and preserves the profile dock's destination", async () => {
+  it("opens the accepted profile after Interests or profile-dock accept", async () => {
     const { threads } = setup();
-    await expect(respondInterest(response("accepted"))).rejects.toThrow(/^\/app\/chat\/thread$/);
+    await expect(respondInterest(response("accepted"))).rejects.toThrow(/^\/browse\/peer\?from=likes&accepted=1$/);
     expect(threads).toHaveBeenCalledWith({ profile_a: "mine", profile_b: "peer" });
     expect(mocks.revalidate).toHaveBeenCalledWith("/app/alerts");
     expect(mocks.revalidate).toHaveBeenCalledWith("/app/chat");
-    await expect(respondInterest(response("accepted", null))).rejects.toThrow(/^\/app\/chat$/);
+    await expect(respondInterest(response("accepted", null))).rejects.toThrow(/^\/browse\/peer\?from=likes&accepted=1$/);
   });
 });

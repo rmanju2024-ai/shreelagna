@@ -26,7 +26,7 @@ import { HopePicker } from "@/app/app/profiles/hope-picker";
 import Link from "next/link";
 import { Select3d } from "@/components/select3d";
 import { btnHero, btnHeroGhost, inputClass } from "@/lib/ui/classes";
-import { type ProfileEditSection } from "@/lib/profile/sections";
+import { PROFILE_CREATE_STEPS, type ProfileEditSection } from "@/lib/profile/sections";
 import { AboutEditor } from "@/app/app/profiles/about-editor";
 import { MobileOtpField } from "@/app/app/profiles/mobile-otp-field";
 import { ABOUT_MAX, ABOUT_MIN, FAMILY_NOTE_MAX } from "@/lib/profile/about-html";
@@ -37,13 +37,7 @@ import { StudioTabRail, useStudioTab } from "@/app/app/profiles/profile-studio";
 
 export type { ProfileFormValues };
 
-const WIZARD_STEPS = [
-  { id: 1, short: "Start", title: "Basics", hint: "Who, identity and contact", mark: "Name" },
-  { id: 2, short: "Life", title: "Life today", hint: "Home, work and lifestyle", mark: "Occupation" },
-  { id: 3, short: "Faith", title: "Faith", hint: "Faith and optional Kundali details", mark: "Religion" },
-  { id: 4, short: "Story", title: "Your story", hint: "About and family", mark: "About" },
-  { id: 5, short: "Match", title: "Preferences", hint: "What you are looking for", mark: "Partner" },
-] as const;
+const WIZARD_STEPS = PROFILE_CREATE_STEPS;
 
 const PARENT_PROFESSION_OPTIONS = PARENT_PROFESSIONS.map((item) => ({
   value: item,
@@ -794,8 +788,8 @@ export function ProfileForm({
 
       {show("faith") ? (
       <section className={panelClass(3)} data-step="3">
-        <p className="form-3d-kicker">Religion</p>
-        <h2 className="form-3d-title">Faith and Kundali</h2>
+        <p className="form-3d-kicker">Faith & Kundali</p>
+        <h2 className="form-3d-title">Faith & Kundali</h2>
         <div className="gold-ornament" />
         <div className="form-fields mt-4">
           <Field label="Religion" required>
@@ -868,7 +862,9 @@ export function ProfileForm({
           </Field>
         </div>
         <OptionalSetupDetails wizard={wizard} label="Kundali details">
-          <p className="mt-2 text-sm text-[var(--muted)]">Leave anything you don’t know blank. You can add it later. Without a birth time and enough chart details, Kundali matching shows as unavailable.</p>
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            Date of birth alone is not enough for Kundali. Add time of birth, Rashi and Nakshatra here to unlock Kundali matching. Leave blank if you do not know yet.
+          </p>
           <div className="form-fields mt-4">
           <Field label="Time of birth">
             <BirthTimePicker name="birth_time" defaultValue={values?.birth_time ?? ""} />

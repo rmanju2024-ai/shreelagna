@@ -124,6 +124,19 @@ export function hasKundaliDetails(profile: Record<string, unknown>): boolean {
   );
 }
 
+/** Short chip copy — date of birth alone never unlocks Kundali compare. */
+export function kundaliUnavailableLabel(
+  mine: Record<string, unknown> | null | undefined,
+  theirs: Record<string, unknown> | null | undefined,
+): string {
+  const mineOk = mine ? hasKundaliDetails(mine) : false;
+  const theirsOk = theirs ? hasKundaliDetails(theirs) : false;
+  if (!mineOk && !theirsOk) return "Kundali needs birth time, Rashi & Nakshatra";
+  if (!mineOk) return "Add your birth time, Rashi & Nakshatra";
+  if (!theirsOk) return "Their Kundali details are incomplete";
+  return "Kundali not available";
+}
+
 export function compareKundaliProfiles(a: Record<string, unknown>, b: Record<string, unknown>): KundaliScore | null {
   if (!hasKundaliDetails(a) || !hasKundaliDetails(b)) return null;
   return kundaliScore(kundaliInputFromProfile(a), kundaliInputFromProfile(b));

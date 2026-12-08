@@ -20,6 +20,7 @@ import { interestResponseHref } from "@/app/app/interests/interest-feedback";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { readSessionFromCookies } from "@/lib/supabase/user-rest";
+import { profileOpenHref } from "@/lib/ui/dismiss";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -129,7 +130,9 @@ export async function respondInterest(formData: FormData) {
   // A second click or concurrent response finds no pending row and must not repeat side effects.
   if (!changed.data) redirect(unavailable);
 
-  let acceptedThreadHref = "/app/chat";
+  // After accept, open the other profile (unlocked). Empty chat felt blank on Interests.
+  let acceptedProfileHref = profileOpenHref(row.from_profile_id, "likes");
+  let acceptedThreadHref = acceptedProfileHref;
   if (next === "accepted") {
     const [a, b] = orderedPair(row.from_profile_id, row.to_profile_id);
     await supabase.from("threads").insert({ profile_a: a, profile_b: b });
@@ -140,6 +143,7 @@ export async function respondInterest(formData: FormData) {
       .eq("profile_b", b)
       .maybeSingle();
     if (thread?.id) acceptedThreadHref = `/app/chat/${thread.id}`;
+    acceptedProfileHref = `${profileOpenHref(other.id, "likes")}&accepted=1`;
     const copy = interestAcceptedCopy(
       displayFirstName(other.subject_full_name ?? "there"),
       displayFirstName(mine.subject_full_name ?? "A member"),
@@ -160,7 +164,7 @@ export async function respondInterest(formData: FormData) {
       kind: own.kind,
       title: own.title,
       body: own.body,
-      href: "/app/interests",
+      href: acceptedProfileHref,
       matchProfileId: other.id,
       forProfileId: mine.id,
     });
@@ -197,7 +201,7 @@ export async function respondInterest(formData: FormData) {
   revalidatePath("/app/chat");
   revalidatePath("/app/alerts");
   if (next === "declined") redirect(interestResponseHref(section, { result: "declined" }));
-  redirect(section === "board" || section === "received" ? acceptedThreadHref : "/app/chat");
+  redirect(acceptedProfileHref);
 }
 
 export async function savePrivacy(formData: FormData) {

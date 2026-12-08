@@ -6,22 +6,19 @@ import { AlbumViewer } from "@/app/app/profiles/album-viewer";
 import { IntroductionEditor } from "@/app/app/profiles/introduction-editor";
 import { loadFaithCatalog, loadFormLists } from "@/lib/profile/load-form-lists";
 import { aboutPlainText } from "@/lib/profile/about-html";
-import { isProfileEditSection, portraitTabForSection, type ProfileEditTarget } from "@/lib/profile/sections";
+import {
+  isProfileEditSection,
+  portraitTabForSection,
+  PROFILE_SECTION_NAV,
+  type ProfileEditTarget,
+} from "@/lib/profile/sections";
 import { btnHero, btnHeroGhost } from "@/lib/ui/classes";
 import { watermarkLine } from "@/lib/brand";
 import { displayFirstName } from "@/lib/profile/options";
 import { FieldMark } from "@/app/app/profiles/field-mark";
 import { StudioTabRail } from "@/app/app/profiles/profile-studio";
 
-const EDIT_TABS = [
-  { id: "album", label: "Album", short: "Album", mark: "Photograph" },
-  { id: "personal", label: "Personal", short: "Personal", mark: "Name" },
-  { id: "about", label: "Introduction", short: "Intro", mark: "Introduction" },
-  { id: "work", label: "Education & work", short: "Education", mark: "Occupation" },
-  { id: "family", label: "Family", short: "Family", mark: "Family" },
-  { id: "faith", label: "Religion", short: "Religion", mark: "Religion" },
-  { id: "partner", label: "Partner preference", short: "Preference", mark: "Partner" },
-] as const;
+const EDIT_TABS = PROFILE_SECTION_NAV;
 
 export async function ProfileEditScreen({
   profile,
@@ -104,7 +101,7 @@ export async function ProfileEditScreen({
 
         {current === "album" ? (
           <section className="form-3d-panel">
-            <p className="form-3d-kicker">Album</p>
+            <p className="form-3d-kicker">Photos</p>
             <h2 className="form-3d-title">
               Photographs
               <span className="field-star" aria-hidden>

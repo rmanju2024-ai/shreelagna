@@ -209,7 +209,7 @@ export function ProfilePortrait({
 
   const faith = [
     {
-      title: "Religion",
+      title: "Faith & Kundali",
       items: [
         { k: "Religion", v: religionName ?? "—" },
         { k: "Community", v: communityName ?? "—" },

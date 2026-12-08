@@ -46,7 +46,7 @@ function emptyNotes(mine: Record<string, unknown>): DiscoverResults["viewNotes"]
   const myPlace = { city: browseText(mine.current_city), state: browseText(mine.current_state) };
   const myCountry = browseText(mine.current_country);
   if (!hasKundaliDetails(mine)) {
-    viewNotes.kundali = "Kundali not available. Add your birth time, Rashi and Nakshatra to see Kundali matches.";
+    viewNotes.kundali = "Kundali needs birth time, Rashi and Nakshatra under Faith & Kundali — date of birth alone is not enough.";
   }
   if (!myPlace.city && !myPlace.state && !myCountry) {
     viewNotes.nearby = "Add your current city on the profile to see profiles within 100 km.";

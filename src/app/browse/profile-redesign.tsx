@@ -106,6 +106,7 @@ export type ProfileData = {
   } | null;
   kundaliHeld?: boolean;
   kundaliUnavailable?: boolean;
+  kundaliUnavailableLabel?: string | null;
   shortlisted: boolean;
   own: boolean;
   listingStatus?: string | null;
@@ -615,20 +616,23 @@ export function ProfileRedesign(props: ProfileData) {
   }, []);
 
   useEffect(() => {
-    const code = new URLSearchParams(window.location.search).get("safety");
-    const contact = new URLSearchParams(window.location.search).get("contact");
-    const err = new URLSearchParams(window.location.search).get("error");
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("safety");
+    const contact = params.get("contact");
+    const err = params.get("error");
+    const accepted = params.get("accepted");
     if (code === "shortlisted") setShortlistMsg("Added to shortlist");
     if (code === "unshortlisted") setShortlistMsg("Removed from shortlist");
     if (code === "shortlist_error") setShortlistMsg("Could not update shortlist");
     if (err === "incomplete") setShortlistMsg("Fill every required detail first, then you can send a request or view contact.");
+    if (accepted === "1") setShortlistMsg("Interest accepted. Profile unlocked.");
     if (contact === "1") {
       const left = props.contact?.left;
       setShortlistMsg(
         left == null ? "Contact shown." : `Contact shown · ${left} left.`,
       );
     }
-    if (code || contact === "1" || err === "incomplete") {
+    if (code || contact === "1" || err === "incomplete" || accepted === "1") {
       window.clearTimeout(toastTimer.current);
       toastTimer.current = window.setTimeout(() => setShortlistMsg(null), 3200);
     }
@@ -721,7 +725,9 @@ export function ProfileRedesign(props: ProfileData) {
                   Kundali <LockedChip />
                 </span>
               ) : props.kundaliUnavailable ? (
-                <span className="pv-match-chip">Kundali not available</span>
+                <span className="pv-match-chip" title="Date of birth alone is not enough. Kundali needs birth time, Rashi and Nakshatra on Faith & Kundali.">
+                  {props.kundaliUnavailableLabel || "Kundali needs birth time, Rashi & Nakshatra"}
+                </span>
               ) : null}
               {props.fitScore && props.fitScore.total > 0 ? (
                 <span className="pv-match-chip is-fit">
@@ -828,7 +834,7 @@ export function ProfileRedesign(props: ProfileData) {
             <section className="pv-panel">
               <div className="pv-panel-head">
                 <span className="pv-ico">▣</span>
-                <span>Profile details</span>
+                <span>Personal</span>
               </div>
               <DetailTiles groups={personalDetails} mask={locked && !props.planLapsed} licence={props.planLapsed} />
             </section>
@@ -838,7 +844,7 @@ export function ProfileRedesign(props: ProfileData) {
             <section className="pv-panel">
               <div className="pv-panel-head">
                 <span className="pv-ico">▣</span>
-                <span>Job, family and more</span>
+                <span>Education, family & more</span>
               </div>
               <DetailTiles groups={closedDetails} mask={locked && !props.planLapsed} licence={props.planLapsed} />
             </section>
@@ -875,7 +881,7 @@ export function ProfileRedesign(props: ProfileData) {
             <section className="pv-panel pv-kundali-report" aria-label="Kundali report">
               <div className="pv-panel-head">
                 <span className="pv-ico">☽</span>
-                <span>Kundali report</span>
+                <span>Kundali</span>
                 <em className="pv-hope-fit">
                   {props.kundali.total}/{props.kundali.max ?? 36}
                   {props.kundali.label ? ` · ${props.kundali.label}` : ""}
@@ -928,7 +934,7 @@ export function ProfileRedesign(props: ProfileData) {
                 <circle cx="12" cy="12" r="3" />
               </svg>
             </span>
-            Photos, video & voice
+            Photos
           </p>
           <div className="pv-media-strip">
             {props.photoHeld ? (
