@@ -12,6 +12,7 @@ import { MobileOtpField } from "@/app/app/profiles/mobile-otp-field";
 import { KindMark } from "@/components/kind-mark";
 import { ownerGateLine, PROFILE_FINISH_LINE } from "@/components/owner-gate";
 import { visibleVerificationMarks } from "@/lib/verification/marks";
+import { profileHoldReason } from "@/lib/profile/hold-reason";
 import { otherProfileLocked } from "@/lib/profile/view-gate";
 import { BackLink } from "@/components/back-link";
 import { VideoPlayer, VoicePlayer } from "@/app/app/profiles/media-studio";
@@ -327,8 +328,8 @@ function ContactPanel({
         <p className="pv-contact-note">Mobile and email are kept private on this profile.</p>
       ) : contact.needComplete && contact.needPlan ? (
         <ul>
-          <li><span>Mobile</span><HiddenValue /></li>
-          <li><span>Email</span><HiddenValue /></li>
+          <li><span>Mobile</span><HeldMark tip="Finish your must-have profile details and keep a live plan to see contact." /></li>
+          <li><span>Email</span><HeldMark tip="Finish your must-have profile details and keep a live plan to see contact." /></li>
         </ul>
       ) : contact.needComplete ? (
         <p className="pv-contact-note">
@@ -336,8 +337,8 @@ function ContactPanel({
         </p>
       ) : contact.needPlan ? (
         <ul>
-          <li><span>Mobile</span><HiddenValue /></li>
-          <li><span>Email</span><HiddenValue /></li>
+          <li><span>Mobile</span><HeldMark tip="A live plan unlocks contact." /></li>
+          <li><span>Email</span><HeldMark tip="A live plan unlocks contact." /></li>
         </ul>
       ) : contact.needInterest ? (
         <p className="pv-contact-note">
@@ -378,19 +379,13 @@ function ContactPanel({
   );
 }
 
-function HiddenValue() {
-  return <strong className="pv-hidden-value">Hidden</strong>;
-}
-
-function LockedChip({ licence = false }: { licence?: boolean }) {
-  const line = licence
-    ? "Renew the licence to see this."
-    : "These details will be shown once you accept this interest.";
+/** One withheld mark + one tip — never mix “Hidden” and “Locked” reasons on the same profile. */
+function HeldMark({ tip }: { tip: string }) {
   return (
-    <button type="button" className="pv-lock-chip" aria-label={`Locked. ${line}`}>
-      Locked
+    <button type="button" className="pv-lock-chip" aria-label={`Hidden. ${tip}`}>
+      Hidden
       <p className="pv-held-tip" role="tooltip">
-        {line}
+        {tip}
       </p>
     </button>
   );
@@ -439,7 +434,15 @@ function KundaliMatchFold({ match, masked }: { match: KundaliMatch; masked?: boo
   );
 }
 
-function DetailTiles({ groups, mask = false, licence = false }: { groups: DetailGroup[]; mask?: boolean; licence?: boolean }) {
+function DetailTiles({
+  groups,
+  mask = false,
+  holdTip,
+}: {
+  groups: DetailGroup[];
+  mask?: boolean;
+  holdTip: string;
+}) {
   return (
     <div className="pv-grid">
       {groups.map((group) => (
@@ -457,13 +460,13 @@ function DetailTiles({ groups, mask = false, licence = false }: { groups: Detail
           {group.match ? <KundaliMatchFold match={group.match} masked={mask} /> : null}
           {group.lead ? (
             <p className="pv-lead">
-              {mask ? <HiddenValue /> : <strong>{group.lead.text}</strong>}
+              {mask ? <HeldMark tip={holdTip} /> : <strong>{group.lead.text}</strong>}
               <span>{group.lead.caption}</span>
             </p>
           ) : null}
           {group.lines?.length ? (
             <div className="pv-lines">
-              {mask ? <HiddenValue /> : group.lines.map((text) => <RichLine key={text} text={text} />)}
+              {mask ? <HeldMark tip={holdTip} /> : group.lines.map((text) => <RichLine key={text} text={text} />)}
             </div>
           ) : null}
           {group.items?.length ? (
@@ -474,12 +477,12 @@ function DetailTiles({ groups, mask = false, licence = false }: { groups: Detail
                     {FACT_ICON[item.k] ?? "•"}
                   </b>
                   <span>{item.k}</span>
-                  {mask || item.lock ? (item.lock && !mask ? <LockedChip licence={licence} /> : <HiddenValue />) : <strong>{item.v}</strong>}
+                  {mask || item.lock ? <HeldMark tip={holdTip} /> : <strong>{item.v}</strong>}
                 </li>
               ))}
             </ul>
           ) : null}
-          {group.note ? (mask ? <HiddenValue /> : <p className="pv-note">{group.note}</p>) : null}
+          {group.note ? (mask ? <HeldMark tip={holdTip} /> : <p className="pv-note">{group.note}</p>) : null}
         </article>
       ))}
     </div>
@@ -626,6 +629,13 @@ export function ProfileRedesign(props: ProfileData) {
       });
   const visiblePhotos = gate ? photos.slice(0, 1) : photos;
   const locked = gate;
+  const holdTip = profileHoldReason({
+    needComplete: props.needComplete,
+    needPlan: props.needPlan,
+    planLapsed: props.planLapsed,
+    targetAwaitingReview: props.targetAwaitingReview,
+    thread: props.thread,
+  });
   const lockHref = props.needComplete ? props.finishHref : props.targetAwaitingReview ? props.finishHref : "/app/plans";
   const lockCta = props.needComplete
     ? "Complete my profile"
@@ -782,7 +792,7 @@ export function ProfileRedesign(props: ProfileData) {
                 </span>
               ) : props.kundaliHeld ? (
                 <span className="pv-match-chip pv-match-chip-lock">
-                  Kundali <LockedChip />
+                  Kundali <HeldMark tip={holdTip} />
                 </span>
               ) : props.kundaliUnavailable ? (
                 <span className="pv-match-chip" title="Date of birth alone is not enough. Kundali needs birth time, Rashi and Nakshatra on Faith & Kundali.">
@@ -896,7 +906,7 @@ export function ProfileRedesign(props: ProfileData) {
                 <span className="pv-ico">▣</span>
                 <span>Personal</span>
               </div>
-              <DetailTiles groups={personalDetails} mask={locked && !props.planLapsed} licence={props.planLapsed} />
+              <DetailTiles groups={personalDetails} mask={locked && !props.planLapsed} holdTip={holdTip} />
             </section>
           ) : null}
 
@@ -906,7 +916,7 @@ export function ProfileRedesign(props: ProfileData) {
                 <span className="pv-ico">▣</span>
                 <span>Education, family & more</span>
               </div>
-              <DetailTiles groups={closedDetails} mask={locked && !props.planLapsed} licence={props.planLapsed} />
+              <DetailTiles groups={closedDetails} mask={locked && !props.planLapsed} holdTip={holdTip} />
             </section>
           ) : null}
 
@@ -930,7 +940,7 @@ export function ProfileRedesign(props: ProfileData) {
                     className={`pv-chip${locked ? "" : item.fit === true ? " is-yes" : item.fit === false ? " is-no" : ""}`}
                   >
                     <span>{item.k}</span>
-                    {item.lock ? <LockedChip licence={props.planLapsed} /> : locked ? <HiddenValue /> : <strong>{item.v}</strong>}
+                    {item.lock || locked ? <HeldMark tip={holdTip} /> : <strong>{item.v}</strong>}
                   </div>
                 ))}
               </div>
@@ -971,7 +981,7 @@ export function ProfileRedesign(props: ProfileData) {
               <button type="button" className="pv-frame is-held" aria-describedby="pv-held-tip">
                 <span>Hidden</span>
                 <p id="pv-held-tip" className="pv-held-tip" role="tooltip">
-                  Photographs will be shown once you accept this interest.
+                  {holdTip}
                 </p>
               </button>
             ) : visiblePhotos.length ? (
@@ -992,7 +1002,7 @@ export function ProfileRedesign(props: ProfileData) {
                   Hidden
                 </span>
                 <p id="pv-video-held-tip" className="pv-held-tip" role="tooltip">
-                  The introduction video will be shown once you accept this interest.
+                  {holdTip}
                 </p>
               </button>
             ) : null}
