@@ -241,6 +241,7 @@ export function ProfileForm({
                 key={item.id}
                 type="button"
                 className={`studio-jewel${wizardStep === item.id ? " is-current" : ""}${wizardStep > item.id ? " is-done" : ""}`}
+                data-tab={item.navId}
                 aria-current={wizardStep === item.id ? "step" : undefined}
                 disabled={item.id > wizardStep}
                 onClick={() => moveWizard(item.id)}
@@ -248,7 +249,7 @@ export function ProfileForm({
                 <b>{wizardStep > item.id ? "✓" : <FieldMark label={item.mark} />}</b>
                 <span>
                   <strong>{item.short}</strong>
-                  <small>{item.title}</small>
+                  {item.title !== item.short ? <small>{item.title}</small> : null}
                 </span>
               </button>
             ))}
