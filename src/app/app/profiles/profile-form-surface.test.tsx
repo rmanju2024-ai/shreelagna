@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { emptyFormLists } from "@/lib/profile/form-lists";
 import { ProfileForm } from "./profile-form";
 
-vi.mock("@/app/app/profiles/actions", () => ({ saveProfile: vi.fn() }));
+vi.mock("@/app/app/profiles/actions", () => ({
+  saveProfile: vi.fn(),
+  ensureCreateDraft: vi.fn(),
+}));
 vi.mock("@/app/app/profiles/mobile-otp-field", () => ({
   MobileOtpField: () => <div data-testid="mobile-otp" />,
 }));

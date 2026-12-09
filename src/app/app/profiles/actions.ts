@@ -1085,6 +1085,54 @@ export async function saveIntroChoice(
   return { ok: true };
 }
 
+/** Soft draft so create Photos can upload before Personal is filled. */
+export async function ensureCreateDraft(): Promise<
+  { ok: true; id: string } | { ok: false; error: string }
+> {
+  const { supabase, me, accessToken, usingService } = await requireMember();
+  if (isStaffRole(me.role)) {
+    return { ok: false, error: "A staff or admin login cannot create a profile." };
+  }
+  const listed = await listOwnProfiles(supabase, me.id);
+  if (!canAddProfile(listed.length)) {
+    const existing = listed[0]?.id;
+    if (existing) return { ok: true, id: existing };
+    return { ok: false, error: "Profile limit reached for this login." };
+  }
+  const openDraft = listed.find(
+    (row) =>
+      row.status === "draft" &&
+      (!row.subject_full_name || row.subject_full_name === "New profile" || row.subject_full_name === "Another profile"),
+  );
+  if (openDraft?.id) return { ok: true, id: openDraft.id };
+
+  const { allocateMemberCode } = await import("@/lib/profile/member-code");
+  const payload: Record<string, unknown> = {
+    status: "draft",
+    creator_relationship: "self",
+    profile_type: "vadhu",
+    subject_full_name: "New profile",
+    surname: "—",
+    native_country: "India",
+    current_country: "India",
+    member_code: allocateMemberCode(memberCodeMeta({ profile_type: "vadhu", native_country: "India" })),
+  };
+  const inserted = await insertOwnProfile(
+    supabase,
+    payload,
+    me.id,
+    usingService ? undefined : accessToken,
+  );
+  if (!inserted.id) {
+    return { ok: false, error: saveErrorMessage(inserted.error) || "Could not start the profile draft." };
+  }
+  if (me.active_profile_id !== inserted.id) {
+    await supabase.from("app_users").update({ active_profile_id: inserted.id }).eq("id", me.id);
+  }
+  revalidatePath("/app/profiles/new");
+  return { ok: true, id: inserted.id };
+}
+
 export async function setIntroShown(profileId: string, shown: "about" | "video" | "audio") {
   const { supabase, me } = await requireMember();
   const data = await loadEditableProfile(supabase, me, profileId);

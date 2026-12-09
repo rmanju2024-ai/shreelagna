@@ -33,11 +33,24 @@ export default async function NewProfilePage({
   const draftPromise = draftRow
     ? supabase.from("profiles").select("*").eq("id", draftRow.id).maybeSingle()
     : Promise.resolve({ data: null });
-  const [[{ religions, communities }, lists], draftResult] = await Promise.all([
+  const photosPromise = draftRow
+    ? supabase
+        .from("media")
+        .select("id, storage_path")
+        .eq("profile_id", draftRow.id)
+        .eq("kind", "photo")
+        .order("created_at")
+    : Promise.resolve({ data: [] as { id: string; storage_path: string }[] });
+  const [[{ religions, communities }, lists], draftResult, photosResult] = await Promise.all([
     catalogsPromise,
     draftPromise,
+    photosPromise,
   ]);
   const draftValues = (draftResult.data as Record<string, unknown> | null) ?? undefined;
+  const photos = (photosResult.data ?? []).map((row) => ({
+    id: String(row.id),
+    storage_path: String(row.storage_path),
+  }));
   const draftName =
     typeof draftValues?.subject_full_name === "string" && draftValues.subject_full_name.trim()
       ? draftValues.subject_full_name.trim()
@@ -79,6 +92,8 @@ export default async function NewProfilePage({
               communities={communities ?? []}
               lists={lists}
               another={listed.length > 0}
+              userId={me.id}
+              photos={photos}
             />
           </div>
         </>

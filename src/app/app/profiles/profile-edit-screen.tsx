@@ -103,7 +103,7 @@ export async function ProfileEditScreen({
           <section className="form-3d-panel">
             <p className="form-3d-kicker">Photos</p>
             <h2 className="form-3d-title">
-              Photographs
+              Photo
               <span className="field-star" aria-hidden>
                 *
               </span>

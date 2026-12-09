@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { saveProfile } from "@/app/app/profiles/actions";
+import { ensureCreateDraft, saveProfile } from "@/app/app/profiles/actions";
+import { AlbumViewer } from "@/app/app/profiles/album-viewer";
 import { BirthDatePicker, BirthTimePicker } from "@/app/app/profiles/birth-date-picker";
 import {
   creatorRolesForForm,
@@ -69,6 +70,8 @@ export function ProfileForm({
   allowMobileOtp = true,
   another = false,
   startStep = 1,
+  userId,
+  photos = [],
 }: {
   values?: ProfileFormValues;
   religions: { id: string; name: string }[];
@@ -86,6 +89,8 @@ export function ProfileForm({
   allowMobileOtp?: boolean;
   another?: boolean;
   startStep?: number;
+  userId?: string;
+  photos?: { id: string; storage_path: string }[];
 }) {
   const d = PROFILE_FORM_DEFAULTS;
   const roles = creatorRolesForForm(values?.creator_relationship);
@@ -177,6 +182,8 @@ export function ProfileForm({
     </Field>
   );
   const [wizardStep, setWizardStep] = useState(clampWizardStep(startStep));
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   useEffect(() => {
     setWizardStep(clampWizardStep(startStep));
   }, [startStep]);
@@ -187,6 +194,19 @@ export function ProfileForm({
   function moveWizard(next: number) {
     setWizardStep(clampWizardStep(next));
     window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
+  }
+
+  async function startDraftForPhoto() {
+    if (photoBusy) return;
+    setPhotoBusy(true);
+    setPhotoError(null);
+    const result = await ensureCreateDraft();
+    if (!result.ok) {
+      setPhotoError(result.error);
+      setPhotoBusy(false);
+      return;
+    }
+    window.location.assign(`/app/profiles/new?draft=${result.id}&step=1`);
   }
 
   return (
@@ -268,20 +288,46 @@ export function ProfileForm({
       <section className={panelClass(1)} data-step="1">
         <p className="form-3d-kicker">Photos</p>
         <h2 className="form-3d-title">
-          Photographs
+          Photo
           <span className="field-star" aria-hidden>
             *
           </span>
         </h2>
         <div className="gold-ornament" />
         <p className="mt-3 text-sm text-[var(--muted)]">
-          A clear face photo helps families recognise you. You can add photographs after the first details are
-          saved, or choose Later and come back from Edit → Photos.
+          A clear face photo helps families recognise you. You can upload now, or choose Later.
         </p>
+        {values?.id && userId ? (
+          <div className="album-trio mt-4">
+            <AlbumViewer photos={photos} profileId={values.id} userId={userId} editable framed />
+          </div>
+        ) : (
+          <div className="album-trio mt-4">
+            <button
+              type="button"
+              className="album-stage album-empty album-add"
+              disabled={photoBusy}
+              onClick={() => void startDraftForPhoto()}
+            >
+              <p>{photoBusy ? "Preparing…" : "Photo"}</p>
+              <span>Tap to upload · JPEG, PNG or WebP</span>
+            </button>
+          </div>
+        )}
+        {photoError ? (
+          <p className="mt-3 rounded-xl border border-red-200 bg-white px-4 py-3 text-sm text-red-800">
+            {photoError}
+          </p>
+        ) : null}
         <div className="form-3d-actions mt-6">
-          <button type="button" className={btnHero} onClick={() => moveWizard(2)}>
+          <button type="button" className={btnHeroGhost} onClick={() => moveWizard(2)}>
             Later
           </button>
+          {values?.id ? (
+            <button type="button" className={btnHero} onClick={() => moveWizard(2)}>
+              Next
+            </button>
+          ) : null}
         </div>
       </section>
       ) : null}

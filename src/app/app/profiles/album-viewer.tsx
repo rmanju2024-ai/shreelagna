@@ -236,8 +236,8 @@ export function AlbumViewer({
         </div>
       ) : editable ? (
         <label className="album-stage album-empty album-add">
-          <p>{busy ? "Saving…" : "Add a photograph to complete the profile"}</p>
-          <span>JPEG, PNG or WebP — at least one is required</span>
+          <p>{busy ? "Saving…" : "Photo"}</p>
+          <span>Tap to upload · JPEG, PNG or WebP</span>
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp"

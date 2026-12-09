@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { enrichFormLists, listsFromSeed } from "@/lib/profile/form-lists-seed";
 import { ProfileForm } from "./profile-form";
 
-vi.mock("@/app/app/profiles/actions", () => ({ saveProfile: vi.fn() }));
+vi.mock("@/app/app/profiles/actions", () => ({
+  saveProfile: vi.fn(),
+  ensureCreateDraft: vi.fn(),
+}));
 vi.mock("@/app/app/profiles/mobile-otp-field", () => ({
   MobileOtpField: ({ staffView }: { staffView?: boolean }) => (
     <div data-testid="mobile-otp">{staffView ? "staff-locked" : "member-otp"}</div>

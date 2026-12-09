@@ -26,7 +26,7 @@ export const PROFILE_SECTION_NAV = [
 export type ProfileNavId = (typeof PROFILE_SECTION_NAV)[number]["id"];
 
 const CREATE_STEP_HINTS: Record<ProfileNavId, string> = {
-  album: "Optional — add a clear face photo now, or choose Later and come back after setup",
+  album: "Optional — add a photo now, or choose Later",
   personal: "Who, identity and contact",
   about: "Introduce yourself in the way that feels natural — words, video, or voice later. No mobile, email, or address",
   work: "Education, occupation and income",
