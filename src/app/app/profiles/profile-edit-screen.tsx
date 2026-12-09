@@ -14,6 +14,7 @@ import {
 } from "@/lib/profile/sections";
 import { btnHero, btnHeroGhost } from "@/lib/ui/classes";
 import { watermarkLine } from "@/lib/brand";
+import { MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 import { displayFirstName } from "@/lib/profile/options";
 import { FieldMark } from "@/app/app/profiles/field-mark";
 import { StudioTabRail } from "@/app/app/profiles/profile-studio";
@@ -110,7 +111,7 @@ export async function ProfileEditScreen({
             </h2>
             <div className="gold-ornament" />
             <p className="mt-3 text-sm text-[var(--muted)]">
-              Up to three photos. First slot is the main face photo.
+              Up to {MAX_PHOTOS_PER_PROFILE} photos. First slot is the main face photo.
             </p>
             <div className="mt-4">
               <AlbumViewer

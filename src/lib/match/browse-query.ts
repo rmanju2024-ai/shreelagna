@@ -1,6 +1,7 @@
 import { pickPrimaryPhotoMap } from "@/lib/match/inbox-card";
 import { discoverPhotosVisible } from "@/lib/match/photo-privacy";
 import { discoverFiltersPayload, type BrowseFilters } from "@/lib/match/browse-filters";
+import { MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 
 export const BROWSE_PROFILE_SELECT_STAR: string = "*, religions(name), communities(name)";
 export const LOOK_PROFILE_SELECT =
@@ -110,7 +111,7 @@ export async function loadDiscoverPhotos(rpc: DiscoverRpc, mine: string, ids: st
     if (typeof row.accepted !== "boolean"
       || !discoverPhotosVisible({ hideUntilAccept: row.hideUntilAccept, accepted: row.accepted })) continue;
     if (!Array.isArray(row.paths) || !row.paths.every((path) => typeof path === "string" && path.trim())) continue;
-    result.set(row.id, [...new Set<string>(row.paths)].slice(0, 3));
+    result.set(row.id, [...new Set<string>(row.paths)].slice(0, MAX_PHOTOS_PER_PROFILE));
   }
   return result;
 }

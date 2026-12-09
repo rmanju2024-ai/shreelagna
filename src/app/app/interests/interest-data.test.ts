@@ -70,11 +70,11 @@ describe("member Interests data", () => {
     expect(interestPhotoVisibility(undefined, false).visible).toBe(false);
   });
 
-  it("keeps a late primary photo first in the three-photo album", () => {
+  it("keeps a late primary photo first in the two-photo album", () => {
     const photos = ["one", "two", "three", "  one", "four"].map((storage_path, index) => ({
       profile_id: "a", storage_path, is_primary: index === 4,
     }));
-    expect(interestPhotoAlbums(photos).get("a")).toEqual(["four", "one", "two"]);
+    expect(interestPhotoAlbums(photos).get("a")).toEqual(["four", "one"]);
   });
 });
 

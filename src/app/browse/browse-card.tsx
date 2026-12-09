@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 
 export const BROWSE_PHOTO_ROTATE_MS = 10_000;
 export const FEATURED_MATCH_FLOOR = 80;
@@ -50,7 +51,7 @@ export type BrowseCardNote = {
 
 export function browseCardAlbum(note: BrowseCardNote): string[] {
   const urls = (note.photoUrls ?? []).filter(Boolean);
-  if (urls.length) return [...new Set(urls)].slice(0, 3);
+  if (urls.length) return [...new Set(urls)].slice(0, MAX_PHOTOS_PER_PROFILE);
   return note.photoUrl ? [note.photoUrl] : [];
 }
 

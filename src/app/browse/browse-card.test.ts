@@ -6,12 +6,11 @@ function note(partial: Partial<BrowseCardNote> = {}): BrowseCardNote {
 }
 
 describe("browseCardAlbum", () => {
-  it("uses up to three unique photos and falls back to the cover", () => {
+  it("uses up to two unique photos and falls back to the cover", () => {
     expect(browseCardAlbum(note({ photoUrl: "a.jpg" }))).toEqual(["a.jpg"]);
     expect(browseCardAlbum(note({ photoUrl: "a.jpg", photoUrls: ["a.jpg", "b.jpg", "c.jpg", "d.jpg"] }))).toEqual([
       "a.jpg",
       "b.jpg",
-      "c.jpg",
     ]);
   });
 });

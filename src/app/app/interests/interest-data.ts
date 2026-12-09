@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PrimaryPhotoRow } from "@/lib/match/inbox-card";
 import { inboxPhotoVisible } from "@/lib/match/photo-privacy";
+import { MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 import { isListedProfileStatus } from "@/lib/profile/visibility";
 
 type QueryError = { code?: string; message?: string; details?: string; hint?: string };
@@ -101,12 +102,12 @@ export function interestPhotoAlbums(rows: PrimaryPhotoRow[]) {
     const path = row.storage_path?.trim();
     if (!path) continue;
     const album = albums.get(row.profile_id) ?? [];
-    if (!album.includes(path) && album.length < 3) album.push(path);
+    if (!album.includes(path) && album.length < MAX_PHOTOS_PER_PROFILE) album.push(path);
     albums.set(row.profile_id, album);
     if (row.is_primary) primary.set(row.profile_id, path);
   }
   for (const [id, path] of primary) {
-    albums.set(id, [path, ...(albums.get(id) ?? []).filter((item) => item !== path)].slice(0, 3));
+    albums.set(id, [path, ...(albums.get(id) ?? []).filter((item) => item !== path)].slice(0, MAX_PHOTOS_PER_PROFILE));
   }
   return albums;
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ensureCreateDraft, saveProfile } from "@/app/app/profiles/actions";
 import { AlbumViewer } from "@/app/app/profiles/album-viewer";
+import { MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 import { BirthDatePicker, BirthTimePicker } from "@/app/app/profiles/birth-date-picker";
 import {
   creatorRolesForForm,
@@ -309,7 +310,7 @@ export function ProfileForm({
         </h2>
         <div className="gold-ornament" />
         <p className="mt-3 text-sm text-[var(--muted)]">
-          Up to three photos. Clear face photo first. Upload now, or Later.
+          Up to {MAX_PHOTOS_PER_PROFILE} photos. Clear face photo first. Upload now, or Later.
         </p>
         {values?.id && userId ? (
           <div className="mt-4">
@@ -317,7 +318,7 @@ export function ProfileForm({
           </div>
         ) : (
           <div className="album-slots mt-4" role="list" aria-label="Photo album">
-            {[0, 1, 2].map((slot) => (
+            {Array.from({ length: MAX_PHOTOS_PER_PROFILE }, (_, slot) => (
               <button
                 key={slot}
                 type="button"
