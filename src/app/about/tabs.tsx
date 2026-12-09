@@ -9,6 +9,7 @@ import { SupportRequests } from "@/app/about/support-requests";
 import { ContactForm } from "@/app/contact/contact-form";
 import { contactTopic } from "@/lib/desk/contact-topics";
 import { isOpenTicket, type MemberSupportRequest } from "@/lib/desk/tickets";
+import { TrustPromisePanel } from "@/components/trust-promise";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 
 type Tab = "about" | "help" | "requests" | "faq";
@@ -91,27 +92,8 @@ function AboutContent({ user }: { user: boolean }) {
         ))}
       </div>
 
-      <section className={`${cardClass} about-trust`} aria-label="Why families trust Marriage Connect">
-        <p className="about-trust-kicker">Why families trust us</p>
-        <h2 className="font-[family-name:var(--font-display)]">Safety is given high priority</h2>
-        <ul className="about-trust-list">
-          <li>
-            <strong>Mobile verified</strong>
-            <span>Serious listings confirm a mobile number.</span>
-          </li>
-          <li>
-            <strong>Staff reviewed</strong>
-            <span>Completed profiles go In review before Live.</span>
-          </li>
-          <li>
-            <strong>Private by default</strong>
-            <span>Photos and contact stay hidden until you choose.</span>
-          </li>
-          <li>
-            <strong>Safety first</strong>
-            <span>Review, privacy, and reporting before chat opens wide.</span>
-          </li>
-        </ul>
+      <section className="about-trust" aria-label="Why families trust Marriage Connect">
+        <TrustPromisePanel />
       </section>
 
       {user ? null : (
