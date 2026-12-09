@@ -42,7 +42,10 @@ describe("ActingAsBarClient", () => {
     expect(screen.getByText(/Krishna/)).toBeTruthy();
     expect(screen.getByText(/Bride/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Switch" }));
-    expect(await screen.findByRole("listbox", { name: "Switch profile" })).toBeTruthy();
+    const menu = await screen.findByRole("listbox", { name: "Switch profile" });
+    expect(menu.className).toContain("is-anchored");
+    expect(menu.className).not.toContain("is-sheet");
+    expect((menu as HTMLElement).style.top).not.toBe("");
     expect(screen.getByRole("button", { name: /Arjun/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Manage on Home/ }).getAttribute("href")).toBe("/?pick=1");
   });

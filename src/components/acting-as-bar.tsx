@@ -72,14 +72,15 @@ export function ActingAsBarClient({
         typeof window.matchMedia === "function"
           ? window.matchMedia("(max-width: 820px)").matches
           : window.innerWidth <= 820;
-      if (mobile) {
-        setMenuBox({ top: 0, right: 0, width: 0 });
-        return;
-      }
+      const gutter = mobile ? 12 : 12;
+      const width = mobile
+        ? Math.min(window.innerWidth - gutter * 2, 22 * 16)
+        : Math.min(18 * 16, window.innerWidth - gutter * 2);
+      // Always drop under the Switch control (top-right) — never a bottom sheet over the dock.
       setMenuBox({
-        top: rect.bottom + 6,
-        right: Math.max(12, window.innerWidth - rect.right),
-        width: Math.min(18 * 16, window.innerWidth - 24),
+        top: Math.max(gutter, rect.bottom + 6),
+        right: Math.max(gutter, window.innerWidth - rect.right),
+        width,
       });
     }
     place();
@@ -116,20 +117,17 @@ export function ActingAsBarClient({
   const canSwitch = others.length > 0;
 
   const menu =
-    open && !busy && portalHost ? (
+    open && !busy && portalHost && menuBox ? (
       <div
         ref={menuRef}
         id={menuId}
-        className={`acting-as-bar-menu${menuBox && menuBox.width === 0 ? " is-sheet" : " is-anchored"}`}
-        style={
-          menuBox && menuBox.width > 0
-            ? {
-                top: menuBox.top,
-                right: menuBox.right,
-                width: menuBox.width,
-              }
-            : undefined
-        }
+        className="acting-as-bar-menu is-anchored"
+        style={{
+          top: menuBox.top,
+          right: menuBox.right,
+          width: menuBox.width,
+          maxHeight: `min(50dvh, calc(100dvh - ${menuBox.top + 72}px))`,
+        }}
         role="listbox"
         aria-label="Switch profile"
       >
