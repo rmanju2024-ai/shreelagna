@@ -39,7 +39,14 @@ export const metadata: Metadata = {
   description:
     SITE_TAGLINE,
   applicationName: "Marriage Connect.in",
-  icons: { apple: { url: "/pwa-icon-192.png", sizes: "192x192", type: "image/png" } },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon", type: "image/png", sizes: "32x32" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    apple: { url: "/pwa-icon-192.png", sizes: "192x192", type: "image/png" },
+  },
   appleWebApp: {
     capable: true,
     title: "Marriage Connect.in",

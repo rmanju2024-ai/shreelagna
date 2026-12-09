@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
-import { rememberDiscoverScroll } from "@/lib/ui/body-scroll-lock";
+import { rememberDiscoverPlace } from "@/lib/ui/body-scroll-lock";
 
 export const BROWSE_PHOTO_ROTATE_MS = 10_000;
 export const FEATURED_MATCH_FLOOR = 80;
@@ -188,8 +188,8 @@ export function BrowseCard({ note, priority = false }: { note: BrowseCardNote; p
         className="sx-card-link"
         prefetch={false}
         scroll={false}
-        onPointerDown={() => rememberDiscoverScroll()}
-        onClick={() => rememberDiscoverScroll()}
+        onPointerDown={() => rememberDiscoverPlace()}
+        onClick={() => rememberDiscoverPlace()}
       >
         <CardPhoto note={note} priority={priority} featured={featured} />
         <div className="sx-body">

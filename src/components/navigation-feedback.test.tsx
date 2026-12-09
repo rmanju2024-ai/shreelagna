@@ -78,5 +78,15 @@ describe("NavigationFeedback", () => {
     expect(scrollTo).toHaveBeenCalledWith(0, 960);
     vi.unstubAllGlobals();
   });
+
+  it("does not overwrite a remembered deep scroll with zero when a peek opens", () => {
+    sessionStorage.setItem("sl-discover-scroll", "1400");
+    nav.pathname = "/browse";
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(0);
+    const { rerender } = render(<NavigationFeedback />);
+    nav.pathname = "/browse/profile-1";
+    rerender(<NavigationFeedback />);
+    expect(sessionStorage.getItem("sl-discover-scroll")).toBe("1400");
+  });
 });
 

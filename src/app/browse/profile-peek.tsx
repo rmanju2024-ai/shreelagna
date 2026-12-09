@@ -6,9 +6,12 @@ import { useRouter } from "next/navigation";
 import { btnGhost } from "@/lib/ui/classes";
 import { useIsClient } from "@/lib/ui/use-is-client";
 import {
+  captureDiscoverScroll,
+  holdDiscoverScroll,
   lockBodyScroll,
+  readDiscoverPath,
+  readDiscoverScroll,
   rememberDiscoverScroll,
-  restoreDiscoverScroll,
   unlockBodyScroll,
 } from "@/lib/ui/body-scroll-lock";
 
@@ -19,17 +22,21 @@ export function ProfilePeek({ children }: { children: ReactNode }) {
   const scrollY = useRef(0);
 
   const close = () => {
+    const y = scrollY.current || readDiscoverScroll() || 0;
+    rememberDiscoverScroll(y);
     // Unlock before history changes so Next/back cannot land on scrollY 0.
-    unlockBodyScroll(scrollY.current);
-    router.back();
-    restoreDiscoverScroll(scrollY.current);
+    unlockBodyScroll(y);
+    const listHref = readDiscoverPath() || "/browse";
+    // replace avoids history scroll restoration to an old top position.
+    router.replace(listHref, { scroll: false });
+    holdDiscoverScroll(y, 600);
   };
 
   useEffect(() => {
     if (!mounted) return;
     const opener = document.activeElement;
-    scrollY.current = window.scrollY;
-    rememberDiscoverScroll(scrollY.current);
+    // Prefer the pre-click remembered Y if Next already jumped the window to 0.
+    scrollY.current = captureDiscoverScroll(window.scrollY);
     lockBodyScroll(scrollY.current);
     closeRef.current?.focus({ preventScroll: true });
 
@@ -44,7 +51,7 @@ export function ProfilePeek({ children }: { children: ReactNode }) {
       if (opener instanceof HTMLElement && opener.isConnected) {
         opener.focus({ preventScroll: true });
       }
-      restoreDiscoverScroll(scrollY.current);
+      holdDiscoverScroll(scrollY.current, 600);
     };
   }, [mounted]);
 

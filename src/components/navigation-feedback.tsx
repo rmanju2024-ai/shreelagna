@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { NAV_PROGRESS_DONE, NAV_PROGRESS_START } from "@/lib/nav/progress";
 import { isBrowseProfilePath, isBrowseSurfacePath, shouldScrollNavToTop } from "@/lib/nav/scroll-policy";
-import { rememberDiscoverScroll, restoreDiscoverScroll } from "@/lib/ui/body-scroll-lock";
+import { captureDiscoverScroll, holdDiscoverScroll, rememberDiscoverPath } from "@/lib/ui/body-scroll-lock";
 
 export function NavigationFeedback() {
   const pathname = usePathname();
@@ -26,18 +26,19 @@ export function NavigationFeedback() {
       isBrowseSurfacePath(pathname) &&
       !isBrowseProfilePath(pathname)
     ) {
-      restoreDiscoverScroll();
+      holdDiscoverScroll(undefined, 600);
       return;
     }
 
-    // Opening a peek: remember the list place before Next can move it.
+    // Opening a peek: keep the pre-click place (do not overwrite with post-nav 0).
     if (
       prev &&
       isBrowseSurfacePath(prev) &&
       !isBrowseProfilePath(prev) &&
       isBrowseProfilePath(pathname)
     ) {
-      rememberDiscoverScroll(window.scrollY);
+      rememberDiscoverPath(prev.includes("?") || !query ? prev : `${prev}?${query}`);
+      captureDiscoverScroll(window.scrollY);
       return;
     }
 

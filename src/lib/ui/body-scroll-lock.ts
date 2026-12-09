@@ -1,4 +1,10 @@
 const SCROLL_KEY = "sl-discover-scroll";
+const PATH_KEY = "sl-discover-path";
+
+function currentPath() {
+  if (typeof window === "undefined") return "/browse";
+  return `${window.location.pathname}${window.location.search}`;
+}
 
 /** Remember Discover window scroll so peek open/close cannot lose the list place. */
 export function rememberDiscoverScroll(y = typeof window !== "undefined" ? window.scrollY : 0) {
@@ -8,6 +14,39 @@ export function rememberDiscoverScroll(y = typeof window !== "undefined" ? windo
   } catch {
     /* private mode */
   }
+}
+
+/** Remember the Discover list URL under a soft profile peek. */
+export function rememberDiscoverPath(path = currentPath()) {
+  if (typeof window === "undefined") return;
+  try {
+    if (!path.startsWith("/browse")) return;
+    // Never store a profile peek URL as the return target.
+    if (/^\/browse\/(?!results\/?$|filter\/?$)[^/]+\/?$/.test(path.split("?")[0]!)) return;
+    sessionStorage.setItem(PATH_KEY, path);
+  } catch {
+    /* private mode */
+  }
+}
+
+export function rememberDiscoverPlace(
+  y = typeof window !== "undefined" ? window.scrollY : 0,
+  path = currentPath(),
+) {
+  rememberDiscoverScroll(y);
+  rememberDiscoverPath(path);
+}
+
+/**
+ * Capture scroll for a peek open.
+ * Next soft-nav often jumps to 0 before React effects run — never clobber a
+ * deeper remembered place with that post-nav zero.
+ */
+export function captureDiscoverScroll(y = typeof window !== "undefined" ? window.scrollY : 0) {
+  const prev = readDiscoverScroll();
+  if (y <= 0 && prev != null && prev > 0) return prev;
+  rememberDiscoverScroll(y);
+  return y;
 }
 
 export function readDiscoverScroll(): number | null {
@@ -22,20 +61,37 @@ export function readDiscoverScroll(): number | null {
   }
 }
 
+export function readDiscoverPath(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(PATH_KEY);
+    if (!raw || !raw.startsWith("/browse")) return null;
+    return raw;
+  } catch {
+    return null;
+  }
+}
+
 export function restoreDiscoverScroll(fallback?: number | null) {
   if (typeof window === "undefined") return;
   const y = fallback ?? readDiscoverScroll();
   if (y == null) return;
-  const apply = () => {
-    window.scrollTo(0, y);
-    document.documentElement.scrollTop = y;
-    document.body.scrollTop = y;
-  };
-  apply();
-  requestAnimationFrame(() => {
-    apply();
-    requestAnimationFrame(apply);
-  });
+  window.scrollTo(0, y);
+  document.documentElement.scrollTop = y;
+  document.body.scrollTop = y;
+}
+
+/** Keep restoring for a short window while Next settles history/scroll. */
+export function holdDiscoverScroll(y?: number | null, ms = 450) {
+  if (typeof window === "undefined") return;
+  const target = y ?? readDiscoverScroll();
+  if (target == null) return;
+  restoreDiscoverScroll(target);
+  const start = performance.now();
+  const id = window.setInterval(() => {
+    restoreDiscoverScroll(target);
+    if (performance.now() - start >= ms) window.clearInterval(id);
+  }, 50);
 }
 
 type LockState = {
@@ -56,12 +112,12 @@ let lockState: LockState | null = null;
  */
 export function lockBodyScroll(y = typeof window !== "undefined" ? window.scrollY : 0) {
   if (typeof document === "undefined") return y;
-  rememberDiscoverScroll(y);
+  const saved = captureDiscoverScroll(y);
   if (lockState) return lockState.y;
 
   const body = document.body;
   lockState = {
-    y,
+    y: saved,
     prevOverflow: body.style.overflow,
     prevPosition: body.style.position,
     prevTop: body.style.top,
@@ -70,12 +126,12 @@ export function lockBodyScroll(y = typeof window !== "undefined" ? window.scroll
     prevWidth: body.style.width,
   };
   body.style.position = "fixed";
-  body.style.top = `-${y}px`;
+  body.style.top = `-${saved}px`;
   body.style.left = "0";
   body.style.right = "0";
   body.style.width = "100%";
   body.style.overflow = "hidden";
-  return y;
+  return saved;
 }
 
 export function unlockBodyScroll(restoreY?: number | null, opts?: { restore?: boolean }) {
@@ -101,7 +157,10 @@ export function unlockBodyScroll(restoreY?: number | null, opts?: { restore?: bo
     body.style.removeProperty("width");
   }
 
-  if (shouldRestore) restoreDiscoverScroll(y);
+  if (shouldRestore) {
+    rememberDiscoverScroll(y);
+    holdDiscoverScroll(y);
+  }
 }
 
 export function isBodyScrollLocked() {
