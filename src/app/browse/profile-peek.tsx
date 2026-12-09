@@ -8,8 +8,8 @@ import { btnGhost } from "@/lib/ui/classes";
 import { useIsClient } from "@/lib/ui/use-is-client";
 import {
   captureDiscoverScroll,
-  holdDiscoverScroll,
   lockBodyScroll,
+  pinDiscoverScroll,
   readDiscoverPath,
   readDiscoverScroll,
   unlockBodyScroll,
@@ -28,20 +28,19 @@ export function ProfilePeek({ children }: { children: ReactNode }) {
     const y = scrollY.current || readDiscoverScroll() || 0;
     const fallback = readDiscoverPath() || "/browse";
 
-    // Unlock first so the list is not stuck under position:fixed during back().
     unlockBodyScroll(y);
-    // Soft peeks must use history back — replace remounts Discover (refresh loop).
+    // Soft peeks must use history back so Discover stays mounted underneath.
     router.back();
-    holdDiscoverScroll(y);
+    pinDiscoverScroll(400, y);
 
-    // Only if back did not leave the peek URL, fall back once — never on a timer race.
     window.setTimeout(() => {
       if (!isBrowseProfilePath(window.location.pathname)) {
-        holdDiscoverScroll(y);
+        pinDiscoverScroll(200, y);
         return;
       }
+      // Back failed — leave the peek once without remount loops.
       router.replace(fallback, { scroll: false });
-      holdDiscoverScroll(y);
+      pinDiscoverScroll(300, y);
     }, 280);
   };
 
@@ -49,7 +48,6 @@ export function ProfilePeek({ children }: { children: ReactNode }) {
     if (!mounted) return;
     closing.current = false;
     const opener = document.activeElement;
-    // Prefer the pre-click remembered Y if Next already jumped the window to 0.
     scrollY.current = captureDiscoverScroll(window.scrollY);
     lockBodyScroll(scrollY.current);
     closeRef.current?.focus({ preventScroll: true });
@@ -60,13 +58,12 @@ export function ProfilePeek({ children }: { children: ReactNode }) {
     window.addEventListener("pagehide", onPageHide);
     return () => {
       window.removeEventListener("pagehide", onPageHide);
-      // close() already unlocked; only clean up if the peek unmounted another way.
       if (!closing.current) unlockBodyScroll(scrollY.current);
       else unlockBodyScroll(scrollY.current, { restore: false });
       if (opener instanceof HTMLElement && opener.isConnected) {
         opener.focus({ preventScroll: true });
       }
-      if (closing.current) holdDiscoverScroll(scrollY.current);
+      if (closing.current) pinDiscoverScroll(300, scrollY.current);
     };
   }, [mounted]);
 
@@ -81,7 +78,6 @@ export function ProfilePeek({ children }: { children: ReactNode }) {
         aria-labelledby="portrait-peek-title"
         onClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => {
-          // A photo, video or verification overlay gets the keyboard first.
           if (document.querySelector(".pv-lightbox, .pv-mobile-pop, dialog[open]")) return;
           if (event.key === "Escape") {
             event.preventDefault();

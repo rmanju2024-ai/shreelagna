@@ -18,6 +18,9 @@ afterEach(() => {
   cleanup();
   nav.pathname = "/";
   nav.search = "";
+  sessionStorage.clear();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("NavigationFeedback", () => {
@@ -56,41 +59,57 @@ describe("NavigationFeedback", () => {
 
   it("does not yank Discover to the top when a profile peek opens", () => {
     nav.pathname = "/browse";
+    sessionStorage.setItem("sl-discover-scroll", "1400");
     const scrollTo = vi.fn();
     vi.stubGlobal("scrollTo", scrollTo);
+    let frames = 0;
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      frames += 1;
+      if (frames > 2) return 1;
+      cb(performance.now() + frames * 40);
+      return frames;
+    });
     const { rerender } = render(<NavigationFeedback />);
     scrollTo.mockClear();
     nav.pathname = "/browse/profile-1";
     rerender(<NavigationFeedback />);
-    expect(scrollTo).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
+    // May pin to remembered Y, but must never use the normal nav reset to 0.
+    expect(scrollTo.mock.calls.some((call) => call[0] === 0 && call[1] === 0)).toBe(false);
   });
 
   it("restores Discover scroll when a profile peek closes", () => {
-    vi.useFakeTimers();
     sessionStorage.setItem("sl-discover-scroll", "960");
     nav.pathname = "/browse/profile-1";
     const scrollTo = vi.fn();
     vi.stubGlobal("scrollTo", scrollTo);
+    let frames = 0;
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      frames += 1;
+      if (frames > 2) return 1;
+      cb(performance.now() + frames * 40);
+      return frames;
+    });
     const { rerender } = render(<NavigationFeedback />);
     scrollTo.mockClear();
     nav.pathname = "/browse";
     rerender(<NavigationFeedback />);
     expect(scrollTo).toHaveBeenCalledWith(0, 960);
-    vi.advanceTimersByTime(130);
-    expect(scrollTo.mock.calls.every((call) => call[0] === 0 && call[1] === 960)).toBe(true);
-    vi.unstubAllGlobals();
-    vi.useRealTimers();
   });
 
   it("does not overwrite a remembered deep scroll with zero when a peek opens", () => {
     sessionStorage.setItem("sl-discover-scroll", "1400");
     nav.pathname = "/browse";
     vi.spyOn(window, "scrollY", "get").mockReturnValue(0);
+    let frames = 0;
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      frames += 1;
+      if (frames > 2) return 1;
+      cb(performance.now() + frames * 40);
+      return frames;
+    });
     const { rerender } = render(<NavigationFeedback />);
     nav.pathname = "/browse/profile-1";
     rerender(<NavigationFeedback />);
     expect(sessionStorage.getItem("sl-discover-scroll")).toBe("1400");
   });
 });
-

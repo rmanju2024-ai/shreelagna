@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   captureDiscoverScroll,
   clearDiscoverScrollHold,
-  holdDiscoverScroll,
   lockBodyScroll,
+  pinDiscoverScroll,
   readDiscoverPath,
   readDiscoverScroll,
   rememberDiscoverPlace,
@@ -17,6 +17,8 @@ import {
 afterEach(() => {
   clearDiscoverScrollHold();
   unlockBodyScroll(0, { restore: false });
+  document.documentElement.removeAttribute("style");
+  document.documentElement.removeAttribute("data-peek-open");
   document.body.removeAttribute("style");
   sessionStorage.clear();
   vi.restoreAllMocks();
@@ -42,35 +44,39 @@ describe("body scroll lock", () => {
     expect(readDiscoverPath()).toBe("/browse/results?view=smart");
   });
 
-  it("locks with position fixed so overflow alone cannot jump to the top", () => {
-    vi.spyOn(window, "scrollY", "get").mockReturnValue(1200);
-    lockBodyScroll(1200);
-    expect(document.body.style.position).toBe("fixed");
-    expect(document.body.style.top).toBe("-1200px");
-    expect(document.body.style.overflow).toBe("hidden");
+  it("locks with overflow only — never position fixed", () => {
+    rememberDiscoverScroll(1200);
+    lockBodyScroll(0);
+    expect(document.body.style.position).not.toBe("fixed");
+    expect(document.documentElement.dataset.peekOpen).toBe("1");
+    expect(document.documentElement.style.overflow).toBe("hidden");
     expect(readDiscoverScroll()).toBe(1200);
   });
 
   it("unlocks and restores the remembered place", () => {
     const scrollTo = vi.fn();
     vi.stubGlobal("scrollTo", scrollTo);
+    rememberDiscoverScroll(640);
     lockBodyScroll(640);
     unlockBodyScroll();
-    expect(document.body.style.position).toBe("");
+    expect(document.documentElement.dataset.peekOpen).toBeUndefined();
     expect(scrollTo).toHaveBeenCalledWith(0, 640);
   });
 
-  it("holdDiscoverScroll retries a couple times without an interval loop", () => {
-    vi.useFakeTimers();
+  it("pinDiscoverScroll fights a jump back to the top briefly", () => {
     const scrollTo = vi.fn();
     vi.stubGlobal("scrollTo", scrollTo);
+    let frames = 0;
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(0);
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      frames += 1;
+      if (frames > 3) return 1;
+      cb(performance.now() + frames * 40);
+      return frames;
+    });
     rememberDiscoverScroll(720);
-    holdDiscoverScroll(720);
+    pinDiscoverScroll(100, 720);
     expect(scrollTo).toHaveBeenCalledWith(0, 720);
-    scrollTo.mockClear();
-    vi.advanceTimersByTime(130);
-    expect(scrollTo.mock.calls.length).toBeGreaterThanOrEqual(1);
-    expect(scrollTo.mock.calls.length).toBeLessThanOrEqual(3);
   });
 
   it("restoreDiscoverScroll applies immediately", () => {

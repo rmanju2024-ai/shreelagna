@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { NAV_PROGRESS_DONE, NAV_PROGRESS_START } from "@/lib/nav/progress";
 import { isBrowseProfilePath, isBrowseSurfacePath, shouldScrollNavToTop } from "@/lib/nav/scroll-policy";
-import { captureDiscoverScroll, holdDiscoverScroll, rememberDiscoverPath } from "@/lib/ui/body-scroll-lock";
+import { captureDiscoverScroll, pinDiscoverScroll, rememberDiscoverPath } from "@/lib/ui/body-scroll-lock";
 
 export function NavigationFeedback() {
   const pathname = usePathname();
@@ -26,7 +26,7 @@ export function NavigationFeedback() {
       isBrowseSurfacePath(pathname) &&
       !isBrowseProfilePath(pathname)
     ) {
-      holdDiscoverScroll();
+      pinDiscoverScroll(400);
       return;
     }
 
@@ -38,7 +38,8 @@ export function NavigationFeedback() {
       isBrowseProfilePath(pathname)
     ) {
       rememberDiscoverPath(prev.includes("?") || !query ? prev : `${prev}?${query}`);
-      captureDiscoverScroll(window.scrollY);
+      const y = captureDiscoverScroll(window.scrollY);
+      pinDiscoverScroll(500, y);
       return;
     }
 

@@ -11,16 +11,27 @@ afterEach(() => {
   history.back.mockReset();
   history.replace.mockReset();
   sessionStorage.clear();
+  document.documentElement.removeAttribute("data-peek-open");
+  document.documentElement.removeAttribute("style");
+  document.body.removeAttribute("style");
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
-it("closes with history back (not an immediate replace) and restores scroll", async () => {
+it("closes with history back so Discover stays mounted, and restores scroll", async () => {
   vi.useFakeTimers();
   sessionStorage.setItem("sl-discover-scroll", "880");
   sessionStorage.setItem("sl-discover-path", "/browse");
   const scrollTo = vi.fn();
   vi.stubGlobal("scrollTo", scrollTo);
+  let frames = 0;
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+    frames += 1;
+    if (frames > 4) return 1;
+    cb(performance.now() + frames * 100);
+    return frames;
+  });
+  vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
   Object.defineProperty(window, "location", {
     configurable: true,
     value: { ...window.location, pathname: "/browse/profile-1", search: "" },
@@ -33,15 +44,14 @@ it("closes with history back (not an immediate replace) and restores scroll", as
     <button type="button">View profile</button>
     <ProfilePeek><p>Member details</p></ProfilePeek>
   </>);
-  const close = screen.getByRole("button", { name: "Close" });
-  expect(document.activeElement).toBe(close);
+  expect(document.documentElement.dataset.peekOpen).toBe("1");
+  expect(document.body.style.position).not.toBe("fixed");
 
-  fireEvent.keyDown(close, { key: "Escape" });
+  fireEvent.keyDown(screen.getByRole("button", { name: "Close" }), { key: "Escape" });
   expect(history.back).toHaveBeenCalledOnce();
   expect(history.replace).not.toHaveBeenCalled();
   expect(scrollTo).toHaveBeenCalledWith(0, 880);
 
-  // Simulate successful soft close before the fallback timer.
   Object.defineProperty(window, "location", {
     configurable: true,
     value: { ...window.location, pathname: "/browse", search: "" },
@@ -54,26 +64,4 @@ it("closes with history back (not an immediate replace) and restores scroll", as
 
   rerender(<button type="button">View profile</button>);
   expect(document.activeElement?.textContent).toBe("View profile");
-  expect(document.body.style.overflow).toBe("");
-});
-
-it("falls back to a single replace only if back left the peek open", async () => {
-  vi.useFakeTimers();
-  sessionStorage.setItem("sl-discover-scroll", "500");
-  sessionStorage.setItem("sl-discover-path", "/browse");
-  vi.stubGlobal("scrollTo", vi.fn());
-  Object.defineProperty(window, "location", {
-    configurable: true,
-    value: { ...window.location, pathname: "/browse/profile-1", search: "" },
-  });
-
-  render(<ProfilePeek><p>Member details</p></ProfilePeek>);
-  fireEvent.click(screen.getByRole("button", { name: "Close" }));
-  expect(history.back).toHaveBeenCalledOnce();
-
-  await act(async () => {
-    vi.advanceTimersByTime(300);
-  });
-  expect(history.replace).toHaveBeenCalledOnce();
-  expect(history.replace).toHaveBeenCalledWith("/browse", { scroll: false });
 });

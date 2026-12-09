@@ -24,11 +24,13 @@ export function hasOpenOverlay(root: ParentNode = document): boolean {
 export function syncBodyScrollLockForResume(root: ParentNode = document): "locked" | "released" | "noop" {
   if (typeof document === "undefined") return "noop";
   if (hasOpenOverlay(root)) {
-    if (isBodyScrollLocked() || document.body.style.overflow === "hidden") return "noop";
+    if (isBodyScrollLocked()) return "noop";
     lockBodyScroll(readDiscoverScroll() ?? window.scrollY);
     return "locked";
   }
-  if (!isBodyScrollLocked() && !document.body.style.overflow) return "noop";
+  if (!isBodyScrollLocked() && !document.body.style.overflow && !document.documentElement.style.overflow) {
+    return "noop";
+  }
   unlockBodyScroll(readDiscoverScroll());
   return "released";
 }
