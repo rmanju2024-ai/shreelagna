@@ -1,18 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { NAV_PROGRESS_DONE, NAV_PROGRESS_START } from "@/lib/nav/progress";
+import { shouldScrollNavToTop } from "@/lib/nav/scroll-policy";
 
 export function NavigationFeedback() {
   const pathname = usePathname();
   const search = useSearchParams();
   const query = search.toString();
   const [loading, setLoading] = useState(false);
+  const previousPath = useRef<string | null>(null);
 
   useEffect(() => {
     setLoading(false);
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    const prev = previousPath.current;
+    previousPath.current = pathname;
+    if (!shouldScrollNavToTop(prev, pathname)) return;
     window.scrollTo(0, 0);
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;

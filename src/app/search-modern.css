@@ -1390,6 +1390,57 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   z-index: 9;
 }
 .portrait-peek-modal.is-member-peek .pv-shell .pv-close-bar { display: none; }
+.pv-peek-skeleton {
+  display: grid;
+  gap: 0.85rem;
+  padding: 0.35rem 0.2rem 1rem;
+}
+.pv-peek-skeleton-hero {
+  min-height: 11rem;
+  border-radius: 1.15rem;
+  background:
+    linear-gradient(100deg, #f3e2c8 20%, #fff8ee 45%, #f3e2c8 70%);
+  background-size: 220% 100%;
+  animation: pv-peek-shimmer 1.35s linear infinite;
+}
+.pv-peek-skeleton-copy { display: grid; gap: 0.45rem; padding: 0 0.15rem; }
+.pv-peek-skeleton-kicker {
+  margin: 0;
+  color: #9a6b32;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.pv-peek-skeleton-line {
+  display: block;
+  height: 0.78rem;
+  border-radius: 999px;
+  background: rgb(184 137 76 / 22%);
+  width: 88%;
+}
+.pv-peek-skeleton-line.is-title { height: 1.15rem; width: 62%; background: rgb(111 29 27 / 18%); }
+.pv-peek-skeleton-line.is-short { width: 44%; }
+.pv-peek-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+.pv-peek-skeleton-grid > i {
+  display: block;
+  min-height: 4.2rem;
+  border-radius: 0.9rem;
+  background: rgb(255 253 248 / 95%);
+  border: 1px solid rgb(184 137 76 / 22%);
+  box-shadow: inset 0 1px 0 #fff;
+}
+@keyframes pv-peek-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pv-peek-skeleton-hero { animation: none; }
+}
 @media (max-width: 560px) { .ph-bar { border-radius: 1.4rem; } .ph-bar .safety-profile-control { margin-left: 0; } }
 .list-cards { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
 .list-cards.is-hub { max-width: 34rem; }

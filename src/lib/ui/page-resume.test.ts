@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it } from "vitest";
-import { hasOpenOverlay, releaseStaleBodyScrollLock } from "./page-resume";
+import { hasOpenOverlay, releaseStaleBodyScrollLock, syncBodyScrollLockForResume } from "./page-resume";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -22,6 +22,14 @@ describe("page resume body scroll", () => {
     document.body.appendChild(layer);
     expect(hasOpenOverlay()).toBe(true);
     expect(releaseStaleBodyScrollLock()).toBe(false);
+    expect(document.body.style.overflow).toBe("hidden");
+  });
+
+  it("re-locks scroll when a peek is still open after unlock cleared overflow", () => {
+    const layer = document.createElement("div");
+    layer.className = "portrait-peek-layer";
+    document.body.appendChild(layer);
+    expect(syncBodyScrollLockForResume()).toBe("locked");
     expect(document.body.style.overflow).toBe("hidden");
   });
 });

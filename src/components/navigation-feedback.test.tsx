@@ -4,12 +4,21 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NavigationFeedback } from "./navigation-feedback";
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/",
-  useSearchParams: () => new URLSearchParams(),
+const nav = vi.hoisted(() => ({
+  pathname: "/",
+  search: "",
 }));
 
-afterEach(cleanup);
+vi.mock("next/navigation", () => ({
+  usePathname: () => nav.pathname,
+  useSearchParams: () => new URLSearchParams(nav.search),
+}));
+
+afterEach(() => {
+  cleanup();
+  nav.pathname = "/";
+  nav.search = "";
+});
 
 describe("NavigationFeedback", () => {
   it("does not cover the brand with a Loading chip while a link is opening", () => {
@@ -43,5 +52,17 @@ describe("NavigationFeedback", () => {
 
     fireEvent.submit(screen.getByRole("button", { name: "Switch" }).closest("form")!);
     expect(screen.getByRole("status", { name: "Loading" }).className).toContain("is-loading");
+  });
+
+  it("does not yank Discover to the top when a profile peek opens", () => {
+    nav.pathname = "/browse";
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
+    const { rerender } = render(<NavigationFeedback />);
+    scrollTo.mockClear();
+    nav.pathname = "/browse/profile-1";
+    rerender(<NavigationFeedback />);
+    expect(scrollTo).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 });

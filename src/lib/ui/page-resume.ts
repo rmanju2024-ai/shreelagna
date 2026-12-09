@@ -17,12 +17,21 @@ export function hasOpenOverlay(root: ParentNode = document): boolean {
 /**
  * After mobile lock/unlock, iOS/Android may restore a frozen page (bfcache) or
  * hard-reload. Overlay unmount cleanup can be skipped, leaving body overflow
- * stuck at hidden. Clear it unless a live overlay is still present.
+ * stuck at hidden — or pagehide may have cleared the lock while a peek is still open.
  */
-export function releaseStaleBodyScrollLock(root: ParentNode = document): boolean {
-  if (typeof document === "undefined") return false;
-  if (hasOpenOverlay(root)) return false;
-  if (!document.body.style.overflow) return false;
+export function syncBodyScrollLockForResume(root: ParentNode = document): "locked" | "released" | "noop" {
+  if (typeof document === "undefined") return "noop";
+  if (hasOpenOverlay(root)) {
+    if (document.body.style.overflow === "hidden") return "noop";
+    document.body.style.overflow = "hidden";
+    return "locked";
+  }
+  if (!document.body.style.overflow) return "noop";
   document.body.style.removeProperty("overflow");
-  return true;
+  return "released";
+}
+
+/** @deprecated Prefer syncBodyScrollLockForResume — kept for older call sites/tests. */
+export function releaseStaleBodyScrollLock(root: ParentNode = document): boolean {
+  return syncBodyScrollLockForResume(root) === "released";
 }

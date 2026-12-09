@@ -181,7 +181,8 @@ export function BrowseCard({ note, priority = false }: { note: BrowseCardNote; p
   const featured = isFeaturedBrowseCard(note);
   return (
     <li className={`sx-card${note.staff ? " is-staff" : ""}${featured ? " is-featured" : ""}`}>
-      <Link href={note.href} className="sx-card-link" prefetch={false}>
+      {/* prefetch stays off: profile RSC records profile_views / owner alerts on fetch. */}
+      <Link href={note.href} className="sx-card-link" prefetch={false} scroll={false}>
         <CardPhoto note={note} priority={priority} featured={featured} />
         <div className="sx-body">
           <div className="sx-card-identity">

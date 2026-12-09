@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { releaseStaleBodyScrollLock } from "@/lib/ui/page-resume";
+import { syncBodyScrollLockForResume } from "@/lib/ui/page-resume";
 
 /**
  * Heals chrome after phone lock/unlock: bfcache restore and visibility resume
@@ -10,7 +10,7 @@ import { releaseStaleBodyScrollLock } from "@/lib/ui/page-resume";
 export function PageResumeGuard() {
   useEffect(() => {
     function heal() {
-      releaseStaleBodyScrollLock();
+      syncBodyScrollLockForResume();
     }
 
     function onPageShow(event: PageTransitionEvent) {
