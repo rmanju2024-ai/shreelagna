@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { BrowseCard, type BrowseCardNote } from "@/app/browse/browse-card";
 import { BrowseFilterDesk } from "@/app/browse/browse-filter-desk";
+import { DiscoverScrollport } from "@/app/browse/discover-scrollport";
 import {
   browseFiltersActive, browseFilterSummary, EMPTY_BROWSE_FILTERS, profileFitsBrowse, type BrowseFilters,
 } from "@/lib/match/browse-filters";
@@ -277,7 +278,8 @@ export function BrowseClient({
   const panelId = fullResults ? currentView.id : activeFeed.id;
 
   return (
-    <div className="sx-stage">
+    <DiscoverScrollport>
+      <div className="sx-stage">
       <header className="sx-hero is-house">
         <div className="sx-hero-copy">
           <p className="sx-eyebrow">Search</p>
@@ -511,6 +513,7 @@ export function BrowseClient({
           </section>
         )}
       </div>
-    </div>
+      </div>
+    </DiscoverScrollport>
   );
 }

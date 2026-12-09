@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { NAV_PROGRESS_DONE, NAV_PROGRESS_START } from "@/lib/nav/progress";
 import { isBrowseProfilePath, isBrowseSurfacePath, shouldScrollNavToTop } from "@/lib/nav/scroll-policy";
-import { captureDiscoverScroll, pinDiscoverScroll, rememberDiscoverPath } from "@/lib/ui/body-scroll-lock";
+import { unfreezeDiscoverPort } from "@/lib/ui/discover-scrollport";
 
 export function NavigationFeedback() {
   const pathname = usePathname();
@@ -19,27 +19,16 @@ export function NavigationFeedback() {
     const prev = previousPath.current;
     previousPath.current = pathname;
 
-    // Closing a soft profile peek: put Discover back where the member left it.
-    if (
-      prev &&
-      isBrowseProfilePath(prev) &&
-      isBrowseSurfacePath(pathname) &&
-      !isBrowseProfilePath(pathname)
-    ) {
-      pinDiscoverScroll(400);
-      return;
-    }
-
-    // Opening a peek: keep the pre-click place (do not overwrite with post-nav 0).
+    // Soft profile peek open/close: Discover uses its own scrollport — do not touch window.
     if (
       prev &&
       isBrowseSurfacePath(prev) &&
-      !isBrowseProfilePath(prev) &&
-      isBrowseProfilePath(pathname)
+      isBrowseSurfacePath(pathname) &&
+      (isBrowseProfilePath(prev) || isBrowseProfilePath(pathname))
     ) {
-      rememberDiscoverPath(prev.includes("?") || !query ? prev : `${prev}?${query}`);
-      const y = captureDiscoverScroll(window.scrollY);
-      pinDiscoverScroll(500, y);
+      if (isBrowseProfilePath(prev) && !isBrowseProfilePath(pathname)) {
+        unfreezeDiscoverPort();
+      }
       return;
     }
 

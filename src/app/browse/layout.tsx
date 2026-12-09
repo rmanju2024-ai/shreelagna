@@ -1,5 +1,4 @@
 ﻿import "@/app/search-modern.css";
-import { DiscoverScrollKeeper } from "@/app/browse/discover-scroll-keeper";
 import { redirectHouseFromMemberSurface } from "@/lib/profile/member-surface";
 
 export default async function BrowseLayout({
@@ -11,9 +10,9 @@ export default async function BrowseLayout({
 }) {
   await redirectHouseFromMemberSurface();
   return (
-    <DiscoverScrollKeeper>
+    <>
       {children}
       {modal}
-    </DiscoverScrollKeeper>
+    </>
   );
 }

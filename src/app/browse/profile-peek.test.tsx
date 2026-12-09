@@ -3,6 +3,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ProfilePeek } from "./profile-peek";
+import { bindDiscoverScrollport, readDiscoverPortY, rememberDiscoverPort } from "@/lib/ui/discover-scrollport";
 
 const history = vi.hoisted(() => ({ back: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => history }));
@@ -11,46 +12,45 @@ afterEach(() => {
   history.back.mockReset();
   history.replace.mockReset();
   sessionStorage.clear();
-  document.documentElement.removeAttribute("data-peek-open");
+  document.body.innerHTML = "";
   document.documentElement.removeAttribute("style");
   document.body.removeAttribute("style");
+  bindDiscoverScrollport(null);
   vi.useRealTimers();
-  vi.unstubAllGlobals();
 });
 
-it("closes with history back so Discover stays mounted, and restores scroll", async () => {
+it("closes with history back and keeps the discover scrollport place", async () => {
   vi.useFakeTimers();
-  sessionStorage.setItem("sl-discover-scroll", "880");
-  sessionStorage.setItem("sl-discover-path", "/browse");
-  const scrollTo = vi.fn();
-  vi.stubGlobal("scrollTo", scrollTo);
-  let frames = 0;
-  vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
-    frames += 1;
-    if (frames > 4) return 1;
-    cb(performance.now() + frames * 100);
-    return frames;
+  const port = document.createElement("div");
+  port.setAttribute("data-discover-scrollport", "");
+  Object.defineProperty(port, "scrollTop", {
+    configurable: true,
+    get() {
+      return Number(this.getAttribute("data-y") || 0);
+    },
+    set(value: number) {
+      this.setAttribute("data-y", String(value));
+    },
   });
-  vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+  document.body.appendChild(port);
+  bindDiscoverScrollport(port);
+  port.scrollTop = 1900;
+  rememberDiscoverPort();
+  expect(readDiscoverPortY()).toBe(1900);
+
   Object.defineProperty(window, "location", {
     configurable: true,
     value: { ...window.location, pathname: "/browse/profile-1", search: "" },
   });
 
-  const { rerender } = render(<button type="button">View profile</button>);
-  const opener = screen.getByRole("button", { name: "View profile" });
-  opener.focus();
-  rerender(<>
-    <button type="button">View profile</button>
-    <ProfilePeek><p>Member details</p></ProfilePeek>
-  </>);
-  expect(document.documentElement.dataset.peekOpen).toBe("1");
-  expect(document.body.style.position).not.toBe("fixed");
+  render(<ProfilePeek><p>Member details</p></ProfilePeek>);
+  expect(port.dataset.frozen).toBe("1");
+  expect(port.scrollTop).toBe(1900);
 
-  fireEvent.keyDown(screen.getByRole("button", { name: "Close" }), { key: "Escape" });
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
   expect(history.back).toHaveBeenCalledOnce();
   expect(history.replace).not.toHaveBeenCalled();
-  expect(scrollTo).toHaveBeenCalledWith(0, 880);
+  expect(port.scrollTop).toBe(1900);
 
   Object.defineProperty(window, "location", {
     configurable: true,
@@ -60,8 +60,5 @@ it("closes with history back so Discover stays mounted, and restores scroll", as
     vi.advanceTimersByTime(300);
   });
   expect(history.replace).not.toHaveBeenCalled();
-  expect(history.back).toHaveBeenCalledOnce();
-
-  rerender(<button type="button">View profile</button>);
-  expect(document.activeElement?.textContent).toBe("View profile");
+  expect(port.scrollTop).toBe(1900);
 });

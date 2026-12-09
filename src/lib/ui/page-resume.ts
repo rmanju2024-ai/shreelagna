@@ -1,4 +1,4 @@
-import { isBodyScrollLocked, lockBodyScroll, readDiscoverScroll, unlockBodyScroll } from "@/lib/ui/body-scroll-lock";
+import { getDiscoverScrollport, unfreezeDiscoverPort } from "@/lib/ui/discover-scrollport";
 
 /** Layers that intentionally lock body scroll while open. */
 const OPEN_OVERLAY_SELECTOR = [
@@ -17,22 +17,29 @@ export function hasOpenOverlay(root: ParentNode = document): boolean {
 }
 
 /**
- * After mobile lock/unlock, iOS/Android may restore a frozen page (bfcache) or
- * hard-reload. Overlay unmount cleanup can be skipped, leaving body overflow
- * stuck at hidden — or pagehide may have cleared the lock while a peek is still open.
+ * After mobile lock/unlock, heal stuck overflow without disturbing Discover's scrollport.
  */
 export function syncBodyScrollLockForResume(root: ParentNode = document): "locked" | "released" | "noop" {
   if (typeof document === "undefined") return "noop";
   if (hasOpenOverlay(root)) {
-    if (isBodyScrollLocked()) return "noop";
-    lockBodyScroll(readDiscoverScroll() ?? window.scrollY);
+    if (document.documentElement.style.overflow === "hidden") return "noop";
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
     return "locked";
   }
-  if (!isBodyScrollLocked() && !document.body.style.overflow && !document.documentElement.style.overflow) {
-    return "noop";
-  }
-  unlockBodyScroll(readDiscoverScroll());
-  return "released";
+  const had =
+    Boolean(document.documentElement.style.overflow) ||
+    Boolean(document.body.style.overflow) ||
+    Boolean(document.body.style.position);
+  document.documentElement.style.removeProperty("overflow");
+  document.body.style.removeProperty("overflow");
+  document.body.style.removeProperty("position");
+  document.body.style.removeProperty("top");
+  document.body.style.removeProperty("left");
+  document.body.style.removeProperty("right");
+  document.body.style.removeProperty("width");
+  if (getDiscoverScrollport()) unfreezeDiscoverPort();
+  return had ? "released" : "noop";
 }
 
 /** @deprecated Prefer syncBodyScrollLockForResume — kept for older call sites/tests. */

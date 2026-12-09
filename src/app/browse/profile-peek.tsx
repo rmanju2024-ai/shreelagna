@@ -7,63 +7,63 @@ import { isBrowseProfilePath } from "@/lib/nav/scroll-policy";
 import { btnGhost } from "@/lib/ui/classes";
 import { useIsClient } from "@/lib/ui/use-is-client";
 import {
-  captureDiscoverScroll,
-  lockBodyScroll,
-  pinDiscoverScroll,
-  readDiscoverPath,
-  readDiscoverScroll,
-  unlockBodyScroll,
-} from "@/lib/ui/body-scroll-lock";
+  freezeDiscoverPort,
+  readDiscoverPortPath,
+  readDiscoverPortY,
+  unfreezeDiscoverPort,
+} from "@/lib/ui/discover-scrollport";
+
+function lockDocumentScroll() {
+  document.documentElement.style.overflow = "hidden";
+  document.body.style.overflow = "hidden";
+}
+
+function unlockDocumentScroll() {
+  document.documentElement.style.removeProperty("overflow");
+  document.body.style.removeProperty("overflow");
+}
 
 export function ProfilePeek({ children }: { children: ReactNode }) {
   const router = useRouter();
   const mounted = useIsClient();
   const closeRef = useRef<HTMLButtonElement>(null);
-  const scrollY = useRef(0);
+  const portY = useRef(0);
   const closing = useRef(false);
 
   const close = () => {
     if (closing.current) return;
     closing.current = true;
-    const y = scrollY.current || readDiscoverScroll() || 0;
-    const fallback = readDiscoverPath() || "/browse";
+    const y = portY.current || readDiscoverPortY();
+    const fallback = readDiscoverPortPath();
 
-    unlockBodyScroll(y);
-    // Soft peeks must use history back so Discover stays mounted underneath.
+    // Restore list place first. Never focus the card — that scrolls to the opened profile.
+    unfreezeDiscoverPort(y);
+    unlockDocumentScroll();
     router.back();
-    pinDiscoverScroll(400, y);
 
     window.setTimeout(() => {
-      if (!isBrowseProfilePath(window.location.pathname)) {
-        pinDiscoverScroll(200, y);
-        return;
-      }
-      // Back failed — leave the peek once without remount loops.
+      unfreezeDiscoverPort(y);
+      if (!isBrowseProfilePath(window.location.pathname)) return;
       router.replace(fallback, { scroll: false });
-      pinDiscoverScroll(300, y);
-    }, 280);
+      unfreezeDiscoverPort(y);
+    }, 260);
   };
 
   useEffect(() => {
     if (!mounted) return;
     closing.current = false;
-    const opener = document.activeElement;
-    scrollY.current = captureDiscoverScroll(window.scrollY);
-    lockBodyScroll(scrollY.current);
+    portY.current = freezeDiscoverPort();
+    lockDocumentScroll();
     closeRef.current?.focus({ preventScroll: true });
 
     function onPageHide() {
-      unlockBodyScroll(scrollY.current, { restore: false });
+      unlockDocumentScroll();
     }
     window.addEventListener("pagehide", onPageHide);
     return () => {
       window.removeEventListener("pagehide", onPageHide);
-      if (!closing.current) unlockBodyScroll(scrollY.current);
-      else unlockBodyScroll(scrollY.current, { restore: false });
-      if (opener instanceof HTMLElement && opener.isConnected) {
-        opener.focus({ preventScroll: true });
-      }
-      if (closing.current) pinDiscoverScroll(300, scrollY.current);
+      unlockDocumentScroll();
+      unfreezeDiscoverPort(portY.current);
     };
   }, [mounted]);
 

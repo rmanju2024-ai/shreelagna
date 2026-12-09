@@ -3,13 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
-import { pinDiscoverScroll, rememberDiscoverPlace } from "@/lib/ui/body-scroll-lock";
-
-function keepDiscoverStill() {
-  rememberDiscoverPlace();
-  // Hold the list still while the soft peek mounts (Next often jumps to top).
-  pinDiscoverScroll(800);
-}
+import { rememberDiscoverPort } from "@/lib/ui/discover-scrollport";
 
 export const BROWSE_PHOTO_ROTATE_MS = 10_000;
 export const FEATURED_MATCH_FLOOR = 80;
@@ -194,8 +188,7 @@ export function BrowseCard({ note, priority = false }: { note: BrowseCardNote; p
         className="sx-card-link"
         prefetch={false}
         scroll={false}
-        onPointerDown={keepDiscoverStill}
-        onClick={keepDiscoverStill}
+        onPointerDown={() => rememberDiscoverPort()}
       >
         <CardPhoto note={note} priority={priority} featured={featured} />
         <div className="sx-body">

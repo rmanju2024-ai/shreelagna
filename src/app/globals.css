@@ -7447,10 +7447,6 @@ a.browse-view {
   pointer-events: auto;
 }
 
-/* Soft profile peek: freeze page scroll without position:fixed (keeps Discover in place). */
-html[data-peek-open] {
-  overflow: hidden;
-}
 .portrait-peek-layer.desk-ticket-layer {
   backdrop-filter: blur(6px);
   animation: pv-peek-in 0.14s ease-out;
