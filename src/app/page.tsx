@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { HomeBannerArtwork } from "@/components/home/home-banner-artwork";
 import { HomeGuestSearch } from "@/components/home/home-guest-search";
 import { HomeInvite, HomeInviteFallback } from "@/components/home/home-invite";
+import { HomeTrustBand } from "@/components/home/home-trust-band";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { pageInner } from "@/components/site-chrome";
 import { SITE_BRAND } from "@/lib/brand";
@@ -40,6 +41,10 @@ export default async function HomePage({
 
       <Suspense fallback={null}>
         <HomeGuestSearchGate params={params} />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <HomeTrustBand />
       </Suspense>
 
       <section className="home-values relative w-full home-defer">
