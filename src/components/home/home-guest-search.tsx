@@ -10,13 +10,13 @@ import {
 } from "@/lib/match/guest-preview";
 import { INDIAN_STATES } from "@/lib/profile/options";
 
-const LOCKED_LINES = ["Education & work", "Family details", "Kundali & birth", "Contact & chat"];
 /** Static list — avoids a faith-catalog DB round-trip on every guest homepage load. */
 const GUEST_RELIGIONS = ["Hindu", "Muslim", "Christian", "Sikh", "Jain", "Buddhist", "Parsi", "Jewish", "Other"];
 
-function GuestCard({ card }: { card: GuestPreviewCard }) {
+export function GuestCard({ card }: { card: GuestPreviewCard }) {
   const place = [card.city, card.state].filter(Boolean).join(", ");
-  const faith = [card.religion, card.community].filter(Boolean).join(" · ");
+  const facts = [card.age != null ? `${card.age} yrs` : null, place].filter(Boolean).join(" · ");
+  const tags = [card.religion, card.community].filter(Boolean) as string[];
   return (
     <article className="home-guest-card">
       <div className={`home-guest-photo${card.photoHidden || !card.photoUrl ? " is-held" : ""}`}>
@@ -28,25 +28,23 @@ function GuestCard({ card }: { card: GuestPreviewCard }) {
         )}
       </div>
       <div className="home-guest-body">
-        <p className="home-guest-name">Member · {card.kindLabel}</p>
-        <ul className="home-guest-facts">
-          {card.age != null ? <li>{card.age} yrs</li> : null}
-          {place ? <li>{place}</li> : null}
-          {faith ? <li>{faith}</li> : null}
-        </ul>
-        <ul className="home-guest-locks" aria-label="Locked until you register">
-          {LOCKED_LINES.map((line) => (
-            <li key={line}>
-              <span className="home-guest-lock-mark" aria-hidden="true">
-                Locked
-              </span>
-              {line}
-            </li>
-          ))}
-        </ul>
-        <Link className="home-guest-unlock" href={`/login?next=${encodeURIComponent(`/browse/${card.id}`)}`}>
-          Sign in to unlock
-        </Link>
+        <div className="home-guest-identity">
+          <p className="home-guest-name">Member · {card.kindLabel}</p>
+          {facts ? <p className="home-guest-facts">{facts}</p> : null}
+        </div>
+        {tags.length ? (
+          <ul className="home-guest-tags">
+            {tags.map((tag) => (
+              <li key={tag}>{tag}</li>
+            ))}
+          </ul>
+        ) : null}
+        <p className="home-guest-lock-note">More details after sign in</p>
+        <div className="home-guest-foot">
+          <Link className="home-guest-unlock" href={`/login?next=${encodeURIComponent(`/browse/${card.id}`)}`}>
+            Sign in to unlock →
+          </Link>
+        </div>
       </div>
     </article>
   );
