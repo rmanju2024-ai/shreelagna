@@ -65,4 +65,18 @@ describe("NavigationFeedback", () => {
     expect(scrollTo).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });
+
+  it("restores Discover scroll when a profile peek closes", () => {
+    sessionStorage.setItem("sl-discover-scroll", "960");
+    nav.pathname = "/browse/profile-1";
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
+    const { rerender } = render(<NavigationFeedback />);
+    scrollTo.mockClear();
+    nav.pathname = "/browse";
+    rerender(<NavigationFeedback />);
+    expect(scrollTo).toHaveBeenCalledWith(0, 960);
+    vi.unstubAllGlobals();
+  });
 });
+

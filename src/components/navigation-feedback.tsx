@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { NAV_PROGRESS_DONE, NAV_PROGRESS_START } from "@/lib/nav/progress";
-import { shouldScrollNavToTop } from "@/lib/nav/scroll-policy";
+import { isBrowseProfilePath, isBrowseSurfacePath, shouldScrollNavToTop } from "@/lib/nav/scroll-policy";
+import { rememberDiscoverScroll, restoreDiscoverScroll } from "@/lib/ui/body-scroll-lock";
 
 export function NavigationFeedback() {
   const pathname = usePathname();
@@ -17,6 +18,29 @@ export function NavigationFeedback() {
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
     const prev = previousPath.current;
     previousPath.current = pathname;
+
+    // Closing a soft profile peek: put Discover back where the member left it.
+    if (
+      prev &&
+      isBrowseProfilePath(prev) &&
+      isBrowseSurfacePath(pathname) &&
+      !isBrowseProfilePath(pathname)
+    ) {
+      restoreDiscoverScroll();
+      return;
+    }
+
+    // Opening a peek: remember the list place before Next can move it.
+    if (
+      prev &&
+      isBrowseSurfacePath(prev) &&
+      !isBrowseProfilePath(prev) &&
+      isBrowseProfilePath(pathname)
+    ) {
+      rememberDiscoverScroll(window.scrollY);
+      return;
+    }
+
     if (!shouldScrollNavToTop(prev, pathname)) return;
     window.scrollTo(0, 0);
     document.documentElement.scrollTop = 0;

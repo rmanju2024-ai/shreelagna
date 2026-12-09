@@ -5,32 +5,46 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { btnGhost } from "@/lib/ui/classes";
 import { useIsClient } from "@/lib/ui/use-is-client";
+import {
+  lockBodyScroll,
+  rememberDiscoverScroll,
+  restoreDiscoverScroll,
+  unlockBodyScroll,
+} from "@/lib/ui/body-scroll-lock";
 
 export function ProfilePeek({ children }: { children: ReactNode }) {
   const router = useRouter();
   const mounted = useIsClient();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const scrollY = useRef(0);
 
-  // This component is only rendered by an intercepted navigation. Going
-  // back restores the exact results page instead of racing it with a redirect.
-  const close = () => router.back();
+  const close = () => {
+    // Unlock before history changes so Next/back cannot land on scrollY 0.
+    unlockBodyScroll(scrollY.current);
+    router.back();
+    restoreDiscoverScroll(scrollY.current);
+  };
 
   useEffect(() => {
     if (!mounted) return;
     const opener = document.activeElement;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    scrollY.current = window.scrollY;
+    rememberDiscoverScroll(scrollY.current);
+    lockBodyScroll(scrollY.current);
     closeRef.current?.focus({ preventScroll: true });
 
-    // Lock/unlock can freeze the peek; always release scroll if this tree goes away.
     function onPageHide() {
-      document.body.style.removeProperty("overflow");
+      // Soft-clear fixed lock for bfcache without fighting scroll during freeze.
+      unlockBodyScroll(scrollY.current, { restore: false });
     }
     window.addEventListener("pagehide", onPageHide);
     return () => {
       window.removeEventListener("pagehide", onPageHide);
-      document.body.style.overflow = prev;
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+      unlockBodyScroll(scrollY.current);
+      if (opener instanceof HTMLElement && opener.isConnected) {
+        opener.focus({ preventScroll: true });
+      }
+      restoreDiscoverScroll(scrollY.current);
     };
   }, [mounted]);
 

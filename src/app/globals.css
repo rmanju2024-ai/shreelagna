@@ -7447,6 +7447,17 @@ a.browse-view {
   pointer-events: auto;
 }
 
+.portrait-peek-layer.desk-ticket-layer {
+  backdrop-filter: blur(6px);
+  animation: pv-peek-in 0.14s ease-out;
+}
+@keyframes pv-peek-in {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portrait-peek-layer.desk-ticket-layer { animation: none; }
+}
 .portrait-peek-modal {
   position: relative;
   width: min(88rem, calc(100vw - 1rem));
@@ -10986,7 +10997,7 @@ button.set-switch[aria-checked="true"]::after,
     place-items: stretch stretch;
     padding: 0;
     background: rgb(28 10 8 / 58%);
-    backdrop-filter: blur(16px);
+    backdrop-filter: blur(6px);
   }
   .desk-peek-modal.portrait-peek-modal {
     width: 100%;

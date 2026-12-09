@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
+import { rememberDiscoverScroll } from "@/lib/ui/body-scroll-lock";
 
 export const BROWSE_PHOTO_ROTATE_MS = 10_000;
 export const FEATURED_MATCH_FLOOR = 80;
@@ -182,7 +183,14 @@ export function BrowseCard({ note, priority = false }: { note: BrowseCardNote; p
   return (
     <li className={`sx-card${note.staff ? " is-staff" : ""}${featured ? " is-featured" : ""}`}>
       {/* prefetch stays off: profile RSC records profile_views / owner alerts on fetch. */}
-      <Link href={note.href} className="sx-card-link" prefetch={false} scroll={false}>
+      <Link
+        href={note.href}
+        className="sx-card-link"
+        prefetch={false}
+        scroll={false}
+        onPointerDown={() => rememberDiscoverScroll()}
+        onClick={() => rememberDiscoverScroll()}
+      >
         <CardPhoto note={note} priority={priority} featured={featured} />
         <div className="sx-body">
           <div className="sx-card-identity">

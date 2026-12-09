@@ -1,3 +1,5 @@
+import { isBodyScrollLocked, lockBodyScroll, readDiscoverScroll, unlockBodyScroll } from "@/lib/ui/body-scroll-lock";
+
 /** Layers that intentionally lock body scroll while open. */
 const OPEN_OVERLAY_SELECTOR = [
   ".portrait-peek-layer",
@@ -22,12 +24,12 @@ export function hasOpenOverlay(root: ParentNode = document): boolean {
 export function syncBodyScrollLockForResume(root: ParentNode = document): "locked" | "released" | "noop" {
   if (typeof document === "undefined") return "noop";
   if (hasOpenOverlay(root)) {
-    if (document.body.style.overflow === "hidden") return "noop";
-    document.body.style.overflow = "hidden";
+    if (isBodyScrollLocked() || document.body.style.overflow === "hidden") return "noop";
+    lockBodyScroll(readDiscoverScroll() ?? window.scrollY);
     return "locked";
   }
-  if (!document.body.style.overflow) return "noop";
-  document.body.style.removeProperty("overflow");
+  if (!isBodyScrollLocked() && !document.body.style.overflow) return "noop";
+  unlockBodyScroll(readDiscoverScroll());
   return "released";
 }
 

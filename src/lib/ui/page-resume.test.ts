@@ -2,10 +2,13 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { hasOpenOverlay, releaseStaleBodyScrollLock, syncBodyScrollLockForResume } from "./page-resume";
+import { unlockBodyScroll } from "./body-scroll-lock";
 
 afterEach(() => {
   document.body.innerHTML = "";
-  document.body.style.removeProperty("overflow");
+  unlockBodyScroll(0);
+  document.body.removeAttribute("style");
+  sessionStorage.clear();
 });
 
 describe("page resume body scroll", () => {
@@ -31,5 +34,6 @@ describe("page resume body scroll", () => {
     document.body.appendChild(layer);
     expect(syncBodyScrollLockForResume()).toBe("locked");
     expect(document.body.style.overflow).toBe("hidden");
+    expect(document.body.style.position).toBe("fixed");
   });
 });

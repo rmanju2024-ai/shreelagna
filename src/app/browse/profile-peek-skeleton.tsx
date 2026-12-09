@@ -1,9 +1,14 @@
+import { BrandCrest } from "@/components/brand-crest";
+
 /** Instant premium shell while the soft profile peek streams in. */
 export function ProfilePeekSkeleton() {
   return (
-    <div className="pv-shell pv-peek-skeleton" aria-busy="true" aria-live="polite">
-      <div className="pv-peek-skeleton-hero" aria-hidden>
-        <div className="pv-peek-skeleton-status">
+    <div className="pv-shell pv-peek-skeleton" aria-busy="true">
+      <div className="pv-peek-skeleton-hero">
+        <div className="pv-peek-skeleton-status" role="status" aria-live="polite">
+          <span className="pv-peek-skeleton-crest" aria-hidden>
+            <BrandCrest />
+          </span>
           <p className="pv-peek-skeleton-title">Opening this profile…</p>
           <p className="pv-peek-skeleton-note">Please wait a moment</p>
         </div>
