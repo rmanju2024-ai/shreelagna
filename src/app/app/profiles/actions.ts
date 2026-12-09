@@ -566,9 +566,12 @@ export async function saveProfile(formData: FormData) {
     ? deskPeopleEditReturn(formData, profileId, { saved: "1", section, error: undefined })
     : null;
   if (desk) redirect(desk);
-  const stay = new URLSearchParams({ edit: "1", saved: "1" });
-  if (section) stay.set("section", section);
-  redirect(`/app/profiles/${profileId}?${stay.toString()}`);
+  // Create / full save: open My Profile view. Section edits stay on the edit chapter.
+  if (section) {
+    const stay = new URLSearchParams({ edit: "1", saved: "1", section });
+    redirect(`/app/profiles/${profileId}?${stay.toString()}`);
+  }
+  redirect(`/app/profiles/${profileId}`);
 }
 
 export async function setActiveProfile(formData: FormData) {

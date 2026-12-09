@@ -77,14 +77,19 @@ export function IntroductionEditor({
   watermark?: string;
 }) {
   const hasAbout = about.trim().length > 0;
-  const [kind, setKind] = useState<Kind | null>(() =>
-    kindFromShown(resolveIntroShown(introShown, hasAbout, Boolean(video), Boolean(audio))),
-  );
+  const initialKind = kindFromShown(resolveIntroShown(introShown, hasAbout, Boolean(video), Boolean(audio)));
+  const [kind, setKind] = useState<Kind | null>(() => initialKind);
   const [videoReady, setVideoReady] = useState(Boolean(video));
   const [audioReady, setAudioReady] = useState(Boolean(audio));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [storedMessage, setStoredMessage] = useState<string | null>(null);
+  const [wordsDirty, setWordsDirty] = useState(false);
+  const [mediaTouched, setMediaTouched] = useState(false);
+  const kindChanged = kind != null && kind !== initialKind;
+  const canSaveWords = wordsDirty;
+  const canSaveVideo = videoReady && (kindChanged || mediaTouched || introShown !== "video");
+  const canSaveVoice = audioReady && (kindChanged || mediaTouched || introShown !== "audio");
 
   function pick(next: Kind) {
     setKind(next);
@@ -94,10 +99,12 @@ export function IntroductionEditor({
 
   function stayHere(message = "Saved. You can keep editing, or go back to my profile when you are done.") {
     setStoredMessage(message);
+    setWordsDirty(false);
+    setMediaTouched(false);
   }
 
   async function saveWords(form: HTMLFormElement) {
-    if (saving) return;
+    if (saving || !canSaveWords) return;
     const text = String(new FormData(form).get("about") ?? "");
     const n = aboutPlainText(text).length;
     if (n < ABOUT_MIN) {
@@ -122,6 +129,8 @@ export function IntroductionEditor({
 
   async function saveMedia(shown: "video" | "audio") {
     if (saving) return;
+    if (shown === "video" && !canSaveVideo) return;
+    if (shown === "audio" && !canSaveVoice) return;
     setSaving(true);
     setError(null);
     const result = await saveIntroChoice(profileId, shown);
@@ -189,6 +198,8 @@ export function IntroductionEditor({
         <form
           className="form-3d intro-choice-body"
           autoComplete="off"
+          onInput={() => setWordsDirty(true)}
+          onChange={() => setWordsDirty(true)}
           onSubmit={(e) => {
             e.preventDefault();
             void saveWords(e.currentTarget);
@@ -214,12 +225,14 @@ export function IntroductionEditor({
           <div className="form-3d-actions mt-6">
             {cancelHref ? (
               <Link href={cancelHref} className={`${btnHeroGhost} form-3d-cancel`}>
-                Cancel
+                {canSaveWords ? "Cancel" : "Done"}
               </Link>
             ) : null}
-            <button type="submit" className={btnHero} disabled={saving}>
-              {saving ? "Saving…" : "Save"}
-            </button>
+            {canSaveWords || saving ? (
+              <button type="submit" className={btnHero} disabled={saving || !canSaveWords}>
+                {saving ? "Saving…" : "Save"}
+              </button>
+            ) : null}
           </div>
         </form>
       ) : null}
@@ -237,31 +250,35 @@ export function IntroductionEditor({
             watermark={watermark}
             onStored={() => {
               setVideoReady(true);
+              setMediaTouched(true);
               setStoredMessage("Video saved. It is now selected for your Introduction.");
             }}
             onCleared={() => {
               setVideoReady(false);
+              setMediaTouched(true);
               setStoredMessage(null);
             }}
           />
           {storedMessage ? <p className="mt-3 text-sm font-medium text-emerald-700">{storedMessage}</p> : null}
           <p className="mt-3 text-sm text-[var(--muted)]">
-            Upload saves and selects the clip. Tap Save to keep this introduction.
+            Upload saves the clip. Save appears when you change this introduction.
           </p>
           <div className="form-3d-actions mt-6">
             {cancelHref ? (
               <Link href={cancelHref} className={`${btnHeroGhost} form-3d-cancel`}>
-                Cancel
+                {canSaveVideo ? "Cancel" : "Done"}
               </Link>
             ) : null}
-            <button
-              type="button"
-              className={btnHero}
-              disabled={!videoReady || saving}
-              onClick={() => void saveMedia("video")}
-            >
-              {saving ? "Saving…" : "Save"}
-            </button>
+            {canSaveVideo || saving ? (
+              <button
+                type="button"
+                className={btnHero}
+                disabled={!canSaveVideo || saving}
+                onClick={() => void saveMedia("video")}
+              >
+                {saving ? "Saving…" : "Save"}
+              </button>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -279,31 +296,35 @@ export function IntroductionEditor({
             watermark={watermark}
             onStored={() => {
               setAudioReady(true);
+              setMediaTouched(true);
               setStoredMessage("Voice note saved. It is now selected for your Introduction.");
             }}
             onCleared={() => {
               setAudioReady(false);
+              setMediaTouched(true);
               setStoredMessage(null);
             }}
           />
           {storedMessage ? <p className="mt-3 text-sm font-medium text-emerald-700">{storedMessage}</p> : null}
           <p className="mt-3 text-sm text-[var(--muted)]">
-            Upload saves and selects the voice note. Tap Save to keep this introduction.
+            Upload saves the voice note. Save appears when you change this introduction.
           </p>
           <div className="form-3d-actions mt-6">
             {cancelHref ? (
               <Link href={cancelHref} className={`${btnHeroGhost} form-3d-cancel`}>
-                Cancel
+                {canSaveVoice ? "Cancel" : "Done"}
               </Link>
             ) : null}
-            <button
-              type="button"
-              className={btnHero}
-              disabled={!audioReady || saving}
-              onClick={() => void saveMedia("audio")}
-            >
-              {saving ? "Saving…" : "Save"}
-            </button>
+            {canSaveVoice || saving ? (
+              <button
+                type="button"
+                className={btnHero}
+                disabled={!canSaveVoice || saving}
+                onClick={() => void saveMedia("audio")}
+              >
+                {saving ? "Saving…" : "Save"}
+              </button>
+            ) : null}
           </div>
         </div>
       ) : null}

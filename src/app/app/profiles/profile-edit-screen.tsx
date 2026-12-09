@@ -128,8 +128,8 @@ export async function ProfileEditScreen({
                   Cancel
                 </Link>
               )}
-              <Link href={sectionHref ? `${tabHref("album")}&saved=1` : `/app/profiles/${profile.id}?edit=1&section=album&saved=1`} className={btnHero}>
-                Save
+              <Link href={cancelHref} className={btnHero}>
+                Done
               </Link>
             </div>
           </section>

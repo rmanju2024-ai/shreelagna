@@ -184,9 +184,13 @@ export function ProfileForm({
   const [wizardStep, setWizardStep] = useState(clampWizardStep(startStep));
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [editDirty, setEditDirty] = useState(false);
   useEffect(() => {
     setWizardStep(clampWizardStep(startStep));
   }, [startStep]);
+  useEffect(() => {
+    setEditDirty(false);
+  }, [activeSection, values?.id]);
   const page = wizardStep;
   const panelClass = (step: number) =>
     `form-3d-panel${paged ? ` wizard-panel${page === step ? " is-current" : ""}` : ""}`;
@@ -209,13 +213,23 @@ export function ProfileForm({
     window.location.assign(`/app/profiles/new?draft=${result.id}&step=1`);
   }
 
+  function markEditDirty() {
+    if (mode === "edit" && !editDirty) setEditDirty(true);
+  }
+
   return (
     <form
       action={saveProfile}
       className={`form-3d atelier${paged ? " is-wizard" : ""}`}
       autoComplete="off"
       noValidate={paged}
+      onInput={markEditDirty}
+      onChange={markEditDirty}
       onSubmit={(event) => {
+        if (mode === "edit" && !editDirty) {
+          event.preventDefault();
+          return;
+        }
         if (!paged) return;
         const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
         const keepingDraft = submitter?.value === "draft" || submitter?.value === "step";
@@ -1456,7 +1470,7 @@ export function ProfileForm({
           ) : null}
           {cancelHref ? (
             <Link href={cancelHref} className={`${btnHeroGhost} form-3d-cancel`}>
-              Cancel
+              {mode === "edit" && !editDirty ? "Done" : "Cancel"}
             </Link>
           ) : null}
           {wizard ? (
@@ -1464,7 +1478,7 @@ export function ProfileForm({
               Save draft
             </button>
           ) : null}
-          <SaveButton label={wizard ? "Save profile" : undefined} />
+          <SaveButton label={wizard ? "Save profile" : undefined} enabled={wizard || editDirty} />
         </div>
       ) : null}
     </form>
