@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { ChromeSync } from "@/components/chrome-sync";
 import { InstallAppRoot } from "@/components/install-app";
 import { NavigationFeedback } from "@/components/navigation-feedback";
+import { PageResumeGuard } from "@/components/page-resume-guard";
 import { SceneLayer } from "@/components/scene-layer";
 import { HeaderSkeleton, SiteFooter, SiteHeader, pageFull, pageInner, readScene } from "@/components/site-chrome";
 
@@ -15,6 +16,7 @@ export async function ChromeLayout({ children }: { children: React.ReactNode }) 
     <InstallAppRoot>
       <div className={`relative flex min-h-dvh w-full flex-col page-scene is-${scene}`}>
         <NavigationFeedback />
+        <PageResumeGuard />
         <SceneLayer initial={scene} />
         <Suspense fallback={<HeaderSkeleton overlay={false} />}>
           <SiteHeader overlay={false} glass />

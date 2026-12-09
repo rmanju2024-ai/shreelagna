@@ -11,6 +11,7 @@ import { isStaffRole } from "@/lib/desk/access";
 import { HeaderNav } from "@/components/site-nav";
 import { SceneLayer } from "@/components/scene-layer";
 import { NavigationFeedback } from "@/components/navigation-feedback";
+import { PageResumeGuard } from "@/components/page-resume-guard";
 import { unreadNoticeBadge } from "@/lib/notices/unread-badge";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { SyncSession } from "@/components/sync-session";
@@ -250,6 +251,7 @@ export async function PageShell({
   return (
     <div className={`relative flex min-h-dvh w-full flex-col page-scene is-${scene}`}>
       <NavigationFeedback />
+      <PageResumeGuard />
       <SceneLayer initial={scene} />
       <Suspense fallback={<HeaderSkeleton overlay={overlay} />}>
         <SiteHeader overlay={overlay} glass={!overlay} />

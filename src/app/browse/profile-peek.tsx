@@ -21,7 +21,14 @@ export function ProfilePeek({ children }: { children: ReactNode }) {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeRef.current?.focus({ preventScroll: true });
+
+    // Lock/unlock can freeze the peek; always release scroll if this tree goes away.
+    function onPageHide() {
+      document.body.style.removeProperty("overflow");
+    }
+    window.addEventListener("pagehide", onPageHide);
     return () => {
+      window.removeEventListener("pagehide", onPageHide);
       document.body.style.overflow = prev;
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
     };

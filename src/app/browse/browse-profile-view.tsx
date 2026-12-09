@@ -1139,7 +1139,9 @@ export async function BrowseProfileView({
   const props: ProfileData = {
     id: String(profile.id),
     closeHref: resultsHref ?? leave.href,
-    closeLabel: resultsHref ? "Back to results" : leave.label,
+    // Soft peek shows "Close"; after lock/unlock the full page must keep the same word.
+    // returnTo still drives the href so Discover results are restored.
+    closeLabel: leave.label,
     name: headline.name,
     surname: headline.surname,
     creator: profileCreatorInfo(profile.creator_relationship),

@@ -332,7 +332,12 @@ export function BirdDock({
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    function onPageHide() {
+      document.body.style.removeProperty("overflow");
+    }
+    window.addEventListener("pagehide", onPageHide);
     return () => {
+      window.removeEventListener("pagehide", onPageHide);
       document.body.style.overflow = prev;
     };
   }, [open]);
