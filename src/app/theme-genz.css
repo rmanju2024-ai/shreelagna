@@ -4462,22 +4462,31 @@ button.field-help-btn,
 .home-guest-cta,
 .home-guest-empty {
   display: grid;
-  gap: 0.55rem;
+  gap: 0.35rem;
   justify-items: center;
-  margin-top: 1.25rem;
-  padding: 1.1rem 1rem 1rem;
-  border-radius: 1.15rem;
-  border: 1px solid rgb(184 137 76 / 42%);
+  margin-top: 1rem;
+  padding: 0.85rem 0.95rem 0.9rem;
+  border-radius: 1.05rem;
+  border: 1px solid rgb(184 137 76 / 48%);
   background:
-    radial-gradient(ellipse 80% 60% at 50% 0%, rgb(255 248 230 / 95%), transparent 70%),
-    linear-gradient(180deg, #fffdf8, #f3e4cc);
+    radial-gradient(ellipse 70% 55% at 50% 0%, rgb(255 248 230 / 92%), transparent 68%),
+    linear-gradient(180deg, #fffdf8, #f0dfc2);
   text-align: center;
   color: #6b3a32;
-  box-shadow: 0 14px 28px -22px rgb(63 14 13 / 40%);
+  box-shadow:
+    0 12px 26px -20px rgb(63 14 13 / 42%),
+    inset 0 1px 0 #fff;
+}
+.home-guest-cta.is-premium,
+.home-guest-empty.is-premium {
+  border-color: rgb(140 42 50 / 28%);
+  background:
+    radial-gradient(ellipse 65% 50% at 50% 0%, rgb(255 236 210 / 88%), transparent 65%),
+    linear-gradient(180deg, #fff9f0, #f6e2c8 55%, #ead2a8);
 }
 .home-guest-cta-kicker {
   margin: 0;
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -4485,17 +4494,18 @@ button.field-help-btn,
 }
 .home-guest-cta-title {
   margin: 0;
-  max-width: 22rem;
+  max-width: 18rem;
   font-family: var(--font-display), serif;
-  font-size: clamp(1.2rem, 4vw, 1.45rem);
+  font-size: clamp(1.05rem, 3.6vw, 1.22rem);
   line-height: 1.2;
   color: #6f1d1b;
 }
-.home-guest-cta p:not(.home-guest-cta-kicker) {
+.home-guest-cta p:not(.home-guest-cta-kicker),
+.home-guest-empty p:not(.home-guest-cta-kicker) {
   margin: 0;
-  max-width: 28rem;
-  font-size: 0.9rem;
-  line-height: 1.45;
+  max-width: 22rem;
+  font-size: 0.82rem;
+  line-height: 1.4;
 }
 @media (max-width: 640px) {
   .home-guest-fields { grid-template-columns: 1fr; }

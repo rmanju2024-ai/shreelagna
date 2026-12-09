@@ -159,21 +159,19 @@ export async function HomeGuestSearch({
                     </li>
                   ))}
                 </ul>
-                <div className="home-guest-cta">
-                  <p className="home-guest-cta-kicker">Only a glimpse</p>
-                  <h3 className="home-guest-cta-title">Many more profiles are waiting for you inside</h3>
-                  <p>
-                    Photos, family details, kundali and chat stay with members. Sign in free — your match may already be here.
-                  </p>
-                  <GoogleSignIn label="Sign in free & explore more" tone="ivory" mark="google" />
+                <div className="home-guest-cta is-premium">
+                  <p className="home-guest-cta-kicker">Premium Discover</p>
+                  <h3 className="home-guest-cta-title">Many more matches wait inside</h3>
+                  <p>Sign in free to open photos, family & kundali.</p>
+                  <GoogleSignIn label="Unlock full profiles" tone="ivory" mark="google" />
                 </div>
               </>
             ) : (
-              <div className="home-guest-empty">
-                <p className="home-guest-cta-kicker">Keep looking</p>
-                <h3 className="home-guest-cta-title">Fresh matches are joining every day</h3>
-                <p>Widen age or state — or sign in free to browse the full Discover feed waiting inside.</p>
-                <GoogleSignIn label="Sign in free & explore more" mark="google" />
+              <div className="home-guest-empty is-premium">
+                <p className="home-guest-cta-kicker">Premium Discover</p>
+                <h3 className="home-guest-cta-title">Fresh matches join every day</h3>
+                <p>Widen filters — or sign in free to browse inside.</p>
+                <GoogleSignIn label="Unlock full profiles" mark="google" />
               </div>
             )}
           </div>

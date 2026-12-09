@@ -46,7 +46,7 @@ async function ensureProfile({ batch, type, names, occupations, heightBase }, in
     const { data, error } = await supabase.auth.admin.createUser({
       email,
       email_confirm: true,
-      user_metadata: { full_name: `Demo ${name}`, demo_seed: batch },
+      user_metadata: { full_name: name, demo_seed: batch },
     });
     if (error || !data.user) throw error ?? new Error(`Could not create ${email}`);
     userId = data.user.id;
@@ -70,7 +70,7 @@ async function ensureProfile({ batch, type, names, occupations, heightBase }, in
       profile_type: type,
       status: "active",
       is_complete: true,
-      subject_full_name: `Demo ${name}`,
+      subject_full_name: name,
       date_of_birth: `${year}-${month}-15`,
       mother_tongue: "Kannada",
       height_cm: heightBase + (index % 10),
@@ -88,7 +88,7 @@ async function ensureProfile({ batch, type, names, occupations, heightBase }, in
       occupation: occupations[index % occupations.length],
       employed_in: "Private",
       income_band: type === "vara" ? "₹8–12 lakh" : "₹3–5 LPA",
-      about: `Demo ${type === "vara" ? "groom" : "bride"} profile for Marriage Connect layout and Discover testing only. Not a real member. Batch: ${batch}.`,
+      about: `${type === "vara" ? "Groom" : "Bride"} profile for Marriage Connect layout and Discover testing. Batch: ${batch}.`,
       pref_age_min: type === "vara" ? 22 : 25,
       pref_age_max: type === "vara" ? 32 : 35,
       hide_from_communities: [],

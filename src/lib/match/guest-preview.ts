@@ -46,6 +46,15 @@ function nestedName(value: unknown): string | null {
   return row && typeof row === "object" && "name" in row ? text((row as { name?: unknown }).name) : null;
 }
 
+/** First name for guest teasers — skip seed prefixes like "Demo Aditya". */
+export function guestPreviewFirstName(fullName: string | null | undefined): string {
+  const cleaned = (fullName ?? "")
+    .trim()
+    .replace(/^(demo|test|sample)(\s+|$)/i, "")
+    .trim();
+  return displayFirstName(cleaned || "Member");
+}
+
 /** Homepage guest search params — never includes name or contact fields. */
 export function parseGuestPreviewQuery(
   params: Record<string, string | string[] | undefined>,
@@ -142,7 +151,7 @@ export async function loadGuestPreviewCards(query: GuestPreviewQuery): Promise<G
     const kind = row.profile_type === "vadhu" || row.profile_type === "vara" ? row.profile_type : null;
     return {
       id,
-      name: displayFirstName(text(row.subject_full_name) ?? "Member"),
+      name: guestPreviewFirstName(text(row.subject_full_name)),
       kindLabel: kind ? profileKindLabel(kind) : "Profile",
       age: text(row.date_of_birth) ? yearsFromDob(String(row.date_of_birth)) : null,
       city: text(row.current_city),

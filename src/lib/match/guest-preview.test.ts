@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { guestPreviewActive, parseGuestPreviewQuery } from "./guest-preview";
+import { guestPreviewActive, guestPreviewFirstName, parseGuestPreviewQuery } from "./guest-preview";
 
 describe("guest preview search", () => {
+  it("strips Demo seed prefixes from guest first names", () => {
+    expect(guestPreviewFirstName("Demo Aditya")).toBe("Aditya");
+    expect(guestPreviewFirstName("Aditya Kumar")).toBe("Aditya");
+    expect(guestPreviewFirstName("Demo")).toBe("Member");
+  });
+
   it("parses looking-for and age without accepting junk", () => {
     expect(parseGuestPreviewQuery({
       looking: "vadhu",
