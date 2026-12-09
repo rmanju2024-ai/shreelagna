@@ -3368,14 +3368,8 @@ button.field-help-btn,
   text-transform: uppercase;
 }
 .about-trust h2 {
-  margin: 0;
+  margin: 0 0 0.85rem;
   color: #5c1816;
-}
-.about-trust-lead {
-  margin: 0.45rem 0 0.85rem;
-  color: #7a4a28;
-  font-size: 0.95rem;
-  line-height: 1.5;
 }
 .about-trust-list {
   margin: 0;
