@@ -138,15 +138,31 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
       .map((row) => String((row as { id: string }).id)),
   );
   const photoOf = new Map<string, string>();
+  const approvedPhoto = new Set<string>();
   for (const row of photos.data ?? []) {
     const id = String((row as { profile_id: string }).profile_id);
     const path = (row as { storage_path?: string | null; is_primary?: boolean }).storage_path;
+    if ((row as { status?: string | null }).status === "approved") approvedPhoto.add(id);
     if (!path) continue;
     if ((row as { is_primary?: boolean }).is_primary || !photoOf.has(id)) photoOf.set(id, path);
   }
   const holdPoints: HomePoint[] = [];
   const seenHold = new Set<string>();
   const laterNotices: (() => Promise<unknown>)[] = [];
+  // Member create used to mark Live before desk review. Pull those back into In review.
+  const needsReview = listed.filter((row) => row.status === "active" && !approvedPhoto.has(row.id));
+  if (needsReview.length) {
+    laterNotices.push(async () => {
+      await db
+        .from("profiles")
+        .update({ status: "pending_review" })
+        .in(
+          "id",
+          needsReview.map((row) => row.id),
+        );
+    });
+    for (const row of needsReview) row.status = "pending_review";
+  }
   for (const item of rejectedMedia.data ?? []) {
     const profileId = String((item as { profile_id?: string }).profile_id ?? "");
     const reason =

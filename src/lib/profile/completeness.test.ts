@@ -48,6 +48,9 @@ describe("completeness", () => {
     expect(nextReviewStatus("pending_review", false)).toBe("draft");
     expect(nextReviewStatus("active", true, { contentChanged: true })).toBe("pending_review");
     expect(nextReviewStatus("active", true, { contentChanged: false })).toBe("active");
+    // Fresh create completes into review, never straight to live.
+    expect(nextReviewStatus(null, true)).toBe("pending_review");
+    expect(nextReviewStatus("pending_review", true)).toBe("pending_review");
   });
 
   it("requires 18+ by default and 21+ for grooms", () => {

@@ -145,7 +145,21 @@ async function writeCompleteness(
     smsOtpRequired: smsOtpRequiredFromEnv(),
   });
   const previous = typeof saved.status === "string" ? saved.status : null;
-  const status = opts?.keepHidden ? "hidden" : nextReviewStatus(previous, complete, opts);
+  let status = opts?.keepHidden ? "hidden" : nextReviewStatus(previous, complete, opts);
+  // Desk go-live approves pending media. Member saves must not leave a profile Live
+  // without that staff step (Discover still lists pending_review).
+  if (status === "active" && !opts?.keepHidden) {
+    const { data: approvedPhotos } = await supabase
+      .from("media")
+      .select("id")
+      .eq("profile_id", profileId)
+      .eq("kind", "photo")
+      .eq("status", "approved")
+      .limit(1);
+    if (!approvedPhotos?.length) {
+      status = complete ? "pending_review" : "draft";
+    }
+  }
   await supabase
     .from("profiles")
     .update({
@@ -517,8 +531,11 @@ export async function saveProfile(formData: FormData) {
     profileId = inserted.id;
   }
 
+  const priorStatus = typeof prior.status === "string" ? prior.status : null;
   await writeCompleteness(supabase, profileId!, Boolean(me.email_otp_verified_at), {
-    contentChanged: !houseEdit && section === "about",
+    contentChanged:
+      !houseEdit &&
+      (section === "about" || !editingId || priorStatus === "draft" || priorStatus === "pending_review"),
     actorUserId: me.id,
     actorRole: me.role,
     keepHidden: !houseEdit && isStaffRole(me.role),

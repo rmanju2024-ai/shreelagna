@@ -152,7 +152,7 @@ export function buildProfileSaveRow(
     religion_id: data.religion_id || null,
     community_id: data.community_id || null,
     subject_mobile: data.subject_mobile,
-    status: "active",
+    // Status stays with writeCompleteness / desk: draft → pending_review → active.
   });
 }
 

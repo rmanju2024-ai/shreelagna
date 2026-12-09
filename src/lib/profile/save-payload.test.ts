@@ -58,6 +58,15 @@ describe("tab save payloads", () => {
     expect(aboutIntroFields("A".repeat(80)).intro_shown).toBe("about");
   });
 
+  it("never marks a member save as live — review decides active", () => {
+    const parsed = parseProfileForm(full, lists);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const row = buildProfileSaveRow(parsed.data, identity);
+    expect(row).not.toHaveProperty("status");
+    expect(pickSaveRow(row, undefined, false)).not.toHaveProperty("status");
+  });
+
   it("saves About without touching partner hopes", () => {
     const payload = saveFor("about", { about: full.about });
     expect(payload.about).toBe(full.about);
