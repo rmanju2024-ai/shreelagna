@@ -59,6 +59,10 @@ export function ActingAsBarClient({
     endNavProgress();
   }, [active.id]);
 
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
   useLayoutEffect(() => {
     if (!open) {
       setMenuBox(null);
@@ -240,7 +244,7 @@ export function ActingAsBarClient({
               disabled={busy}
               onClick={() => setOpen((value) => !value)}
             >
-              {busy ? "Switching…" : open ? "Close" : "Switch"}
+              {busy ? "Switching…" : open ? "Done" : "Switch"}
             </button>
           </div>
         ) : null}
