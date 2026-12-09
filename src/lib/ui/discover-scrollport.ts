@@ -1,4 +1,9 @@
-/** Isolated Discover list scroller — Next/history only touch window scroll, not this. */
+/**
+ * Discover list place under soft profile peeks.
+ *
+ * Important: never set overflow:hidden on the scrollport — browsers reset scrollTop.
+ * Freeze by blocking wheel/touch only, and restore Y after close.
+ */
 
 import { isBrowseProfilePath } from "@/lib/nav/scroll-policy";
 
@@ -8,23 +13,60 @@ const PATH_KEY = "sl-discover-path";
 let portY = 0;
 let portPath = "/browse";
 let portEl: HTMLElement | null = null;
-
-function pathOnly(path: string) {
-  return path.split("?")[0] ?? path;
-}
+let frozen = false;
+let blockWheel: ((event: Event) => void) | null = null;
+let blockTouch: ((event: Event) => void) | null = null;
 
 function isDiscoverListPath(path: string) {
-  const pathname = pathOnly(path);
+  const pathname = path.split("?")[0] ?? path;
   return pathname.startsWith("/browse") && !isBrowseProfilePath(pathname);
 }
 
+function liveScrollY(el: HTMLElement | null = getDiscoverScrollport()) {
+  if (el && el.scrollHeight > el.clientHeight + 1) return el.scrollTop;
+  if (typeof window !== "undefined") return window.scrollY || document.documentElement.scrollTop || 0;
+  return 0;
+}
+
+function persist(y: number, path = portPath) {
+  portY = Math.max(0, Math.round(y));
+  if (isDiscoverListPath(path)) portPath = path;
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(Y_KEY, String(portY));
+    sessionStorage.setItem(PATH_KEY, portPath);
+  } catch {
+    /* private mode */
+  }
+}
+
 export function bindDiscoverScrollport(el: HTMLElement | null) {
+  if (!el) {
+    detachScrollBlockers(portEl);
+    portEl = null;
+    frozen = false;
+    return;
+  }
   portEl = el;
-  if (!el) return;
-  if (portY > 0 && Math.abs(el.scrollTop - portY) > 1) {
-    el.scrollTop = portY;
-  } else if (el.scrollTop > 0) {
-    portY = el.scrollTop;
+  const y = readDiscoverPortY();
+  if (y > 0) el.scrollTop = y;
+  else if (el.scrollTop > 0) persist(el.scrollTop);
+}
+
+/** Test helper — clears in-memory place between cases. */
+export function resetDiscoverScrollportState() {
+  detachScrollBlockers(portEl);
+  portEl = null;
+  portY = 0;
+  portPath = "/browse";
+  frozen = false;
+  if (typeof window !== "undefined") {
+    try {
+      sessionStorage.removeItem(Y_KEY);
+      sessionStorage.removeItem(PATH_KEY);
+    } catch {
+      /* private mode */
+    }
   }
 }
 
@@ -59,55 +101,75 @@ export function readDiscoverPortPath() {
 
 export function rememberDiscoverPort(y?: number, path?: string) {
   const el = getDiscoverScrollport();
-  portY = Math.max(0, Math.round(y ?? el?.scrollTop ?? portY));
-
-  if (path && isDiscoverListPath(path)) {
-    portPath = path;
-  } else if (typeof window !== "undefined" && isDiscoverListPath(window.location.pathname)) {
-    portPath = `${window.location.pathname}${window.location.search}`;
-  }
-
-  if (typeof window === "undefined") return;
-  try {
-    sessionStorage.setItem(Y_KEY, String(portY));
-    sessionStorage.setItem(PATH_KEY, portPath);
-  } catch {
-    /* private mode */
-  }
+  const next = y ?? liveScrollY(el);
+  const listPath =
+    path && isDiscoverListPath(path)
+      ? path
+      : typeof window !== "undefined" && isDiscoverListPath(window.location.pathname)
+        ? `${window.location.pathname}${window.location.search}`
+        : portPath;
+  persist(next, listPath);
 }
 
-/** Freeze the list in place under a peek — never resets scrollTop. */
+/** Apply saved place to port and/or window — whichever is actually scrolling. */
+export function restoreDiscoverPort(y = readDiscoverPortY()) {
+  if (y <= 0 || typeof window === "undefined") return;
+  portY = Math.max(0, Math.round(y));
+  const el = getDiscoverScrollport();
+  if (el) el.scrollTop = portY;
+  // Fallback when the port is not the active scroller (CSS height miss).
+  if (!el || el.scrollHeight <= el.clientHeight + 1) {
+    window.scrollTo(0, portY);
+    document.documentElement.scrollTop = portY;
+    document.body.scrollTop = portY;
+  }
+  persist(portY);
+}
+
+function detachScrollBlockers(el: HTMLElement | null) {
+  if (!el) return;
+  if (blockWheel) el.removeEventListener("wheel", blockWheel);
+  if (blockTouch) el.removeEventListener("touchmove", blockTouch);
+  blockWheel = null;
+  blockTouch = null;
+}
+
+/**
+ * Freeze list interaction without changing overflow (overflow:hidden resets scrollTop).
+ */
 export function freezeDiscoverPort() {
   const el = getDiscoverScrollport();
-  if (!el) return readDiscoverPortY();
-  rememberDiscoverPort(el.scrollTop);
+  const y = liveScrollY(el);
+  persist(y);
+  frozen = true;
+  if (!el) return portY;
+
   el.dataset.frozen = "1";
-  el.style.overflow = "hidden";
+  detachScrollBlockers(el);
+  blockWheel = (event) => {
+    event.preventDefault();
+  };
+  blockTouch = (event) => {
+    event.preventDefault();
+  };
+  el.addEventListener("wheel", blockWheel, { passive: false });
+  el.addEventListener("touchmove", blockTouch, { passive: false });
+  // Re-assert place in case anything already nudged it.
   el.scrollTop = portY;
   return portY;
 }
 
-/** Unfreeze and re-apply the remembered list place. */
 export function unfreezeDiscoverPort(y = readDiscoverPortY()) {
   const el = getDiscoverScrollport();
-  portY = Math.max(0, Math.round(y));
-  if (typeof window !== "undefined") {
-    try {
-      sessionStorage.setItem(Y_KEY, String(portY));
-    } catch {
-      /* private mode */
-    }
+  frozen = false;
+  persist(y);
+  if (el) {
+    detachScrollBlockers(el);
+    delete el.dataset.frozen;
   }
-  if (!el) return;
-  el.style.removeProperty("overflow");
-  delete el.dataset.frozen;
-  el.scrollTop = portY;
-  rememberDiscoverPort(portY);
+  restoreDiscoverPort(portY);
 }
 
-export function restoreDiscoverPort(y = readDiscoverPortY()) {
-  const el = getDiscoverScrollport();
-  if (!el || y <= 0) return;
-  portY = y;
-  el.scrollTop = y;
+export function isDiscoverPortFrozen() {
+  return frozen;
 }

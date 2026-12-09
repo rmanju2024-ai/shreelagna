@@ -13,8 +13,8 @@ import {
 } from "@/lib/ui/discover-scrollport";
 
 /**
- * Discover's own scroll container. Window/history scroll no longer owns the list,
- * so soft profile peeks cannot yank or refresh the place you were reading.
+ * Discover's own scroll container. Soft peeks must not change this node's overflow —
+ * only block input — so scrollTop stays put.
  */
 export function DiscoverScrollport({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -49,9 +49,15 @@ export function DiscoverScrollport({ children }: { children: ReactNode }) {
       return;
     }
 
-    unfreezeDiscoverPort(readDiscoverPortY());
-    const id = window.setTimeout(() => restoreDiscoverPort(readDiscoverPortY()), 0);
-    return () => window.clearTimeout(id);
+    const y = readDiscoverPortY();
+    unfreezeDiscoverPort(y);
+    // Re-apply after paint in case back()/layout ran late.
+    const t0 = window.setTimeout(() => restoreDiscoverPort(y), 0);
+    const t1 = window.setTimeout(() => restoreDiscoverPort(y), 50);
+    return () => {
+      window.clearTimeout(t0);
+      window.clearTimeout(t1);
+    };
   }, [pathname]);
 
   return (
