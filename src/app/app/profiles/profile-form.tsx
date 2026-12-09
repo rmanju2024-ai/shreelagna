@@ -288,30 +288,34 @@ export function ProfileForm({
       <section className={panelClass(1)} data-step="1">
         <p className="form-3d-kicker">Photos</p>
         <h2 className="form-3d-title">
-          Photo
+          Album
           <span className="field-star" aria-hidden>
             *
           </span>
         </h2>
         <div className="gold-ornament" />
         <p className="mt-3 text-sm text-[var(--muted)]">
-          A clear face photo helps families recognise you. You can upload now, or choose Later.
+          Album of up to three photos. A clear face photo helps families recognise you. Upload now, or choose
+          Later.
         </p>
         {values?.id && userId ? (
-          <div className="album-trio mt-4">
+          <div className="mt-4">
             <AlbumViewer photos={photos} profileId={values.id} userId={userId} editable framed />
           </div>
         ) : (
-          <div className="album-trio mt-4">
-            <button
-              type="button"
-              className="album-stage album-empty album-add"
-              disabled={photoBusy}
-              onClick={() => void startDraftForPhoto()}
-            >
-              <p>{photoBusy ? "Preparing…" : "Photo"}</p>
-              <span>Tap to upload · JPEG, PNG or WebP</span>
-            </button>
+          <div className="album-slots mt-4" role="list" aria-label="Photo album">
+            {[0, 1, 2].map((slot) => (
+              <button
+                key={slot}
+                type="button"
+                className="album-stage album-empty album-add album-slot-stage"
+                disabled={photoBusy}
+                onClick={() => void startDraftForPhoto()}
+              >
+                <p>{photoBusy ? "Preparing…" : "Photo"}</p>
+                <span>{slot === 0 ? "Main photo · required" : `Photo ${slot + 1} · optional`}</span>
+              </button>
+            ))}
           </div>
         )}
         {photoError ? (

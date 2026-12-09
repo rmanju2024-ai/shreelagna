@@ -103,13 +103,16 @@ export async function ProfileEditScreen({
           <section className="form-3d-panel">
             <p className="form-3d-kicker">Photos</p>
             <h2 className="form-3d-title">
-              Photo
+              Album
               <span className="field-star" aria-hidden>
                 *
               </span>
             </h2>
             <div className="gold-ornament" />
-            <div className="album-trio">
+            <p className="mt-3 text-sm text-[var(--muted)]">
+              Up to three photos. The first is the main face photo families see first.
+            </p>
+            <div className="mt-4">
               <AlbumViewer
                 photos={photos}
                 profileId={profile.id}

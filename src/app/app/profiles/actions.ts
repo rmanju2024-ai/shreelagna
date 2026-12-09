@@ -1108,8 +1108,9 @@ export async function ensureCreateDraft(): Promise<
 
   const { allocateMemberCode } = await import("@/lib/profile/member-code");
   const payload: Record<string, unknown> = {
+    created_by: me.id,
     status: "draft",
-    creator_relationship: "self",
+    creator_relationship: toDbCreatorRelationship("self"),
     profile_type: "vadhu",
     subject_full_name: "New profile",
     surname: "—",
@@ -1124,7 +1125,13 @@ export async function ensureCreateDraft(): Promise<
     usingService ? undefined : accessToken,
   );
   if (!inserted.id) {
-    return { ok: false, error: saveErrorMessage(inserted.error) || "Could not start the profile draft." };
+    const detail = [inserted.error?.message, inserted.error?.details, inserted.error?.hint]
+      .filter(Boolean)
+      .join(" · ");
+    return {
+      ok: false,
+      error: detail || saveErrorMessage(inserted.error) || "Could not start the profile draft.",
+    };
   }
   if (me.active_profile_id !== inserted.id) {
     await supabase.from("app_users").update({ active_profile_id: inserted.id }).eq("id", me.id);

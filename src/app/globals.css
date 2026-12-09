@@ -4700,6 +4700,54 @@ a.card-premium:hover,
   text-align: center;
 }
 
+.album-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.album-slot {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.album-slot-stage {
+  max-width: none !important;
+  width: 100%;
+}
+
+.album-slot-badge {
+  position: absolute;
+  left: 0.55rem;
+  top: 0.55rem;
+  z-index: 2;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgb(63 14 13 / 72%);
+  color: #fff8e7;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.album-slot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+}
+
+@media (max-width: 720px) {
+  .album-slots {
+    grid-template-columns: 1fr;
+    max-width: 16.5rem;
+    margin-inline: auto;
+  }
+}
+
 .album-intros {
   display: flex;
   flex-direction: column;

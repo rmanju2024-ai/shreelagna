@@ -42,10 +42,12 @@ export function AlbumViewer({
   const [mounted, setMounted] = useState(false);
   const supabase = createClient();
   const publicBase = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/profile-media/`;
-  const total = photos.length;
+  const album = photos.slice(0, MAX_PHOTOS_PER_PROFILE);
+  const total = album.length;
   const safeIndex = total ? Math.min(index, total - 1) : 0;
-  const current = photos[safeIndex];
+  const current = album[safeIndex];
   const extraGated = Boolean(gateExtras && safeIndex > 0);
+  const slots = Array.from({ length: MAX_PHOTOS_PER_PROFILE }, (_, slot) => album[slot] ?? null);
 
   function go(delta: number) {
     if (!total) return;
@@ -76,33 +78,33 @@ export function AlbumViewer({
     };
   }, [lit, total]);
 
-  async function onPhotos(files: FileList | null) {
+  async function uploadFiles(files: FileList | null, replace?: Photo | null) {
     if (!editable || !userId) return;
     if (!files?.length) return;
-    if (!canAddPhoto(photos.length)) {
-      setError(`The album holds up to ${MAX_PHOTOS_PER_PROFILE} photographs.`);
+    if (!replace && !canAddPhoto(album.length)) {
+      setError(`Album holds up to ${MAX_PHOTOS_PER_PROFILE} photos.`);
       return;
     }
     setBusy(true);
     setError(null);
-    setNote("Preparing your photograph…");
+    setNote("Preparing your photo…");
     await yieldToPaint();
     try {
-      const remaining = MAX_PHOTOS_PER_PROFILE - photos.length;
+      const remaining = replace ? 1 : MAX_PHOTOS_PER_PROFILE - album.length;
       for (const file of [...files].slice(0, remaining)) {
         if (!file.type.startsWith("image/")) {
-          setError("Photographs should be JPEG, PNG or WebP.");
+          setError("Photos should be JPEG, PNG or WebP.");
           continue;
         }
         const stamped = watermark ? await stampPhotoFile(file, watermark) : file;
-        setNote("Uploading your photograph…");
+        setNote("Uploading your photo…");
         const path = `${userId}/${profileId}/photo-${crypto.randomUUID()}-${stamped.name.replace(/[^\w.-]+/g, "")}`;
         const up = await supabase.storage.from("profile-media").upload(path, stamped, {
           upsert: false,
           contentType: stamped.type,
         });
         if (up.error) {
-          setError("This photograph could not be saved just now.");
+          setError("This photo could not be saved just now.");
           break;
         }
         const ins = await supabase.from("media").insert({
@@ -110,17 +112,22 @@ export function AlbumViewer({
           kind: "photo",
           status: "pending",
           storage_path: path,
-          is_primary: photos.length === 0,
+          is_primary: replace ? replace === album[0] || album.length <= 1 : album.length === 0,
           byte_size: stamped.size,
         });
         if (ins.error) {
           await supabase.storage.from("profile-media").remove([path]);
-          setError("This photograph could not be stored.");
+          setError("This photo could not be stored.");
           break;
         }
-        await logMemberMediaChange(profileId, "photo", "added");
+        if (replace) {
+          await removeStaleMedia(supabase, [replace]);
+          await logMemberMediaChange(profileId, "photo", "replaced");
+        } else {
+          await logMemberMediaChange(profileId, "photo", "added");
+        }
       }
-      setNote("Saving your photograph…");
+      setNote("Saving your photo…");
       await refreshProfileCompleteness(profileId);
       router.refresh();
     } finally {
@@ -129,57 +136,11 @@ export function AlbumViewer({
     }
   }
 
-  async function replaceCurrent(files: FileList | null) {
-    if (!editable || !userId || !current || !files?.[0]) return;
-    const file = files[0];
-    if (!file.type.startsWith("image/")) {
-      setError("Photographs should be JPEG, PNG or WebP.");
-      return;
-    }
+  async function removePhoto(photo: Photo) {
+    if (!editable) return;
     setBusy(true);
     setError(null);
-    setNote("Preparing your photograph…");
-    await yieldToPaint();
-    try {
-      const stamped = watermark ? await stampPhotoFile(file, watermark) : file;
-      setNote("Uploading your photograph…");
-      const path = `${userId}/${profileId}/photo-${crypto.randomUUID()}-${stamped.name.replace(/[^\w.-]+/g, "")}`;
-      const up = await supabase.storage.from("profile-media").upload(path, stamped, {
-        upsert: false,
-        contentType: stamped.type,
-      });
-      if (up.error) {
-        setError("This photograph could not be saved just now.");
-        return;
-      }
-      const ins = await supabase.from("media").insert({
-        profile_id: profileId,
-        kind: "photo",
-        status: "pending",
-        storage_path: path,
-        is_primary: photos.length === 1 || current === photos[0],
-        byte_size: stamped.size,
-      });
-      if (ins.error) {
-        await supabase.storage.from("profile-media").remove([path]);
-        setError("This photograph could not be stored.");
-        return;
-      }
-      await removeStaleMedia(supabase, [current]);
-      await logMemberMediaChange(profileId, "photo", "replaced");
-      setNote("Saving your photograph…");
-      await refreshProfileCompleteness(profileId);
-      router.refresh();
-    } finally {
-      setBusy(false);
-      setNote(null);
-    }
-  }
-
-  async function removeCurrent() {
-    if (!editable || !current) return;
-    setBusy(true);
-    await removeStaleMedia(supabase, [current]);
+    await removeStaleMedia(supabase, [photo]);
     await logMemberMediaChange(profileId, "photo", "removed");
     setIndex(0);
     setBusy(false);
@@ -187,108 +148,157 @@ export function AlbumViewer({
     router.refresh();
   }
 
+  if (editable) {
+    return (
+      <div className={framed ? `${cardClass} album-book` : "album-book"}>
+        <MediaBusy label={busy ? note || "Please wait…" : null} />
+        <p className="album-kicker">Album · up to {MAX_PHOTOS_PER_PROFILE} photos</p>
+        <div className="album-slots" role="list" aria-label="Photo album">
+          {slots.map((photo, slot) => (
+            <div key={photo?.id ?? `empty-${slot}`} className="album-slot" role="listitem">
+              {photo ? (
+                <>
+                  <figure className="album-stage album-slot-stage">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`${publicBase}${photo.storage_path}`}
+                      alt=""
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => {
+                        setIndex(slot);
+                        setLit(true);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          setIndex(slot);
+                          setLit(true);
+                        }
+                      }}
+                    />
+                    {slot === 0 ? <span className="album-slot-badge">Main</span> : null}
+                  </figure>
+                  <div className="album-slot-actions">
+                    <label className="album-tool album-tool-file">
+                      {busy ? "Saving…" : "Replace"}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="sr-only"
+                        disabled={busy}
+                        onChange={(e) => void uploadFiles(e.target.files, photo)}
+                      />
+                    </label>
+                    <button type="button" className="album-tool" disabled={busy} onClick={() => void removePhoto(photo)}>
+                      Remove
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <label className="album-stage album-empty album-add album-slot-stage">
+                  <p>{busy ? "Saving…" : "Photo"}</p>
+                  <span>
+                    {slot === 0 ? "Main photo · required" : `Photo ${slot + 1} · optional`}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    disabled={busy}
+                    onChange={(e) => void uploadFiles(e.target.files)}
+                  />
+                </label>
+              )}
+            </div>
+          ))}
+        </div>
+        {note ? <p className="media-progress" role="status">{note}</p> : null}
+        {error ? <p className="mt-2 text-sm text-red-800">{error}</p> : null}
+        {mounted && lit && current
+          ? createPortal(
+              <div className="media-lightbox" role="dialog" aria-modal="true" aria-label="Photo">
+                <button type="button" className="media-lightbox-close" onClick={() => setLit(false)}>
+                  Close
+                </button>
+                <div className="media-lightbox-stage">
+                  <button type="button" className="media-lightbox-side is-prev" onClick={() => go(-1)} aria-label="Previous">
+                    ‹
+                  </button>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`${publicBase}${current.storage_path}`} alt="" />
+                  <button type="button" className="media-lightbox-side is-next" onClick={() => go(1)} aria-label="Next">
+                    ›
+                  </button>
+                </div>
+                <p className="media-lightbox-count">
+                  {total ? `${safeIndex + 1} / ${total}` : ""}
+                </p>
+              </div>,
+              document.body,
+            )
+          : null}
+      </div>
+    );
+  }
+
   return (
     <div className={framed ? `${cardClass} album-book` : "album-book"}>
       <MediaBusy label={busy ? note || "Please wait…" : null} />
-      <p className="album-kicker">Photographs (required)</p>
+      <p className="album-kicker">Album · up to {MAX_PHOTOS_PER_PROFILE} photos</p>
       {current ? (
         <>
-        <figure className={`album-stage${extraGated ? " is-gated" : ""}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`${publicBase}${current.storage_path}`}
-            alt=""
-            role={extraGated ? undefined : "button"}
-            tabIndex={extraGated ? undefined : 0}
-            onClick={() => {
-              if (!extraGated) setLit(true);
-            }}
-            onKeyDown={(e) => {
-              if (extraGated) return;
-              if (e.key === "Enter" || e.key === " ") setLit(true);
-            }}
-          />
-          {extraGated ? (
-            <Link href="/app/plans" className="album-gate-veil">
-              Subscribe to view album
-            </Link>
-          ) : null}
-          {total > 1 ? (
-            <>
-              <button type="button" className="album-nav album-nav-prev" onClick={() => go(-1)} aria-label="Previous photograph">
-                ‹
-              </button>
-              <button type="button" className="album-nav album-nav-next" onClick={() => go(1)} aria-label="Next photograph">
-                ›
-              </button>
-              <p className="album-count">
-                {safeIndex + 1} / {total}
-              </p>
-            </>
-          ) : null}
-        </figure>
-        {note ? <p className="media-progress" role="status">{note}</p> : null}
+          <figure className={`album-stage${extraGated ? " is-gated" : ""}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`${publicBase}${current.storage_path}`}
+              alt=""
+              role={extraGated ? undefined : "button"}
+              tabIndex={extraGated ? undefined : 0}
+              onClick={() => {
+                if (!extraGated) setLit(true);
+              }}
+              onKeyDown={(e) => {
+                if (extraGated) return;
+                if (e.key === "Enter" || e.key === " ") setLit(true);
+              }}
+            />
+            {extraGated ? (
+              <Link href="/app/plans" className="album-gate-veil">
+                Subscribe to view album
+              </Link>
+            ) : null}
+            {total > 1 ? (
+              <>
+                <button type="button" className="album-nav album-nav-prev" onClick={() => go(-1)} aria-label="Previous photo">
+                  ‹
+                </button>
+                <button type="button" className="album-nav album-nav-next" onClick={() => go(1)} aria-label="Next photo">
+                  ›
+                </button>
+                <p className="album-count">
+                  {safeIndex + 1} / {total}
+                </p>
+              </>
+            ) : null}
+          </figure>
+          {note ? <p className="media-progress" role="status">{note}</p> : null}
         </>
       ) : locked ? (
         <div className="album-stage album-empty">
-          <span className="album-lock" aria-hidden>🔒</span>
-          <p>Photographs are shown after interest is accepted</p>
+          <span className="album-lock" aria-hidden>
+            🔒
+          </span>
+          <p>Photos are shown after interest is accepted</p>
         </div>
-      ) : editable ? (
-        <label className="album-stage album-empty album-add">
-          <p>{busy ? "Saving…" : "Photo"}</p>
-          <span>Tap to upload · JPEG, PNG or WebP</span>
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="sr-only"
-            disabled={busy}
-            onChange={(e) => onPhotos(e.target.files)}
-          />
-        </label>
       ) : (
         <div className="album-stage album-empty">
-          <p>No photographs yet</p>
+          <p>No photos yet</p>
         </div>
       )}
-
-      {editable || framed ? (
-      <div className="album-toolbar">
-        {editable && current ? (
-          <>
-            <label className="album-tool album-tool-file">
-              {busy ? "Saving…" : "Replace this photograph"}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="sr-only"
-                disabled={busy}
-                onChange={(e) => void replaceCurrent(e.target.files)}
-              />
-            </label>
-            <button type="button" className="album-tool" disabled={busy} onClick={removeCurrent}>
-              Remove this photograph
-            </button>
-          </>
-        ) : null}
-        {editable && canAddPhoto(photos.length) && current ? (
-          <label className="album-tool album-tool-file">
-            {busy ? "Saving…" : "Add to album"}
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              disabled={busy}
-              onChange={(e) => onPhotos(e.target.files)}
-            />
-          </label>
-        ) : null}
-      </div>
-      ) : null}
       {error ? <p className="mt-2 text-sm text-red-800">{error}</p> : null}
       {mounted && lit && current
         ? createPortal(
-            <div className="media-lightbox" role="dialog" aria-modal="true" aria-label="Photograph">
+            <div className="media-lightbox" role="dialog" aria-modal="true" aria-label="Photo">
               <button type="button" className="media-lightbox-close" onClick={() => setLit(false)}>
                 Close
               </button>
