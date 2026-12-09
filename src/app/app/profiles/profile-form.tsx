@@ -1019,10 +1019,15 @@ export function ProfileForm({
       {show("about") ? (
       <section className={panelClass(3)} data-step="3">
         <p className="form-3d-kicker">Introduction</p>
-        <h2 className="form-3d-title">About</h2>
+        <h2 className="form-3d-title">Introduce yourself in the way that feels natural</h2>
         <div className="gold-ornament" />
         <p className="mt-3 text-sm text-[var(--muted)]">
-          Write About here, or add a short video or voice note later from Introduction.
+          Write About here, or add a short video or voice note later from Introduction. Do not put a
+          mobile number, email ID, WhatsApp, or address here — contact opens through Marriage Connect
+          after interest.
+        </p>
+        <p className="intro-privacy-note mt-3" role="note">
+          Keep personal contact private. Sharing it in the introduction will be removed on review.
         </p>
         <div className="form-fields mt-4">
           <div className="field-3d">
@@ -1031,12 +1036,12 @@ export function ProfileForm({
               <span className="field-star" aria-hidden>
                 *
               </span>
-              <FieldHelp text={`Write ${ABOUT_MIN}–${ABOUT_MAX} characters, or add video or voice instead.`} />
+              <FieldHelp text={`Write ${ABOUT_MIN}–${ABOUT_MAX} characters, or add video or voice instead. No mobile, email, or address.`} />
             </span>
             <AboutEditor
               name="about"
               key={values?.about ? "about-saved" : "about-new"}
-              placeholder={`Write at least ${ABOUT_MIN} characters, or leave empty for video or voice.`}
+              placeholder={`Write at least ${ABOUT_MIN} characters — no mobile, email, or address. Or leave empty for video or voice.`}
               defaultValue={aboutDefault}
             />
           </div>

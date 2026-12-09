@@ -28,7 +28,7 @@ export type ProfileNavId = (typeof PROFILE_SECTION_NAV)[number]["id"];
 const CREATE_STEP_HINTS: Record<ProfileNavId, string> = {
   album: "Optional — add a clear face photo now, or choose Later and come back after setup",
   personal: "Who, identity and contact",
-  about: "A short introduction in your own words",
+  about: "Introduce yourself in the way that feels natural — words, video, or voice later. No mobile, email, or address",
   work: "Education, occupation and income",
   family: "Family background",
   faith: "Religion plus optional Kundali — birth time, Rashi and Nakshatra (date of birth alone is not enough)",

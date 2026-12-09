@@ -266,7 +266,7 @@ function IntroductionPane({
     return <div className="portrait-intro portrait-intro-media">{media}</div>;
   }
   return editable ? (
-    <p className="portrait-empty">Add words, a short video, or a voice note.</p>
+    <p className="portrait-empty">Introduce yourself in the way that feels natural — words, video, or voice.</p>
   ) : null;
 }
 

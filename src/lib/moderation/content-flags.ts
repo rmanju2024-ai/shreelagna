@@ -44,4 +44,4 @@ export function contentFlagLabel(flag: ContentFlag): string {
 }
 
 export const MEMBER_CONTACT_WARNING =
-  "Do not share mobile, email, or WhatsApp here. Staff will review.";
+  "Do not share mobile, email, WhatsApp, or address here. Contact opens through Marriage Connect after interest. Staff will review.";

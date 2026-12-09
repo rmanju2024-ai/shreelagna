@@ -437,7 +437,7 @@ function introGapLabel(p: CompletenessInput): string {
   if (p.introNotAccepted) return "Video or voice note was not accepted. Add About, or upload another.";
   const aboutLen = p.about ? aboutPlainText(p.about).length : 0;
   if (aboutLen > 0 && aboutLen < ABOUT_MIN) return "About is too short. Write a little more, or add a video or voice note.";
-  return "No introduction yet. Add About, a short video, or a voice note.";
+  return "No introduction yet. Introduce yourself in the way that feels natural — About, video, or voice.";
 }
 
 export function introChoiceCount(p: CompletenessInput): number {

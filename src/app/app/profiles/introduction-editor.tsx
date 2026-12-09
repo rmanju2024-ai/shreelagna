@@ -23,6 +23,10 @@ function kindFromShown(shown: ReturnType<typeof resolveIntroShown>): Kind | null
 function IntroTips() {
   return (
     <div className="intro-tips">
+      <p className="intro-privacy-note" role="note">
+        Keep mobile, email, WhatsApp, and home address off this introduction. Contact opens through
+        Marriage Connect after interest — sharing it here skips that and will be removed on review.
+      </p>
       <section className="intro-tips-col is-do">
         <h3>Do’s</h3>
         <ul>
@@ -36,7 +40,10 @@ function IntroTips() {
       <section className="intro-tips-col is-dont">
         <h3>Don’ts</h3>
         <ul>
-          <li>Do not share a mobile number, email, WhatsApp, or address.</li>
+          <li>
+            <strong>Never share</strong> a mobile number, email ID, WhatsApp, or full address in words,
+            video, or voice.
+          </li>
           <li>Do not paste a copied bio or speak unkindly of family or past matches.</li>
         </ul>
       </section>
@@ -131,14 +138,15 @@ export function IntroductionEditor({
     <section className="form-3d-panel">
       <p className="form-3d-kicker">Introduction</p>
       <h2 className="form-3d-title">
-        How to introduce
+        Introduce yourself in the way that feels natural
         <span className="field-star" aria-hidden>
           *
         </span>
       </h2>
       <div className="gold-ornament" />
       <p className="mt-3 text-sm text-[var(--muted)]">
-        Use any or all of these. The last one you select is shown on Introduction.
+        Choose words, a short video, or a voice note. The last one you select is shown on Introduction.
+        Keep contact details private — families connect through Marriage Connect.
       </p>
       <div className="choice-3d-grid intro-choice-grid mt-6" role="radiogroup" aria-label="Introduction type">
         <label className="choice-3d">
@@ -192,13 +200,13 @@ export function IntroductionEditor({
               <span className="field-star" aria-hidden>
                 *
               </span>
-              <FieldHelp text={`Write ${ABOUT_MIN}–${ABOUT_MAX} characters.`} />
+              <FieldHelp text={`Write ${ABOUT_MIN}–${ABOUT_MAX} characters. No mobile, email, WhatsApp, or address.`} />
             </span>
             <AboutEditor
               name="about"
               required
               key={about ? "about-saved" : "about-new"}
-              placeholder={`Write at least ${ABOUT_MIN} characters.`}
+              placeholder={`Write at least ${ABOUT_MIN} characters — no mobile, email, or address.`}
               defaultValue={about}
             />
           </div>

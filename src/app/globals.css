@@ -1147,9 +1147,29 @@ a.card-premium:hover,
   margin-top: 1.15rem;
 }
 
+.intro-privacy-note {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 1rem;
+  border: 1px solid rgb(194 65 90 / 35%);
+  background:
+    linear-gradient(180deg, #fff8f3 0%, #fce8e4 100%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 8px 16px -14px rgb(124 45 18 / 35%);
+  color: #7c2d12;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
 @media (min-width: 640px) {
   .intro-tips {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .intro-privacy-note {
+    grid-column: 1 / -1;
   }
 }
 
@@ -1181,8 +1201,17 @@ a.card-premium:hover,
   color: #2f5d3a;
 }
 
+.intro-tips-col.is-dont {
+  border-color: rgb(194 65 90 / 32%);
+  background: linear-gradient(180deg, #fffaf8 0%, #fff1ec 100%);
+}
+
 .intro-tips-col.is-dont h3 {
   color: var(--accent);
+}
+
+.intro-tips-col.is-dont ul {
+  color: #5c2418;
 }
 
 .about-editor {
