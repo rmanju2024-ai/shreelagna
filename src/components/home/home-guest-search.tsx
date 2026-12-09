@@ -30,7 +30,8 @@ export function GuestCard({ card }: { card: GuestPreviewCard }) {
         </div>
         <div className="home-guest-body">
           <div className="home-guest-identity">
-            <p className="home-guest-name">Member · {card.kindLabel}</p>
+            <p className="home-guest-name">{card.name}</p>
+            <p className="home-guest-kind">{card.kindLabel}</p>
             {facts ? <p className="home-guest-facts">{facts}</p> : null}
           </div>
           {tags.length ? (
@@ -40,10 +41,10 @@ export function GuestCard({ card }: { card: GuestPreviewCard }) {
               ))}
             </ul>
           ) : null}
-          <p className="home-guest-lock-note">More details after sign in</p>
+          <p className="home-guest-lock-note">Full story unlocks after a free sign-in</p>
           <div className="home-guest-foot">
             <Link className="home-guest-unlock" href={`/login?next=${encodeURIComponent(`/browse/${card.id}`)}`}>
-              Sign in to unlock →
+              Meet {card.name} →
             </Link>
           </div>
         </div>
@@ -64,7 +65,7 @@ function SearchForm({
       <p className="browse-kicker">Quick search</p>
       <h2 className="font-[family-name:var(--font-display)]">Peek at matches</h2>
       <p className="home-guest-lead">
-        Names and full details stay locked. Sign in to open a profile and connect.
+        Real members are already here. Take a quick look — hundreds more profiles are waiting inside.
       </p>
       <div className="home-guest-fields">
         <label>
@@ -159,14 +160,20 @@ export async function HomeGuestSearch({
                   ))}
                 </ul>
                 <div className="home-guest-cta">
-                  <p>Like what you see? Register free and unlock full profiles.</p>
-                  <GoogleSignIn label="Continue with Google" tone="ivory" mark="google" />
+                  <p className="home-guest-cta-kicker">Only a glimpse</p>
+                  <h3 className="home-guest-cta-title">Many more profiles are waiting for you inside</h3>
+                  <p>
+                    Photos, family details, kundali and chat stay with members. Sign in free — your match may already be here.
+                  </p>
+                  <GoogleSignIn label="Sign in free & explore more" tone="ivory" mark="google" />
                 </div>
               </>
             ) : (
               <div className="home-guest-empty">
-                <p>No open previews for that search yet. Try a wider age or state, or register to browse Discover.</p>
-                <GoogleSignIn label="Continue with Google" mark="google" />
+                <p className="home-guest-cta-kicker">Keep looking</p>
+                <h3 className="home-guest-cta-title">Fresh matches are joining every day</h3>
+                <p>Widen age or state — or sign in free to browse the full Discover feed waiting inside.</p>
+                <GoogleSignIn label="Sign in free & explore more" mark="google" />
               </div>
             )}
           </div>

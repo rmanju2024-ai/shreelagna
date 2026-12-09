@@ -1,6 +1,6 @@
 import { yearsFromDob } from "@/lib/profile/completeness";
 import { pickPrimaryPhotoMap, publicMediaUrl } from "@/lib/match/inbox-card";
-import { profileKindLabel } from "@/lib/profile/options";
+import { displayFirstName, profileKindLabel } from "@/lib/profile/options";
 
 export const GUEST_PREVIEW_LIMIT = 6;
 
@@ -15,6 +15,8 @@ export type GuestPreviewQuery = {
 
 export type GuestPreviewCard = {
   id: string;
+  /** First name only — invite curiosity without exposing full identity. */
+  name: string;
   kindLabel: string;
   age: number | null;
   city: string | null;
@@ -79,7 +81,7 @@ function dobFloor(ageMax: number | null): string | null {
   return d.toISOString().slice(0, 10);
 }
 
-/** Sanitized teaser cards for signed-out homepage search. Names and contact never leave the server. */
+/** Teaser cards for signed-out homepage search — first name only; contact stays locked. */
 export async function loadGuestPreviewCards(query: GuestPreviewQuery): Promise<GuestPreviewCard[]> {
   if (!guestPreviewActive(query) || !query.looking) return [];
   const { createServiceClient } = await import("@/lib/supabase/server");
@@ -89,7 +91,7 @@ export async function loadGuestPreviewCards(query: GuestPreviewQuery): Promise<G
   let request = db
     .from("profiles")
     .select(
-      "id, profile_type, date_of_birth, current_city, current_state, native_state, hide_photo_until_accept, religions(name), communities(name), owner:app_users!profiles_created_by_fkey(role)",
+      "id, subject_full_name, profile_type, date_of_birth, current_city, current_state, native_state, hide_photo_until_accept, religions(name), communities(name), owner:app_users!profiles_created_by_fkey(role)",
     )
     .eq("status", "active")
     .eq("is_complete", true)
@@ -140,6 +142,7 @@ export async function loadGuestPreviewCards(query: GuestPreviewQuery): Promise<G
     const kind = row.profile_type === "vadhu" || row.profile_type === "vara" ? row.profile_type : null;
     return {
       id,
+      name: displayFirstName(text(row.subject_full_name) ?? "Member"),
       kindLabel: kind ? profileKindLabel(kind) : "Profile",
       age: text(row.date_of_birth) ? yearsFromDob(String(row.date_of_birth)) : null,
       city: text(row.current_city),
