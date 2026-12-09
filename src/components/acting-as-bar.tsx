@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal, useFormStatus } from "react-dom";
 import { usePathname, useSearchParams } from "next/navigation";
 import { setActiveProfile } from "@/app/app/profiles/actions";
 import {
@@ -9,6 +9,20 @@ import {
   type ActingAsProfile,
 } from "@/lib/profile/acting-as";
 import { endNavProgress, startNavProgress } from "@/lib/nav/progress";
+
+function SwitchPendingWatcher({
+  name,
+  onPending,
+}: {
+  name: string;
+  onPending: (name: string) => void;
+}) {
+  const { pending } = useFormStatus();
+  useEffect(() => {
+    if (pending) onPending(name);
+  }, [pending, name, onPending]);
+  return null;
+}
 
 export function ActingAsBarClient({
   active,
@@ -22,26 +36,21 @@ export function ActingAsBarClient({
   const [open, setOpen] = useState(false);
   const [switchingTo, setSwitchingTo] = useState<string | null>(null);
   const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
-  const [mobileMenu, setMobileMenu] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [menuBox, setMenuBox] = useState<{ top: number; right: number; width: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const menuRef = useRef<HTMLUListElement>(null);
-  const menuId = useId();
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const reactId = useId().replace(/:/g, "");
+  const menuId = `acting-as-${reactId}`;
   const visible = actingAsBarVisible(pathname);
 
   const next =
     pathname + (search?.toString() ? `?${search.toString()}` : "");
 
-  const busy = pending || Boolean(switchingTo);
+  const busy = Boolean(switchingTo);
 
   useEffect(() => {
     setPortalHost(document.body);
-    if (typeof window.matchMedia !== "function") return;
-    const mq = window.matchMedia("(max-width: 820px)");
-    const sync = () => setMobileMenu(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
   }, []);
 
   useEffect(() => {
@@ -50,15 +59,37 @@ export function ActingAsBarClient({
     endNavProgress();
   }, [active.id]);
 
-  useEffect(() => {
-    if (pending || !switchingTo) return;
-    // Transition finished but layout props may lag — drop the veil so mobile is not stuck.
-    const timer = window.setTimeout(() => {
-      setSwitchingTo(null);
-      endNavProgress();
-    }, 400);
-    return () => window.clearTimeout(timer);
-  }, [pending, switchingTo]);
+  useLayoutEffect(() => {
+    if (!open) {
+      setMenuBox(null);
+      return;
+    }
+    function place() {
+      const node = toggleRef.current;
+      if (!node) return;
+      const rect = node.getBoundingClientRect();
+      const mobile =
+        typeof window.matchMedia === "function"
+          ? window.matchMedia("(max-width: 820px)").matches
+          : window.innerWidth <= 820;
+      if (mobile) {
+        setMenuBox({ top: 0, right: 0, width: 0 });
+        return;
+      }
+      setMenuBox({
+        top: rect.bottom + 6,
+        right: Math.max(12, window.innerWidth - rect.right),
+        width: Math.min(18 * 16, window.innerWidth - 24),
+      });
+    }
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -79,69 +110,116 @@ export function ActingAsBarClient({
     };
   }, [open]);
 
-  function pickProfile(profile: ActingAsProfile) {
-    setOpen(false);
-    setSwitchingTo(profile.name);
-    startNavProgress();
-    const fd = new FormData();
-    fd.set("id", profile.id);
-    fd.set("next", next);
-    startTransition(() => {
-      void setActiveProfile(fd);
-    });
-  }
-
   if (!visible) return null;
 
   const who = [active.name, active.kind, active.code].filter(Boolean).join(" · ");
+  const canSwitch = others.length > 0;
 
   const menu =
-    open && !busy ? (
-      <ul
+    open && !busy && portalHost ? (
+      <div
         ref={menuRef}
         id={menuId}
-        className="acting-as-bar-menu"
+        className={`acting-as-bar-menu${menuBox && menuBox.width === 0 ? " is-sheet" : " is-anchored"}`}
+        style={
+          menuBox && menuBox.width > 0
+            ? {
+                top: menuBox.top,
+                right: menuBox.right,
+                width: menuBox.width,
+              }
+            : undefined
+        }
         role="listbox"
         aria-label="Switch profile"
       >
-        {others.map((profile) => (
-          <li key={profile.id} role="option">
-            <button
-              type="button"
-              className="acting-as-bar-option"
-              onClick={() => pickProfile(profile)}
-            >
-              <strong>{profile.name}</strong>
-              <span>
-                {profile.kind}
-                {profile.code ? ` · ${profile.code}` : ""}
-              </span>
-            </button>
+        <p className="acting-as-bar-menu-title">Switch profile</p>
+        <ul className="acting-as-bar-menu-list">
+          {others.map((profile) => {
+            const formId = `${menuId}-${profile.id}`;
+            return (
+              <li key={profile.id} role="option">
+                <button
+                  type="submit"
+                  form={formId}
+                  className="acting-as-bar-option"
+                  disabled={busy}
+                >
+                  <strong>{profile.name}</strong>
+                  <span>
+                    {profile.kind}
+                    {profile.code ? ` · ${profile.code}` : ""}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+          <li>
+            <a className="acting-as-bar-home" href="/?pick=1" onClick={() => setOpen(false)}>
+              Manage on Home
+            </a>
           </li>
-        ))}
-        <li>
-          <a className="acting-as-bar-home" href="/?pick=1" onClick={() => setOpen(false)}>
-            Manage on Home
-          </a>
-        </li>
-      </ul>
+        </ul>
+      </div>
     ) : null;
 
-  const veil = busy ? (
-    <div className="acting-as-bar-veil" role="status" aria-live="polite">
-      <span>Switching to {switchingTo ?? "profile"}…</span>
-    </div>
-  ) : null;
+  const veil =
+    busy && portalHost ? (
+      <div className="acting-as-bar-veil" role="status" aria-live="polite">
+        <span>Switching to {switchingTo}…</span>
+      </div>
+    ) : null;
 
   return (
     <div className={`acting-as-bar${busy ? " is-switching" : ""}`} ref={rootRef}>
+      {/* Forms stay mounted here so closing the menu cannot cancel Switch. */}
+      <div className="acting-as-bar-forms" hidden aria-hidden>
+        {others.map((profile) => {
+          const formId = `${menuId}-${profile.id}`;
+          return (
+            <form
+              key={profile.id}
+              id={formId}
+              action={setActiveProfile}
+              data-nav-progress=""
+              onSubmit={() => {
+                setSwitchingTo(profile.name);
+                startNavProgress();
+                setOpen(false);
+              }}
+            >
+              <input type="hidden" name="id" value={profile.id} />
+              <input type="hidden" name="next" value={next} />
+              <SwitchPendingWatcher name={profile.name} onPending={setSwitchingTo} />
+            </form>
+          );
+        })}
+      </div>
       <div className="acting-as-bar-inner">
-        <p className="acting-as-bar-copy">
+        <div className="acting-as-bar-copy">
           <span className="acting-as-bar-kicker">Acting as</span>
           {busy ? (
-            <span className="acting-as-bar-who">
-              Switching to {switchingTo ?? "profile"}…
+            <span className="acting-as-bar-who" role="status" aria-live="polite">
+              Switching to {switchingTo}…
             </span>
+          ) : canSwitch ? (
+            <button
+              type="button"
+              className="acting-as-bar-who-btn"
+              aria-expanded={open}
+              aria-controls={menuId}
+              title={`${who}. Tap to switch profile`}
+              onClick={() => setOpen((value) => !value)}
+            >
+              <span className="acting-as-bar-who">
+                {active.name}
+                <span className="acting-as-bar-meta">
+                  {" "}
+                  · {active.kind}
+                  {active.code ? ` · ${active.code}` : ""}
+                </span>
+              </span>
+            </button>
           ) : (
             <span className="acting-as-bar-who" title={who}>
               {active.name}
@@ -152,10 +230,11 @@ export function ActingAsBarClient({
               </span>
             </span>
           )}
-        </p>
-        {others.length ? (
+        </div>
+        {canSwitch ? (
           <div className="acting-as-bar-switch">
             <button
+              ref={toggleRef}
               type="button"
               className="acting-as-bar-toggle"
               aria-expanded={open && !busy}
@@ -163,13 +242,13 @@ export function ActingAsBarClient({
               disabled={busy}
               onClick={() => setOpen((value) => !value)}
             >
-              {busy ? "Switching…" : "Switch"}
+              {busy ? "Switching…" : open ? "Close" : "Switch"}
             </button>
-            {mobileMenu && portalHost ? createPortal(menu, portalHost) : menu}
           </div>
         ) : null}
       </div>
-      {veil ? (portalHost ? createPortal(veil, portalHost) : veil) : null}
+      {menu && portalHost ? createPortal(menu, portalHost) : null}
+      {veil && portalHost ? createPortal(veil, portalHost) : null}
     </div>
   );
 }

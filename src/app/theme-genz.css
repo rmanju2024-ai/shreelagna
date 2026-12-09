@@ -709,12 +709,24 @@ a.inbox-photo { color: inherit; text-decoration: none; display: block; }
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
-.site-topbar > .acting-as-bar {
-  flex: 1 0 100%;
-  order: 5;
+/* Desktop only: keep Home/Discover/… on the logo row; Acting as wraps underneath.
+   Do not set order in the base rule — on mobile display:contents + page-scene flex
+   would send Acting as below the footer (above the dock). */
+@media (min-width: 821px) {
+  .site-topbar > .site-nav {
+    flex: 0 0 auto;
+    order: 2;
+  }
+  .site-topbar > .acting-as-bar {
+    flex: 1 0 100%;
+    order: 3;
+  }
 }
 .acting-as-bar {
+  position: relative;
+  z-index: 45;
   width: 100%;
+  overflow: visible;
   border-top: 1px solid rgb(184 137 76 / 28%);
   background:
     linear-gradient(180deg, rgb(255 250 242 / 96%), rgb(246 234 214 / 94%));
@@ -755,7 +767,24 @@ a.inbox-photo { color: inherit; text-decoration: none; display: block; }
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
+.acting-as-bar-who-btn {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.acting-as-bar-who-btn:focus-visible {
+  outline: 2px solid rgb(140 42 50 / 45%);
+  outline-offset: 2px;
+  border-radius: 0.35rem;
+}
 .acting-as-bar-who {
+  display: block;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -794,7 +823,7 @@ a.inbox-photo { color: inherit; text-decoration: none; display: block; }
 .acting-as-bar-veil {
   position: fixed;
   inset: 0;
-  z-index: 10020;
+  z-index: 12040;
   display: grid;
   place-items: center;
   padding: 1.25rem;
@@ -815,20 +844,41 @@ a.inbox-photo { color: inherit; text-decoration: none; display: block; }
   box-shadow: 0 18px 36px -20px rgb(63 14 13 / 55%);
 }
 .acting-as-bar-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 0.35rem);
-  z-index: 10010;
+  position: fixed;
+  z-index: 12030;
   margin: 0;
-  padding: 0.35rem;
-  list-style: none;
-  min-width: min(18rem, calc(100vw - 2rem));
+  padding: 0.45rem;
   border-radius: 0.95rem;
   border: 1px solid rgb(184 137 76 / 42%);
   background: linear-gradient(180deg, #fffdf8, #f6ead6);
   box-shadow:
     0 16px 32px -18px rgb(63 14 13 / 45%),
     inset 0 1px 0 #fff;
+}
+.acting-as-bar-menu.is-anchored {
+  min-width: 16rem;
+}
+.acting-as-bar-menu.is-sheet {
+  left: 0.75rem;
+  right: 0.75rem;
+  top: auto;
+  bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  max-height: min(50dvh, 20rem);
+  overflow: auto;
+}
+.acting-as-bar-menu-title {
+  margin: 0;
+  padding: 0.35rem 0.75rem 0.45rem;
+  color: #9a6b32;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.acting-as-bar-menu-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .acting-as-bar-option,
 .acting-as-bar-home {
@@ -844,6 +894,10 @@ a.inbox-photo { color: inherit; text-decoration: none; display: block; }
   cursor: pointer;
   font: inherit;
   text-decoration: none;
+}
+.acting-as-bar-option:disabled {
+  cursor: wait;
+  opacity: 0.85;
 }
 .acting-as-bar-option:hover,
 .acting-as-bar-home:hover {
@@ -870,17 +924,6 @@ a.inbox-photo { color: inherit; text-decoration: none; display: block; }
     min-width: 4.25rem;
     padding-inline: 0.85rem;
   }
-  .acting-as-bar-menu {
-    position: fixed;
-    left: 0.75rem;
-    right: 0.75rem;
-    top: auto;
-    bottom: calc(4.75rem + env(safe-area-inset-bottom));
-    z-index: 10010;
-    min-width: 0;
-    max-height: min(50dvh, 20rem);
-    overflow: auto;
-  }
   .acting-as-bar-veil span {
     margin-bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
@@ -894,8 +937,8 @@ a.inbox-photo { color: inherit; text-decoration: none; display: block; }
   .site-topbar > .site-nav {
     position: static;
     inset: auto;
-    width: 100%;
-    max-width: min(100%, 36rem);
+    width: auto;
+    max-width: none;
     padding: 0;
     transform: none;
   }
@@ -974,6 +1017,11 @@ a.inbox-photo { color: inherit; text-decoration: none; display: block; }
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
   }
+  /* Override Tailwind w-full so brand + nav share one row again. */
+  .site-topbar > .site-topbar-brand {
+    width: auto;
+    max-width: calc(100% - 28rem);
+  }
   .site-head-inner {
     display: flex;
     align-items: center;
@@ -996,6 +1044,7 @@ a.inbox-photo { color: inherit; text-decoration: none; display: block; }
     max-width: none;
     flex: 0 0 auto;
     margin-inline: 0;
+    margin-right: max(0.75rem, env(safe-area-inset-right));
   }
   .site-nav-row {
     width: auto;
@@ -1725,13 +1774,15 @@ table { max-width: 100%; }
     border-bottom: 1px solid rgb(184 137 76 / 32%);
     background: linear-gradient(180deg, #fffaf2, #f6ead6);
   }
-  /* Stick under the brand bar so multi-profile parents keep “Acting as” while scrolling. */
+  /* Stick under the logo; Switch stays on the right of this strip. */
   .site-topbar > .acting-as-bar,
   .page-scene > .acting-as-bar {
     position: sticky;
     top: calc(4rem + env(safe-area-inset-top));
-    z-index: 49;
+    z-index: 60;
     width: 100%;
+    overflow: visible;
+    border-top: 0;
     border-bottom: 1px solid rgb(184 137 76 / 28%);
     box-shadow: 0 8px 18px -16px rgb(63 14 13 / 35%);
   }

@@ -102,11 +102,14 @@ export async function SiteHeader({ overlay = false, glass = false }: { overlay?:
           <SyncSession guest={!user} />
         </div>
       </header>
+      {/* Acting as must sit right under the brand in DOM — on mobile display:contents + flex
+          order was pushing it under the footer above the dock. */}
       {user && !staff ? (
         <Suspense fallback={null}>
           <ActingAsBarHost />
         </Suspense>
       ) : null}
+      {/* Nav stays a sibling of the brand (not inside it) for the mobile dock, but sits on the logo row on desktop. */}
       {userId ? (
         <Suspense fallback={nav}>
           <HeaderNavWithBadges overlay={overlay} user staff={staff} userId={userId} needsProfile={needsProfile} />
