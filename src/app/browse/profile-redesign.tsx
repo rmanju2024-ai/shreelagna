@@ -919,7 +919,12 @@ export function ProfileRedesign(props: ProfileData) {
             >
               {listed ? "♥" : "♡"}
             </button>
-            <SafetyProfileControl icons profileId={props.id} returnTo={`/browse/${props.id}`} name={props.name} />
+            <SafetyProfileControl
+              icons
+              profileId={props.id}
+              returnTo={props.closeHref ?? "/browse"}
+              name={props.name}
+            />
           </div>
         ) : !props.preview && props.editHref ? (
           <div className="pv-top-actions is-own-tools">

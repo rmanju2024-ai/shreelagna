@@ -57,17 +57,24 @@ function asProfileType(value: unknown): ProfileType | null {
 }
 
 function UnavailableBrowse({ from, resultsHref }: { from?: string; resultsHref: string | null }) {
-  const leave = from === "shortlist" || from === "blocked" ? profileLeaveTarget(from) : null;
+  const leave = profileLeaveTarget(from);
+  const exitHref = resultsHref ?? leave.href;
+  const label = resultsHref
+    ? "Back to results"
+    : from === "discover" || !from
+      ? "Back to Discover"
+      : leave.label;
   return (
     <div className="browse-profile-view">
       <div className="browse-profile-missing">
         <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent)]">Search</p>
         <h1 className="mt-2 font-[family-name:var(--font-display)] text-4xl">Profile not available</h1>
         <p className="mt-4 max-w-xl text-sm text-[var(--muted)]">
-          This profile cannot be opened. It may be paused, removed, or no longer on Search.
+          This profile cannot be opened. It may be paused, removed, blocked, or no longer on Search.
         </p>
-        {resultsHref ? <HardNavLink className={`${btnGhost} mt-4`} href={resultsHref}>Back to results</HardNavLink>
-          : leave ? <Link className={`${btnGhost} mt-4`} href={leave.href} scroll={false}>{leave.label}</Link> : null}
+        <HardNavLink className={`${btnGhost} mt-4`} href={exitHref}>
+          {label}
+        </HardNavLink>
       </div>
     </div>
   );

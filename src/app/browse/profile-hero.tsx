@@ -29,7 +29,7 @@ export function ProfileHero({ data, showActions }: { data: ProfileHeroData; show
             </button>
           </form>
 
-          <SafetyProfileControl profileId={data.id} returnTo={`/browse/${data.id}`} name={data.name} />
+          <SafetyProfileControl profileId={data.id} returnTo="/browse" name={data.name} />
         </>
       ) : null}
     </nav>

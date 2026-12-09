@@ -3,9 +3,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { blockProfile } from "@/app/app/safety/actions";
+import { blockReturnHref, withSafetyFlash } from "@/lib/safety/block-return";
 
 const BLOCKED_COPY = "Profile blocked. You will not see each other any more.";
-const FLASH_MS = 3500;
+const FLASH_MS = 1200;
 
 export function SafetyProfileControl({
   profileId,
@@ -30,11 +31,12 @@ export function SafetyProfileControl({
 
   useEffect(() => {
     if (!flash) return;
+    const leave = withSafetyFlash(blockReturnHref(returnTo, profileId), "blocked");
     const wait = window.setTimeout(() => {
-      window.location.reload();
+      window.location.assign(leave);
     }, FLASH_MS);
     return () => window.clearTimeout(wait);
-  }, [flash]);
+  }, [flash, returnTo, profileId]);
 
   async function onBlock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

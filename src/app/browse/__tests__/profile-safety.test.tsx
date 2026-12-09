@@ -80,12 +80,12 @@ describe("profile safety and close behaviour", () => {
     expect(screen.getByText(/Report/).getAttribute("href")).toBe("/browse/p1/report");
   });
 
-  it("closes the confirm popup, shows a blocked message, then refreshes", async () => {
+  it("closes the confirm popup, shows a blocked message, then leaves the profile", async () => {
     vi.mocked(blockProfile).mockResolvedValue({ ok: true });
-    const reload = vi.fn();
-    vi.stubGlobal("location", { reload });
+    const assign = vi.fn();
+    vi.stubGlobal("location", { assign, reload: vi.fn() });
     vi.useFakeTimers();
-    render(<SafetyProfileControl profileId="p1" returnTo="/browse/p1" name="Asha" />);
+    render(<SafetyProfileControl profileId="p1" returnTo="/browse/results?view=smart" name="Asha" />);
     fireEvent.click(screen.getByText(/Block/));
     await act(async () => {
       fireEvent.submit(screen.getByText("Yes, block").closest("form")!);
@@ -93,9 +93,28 @@ describe("profile safety and close behaviour", () => {
     expect(screen.queryByText(/Block Asha\?/)).toBeNull();
     expect(screen.getByRole("status").textContent).toMatch(/blocked/i);
     act(() => {
-      vi.advanceTimersByTime(3500);
+      vi.advanceTimersByTime(1200);
     });
-    expect(reload).toHaveBeenCalled();
+    expect(assign).toHaveBeenCalledWith("/browse/results?view=smart&safety=blocked");
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("never reloads the blocked profile URL after a successful block", async () => {
+    vi.mocked(blockProfile).mockResolvedValue({ ok: true });
+    const assign = vi.fn();
+    vi.stubGlobal("location", { assign, reload: vi.fn() });
+    vi.useFakeTimers();
+    render(<SafetyProfileControl profileId="p1" returnTo="/browse/p1" name="Asha" />);
+    fireEvent.click(screen.getByText(/Block/));
+    await act(async () => {
+      fireEvent.submit(screen.getByText("Yes, block").closest("form")!);
+    });
+    act(() => {
+      vi.advanceTimersByTime(1200);
+    });
+    expect(assign).toHaveBeenCalledWith("/browse?safety=blocked");
+    expect(window.location.reload).not.toHaveBeenCalled();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
