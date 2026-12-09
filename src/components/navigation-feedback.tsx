@@ -26,7 +26,7 @@ export function NavigationFeedback() {
       isBrowseSurfacePath(pathname) &&
       !isBrowseProfilePath(pathname)
     ) {
-      holdDiscoverScroll(undefined, 600);
+      holdDiscoverScroll();
       return;
     }
 

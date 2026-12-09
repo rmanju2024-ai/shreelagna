@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import { isBrowseProfilePath } from "@/lib/nav/scroll-policy";
 import { btnGhost } from "@/lib/ui/classes";
 import { useIsClient } from "@/lib/ui/use-is-client";
 import {
@@ -11,7 +12,6 @@ import {
   lockBodyScroll,
   readDiscoverPath,
   readDiscoverScroll,
-  rememberDiscoverScroll,
   unlockBodyScroll,
 } from "@/lib/ui/body-scroll-lock";
 
@@ -20,20 +20,34 @@ export function ProfilePeek({ children }: { children: ReactNode }) {
   const mounted = useIsClient();
   const closeRef = useRef<HTMLButtonElement>(null);
   const scrollY = useRef(0);
+  const closing = useRef(false);
 
   const close = () => {
+    if (closing.current) return;
+    closing.current = true;
     const y = scrollY.current || readDiscoverScroll() || 0;
-    rememberDiscoverScroll(y);
-    // Unlock before history changes so Next/back cannot land on scrollY 0.
+    const fallback = readDiscoverPath() || "/browse";
+
+    // Unlock first so the list is not stuck under position:fixed during back().
     unlockBodyScroll(y);
-    const listHref = readDiscoverPath() || "/browse";
-    // replace avoids history scroll restoration to an old top position.
-    router.replace(listHref, { scroll: false });
-    holdDiscoverScroll(y, 600);
+    // Soft peeks must use history back — replace remounts Discover (refresh loop).
+    router.back();
+    holdDiscoverScroll(y);
+
+    // Only if back did not leave the peek URL, fall back once — never on a timer race.
+    window.setTimeout(() => {
+      if (!isBrowseProfilePath(window.location.pathname)) {
+        holdDiscoverScroll(y);
+        return;
+      }
+      router.replace(fallback, { scroll: false });
+      holdDiscoverScroll(y);
+    }, 280);
   };
 
   useEffect(() => {
     if (!mounted) return;
+    closing.current = false;
     const opener = document.activeElement;
     // Prefer the pre-click remembered Y if Next already jumped the window to 0.
     scrollY.current = captureDiscoverScroll(window.scrollY);
@@ -41,17 +55,18 @@ export function ProfilePeek({ children }: { children: ReactNode }) {
     closeRef.current?.focus({ preventScroll: true });
 
     function onPageHide() {
-      // Soft-clear fixed lock for bfcache without fighting scroll during freeze.
       unlockBodyScroll(scrollY.current, { restore: false });
     }
     window.addEventListener("pagehide", onPageHide);
     return () => {
       window.removeEventListener("pagehide", onPageHide);
-      unlockBodyScroll(scrollY.current);
+      // close() already unlocked; only clean up if the peek unmounted another way.
+      if (!closing.current) unlockBodyScroll(scrollY.current);
+      else unlockBodyScroll(scrollY.current, { restore: false });
       if (opener instanceof HTMLElement && opener.isConnected) {
         opener.focus({ preventScroll: true });
       }
-      holdDiscoverScroll(scrollY.current, 600);
+      if (closing.current) holdDiscoverScroll(scrollY.current);
     };
   }, [mounted]);
 

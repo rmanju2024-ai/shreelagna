@@ -2,11 +2,12 @@
 
 /**
  * End-to-end unit flow for the Discover scroll bug:
- * scroll deep → open peek (Next may jump to 0) → close → stay deep.
+ * scroll deep → open peek (Next may jump to 0) → close via back → stay deep.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   captureDiscoverScroll,
+  clearDiscoverScrollHold,
   holdDiscoverScroll,
   lockBodyScroll,
   readDiscoverScroll,
@@ -15,6 +16,7 @@ import {
 } from "./body-scroll-lock";
 
 afterEach(() => {
+  clearDiscoverScrollHold();
   unlockBodyScroll(0, { restore: false });
   document.body.removeAttribute("style");
   sessionStorage.clear();
@@ -28,7 +30,6 @@ describe("Discover peek scroll flow", () => {
     const scrollTo = vi.fn();
     vi.stubGlobal("scrollTo", scrollTo);
 
-    // Member scrolled to the last cards.
     rememberDiscoverPlace(2200, "/browse");
     expect(readDiscoverScroll()).toBe(2200);
 
@@ -39,14 +40,13 @@ describe("Discover peek scroll flow", () => {
     lockBodyScroll(lockedAt);
     expect(document.body.style.top).toBe("-2200px");
 
-    // Close path: unlock + hold restore.
     unlockBodyScroll(2200);
     expect(document.body.style.position).toBe("");
     expect(scrollTo).toHaveBeenCalledWith(0, 2200);
 
     scrollTo.mockClear();
-    holdDiscoverScroll(2200, 100);
-    vi.advanceTimersByTime(60);
+    holdDiscoverScroll(2200);
+    vi.advanceTimersByTime(130);
     expect(scrollTo).toHaveBeenCalledWith(0, 2200);
     expect(readDiscoverScroll()).toBe(2200);
   });

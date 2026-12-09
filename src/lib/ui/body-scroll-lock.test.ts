@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   captureDiscoverScroll,
+  clearDiscoverScrollHold,
   holdDiscoverScroll,
   lockBodyScroll,
   readDiscoverPath,
@@ -14,10 +15,12 @@ import {
 } from "./body-scroll-lock";
 
 afterEach(() => {
+  clearDiscoverScrollHold();
   unlockBodyScroll(0, { restore: false });
   document.body.removeAttribute("style");
   sessionStorage.clear();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 describe("body scroll lock", () => {
@@ -57,24 +60,24 @@ describe("body scroll lock", () => {
     expect(scrollTo).toHaveBeenCalledWith(0, 640);
   });
 
-  it("restoreDiscoverScroll reapplies after layout", () => {
+  it("holdDiscoverScroll retries a couple times without an interval loop", () => {
+    vi.useFakeTimers();
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
+    rememberDiscoverScroll(720);
+    holdDiscoverScroll(720);
+    expect(scrollTo).toHaveBeenCalledWith(0, 720);
+    scrollTo.mockClear();
+    vi.advanceTimersByTime(130);
+    expect(scrollTo.mock.calls.length).toBeGreaterThanOrEqual(1);
+    expect(scrollTo.mock.calls.length).toBeLessThanOrEqual(3);
+  });
+
+  it("restoreDiscoverScroll applies immediately", () => {
     const scrollTo = vi.fn();
     vi.stubGlobal("scrollTo", scrollTo);
     rememberDiscoverScroll(90);
     restoreDiscoverScroll();
     expect(scrollTo).toHaveBeenCalledWith(0, 90);
-  });
-
-  it("holdDiscoverScroll keeps reapplying while Next settles", () => {
-    vi.useFakeTimers();
-    const scrollTo = vi.fn();
-    vi.stubGlobal("scrollTo", scrollTo);
-    rememberDiscoverScroll(720);
-    holdDiscoverScroll(720, 120);
-    expect(scrollTo).toHaveBeenCalledWith(0, 720);
-    scrollTo.mockClear();
-    vi.advanceTimersByTime(60);
-    expect(scrollTo).toHaveBeenCalledWith(0, 720);
-    vi.useRealTimers();
   });
 });

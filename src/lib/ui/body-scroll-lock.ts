@@ -1,9 +1,17 @@
 const SCROLL_KEY = "sl-discover-scroll";
 const PATH_KEY = "sl-discover-path";
 
+let holdTimers: number[] = [];
+
 function currentPath() {
   if (typeof window === "undefined") return "/browse";
   return `${window.location.pathname}${window.location.search}`;
+}
+
+export function clearDiscoverScrollHold() {
+  if (typeof window === "undefined") return;
+  for (const id of holdTimers) window.clearTimeout(id);
+  holdTimers = [];
 }
 
 /** Remember Discover window scroll so peek open/close cannot lose the list place. */
@@ -81,17 +89,20 @@ export function restoreDiscoverScroll(fallback?: number | null) {
   document.body.scrollTop = y;
 }
 
-/** Keep restoring for a short window while Next settles history/scroll. */
-export function holdDiscoverScroll(y?: number | null, ms = 450) {
+/**
+ * Restore once, then once more after paint — no interval loops.
+ * (Intervals + router.replace were causing Discover to feel like it kept refreshing.)
+ */
+export function holdDiscoverScroll(y?: number | null) {
   if (typeof window === "undefined") return;
   const target = y ?? readDiscoverScroll();
   if (target == null) return;
+  clearDiscoverScrollHold();
   restoreDiscoverScroll(target);
-  const start = performance.now();
-  const id = window.setInterval(() => {
-    restoreDiscoverScroll(target);
-    if (performance.now() - start >= ms) window.clearInterval(id);
-  }, 50);
+  holdTimers.push(
+    window.setTimeout(() => restoreDiscoverScroll(target), 0),
+    window.setTimeout(() => restoreDiscoverScroll(target), 120),
+  );
 }
 
 type LockState = {
@@ -159,7 +170,7 @@ export function unlockBodyScroll(restoreY?: number | null, opts?: { restore?: bo
 
   if (shouldRestore) {
     rememberDiscoverScroll(y);
-    holdDiscoverScroll(y);
+    restoreDiscoverScroll(y);
   }
 }
 

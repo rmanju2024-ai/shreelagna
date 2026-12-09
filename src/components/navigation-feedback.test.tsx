@@ -67,6 +67,7 @@ describe("NavigationFeedback", () => {
   });
 
   it("restores Discover scroll when a profile peek closes", () => {
+    vi.useFakeTimers();
     sessionStorage.setItem("sl-discover-scroll", "960");
     nav.pathname = "/browse/profile-1";
     const scrollTo = vi.fn();
@@ -76,7 +77,10 @@ describe("NavigationFeedback", () => {
     nav.pathname = "/browse";
     rerender(<NavigationFeedback />);
     expect(scrollTo).toHaveBeenCalledWith(0, 960);
+    vi.advanceTimersByTime(130);
+    expect(scrollTo.mock.calls.every((call) => call[0] === 0 && call[1] === 960)).toBe(true);
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it("does not overwrite a remembered deep scroll with zero when a peek opens", () => {
