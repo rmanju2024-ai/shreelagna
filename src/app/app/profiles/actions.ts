@@ -603,9 +603,10 @@ export async function setActiveProfile(formData: FormData) {
     .maybeSingle();
   if (!data) redirect("/app");
   await supabase.from("app_users").update({ active_profile_id: id }).eq("id", me.id);
-  revalidatePath("/");
-  revalidatePath("/app");
-  revalidatePath("/browse");
+  // Layout hosts the Acting as chip — page-only revalidate left the old name stuck.
+  revalidatePath("/", "layout");
+  revalidatePath("/app", "layout");
+  revalidatePath("/browse", "layout");
   revalidatePath("/app/interests");
   revalidatePath("/app/chat");
   revalidatePath("/app/shortlist");

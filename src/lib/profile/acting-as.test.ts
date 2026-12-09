@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 import { actingAsBarVisible } from "./acting-as";
 
 describe("actingAsBarVisible", () => {
-  it("shows on Discover, Interests, Chat, and Shortlist only", () => {
+  it("shows on Discover, Inbox surfaces, and Shortlist", () => {
     expect(actingAsBarVisible("/browse")).toBe(true);
     expect(actingAsBarVisible("/browse/abc")).toBe(true);
     expect(actingAsBarVisible("/app/interests")).toBe(true);
     expect(actingAsBarVisible("/app/interests/all")).toBe(true);
     expect(actingAsBarVisible("/app/chat")).toBe(true);
     expect(actingAsBarVisible("/app/chat/thread")).toBe(true);
+    expect(actingAsBarVisible("/app/alerts")).toBe(true);
     expect(actingAsBarVisible("/app/shortlist")).toBe(true);
   });
 

@@ -27,4 +27,21 @@ describe("NavigationFeedback", () => {
     expect(screen.queryByText("Loading")).toBeNull();
     expect(screen.getByRole("status", { name: "Loading" }).className).toContain("is-loading");
   });
+
+  it("shows progress for profile Switch forms that stay on the same path", () => {
+    render(
+      <>
+        <NavigationFeedback />
+        <form
+          data-nav-progress=""
+          onSubmit={(event) => event.preventDefault()}
+        >
+          <button type="submit">Switch</button>
+        </form>
+      </>,
+    );
+
+    fireEvent.submit(screen.getByRole("button", { name: "Switch" }).closest("form")!);
+    expect(screen.getByRole("status", { name: "Loading" }).className).toContain("is-loading");
+  });
 });

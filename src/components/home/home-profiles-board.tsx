@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BannerGreeting } from "@/components/home/banner-greeting";
 import { FirstProfileGate } from "@/components/home/first-profile-gate";
 import { MemberSafetyBrief } from "@/components/safety/member-safety-brief";
-import { setActiveProfile } from "@/app/app/profiles/actions";
+import { ProfileSwitchForm } from "@/components/profile-switch-form";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
 import { resolveMembership, type Membership, type PaidRow } from "@/lib/membership/access";
@@ -370,13 +370,7 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
                     In use
                   </button>
                 ) : (
-                  <form action={setActiveProfile}>
-                    <input type="hidden" name="id" value={row.id} />
-                    <input type="hidden" name="next" value="/" />
-                    <button type="submit" className={btnGhost}>
-                      Switch
-                    </button>
-                  </form>
+                  <ProfileSwitchForm profileId={row.id} next="/" className={btnGhost} />
                 )}
               </div>
             </li>

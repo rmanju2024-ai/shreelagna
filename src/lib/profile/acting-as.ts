@@ -4,6 +4,7 @@ export function actingAsBarVisible(pathname: string | null | undefined): boolean
   if (pathname === "/browse" || pathname.startsWith("/browse/")) return true;
   if (pathname.startsWith("/app/interests")) return true;
   if (pathname.startsWith("/app/chat")) return true;
+  if (pathname.startsWith("/app/alerts")) return true;
   if (pathname.startsWith("/app/shortlist")) return true;
   return false;
 }

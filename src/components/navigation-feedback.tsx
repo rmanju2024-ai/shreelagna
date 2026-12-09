@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { NAV_PROGRESS_DONE, NAV_PROGRESS_START } from "@/lib/nav/progress";
 
 export function NavigationFeedback() {
   const pathname = usePathname();
@@ -18,15 +19,63 @@ export function NavigationFeedback() {
   }, [pathname, query]);
 
   useEffect(() => {
+    let safety: ReturnType<typeof setTimeout> | undefined;
+
+    function begin() {
+      setLoading(true);
+      clearTimeout(safety);
+      // Same-URL redirects (profile Switch) do not change pathname — clear eventually.
+      safety = setTimeout(() => setLoading(false), 10_000);
+    }
+
+    function end() {
+      clearTimeout(safety);
+      setLoading(false);
+    }
+
     function onClick(event: MouseEvent) {
       const target = event.target instanceof Element ? event.target.closest("a[href]") : null;
-      if (!target || event.defaultPrevented || (event.button !== 0 && event.button != null) || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (
+        !target ||
+        event.defaultPrevented ||
+        (event.button !== 0 && event.button != null) ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
       const href = target.getAttribute("href");
-      if (!href || href.startsWith("#") || target.getAttribute("target") === "_blank" || !href.startsWith("/")) return;
-      setLoading(true);
+      if (
+        !href ||
+        href.startsWith("#") ||
+        target.getAttribute("target") === "_blank" ||
+        !href.startsWith("/")
+      ) {
+        return;
+      }
+      begin();
     }
+
+    function onSubmit(event: Event) {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      if (!form.hasAttribute("data-nav-progress")) return;
+      begin();
+    }
+
     document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
+    document.addEventListener("submit", onSubmit, true);
+    window.addEventListener(NAV_PROGRESS_START, begin);
+    window.addEventListener(NAV_PROGRESS_DONE, end);
+    return () => {
+      clearTimeout(safety);
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("submit", onSubmit, true);
+      window.removeEventListener(NAV_PROGRESS_START, begin);
+      window.removeEventListener(NAV_PROGRESS_DONE, end);
+    };
   }, []);
 
   return (
