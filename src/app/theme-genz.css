@@ -3355,6 +3355,55 @@ button.field-help-btn,
   background: rgb(255 93 143 / 11%); color: var(--accent); font-size: 0.72rem; font-weight: 800;
 }
 .login-genz-chip { margin: 0.75rem 0 1rem; }
+.about-trust {
+  margin-top: 1.25rem;
+  padding: 1.15rem 1.2rem 1.2rem;
+}
+.about-trust-kicker {
+  margin: 0 0 0.35rem;
+  color: #9a6b32;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.about-trust h2 {
+  margin: 0;
+  color: #5c1816;
+}
+.about-trust-lead {
+  margin: 0.45rem 0 0.85rem;
+  color: #7a4a28;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.about-trust-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.7rem;
+}
+@media (min-width: 720px) {
+  .about-trust-list {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.85rem 1.25rem;
+  }
+}
+.about-trust-list li {
+  display: grid;
+  gap: 0.15rem;
+}
+.about-trust-list strong {
+  color: #5c1816;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.about-trust-list span {
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
 .profile-create-intro { isolation: isolate; }
 .profile-create-stage {
   position: relative;
