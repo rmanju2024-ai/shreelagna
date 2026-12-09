@@ -110,7 +110,7 @@ export async function ProfileEditScreen({
             </h2>
             <div className="gold-ornament" />
             <p className="mt-3 text-sm text-[var(--muted)]">
-              Up to three photos. The first is the main face photo families see first.
+              Up to three photos. First slot is the main face photo.
             </p>
             <div className="mt-4">
               <AlbumViewer

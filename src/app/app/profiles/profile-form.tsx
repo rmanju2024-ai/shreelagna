@@ -295,8 +295,7 @@ export function ProfileForm({
         </h2>
         <div className="gold-ornament" />
         <p className="mt-3 text-sm text-[var(--muted)]">
-          Album of up to three photos. A clear face photo helps families recognise you. Upload now, or choose
-          Later.
+          Up to three photos. Clear face photo first. Upload now, or Later.
         </p>
         {values?.id && userId ? (
           <div className="mt-4">
@@ -312,8 +311,8 @@ export function ProfileForm({
                 disabled={photoBusy}
                 onClick={() => void startDraftForPhoto()}
               >
-                <p>{photoBusy ? "Preparing…" : "Photo"}</p>
-                <span>{slot === 0 ? "Main photo · required" : `Photo ${slot + 1} · optional`}</span>
+                <p>{photoBusy ? "Preparing…" : slot === 0 ? "Main" : `+${slot + 1}`}</p>
+                <span>{slot === 0 ? "Required" : "Optional"}</span>
               </button>
             ))}
           </div>
