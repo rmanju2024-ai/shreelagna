@@ -19,31 +19,33 @@ export function GuestCard({ card }: { card: GuestPreviewCard }) {
   const tags = [card.religion, card.community].filter(Boolean) as string[];
   return (
     <article className="home-guest-card">
-      <div className={`home-guest-photo${card.photoHidden || !card.photoUrl ? " is-held" : ""}`}>
-        {card.photoUrl && !card.photoHidden ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={card.photoUrl} alt="" />
-        ) : (
-          <span aria-hidden="true">Photo locked</span>
-        )}
-      </div>
-      <div className="home-guest-body">
-        <div className="home-guest-identity">
-          <p className="home-guest-name">Member · {card.kindLabel}</p>
-          {facts ? <p className="home-guest-facts">{facts}</p> : null}
+      <div className="home-guest-card-inner">
+        <div className={`home-guest-photo${card.photoHidden || !card.photoUrl ? " is-held" : ""}`}>
+          {card.photoUrl && !card.photoHidden ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={card.photoUrl} alt="" />
+          ) : (
+            <span aria-hidden="true">Photo locked</span>
+          )}
         </div>
-        {tags.length ? (
-          <ul className="home-guest-tags">
-            {tags.map((tag) => (
-              <li key={tag}>{tag}</li>
-            ))}
-          </ul>
-        ) : null}
-        <p className="home-guest-lock-note">More details after sign in</p>
-        <div className="home-guest-foot">
-          <Link className="home-guest-unlock" href={`/login?next=${encodeURIComponent(`/browse/${card.id}`)}`}>
-            Sign in to unlock →
-          </Link>
+        <div className="home-guest-body">
+          <div className="home-guest-identity">
+            <p className="home-guest-name">Member · {card.kindLabel}</p>
+            {facts ? <p className="home-guest-facts">{facts}</p> : null}
+          </div>
+          {tags.length ? (
+            <ul className="home-guest-tags">
+              {tags.map((tag) => (
+                <li key={tag}>{tag}</li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="home-guest-lock-note">More details after sign in</p>
+          <div className="home-guest-foot">
+            <Link className="home-guest-unlock" href={`/login?next=${encodeURIComponent(`/browse/${card.id}`)}`}>
+              Sign in to unlock →
+            </Link>
+          </div>
         </div>
       </div>
     </article>

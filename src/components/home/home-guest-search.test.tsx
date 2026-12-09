@@ -30,5 +30,7 @@ describe("GuestCard", () => {
     expect(screen.queryByText(/^Locked$/i)).toBeNull();
     expect(screen.queryByText(/Education & work/i)).toBeNull();
     expect(container.querySelector(".home-guest-locks")).toBeNull();
+    expect(container.querySelector(".home-guest-card-inner")).toBeTruthy();
   });
 });
+
