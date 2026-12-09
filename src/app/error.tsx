@@ -3,10 +3,19 @@
 import Link from "next/link";
 import { useEffect } from "react";
 
+function isNextNavigationError(error: Error & { digest?: string }) {
+  return String(error?.digest ?? "").startsWith("NEXT_");
+}
+
 export default function RouteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
+    if (isNextNavigationError(error)) return;
     console.error("[route-error]", error.digest ?? error.message);
   }, [error]);
+
+  // Redirects/notFound thrown through Suspense must not become the butterfly page.
+  if (isNextNavigationError(error)) throw error;
+
   return (
     <div className="gz-state">
       <div className="gz-state-card">

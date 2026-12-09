@@ -1,7 +1,6 @@
 import { loadBlockedProfileIds, loadStaffBlockedProfileIds } from "@/lib/safety/blocked";
 import { after } from "next/server";
 import { cache } from "react";
-import { redirect } from "next/navigation";
 import { ChatThreadList } from "@/app/app/chat/chat-thread-list";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { chatBodyLine, chatStamp, incomingUnread, pickFirstChat, previewText, unreadLabel } from "@/lib/match/chat-ui";
@@ -10,17 +9,56 @@ import { hasAcceptedInterest, pairCanChat } from "@/lib/match/interest-status";
 import { inboxPhotoVisible } from "@/lib/match/photo-privacy";
 import { displayFirstName } from "@/lib/profile/options";
 import { isMissingColumnError } from "@/lib/profile/db-errors";
-import { requireWorkingProfile } from "@/lib/profile/working-profile";
+import { resolveWorkingProfile } from "@/lib/profile/working-profile";
 import { createServiceClient } from "@/lib/supabase/server";
 
-/** One shared, per-request load of the chat list (sidebar and first-chat redirect reuse it). */
-const loadChatData = cache(async () => {
-  const { supabase, user } = await getAuth();
-  if (!supabase || !user) redirect("/login?next=/app/chat");
-  const me = await ensureAppUser(supabase, user);
-  if (!me) redirect("/login?error=account");
+type ChatLoad = {
+  ids: string[];
+  openThreads: {
+    id: string;
+    profile_a: string;
+    profile_b: string;
+    created_at: string;
+    messages: { body: string; created_at: string; deleted_at?: string | null }[];
+  }[];
+  nameMap: Map<string, { id: string; subject_full_name: string | null; status: string; hide_photo_until_accept: boolean | null }>;
+  unreadMap: Map<string, number>;
+  photoMap: Map<string, string>;
+  blocked: Set<string>;
+  staffBlocked: Set<string>;
+  unavailable: boolean;
+};
 
-  const working = await requireWorkingProfile(supabase, me);
+function emptyChatLoad(unavailable = true): ChatLoad {
+  return {
+    ids: [],
+    openThreads: [],
+    nameMap: new Map(),
+    unreadMap: new Map(),
+    photoMap: new Map(),
+    blocked: new Set(),
+    staffBlocked: new Set(),
+    unavailable,
+  };
+}
+
+function isNextNavigationError(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  const digest = "digest" in error ? String((error as { digest?: unknown }).digest ?? "") : "";
+  return digest.startsWith("NEXT_");
+}
+
+/** One shared, per-request load of the chat list (sidebar and first-chat redirect reuse it). */
+const loadChatData = cache(async (): Promise<ChatLoad> => {
+  try {
+  const { supabase, user } = await getAuth();
+  // Layout already gates auth/profile; soft-empty here so Suspense never sees redirects.
+  if (!supabase || !user) return emptyChatLoad();
+  const me = await ensureAppUser(supabase, user);
+  if (!me) return emptyChatLoad();
+
+  const working = await resolveWorkingProfile(supabase, me);
+  if (!working.ok) return emptyChatLoad(working.reason === "error");
   const ids = [working.id];
   type Preview = { body: string; created_at: string; deleted_at?: string | null };
   type PreviewThread = { id: string; profile_a: string; profile_b: string; created_at: string; messages: Preview[] };
@@ -170,6 +208,11 @@ const loadChatData = cache(async () => {
   }));
   const unavailable = Boolean(threadResult.error || interestResult.error || namesResult.error);
   return { ids, openThreads, nameMap, unreadMap, photoMap, blocked, staffBlocked, unavailable };
+  } catch (error) {
+    if (isNextNavigationError(error)) throw error;
+    console.error("[inbox] chat list failed", error);
+    return emptyChatLoad(true);
+  }
 });
 
 /** Left column of the chat screen: every accepted conversation, newest first. */
