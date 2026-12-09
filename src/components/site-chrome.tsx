@@ -14,6 +14,7 @@ import { NavigationFeedback } from "@/components/navigation-feedback";
 import { unreadNoticeBadge } from "@/lib/notices/unread-badge";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { SyncSession } from "@/components/sync-session";
+import { ActingAsBarHost } from "@/components/acting-as-bar-host";
 import { parseScene, SCENE_COOKIE } from "@/lib/ui/scenes";
 
 export const pageInner = "mx-auto w-full max-w-[115rem] px-6 sm:px-8 lg:px-12";
@@ -101,6 +102,11 @@ export async function SiteHeader({ overlay = false, glass = false }: { overlay?:
           <SyncSession guest={!user} />
         </div>
       </header>
+      {user && !staff ? (
+        <Suspense fallback={null}>
+          <ActingAsBarHost />
+        </Suspense>
+      ) : null}
       {userId ? (
         <Suspense fallback={nav}>
           <HeaderNavWithBadges overlay={overlay} user staff={staff} userId={userId} needsProfile={needsProfile} />

@@ -608,6 +608,8 @@ export async function setActiveProfile(formData: FormData) {
   revalidatePath("/browse");
   revalidatePath("/app/interests");
   revalidatePath("/app/chat");
+  revalidatePath("/app/shortlist");
+  revalidatePath("/app/alerts");
   const next = String(formData.get("next") ?? "").trim();
   redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/browse");
 }
