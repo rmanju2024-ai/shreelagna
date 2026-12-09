@@ -21,19 +21,20 @@ export function DiscoverScrollport({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    bindDiscoverScrollport(el);
+    const port = ref.current;
+    if (!port) return;
+    bindDiscoverScrollport(port);
     restoreDiscoverPort(readDiscoverPortY());
 
     function onScroll() {
-      if (el.dataset.frozen === "1") return;
-      rememberDiscoverPort(el.scrollTop);
+      const node = ref.current;
+      if (!node || node.dataset.frozen === "1") return;
+      rememberDiscoverPort(node.scrollTop);
     }
-    el.addEventListener("scroll", onScroll, { passive: true });
+    port.addEventListener("scroll", onScroll, { passive: true });
     return () => {
-      rememberDiscoverPort(el.scrollTop);
-      el.removeEventListener("scroll", onScroll);
+      rememberDiscoverPort(port.scrollTop);
+      port.removeEventListener("scroll", onScroll);
       bindDiscoverScrollport(null);
     };
   }, []);
