@@ -1,35 +1,46 @@
 /* Search — ultra modern (sx) */
 .sx-stage { width: 100%; max-width: 86rem; margin-inline: auto; padding: 0.75rem 0 3rem; display: grid; gap: 1.1rem; }
 
-/* Discover owns its scroll — window/history cannot yank the list under a profile peek. */
+/*
+ * Discover is an app surface: one scrollport between header and dock.
+ * Hide the marketing footer here — it stole height inside the locked 100dvh shell
+ * and made the list feel cramped / jump after profile peeks.
+ */
 .page-scene:has(.discover-scrollport) {
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
 }
-.page-scene-body:has(.discover-scrollport),
-.app-main:has(.discover-scrollport) {
+.page-scene:has(.discover-scrollport) > .site-footer {
+  display: none !important;
+}
+.page-scene-body:has(.discover-scrollport) {
+  flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 .app-main:has(.discover-scrollport) {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  overflow: hidden;
+  padding-top: 0.45rem;
   padding-bottom: 0;
-  /* Bound height so the port — not the window — scrolls. */
-  height: calc(100dvh - env(safe-area-inset-top, 0px) - 4.35rem - var(--mobile-dock-clear, 4.65rem));
-  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 4.35rem - var(--mobile-dock-clear, 4.65rem));
 }
 .discover-scrollport {
   flex: 1 1 auto;
   width: 100%;
   min-height: 0;
-  height: 100%;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  /* Room above the fixed mobile dock; desktop stays modest. */
   padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
 }
 /* Frozen = input blocked in JS. Do NOT set overflow:hidden here (resets scrollTop). */
@@ -41,9 +52,6 @@
   padding-bottom: 1.25rem;
 }
 @media (max-width: 820px) {
-  .app-main:has(.discover-scrollport) {
-    padding-top: 0.45rem;
-  }
   .discover-scrollport {
     padding-bottom: calc(0.85rem + var(--mobile-dock-clear, 4.65rem));
   }
