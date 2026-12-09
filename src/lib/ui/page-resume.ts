@@ -4,6 +4,7 @@ const OPEN_OVERLAY_SELECTOR = [
   ".desk-ticket-layer",
   ".pv-lightbox",
   ".pv-mobile-pop",
+  ".pv-held-layer",
   ".acting-as-bar-veil",
   '[aria-modal="true"]',
 ].join(",");

@@ -384,53 +384,19 @@ function ContactPanel({
 function HeldMark({ tip }: { tip: string }) {
   const [open, setOpen] = useState(false);
   const [host, setHost] = useState<HTMLElement | null>(null);
-  const [box, setBox] = useState<{ top: number; left: number; width: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
-  const tipRef = useRef<HTMLParagraphElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setHost(document.body);
   }, []);
 
   useEffect(() => {
-    if (!open) {
-      setBox(null);
-      return;
-    }
-    function place() {
-      const node = btnRef.current;
-      if (!node) return;
-      const rect = node.getBoundingClientRect();
-      const width = Math.min(18 * 16, window.innerWidth - 24);
-      let left = rect.right - width;
-      left = Math.min(Math.max(12, left), window.innerWidth - width - 12);
-      // Prefer above the chip; flip below if it would hit the top chrome.
-      const tipHeight = Math.max(tipRef.current?.offsetHeight ?? 0, 72);
-      const aboveTop = rect.top - 8 - tipHeight;
-      const top =
-        aboveTop > 12
-          ? aboveTop
-          : Math.min(window.innerHeight - tipHeight - 12, rect.bottom + 8);
-      setBox({ top, left, width });
-    }
-    place();
-    // Re-measure after paint so tipHeight is accurate.
-    const raf = window.requestAnimationFrame(place);
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
-    return () => {
-      window.cancelAnimationFrame(raf);
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-    };
-  }, [open, tip]);
-
-  useEffect(() => {
     if (!open) return;
     const onPointer = (event: MouseEvent) => {
       const target = event.target as Node;
       if (btnRef.current?.contains(target)) return;
-      if (tipRef.current?.contains(target)) return;
+      if (cardRef.current?.contains(target)) return;
       setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
@@ -444,20 +410,28 @@ function HeldMark({ tip }: { tip: string }) {
     };
   }, [open]);
 
-  const tipNode =
+  const sheet =
     open && host && tip ? (
-      <p
-        ref={tipRef}
-        className="pv-held-tip is-portal"
-        role="tooltip"
-        style={
-          box
-            ? { top: box.top, left: box.left, width: box.width }
-            : { visibility: "hidden", top: 0, left: 0 }
-        }
+      <div
+        className="pv-held-layer"
+        role="presentation"
+        onClick={() => setOpen(false)}
       >
-        {tip}
-      </p>
+        <div
+          ref={cardRef}
+          className="pv-held-card"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Why this is hidden"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <p className="pv-held-card-kicker">Hidden</p>
+          <p className="pv-held-card-copy">{tip}</p>
+          <button type="button" className="pv-held-card-ok" onClick={() => setOpen(false)}>
+            OK
+          </button>
+        </div>
+      </div>
     ) : null;
 
   return (
@@ -476,7 +450,7 @@ function HeldMark({ tip }: { tip: string }) {
       >
         Hidden
       </button>
-      {tipNode && host ? createPortal(tipNode, host) : null}
+      {sheet && host ? createPortal(sheet, host) : null}
     </>
   );
 }

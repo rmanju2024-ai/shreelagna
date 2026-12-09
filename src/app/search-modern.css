@@ -2610,13 +2610,60 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   text-align: left;
   box-shadow: inset 0 1px 0 #fff, 0 8px 18px -10px rgb(63 14 13 / 55%), 0 3px 0 #c9ae82;
 }
-/* Portaled tip escapes panel overflow / overflow-x:clip so the full reason stays readable. */
-.pv-held-tip.is-portal {
-  display: block;
+/* Full-screen readable reason — chip tooltips were cropped on mobile. */
+.pv-held-layer {
   position: fixed;
+  inset: 0;
   z-index: 12050;
-  max-width: calc(100vw - 1.5rem);
-  pointer-events: none;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem 1rem calc(5.5rem + env(safe-area-inset-bottom));
+  background: rgb(63 14 13 / 42%);
+  backdrop-filter: blur(2px);
+}
+.pv-held-card {
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 1rem 1.05rem 0.95rem;
+  border-radius: 1.1rem;
+  border: 1px solid rgb(184 137 76 / 45%);
+  background: linear-gradient(180deg, #fffdf8, #f6ead6);
+  box-shadow:
+    0 22px 40px -18px rgb(63 14 13 / 55%),
+    inset 0 1px 0 #fff;
+  color: #3f0e0d;
+  text-align: left;
+}
+.pv-held-card-kicker {
+  margin: 0 0 0.35rem;
+  color: #9a6b32;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.pv-held-card-copy {
+  margin: 0;
+  color: #3f0e0d;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.45;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.pv-held-card-ok {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.4rem;
+  margin-top: 0.85rem;
+  padding: 0.35rem 1.15rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #6f1d1b, #4c1010);
+  color: #fff8e7;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
 }
 .pv-shell .pv-frame.is-held:hover .pv-held-tip,
 .pv-shell .pv-frame.is-held:focus .pv-held-tip,
