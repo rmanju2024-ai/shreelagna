@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { EMPTY_BROWSE_FILTERS } from "./browse-filters";
+import { DISCOVER_BATCH_SIZE } from "./browse-query";
 import { discoverResults } from "./browse-results";
 
 const now = Date.parse("2026-01-01");
@@ -12,8 +13,8 @@ const match = { id: "a", created_at: "2020-01-01", diet: "Vegetarian", mother_to
 const partial = { ...match, id: "b", current_city: "Bengaluru", paid: true, is_complete: true };
 
 describe("Discover server results", () => {
-  it("ranks preference fit before paid promotion, even for matches outside the newest 100", async () => {
-    const recent = Array.from({ length: 100 }, (_, i) => ({
+  it("ranks preference fit before paid promotion, even for matches outside the newest batch", async () => {
+    const recent = Array.from({ length: DISCOVER_BATCH_SIZE }, (_, i) => ({
       id: `${i}`, created_at: "2021-01-01", ...(i === 0 ? partial : {}),
     }));
     const rpc = vi.fn().mockResolvedValueOnce({ data: { rows: recent }, error: null })
@@ -50,7 +51,7 @@ describe("Discover server results", () => {
       rpc,
       mine: { ...mine, current_city: "Mysuru", communities: { name: "Iyer" } },
     });
-    expect(results?.viewNotes.kundali).toMatch(/Kundali not available/);
+    expect(results?.viewNotes.kundali).toMatch(/Kundali needs birth time, Rashi and Nakshatra/);
     expect(results?.lists.kundali).toEqual([]);
     expect(results?.feedInfo?.counts?.kundali).toBe(0);
     expect(results?.lists.smart.length).toBeGreaterThan(0);

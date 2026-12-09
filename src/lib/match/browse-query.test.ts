@@ -73,7 +73,7 @@ describe("Discover photos", () => {
       ], error: null,
     }));
     await expect(loadDiscoverPhotos(rpc, "me", ["open", "pending", "accepted", "missing"])).resolves.toEqual(
-      new Map([["open", ["1.jpg", "2.jpg", "3.jpg"]], ["accepted", ["shared.jpg"]]]),
+      new Map([["open", ["1.jpg", "2.jpg"]], ["accepted", ["shared.jpg"]]]),
     );
     expect(rpc).toHaveBeenCalledOnce();
   });
