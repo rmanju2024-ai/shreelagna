@@ -21,7 +21,12 @@ import { contactRevealPlanError } from "@/lib/match/contact-access";
 import { canSendInterest, effectiveInterestStatus, openInterestBlocksSend } from "@/lib/match/interest-status";
 import { joinParentTags } from "@/lib/profile/parent-line";
 import { parseProfileForm } from "@/lib/validation/profile";
-import { isProfileEditSection, pickSectionRecord, SECTION_FORM_KEYS } from "@/lib/profile/sections";
+import {
+  clampWizardStep,
+  isProfileEditSection,
+  pickSectionRecord,
+  SECTION_FORM_KEYS,
+} from "@/lib/profile/sections";
 import { buildProfileSaveRow, pickSaveRow } from "@/lib/profile/save-payload";
 import { canEditMemberProfile, isStaffRole } from "@/lib/desk/access";
 import { hasDeleteConfirmation } from "@/lib/profile/delete-confirmation";
@@ -337,7 +342,7 @@ export async function saveProfile(formData: FormData) {
       : null;
     if (desk) redirect(desk);
     if (saveDraft || formData.get("wizard_step")) {
-      const step = Number.isFinite(wizardStep) ? Math.min(5, Math.max(1, wizardStep)) : 1;
+      const step = clampWizardStep(wizardStep);
       const id = bounceId ? `&draft=${bounceId}` : "";
       redirect(`/app/profiles/new?step=${step}${id}&error=${encodeURIComponent(parsed.error)}`);
     }
@@ -418,7 +423,7 @@ export async function saveProfile(formData: FormData) {
       : null;
     if (desk) redirect(desk);
     if (saveDraft || formData.get("wizard_step")) {
-      const step = Number.isFinite(wizardStep) ? Math.min(5, Math.max(1, wizardStep)) : 1;
+      const step = clampWizardStep(wizardStep);
       const kept = bounceId || editingId || "";
       const id = kept ? `draft=${kept}&` : "";
       redirect(`/app/profiles/new?${id}step=${step}&error=${encodeURIComponent(error)}`);
@@ -544,8 +549,8 @@ export async function saveProfile(formData: FormData) {
   }
 
   if (saveIntent === "step" || saveIntent === "draft") {
-    const step = Number.isFinite(wizardStep) ? Math.min(5, Math.max(1, wizardStep)) : 1;
-    const next = saveIntent === "step" ? Math.min(5, step + 1) : step;
+    const step = clampWizardStep(wizardStep);
+    const next = saveIntent === "step" ? clampWizardStep(step + 1) : step;
     revalidatePath("/app/profiles/new");
     redirect(`/app/profiles/new?draft=${profileId}&step=${next}${saveIntent === "draft" ? "&saved=1" : ""}`);
   }

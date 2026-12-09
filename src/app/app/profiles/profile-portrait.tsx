@@ -281,7 +281,7 @@ export function ProfilePortrait({
       title: "Family background",
       items: [
         { k: "Family type", v: typeof profile.family_type === "string" ? profile.family_type : "—" },
-        { k: "Family financial status", v: text("family_status") },
+        { k: "Family living standard", v: text("family_status") },
         { k: "Where the family lives", v: text("family_location") },
         { k: "Brothers", v: siblingLine(profile.brothers_count, profile.brothers_married_count) },
         { k: "Sisters", v: siblingLine(profile.sisters_count, profile.sisters_married_count) },

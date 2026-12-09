@@ -51,7 +51,7 @@ describe("profile form surface — create / edit look the same", () => {
   );
 
   it("happy: partner preference kicker matches across create and edit", () => {
-    const create = render(<ProfileForm {...shared} mode="create" startStep={5} />);
+    const create = render(<ProfileForm {...shared} mode="create" startStep={7} />);
     const createPartner = create.container.querySelector(".wizard-panel.is-current");
     expect(createPartner?.querySelector(".form-3d-kicker")?.textContent).toBe("Partner preference");
     expect(createPartner?.querySelector(".form-3d-title")?.textContent).toBe("Partner preference");

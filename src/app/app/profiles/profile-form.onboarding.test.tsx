@@ -16,20 +16,25 @@ describe("profile onboarding", { timeout: 20_000 }, () => {
   it("uses the same atelier section chrome as edit and keeps birth date in Personal", () => {
     const { container } = render(<ProfileForm {...props} />);
     expect(screen.getByLabelText(/create profile sections/i)).toBeTruthy();
-    expect(container.querySelector(".studio-jewel.is-current")).toBeTruthy();
+    expect(container.querySelector(".studio-jewel.is-current")?.textContent).toMatch(/Photos/i);
+    expect(screen.getByRole("button", { name: /^later$/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^later$/i }));
     expect(screen.getByText(/our team usually reviews a completed profile/i)).toBeTruthy();
     const birthDates = container.querySelectorAll('input[name="date_of_birth"]');
     expect(birthDates).toHaveLength(1);
-    expect(birthDates[0].closest(".wizard-panel")?.getAttribute("data-step")).toBe("1");
+    expect(birthDates[0].closest(".wizard-panel")?.getAttribute("data-step")).toBe("2");
     expect(birthDates[0].closest("section")?.querySelector(".form-3d-kicker")?.textContent).toBe("Personal");
     expect(container.querySelector('[name="birth_city"]')?.closest("details")).toBeNull();
   });
 
   it("asks the family manager for permission before the first save", () => {
-    const { container } = render(<ProfileForm {...props} />);
+    const { container } = render(<ProfileForm {...props} startStep={2} />);
     const findConsent = () => container.querySelector<HTMLInputElement>('[name="family_consent"]');
     expect(findConsent()).toBeNull();
-    const familyChoice = screen.getByText("Family", { selector: "strong" }).closest("label");
+    const familyChoice = [...container.querySelectorAll("label.choice-3d")].find((label) =>
+      label.querySelector("strong")?.textContent === "Family",
+    );
+    expect(familyChoice).toBeTruthy();
     fireEvent.click(familyChoice!.querySelector('input[type="radio"]')!);
     const checkbox = findConsent()!;
     expect(checkbox.required).toBe(true);
@@ -40,7 +45,7 @@ describe("profile onboarding", { timeout: 20_000 }, () => {
 
   it("lets a saved draft continue without repeating the attestation", () => {
     const { container } = render(
-      <ProfileForm {...props} values={{ id: "profile", creator_relationship: "parent" }} startStep={5} />,
+      <ProfileForm {...props} values={{ id: "profile", creator_relationship: "parent" }} startStep={7} />,
     );
     expect(container.querySelector('[name="family_consent"]')).toBeNull();
     expect(screen.getByText("Partner preference", { selector: ".form-3d-title" })).toBeTruthy();
@@ -51,7 +56,7 @@ describe("profile onboarding", { timeout: 20_000 }, () => {
     const { container } = render(
       <ProfileForm
         {...props}
-        startStep={3}
+        startStep={6}
         values={{
           id: "saved-draft",
           birth_time: "06:30",

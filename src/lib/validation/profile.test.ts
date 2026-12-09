@@ -376,7 +376,6 @@ describe("parseProfileForm", () => {
     const parsed = parseProfileForm(
       {
         religion_id: base.religion_id,
-        date_of_birth: base.date_of_birth,
         birth_time: "06:30",
         birth_city: "Bengaluru",
         rashi: "Simha (Leo)",
@@ -392,7 +391,6 @@ describe("parseProfileForm", () => {
     );
     expect(parsed.ok).toBe(true);
     if (parsed.ok) {
-      expect(parsed.data.date_of_birth).toBe("1998-01-15");
       expect(parsed.data.birth_time).toBe("06:30");
       expect(parsed.data.birth_city).toBe("Bengaluru");
       expect(parsed.data.rashi).toBe("Simha (Leo)");
@@ -402,9 +400,21 @@ describe("parseProfileForm", () => {
     }
   });
 
-  it("requires date of birth on the faith section", () => {
-    const parsed = parseProfileForm({ religion_id: base.religion_id }, lists, "faith");
+  it("requires date of birth on the personal section", () => {
+    const parsed = parseProfileForm(
+      {
+        ...base,
+        date_of_birth: "",
+      },
+      lists,
+      "personal",
+    );
     expect(parsed.ok).toBe(false);
+  });
+
+  it("saves faith without date of birth on that chapter", () => {
+    const parsed = parseProfileForm({ religion_id: base.religion_id }, lists, "faith");
+    expect(parsed.ok).toBe(true);
   });
 
   it("allows unknown birth time and city on a full profile save", () => {
@@ -416,7 +426,6 @@ describe("parseProfileForm", () => {
     const parsed = parseProfileForm(
       {
         religion_id: base.religion_id,
-        date_of_birth: base.date_of_birth,
         birth_time: "",
         birth_city: "",
       },
@@ -430,7 +439,6 @@ describe("parseProfileForm", () => {
     const parsed = parseProfileForm(
       {
         religion_id: base.religion_id,
-        date_of_birth: base.date_of_birth,
         birth_time: "25:30",
       },
       lists,

@@ -71,6 +71,7 @@ describe("tab save payloads", () => {
       profile_type: full.profile_type,
       subject_full_name: full.subject_full_name,
       surname: full.surname,
+      date_of_birth: full.date_of_birth,
       grew_up_in: "Chennai",
       height_cm: full.height_cm,
       mother_tongue: full.mother_tongue,
@@ -86,25 +87,48 @@ describe("tab save payloads", () => {
     });
     expect(payload.subject_full_name).toBe("Meera Iyer");
     expect(payload.subject_mobile).toBe("9876543210");
+    expect(payload.date_of_birth).toBe("1998-01-15");
     expect(payload).not.toHaveProperty("about");
     expect(payload).not.toHaveProperty("intro_shown");
     expect(payload).not.toHaveProperty("pref_age_min");
     expect(Object.keys(payload).every((key) => SECTION_PAYLOAD_KEYS.personal.includes(key))).toBe(true);
   });
 
-  it("saves faith without requiring About", () => {
+  it("saves faith without requiring About or date of birth", () => {
     const payload = saveFor("faith", {
-      date_of_birth: full.date_of_birth,
       birth_time: "06:30",
       birth_city: "Chennai",
       religion_id: full.religion_id,
       gotra: "Don't know",
       rashi: lists.rashis[0],
     });
-    expect(payload.date_of_birth).toBe("1998-01-15");
+    expect(payload.birth_time).toBe("06:30");
     expect(payload.religion_id).toBe(full.religion_id);
+    expect(payload).not.toHaveProperty("date_of_birth");
     expect(payload).not.toHaveProperty("about");
     expect(payload).not.toHaveProperty("qualification");
+  });
+
+  it("persists date of birth on personal saves", () => {
+    const payload = saveFor("personal", {
+      profile_type: full.profile_type,
+      subject_full_name: full.subject_full_name,
+      surname: full.surname,
+      date_of_birth: full.date_of_birth,
+      height_cm: full.height_cm,
+      mother_tongue: full.mother_tongue,
+      marital_status: full.marital_status,
+      diet: full.diet,
+      subject_mobile: full.subject_mobile,
+      native_country: full.native_country,
+      native_state: full.native_state,
+      native_city: full.native_city,
+      current_country: full.current_country,
+      current_state: full.current_state,
+      current_city: full.current_city,
+    });
+    expect(payload.date_of_birth).toBe("1998-01-15");
+    expect(Object.keys(payload).every((key) => SECTION_PAYLOAD_KEYS.personal.includes(key))).toBe(true);
   });
 
   it("saves work including settle abroad and ambition", () => {
@@ -127,6 +151,7 @@ describe("tab save payloads", () => {
       profile_type: full.profile_type,
       subject_full_name: full.subject_full_name,
       surname: full.surname,
+      date_of_birth: full.date_of_birth,
       height_cm: full.height_cm,
       mother_tongue: full.mother_tongue,
       marital_status: "divorced",
@@ -146,6 +171,7 @@ describe("tab save payloads", () => {
       profile_type: full.profile_type,
       subject_full_name: full.subject_full_name,
       surname: full.surname,
+      date_of_birth: full.date_of_birth,
       height_cm: full.height_cm,
       mother_tongue: full.mother_tongue,
       marital_status: "never_married",

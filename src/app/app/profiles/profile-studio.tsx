@@ -2,25 +2,24 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FieldMark } from "@/app/app/profiles/field-mark";
-import type { ProfileEditTarget } from "@/lib/profile/sections";
+import { PROFILE_SECTION_NAV, type ProfileEditTarget, type ProfileNavId } from "@/lib/profile/sections";
 
-export type StudioTabId = "album" | "personal" | "life" | "faith" | "family" | "about" | "partner";
+export type StudioTabId = ProfileNavId;
 
+/** Keep edit studio tabs identical to create wizard / profile view nav. */
 export const STUDIO_TABS: readonly {
   id: StudioTabId;
   label: string;
   short: string;
   mark: string;
   page?: number;
-}[] = [
-  { id: "album", label: "Photos", short: "Photos", mark: "Photograph" },
-  { id: "personal", label: "Personal", short: "Personal", mark: "Name", page: 1 },
-  { id: "life", label: "Education & work", short: "Education", mark: "Occupation", page: 2 },
-  { id: "faith", label: "Faith & Kundali", short: "Faith", mark: "Religion", page: 3 },
-  { id: "family", label: "Family", short: "Family", mark: "Family", page: 4 },
-  { id: "about", label: "Introduction", short: "Intro", mark: "About" },
-  { id: "partner", label: "Partner preference", short: "Match", mark: "Partner", page: 5 },
-];
+}[] = PROFILE_SECTION_NAV.map((tab, index) => ({
+  id: tab.id,
+  label: tab.label,
+  short: tab.short,
+  mark: tab.mark,
+  page: tab.id === "album" || tab.id === "about" ? undefined : index + 1,
+}));
 
 const StudioCtx = createContext<{
   tab: StudioTabId;
@@ -34,7 +33,6 @@ export function useStudioTab() {
 
 export function studioTabFromSection(section?: ProfileEditTarget): StudioTabId {
   if (!section) return "personal";
-  if (section === "work") return "life";
   if (STUDIO_TABS.some((item) => item.id === section)) return section as StudioTabId;
   return "personal";
 }
@@ -102,7 +100,7 @@ export function ProfileStudio({
     setTab(id);
     const url = new URL(window.location.href);
     url.searchParams.set("edit", "1");
-    url.searchParams.set("section", id === "life" ? "work" : id);
+    url.searchParams.set("section", id);
     window.history.replaceState(null, "", url);
     window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
   }

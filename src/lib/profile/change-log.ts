@@ -46,7 +46,7 @@ const LABELS: Record<string, string> = {
   hide_from_communities: "Hidden from communities",
   hide_from_cities: "Hidden from cities",
   family_type: "Family type",
-  family_status: "Family financial status",
+  family_status: "Family living standard",
   family_location: "Where the family lives",
   brothers_count: "Brothers",
   sisters_count: "Sisters",

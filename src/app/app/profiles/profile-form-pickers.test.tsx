@@ -65,9 +65,9 @@ function openEducation(label = /highest education|select/i) {
 describe("Profile form pickers — create / edit / staff", () => {
   describe("happy path", () => {
     it(
-      "create step 2: education list has find, letter bands, options, and Done",
+      "create education step: education list has find, letter bands, options, and Done",
       () => {
-        render(<ProfileForm {...base} mode="create" startStep={2} />);
+        render(<ProfileForm {...base} mode="create" startStep={4} />);
         const list = openEducation();
         expect(within(list).getByPlaceholderText(/type to find/i)).toBeTruthy();
         expect(within(list).getByRole("button", { name: /^A–F$/i })).toBeTruthy();
@@ -124,7 +124,7 @@ describe("Profile form pickers — create / edit / staff", () => {
 
   describe("unhappy path", () => {
     it("create education find with nonsense shows no matches and still closes on Done", () => {
-      render(<ProfileForm {...base} mode="create" startStep={2} />);
+      render(<ProfileForm {...base} mode="create" startStep={4} />);
       const list = openEducation();
       fireEvent.change(within(list).getByPlaceholderText(/type to find/i), {
         target: { value: "not-a-real-degree-xyz" },

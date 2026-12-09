@@ -216,7 +216,7 @@ export function completenessChecks(p: CompletenessInput): CompletenessItem[] {
     {
       key: "dob",
       label: `Date of birth (${featuredMinAge(p.profileType)} or older)`,
-      section: "faith",
+      section: "personal",
       mandatory: true,
       filled: Boolean(
         p.dateOfBirth && isAdult(p.dateOfBirth, new Date(), featuredMinAge(p.profileType)),
@@ -359,7 +359,7 @@ export function completenessChecks(p: CompletenessInput): CompletenessItem[] {
       mandatory: false,
       filled: hasText(p.motherOccupation),
     },
-    { key: "health", label: "Disability", section: "family", mandatory: false, filled: hasText(p.physicalStatus) },
+    { key: "health", label: "Disability", section: "personal", mandatory: false, filled: hasText(p.physicalStatus) },
   );
   return items;
 }

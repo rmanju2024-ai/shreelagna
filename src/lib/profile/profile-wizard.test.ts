@@ -11,16 +11,20 @@ const css = readFileSync(resolve(process.cwd(), "src/app/theme-genz.css"), "utf8
 const birthDatePicker = readFileSync(resolve(process.cwd(), "src/app/app/profiles/birth-date-picker.tsx"), "utf8");
 
 describe("guided profile creation contract", () => {
-  it("contains all five guided stages", () => {
+  it("contains the same guided stages as edit, with Photos first", () => {
     expect(PROFILE_CREATE_STEPS.map((step) => step.title)).toEqual([
+      "Photos",
       "Personal",
+      "Introduction",
       "Education & work",
+      "Family",
       "Faith & Kundali",
-      "Introduction & family",
       "Partner preference",
     ]);
     expect(form).toContain("PROFILE_CREATE_STEPS");
     expect(form).toContain("Step {step} of {total}");
+    expect(form).toContain("Later");
+    expect(form).toContain("moveWizard(2)");
   });
 
   it("keeps every field mounted and only changes panel visibility", () => {

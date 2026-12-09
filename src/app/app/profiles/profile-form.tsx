@@ -26,7 +26,12 @@ import { HopePicker } from "@/app/app/profiles/hope-picker";
 import Link from "next/link";
 import { Select3d } from "@/components/select3d";
 import { btnHero, btnHeroGhost, inputClass } from "@/lib/ui/classes";
-import { PROFILE_CREATE_STEPS, type ProfileEditSection } from "@/lib/profile/sections";
+import {
+  clampWizardStep,
+  PROFILE_CREATE_STEPS,
+  PROFILE_WIZARD_STEP_COUNT,
+  type ProfileEditSection,
+} from "@/lib/profile/sections";
 import { AboutEditor } from "@/app/app/profiles/about-editor";
 import { MobileOtpField } from "@/app/app/profiles/mobile-otp-field";
 import { ABOUT_MAX, ABOUT_MIN, FAMILY_NOTE_MAX } from "@/lib/profile/about-html";
@@ -152,9 +157,7 @@ export function ProfileForm({
   const studio = useStudioTab();
   const studioSection =
     studio && studio.tab !== "album" && studio.tab !== "about"
-      ? studio.tab === "life"
-        ? "work"
-        : (studio.tab as ProfileEditSection)
+      ? (studio.tab as ProfileEditSection)
       : undefined;
   const activeSection = studioSection ?? section;
   const show = (id: ProfileEditSection) =>
@@ -162,6 +165,7 @@ export function ProfileForm({
   const wizard = mode === "create" && !section && !studio;
   const paged = wizard;
   const needsFamilyConsent = wizard && !values?.id && !self;
+  const lastWizardStep = PROFILE_WIZARD_STEP_COUNT;
   const birthMinYears = profileKind === "vara" ? 21 : 18;
   const birthDate = (
     <Field label="Date of birth" required className="form-span-all">
@@ -172,16 +176,16 @@ export function ProfileForm({
       />
     </Field>
   );
-  const [wizardStep, setWizardStep] = useState(Math.min(5, Math.max(1, startStep)));
+  const [wizardStep, setWizardStep] = useState(clampWizardStep(startStep));
   useEffect(() => {
-    setWizardStep(Math.min(5, Math.max(1, startStep)));
+    setWizardStep(clampWizardStep(startStep));
   }, [startStep]);
   const page = wizardStep;
   const panelClass = (step: number) =>
     `form-3d-panel${paged ? ` wizard-panel${page === step ? " is-current" : ""}` : ""}`;
 
   function moveWizard(next: number) {
-    setWizardStep(Math.min(WIZARD_STEPS.length, Math.max(1, next)));
+    setWizardStep(clampWizardStep(next));
     window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
   }
 
@@ -252,15 +256,37 @@ export function ProfileForm({
           <p className="profile-wizard-guide">
             <b>{WIZARD_STEPS[wizardStep - 1].title}.</b> {WIZARD_STEPS[wizardStep - 1].hint}. Fields marked{" "}
             <strong>*</strong> help unlock your profile.
-            {wizardStep === 1
-              ? " After setup, add a profile photo. Our team usually reviews a completed profile within two to three days."
+            {wizardStep === 2
+              ? " Our team usually reviews a completed profile within two to three days."
               : ""}
           </p>
         </div>
       ) : null}
 
-      {show("family") && mode !== "edit" ? (
+      {wizard ? (
       <section className={panelClass(1)} data-step="1">
+        <p className="form-3d-kicker">Photos</p>
+        <h2 className="form-3d-title">
+          Photographs
+          <span className="field-star" aria-hidden>
+            *
+          </span>
+        </h2>
+        <div className="gold-ornament" />
+        <p className="mt-3 text-sm text-[var(--muted)]">
+          A clear face photo helps families recognise you. You can add photographs after the first details are
+          saved, or choose Later and come back from Edit → Photos.
+        </p>
+        <div className="form-3d-actions mt-6">
+          <button type="button" className={btnHero} onClick={() => moveWizard(2)}>
+            Later
+          </button>
+        </div>
+      </section>
+      ) : null}
+
+      {mode !== "edit" ? (
+      <section className={panelClass(2)} data-step="2">
         <p className="form-3d-kicker">Personal</p>
         <h2 className="form-3d-title">
           {another ? "Who is this next profile for?" : "Who is creating this profile?"}
@@ -328,7 +354,7 @@ export function ProfileForm({
       ) : null}
 
       {show("personal") ? (
-      <section className={panelClass(1)} data-step="1">
+      <section className={panelClass(2)} data-step="2">
         <p className="form-3d-kicker">Personal</p>
         <h2 className="form-3d-title">{self ? "Your details" : "Bride or groom"}</h2>
         <div className="gold-ornament" />
@@ -510,18 +536,12 @@ export function ProfileForm({
       </section>
       ) : null}
 
-      {show("personal") || show("work") ? (
+      {show("personal") ? (
       <section className={panelClass(2)} data-step="2">
-        <p className="form-3d-kicker">
-          {activeSection === "work" ? "Education & work" : activeSection === "personal" ? "Personal" : "Education & work"}
-        </p>
-        <h2 className="form-3d-title">
-          {activeSection === "work" ? "Education and work" : activeSection === "personal" ? "Native place and residence" : "Home, education and work"}
-        </h2>
+        <p className="form-3d-kicker">Personal</p>
+        <h2 className="form-3d-title">Native place and residence</h2>
         <div className="gold-ornament" />
         <div className="form-fields mt-4">
-          {show("personal") ? (
-          <>
           <Field
             label="Grew up in"
             help="The country or place where they spent their childhood — it may differ from where they live now."
@@ -619,10 +639,16 @@ export function ProfileForm({
               ))}
             </Select3d>
           </Field>
-          </>
-          ) : null}
-          {show("work") ? (
-          <>
+        </div>
+      </section>
+      ) : null}
+
+      {show("work") ? (
+      <section className={panelClass(4)} data-step="4">
+        <p className="form-3d-kicker">Education & work</p>
+        <h2 className="form-3d-title">Education and work</h2>
+        <div className="gold-ornament" />
+        <div className="form-fields mt-4">
           <Field label="Highest education" required>
             <Select3d
               name="qualification"
@@ -720,15 +746,13 @@ export function ProfileForm({
               className={inputClass}
             />
           </Field>
-          </>
-          ) : null}
         </div>
       </section>
       ) : null}
 
       {show("personal") ? (
       <section className={panelClass(2)} data-step="2">
-        <p className="form-3d-kicker">Education & work</p>
+        <p className="form-3d-kicker">Personal</p>
         <h2 className="form-3d-title">Health and habits</h2>
         <div className="gold-ornament" />
         <div className="form-fields is-dense mt-4">
@@ -787,7 +811,7 @@ export function ProfileForm({
       ) : null}
 
       {show("faith") ? (
-      <section className={panelClass(3)} data-step="3">
+      <section className={panelClass(6)} data-step="6">
         <p className="form-3d-kicker">Faith & Kundali</p>
         <h2 className="form-3d-title">Faith & Kundali</h2>
         <div className="gold-ornament" />
@@ -992,7 +1016,7 @@ export function ProfileForm({
       ) : null}
 
       {show("about") ? (
-      <section className={panelClass(4)} data-step="4">
+      <section className={panelClass(3)} data-step="3">
         <p className="form-3d-kicker">Introduction</p>
         <h2 className="form-3d-title">About</h2>
         <div className="gold-ornament" />
@@ -1020,7 +1044,7 @@ export function ProfileForm({
       ) : null}
 
       {show("family") ? (
-      <section className={panelClass(4)} data-step="4">
+      <section className={panelClass(5)} data-step="5">
         <p className="form-3d-kicker">Family</p>
         <h2 className="form-3d-title">Family background</h2>
         <div className="gold-ornament" />
@@ -1141,7 +1165,7 @@ export function ProfileForm({
       ) : null}
 
       {show("partner") ? (
-      <section className={panelClass(5)} data-step="5">
+      <section className={panelClass(7)} data-step="7">
         <p className="form-3d-kicker">Partner preference</p>
         <h2 className="form-3d-title">Partner preference</h2>
         <div className="gold-ornament" />
@@ -1350,25 +1374,25 @@ export function ProfileForm({
       </section>
       ) : null}
 
-      {wizard ? (
-        <WizardStepBar step={wizardStep} total={WIZARD_STEPS.length} onBack={() => moveWizard(wizardStep - 1)} />
+      {wizard && wizardStep > 1 ? (
+        <WizardStepBar step={wizardStep} total={lastWizardStep} onBack={() => moveWizard(wizardStep - 1)} />
       ) : null}
-      {wizard && wizardStep === 5 ? (
+      {wizard && wizardStep === lastWizardStep ? (
         <div className="profile-readiness">
           <div>
             <h3>What happens next</h3>
             <ul>
-              <li>Finish any remaining essentials and add a profile photo.</li>
+              <li>Finish any remaining essentials and add a profile photo if you skipped it.</li>
               <li>Our team usually reviews the completed profile within two to three days.</li>
               <li>Once approved, you can start sending interests.</li>
             </ul>
           </div>
         </div>
       ) : null}
-      {wizard && error && wizardStep < 5 ? (
+      {wizard && error && wizardStep < lastWizardStep ? (
         <p className="profile-wizard-error">{error}</p>
       ) : null}
-      {!wizard || wizardStep === 5 ? (
+      {!wizard || wizardStep === lastWizardStep ? (
         <div className="form-3d-actions">
           {error ? (
             <p className="w-full rounded-xl border border-red-200 bg-white px-4 py-3 text-sm text-red-800">

@@ -25,43 +25,31 @@ export const PROFILE_SECTION_NAV = [
 
 export type ProfileNavId = (typeof PROFILE_SECTION_NAV)[number]["id"];
 
-export const PROFILE_CREATE_STEPS = [
-  {
-    id: 1,
-    short: "Personal",
-    title: "Personal",
-    hint: "Who, identity and contact",
-    mark: "Name",
-  },
-  {
-    id: 2,
-    short: "Education",
-    title: "Education & work",
-    hint: "Home, work and lifestyle",
-    mark: "Occupation",
-  },
-  {
-    id: 3,
-    short: "Faith",
-    title: "Faith & Kundali",
-    hint: "Religion plus optional Kundali — birth time, Rashi and Nakshatra (date of birth alone is not enough)",
-    mark: "Religion",
-  },
-  {
-    id: 4,
-    short: "Story",
-    title: "Introduction & family",
-    hint: "About you and your family",
-    mark: "About",
-  },
-  {
-    id: 5,
-    short: "Match",
-    title: "Partner preference",
-    hint: "What you are looking for",
-    mark: "Partner",
-  },
-] as const;
+const CREATE_STEP_HINTS: Record<ProfileNavId, string> = {
+  album: "Optional — add a clear face photo now, or choose Later and come back after setup",
+  personal: "Who, identity and contact",
+  about: "A short introduction in your own words",
+  work: "Education, occupation and income",
+  family: "Family background",
+  faith: "Religion plus optional Kundali — birth time, Rashi and Nakshatra (date of birth alone is not enough)",
+  partner: "What you are looking for",
+};
+
+/** Same order and labels as edit tabs (`PROFILE_SECTION_NAV`). */
+export const PROFILE_CREATE_STEPS = PROFILE_SECTION_NAV.map((tab, index) => ({
+  id: index + 1,
+  short: tab.short,
+  title: tab.label,
+  hint: CREATE_STEP_HINTS[tab.id],
+  mark: tab.mark,
+  navId: tab.id,
+}));
+
+export const PROFILE_WIZARD_STEP_COUNT = PROFILE_CREATE_STEPS.length;
+
+export function clampWizardStep(step: number): number {
+  return Number.isFinite(step) ? Math.min(PROFILE_WIZARD_STEP_COUNT, Math.max(1, step)) : 1;
+}
 
 export const SECTION_TITLES: Record<ProfileEditTarget, string> = {
   about: "Introduction",
@@ -87,6 +75,7 @@ export const SECTION_FORM_KEYS: Record<ProfileEditSection, readonly string[]> = 
     "profile_type",
     "subject_full_name",
     "surname",
+    "date_of_birth",
     "grew_up_in",
     "blood_group",
     "height_cm",
@@ -110,7 +99,6 @@ export const SECTION_FORM_KEYS: Record<ProfileEditSection, readonly string[]> = 
     "hobby_list",
   ],
   faith: [
-    "date_of_birth",
     "birth_time",
     "birth_city",
     "religion_id",
@@ -177,6 +165,7 @@ export const SECTION_PAYLOAD_KEYS: Record<ProfileEditSection, readonly string[]>
   personal: [
     "subject_full_name",
     "surname",
+    "date_of_birth",
     "grew_up_in",
     "blood_group",
     "height_cm",
@@ -200,7 +189,6 @@ export const SECTION_PAYLOAD_KEYS: Record<ProfileEditSection, readonly string[]>
     "hobby_list",
   ],
   faith: [
-    "date_of_birth",
     "birth_time",
     "birth_city",
     "religion_id",
@@ -270,7 +258,7 @@ export const SECTION_PAYLOAD_KEYS: Record<ProfileEditSection, readonly string[]>
 export const GAP_TO_SECTION: Record<string, ProfileEditTarget> = {
   name: "personal",
   surname: "personal",
-  dob: "faith",
+  dob: "personal",
   city: "personal",
   living: "personal",
   height: "personal",

@@ -239,6 +239,12 @@ export function parseProfileForm(
     if (!d.profile_type) {
       return { ok: false, error: "Choose bride or groom." };
     }
+    if (!d.date_of_birth) {
+      return { ok: false, error: "Choose a full date of birth." };
+    }
+    if (!isAdult(d.date_of_birth, new Date(), featuredMinAge(d.profile_type))) {
+      return { ok: false, error: featuredAgeError(d.profile_type) };
+    }
     if (!d.subject_mobile || !/^[0-9]{10,15}$/.test(d.subject_mobile)) {
       return { ok: false, error: "Enter a 10 to 15 digit mobile number." };
     }
@@ -311,12 +317,6 @@ export function parseProfileForm(
     parsed.data.hobby_list = listedSubmitted(d.hobby_list ?? [], lists.hobbies);
   }
   if (check(["faith"])) {
-    if (!d.date_of_birth) {
-      return { ok: false, error: "Choose a full date of birth." };
-    }
-    if (!isAdult(d.date_of_birth, new Date(), featuredMinAge(d.profile_type))) {
-      return { ok: false, error: featuredAgeError(d.profile_type) };
-    }
     if (d.birth_time) parsed.data.birth_time = d.birth_time.slice(0, 5);
     if (!d.religion_id) {
       return { ok: false, error: "Pick a religion from the list." };

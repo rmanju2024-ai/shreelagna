@@ -85,10 +85,10 @@ export function PortraitSheet({
   const hopeGroups = hope ?? [];
   const tabs = [
     { id: "personal", label: "Personal", short: "Personal" },
-    { id: "faith", label: "Religion & astronomy", short: "Rel & Astro" },
-    { id: "work", label: "Education & work", short: "Edu & Career" },
+    { id: "work", label: "Education & work", short: "Education" },
     { id: "family", label: "Family", short: "Family" },
-    { id: "partner", label: "Partner preference", short: "Partner pref." },
+    { id: "faith", label: "Faith & Kundali", short: "Faith" },
+    { id: "partner", label: "Partner preference", short: "Match" },
   ];
   const tabIds = tabs.map((t) => t.id);
   const startTab = initialTab && tabIds.includes(initialTab) ? initialTab : "personal";

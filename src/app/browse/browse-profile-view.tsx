@@ -909,7 +909,7 @@ export async function BrowseProfileView({
           .join(". ") || null,
         siblingPair(profile.brothers_count, profile.brothers_married_count, profile.sisters_count, profile.sisters_married_count),
       ),
-      items: factsOf(fact("Living standard", profile.family_status)),
+      items: factsOf(fact("Family living standard", profile.family_status)),
       note: familyAbout,
     },
     {

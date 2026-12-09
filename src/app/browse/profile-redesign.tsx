@@ -74,6 +74,7 @@ const FACT_ICON: Record<string, string> = {
   "Wish to settle in abroad": "✈",
   Ambition: "★",
   "Living standard": "⌂",
+  "Family living standard": "⌂",
   Rashi: "☽",
   Lagna: "☉",
   Nakshatra: "✦",

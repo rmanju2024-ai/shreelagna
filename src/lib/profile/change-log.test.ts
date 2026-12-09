@@ -24,8 +24,8 @@ describe("profile change log — financials + noise", () => {
       ]);
     });
 
-    it("records family financial status under the member-facing name", () => {
-      expect(presentField("family_status")).toBe("Family financial status");
+    it("records family living standard under the member-facing name", () => {
+      expect(presentField("family_status")).toBe("Family living standard");
       expect(
         profileFieldChanges(
           { family_status: "Middle class" },
@@ -33,7 +33,7 @@ describe("profile change log — financials + noise", () => {
         ),
       ).toEqual([
         {
-          field: "Family financial status",
+          field: "Family living standard",
           from: "Middle class",
           to: "Upper middle class",
         },
