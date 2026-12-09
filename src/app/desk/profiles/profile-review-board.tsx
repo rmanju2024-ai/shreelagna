@@ -65,15 +65,21 @@ function ProfileWorkForm({
   const [phase, setPhase] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const baselineStatus = String(profile.status ?? "pending_review");
+  const [statusValue, setStatusValue] = useState(
+    PROFILE_REVIEW_STATUSES.some((item) => item.id === baselineStatus) ? baselineStatus : "pending_review",
+  );
+  const [commentText, setCommentText] = useState("");
   const editable = canEditDeskWork(assignedTo, meId);
   const claimHint = deskClaimHint(assignedTo, meId);
   const locked = !editable || phase === "saving";
-  const status = String(profile.status ?? "pending_review");
+  const dirty = statusValue !== baselineStatus || Boolean(commentText.trim());
+  const canSave = editable && dirty && phase !== "saving";
   const note = String(profile.trust_review_note ?? "").trim();
 
   async function save() {
     const form = formRef.current;
-    if (!form || phase === "saving" || !editable) return;
+    if (!form || phase === "saving" || !editable || !dirty) return;
     setPhase("saving");
     setMessage(null);
     try {
@@ -84,8 +90,7 @@ function ProfileWorkForm({
         if (/changed|refresh/i.test(result)) router?.refresh();
         return;
       }
-      const comment = form.elements.namedItem("review_comment");
-      if (comment instanceof HTMLTextAreaElement) comment.value = "";
+      setCommentText("");
       setPhase("saved");
       setMessage("Saved.");
       router?.refresh();
@@ -126,8 +131,9 @@ function ProfileWorkForm({
           name="status"
           className={inputClass}
           aria-label="Profile status"
-          defaultValue={PROFILE_REVIEW_STATUSES.some((item) => item.id === status) ? status : "pending_review"}
+          value={statusValue}
           disabled={locked}
+          onChange={(event) => setStatusValue(event.target.value)}
         >
           {PROFILE_REVIEW_STATUSES.filter((item) => item.id !== "uploads").map((item) => (
             <option key={item.id} value={item.id}>
@@ -138,9 +144,15 @@ function ProfileWorkForm({
       </label>
       <label className="desk-ticket-note-label">
         Comment for the member
-        <ReviewComment inputClass={inputClass} rows={4} readOnly={locked} />
+        <ReviewComment
+          inputClass={inputClass}
+          rows={4}
+          readOnly={locked}
+          value={commentText}
+          onValueChange={setCommentText}
+        />
       </label>
-      <button type="submit" className={btnPrimary} disabled={locked} aria-busy={phase === "saving"}>
+      <button type="submit" className={btnPrimary} disabled={!canSave} aria-busy={phase === "saving"}>
         {phase === "saving" ? "Saving…" : phase === "saved" ? "Saved" : "Save"}
       </button>
       {claimHint ? <p className="desk-save-state" role="status">{claimHint}</p> : null}

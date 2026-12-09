@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
 afterEach(cleanup);
 
 describe("Desk ticket", () => {
-  it("allows a final reply, renders save failure, and keeps both drafts for a retry", async () => {
+  it("keeps Save off until status or text changes, then allows a final reply and keeps drafts on failure", async () => {
     vi.mocked(saveTicketWork).mockResolvedValue("failed");
     render(
       <TicketBoard
@@ -32,12 +32,17 @@ describe("Desk ticket", () => {
     );
 
     const dialog = within(screen.getByRole("dialog"));
+    const save = dialog.getByRole<HTMLButtonElement>("button", { name: "Save" });
+    expect(save.disabled).toBe(true);
+
     fireEvent.change(dialog.getByRole("combobox", { name: "Ticket status" }), { target: { value: "done" } });
+    expect(save.disabled).toBe(false);
+
     const reply = dialog.getByRole<HTMLTextAreaElement>("textbox", { name: /Reply to member/ });
     const note = dialog.getByRole<HTMLTextAreaElement>("textbox", { name: /Private note/ });
     fireEvent.change(reply, { target: { value: "Final member reply" } });
     fireEvent.change(note, { target: { value: "Desk-only note" } });
-    fireEvent.submit(dialog.getByRole("button", { name: "Save" }).closest("form")!);
+    fireEvent.submit(save.closest("form")!);
     await waitFor(() => expect(dialog.getByRole("status").textContent).toMatch(/Could not save/));
 
     const [submission] = vi.mocked(saveTicketWork).mock.calls[0];
@@ -47,5 +52,26 @@ describe("Desk ticket", () => {
     expect(submission.get("note")).toBe("Desk-only note");
     expect(reply.value).toBe("Final member reply");
     expect(note.value).toBe("Desk-only note");
+  });
+
+  it("enables Save from a private note alone", () => {
+    render(
+      <TicketBoard
+        historyId="ticket"
+        tickets={[]}
+        extra={{ id: "ticket", name: "Sender", status: "new", owner_verified: true, assigned_to: "operator" }}
+        notes={[]}
+        replies={[]}
+        meId="operator"
+      >
+        {null}
+      </TicketBoard>,
+    );
+
+    const dialog = within(screen.getByRole("dialog"));
+    const save = dialog.getByRole<HTMLButtonElement>("button", { name: "Save" });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(dialog.getByRole("textbox", { name: /Private note/ }), { target: { value: "Follow up tomorrow" } });
+    expect(save.disabled).toBe(false);
   });
 });

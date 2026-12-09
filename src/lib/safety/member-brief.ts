@@ -1,6 +1,9 @@
 /** Short post-login awareness — keep copy tight; full guidance lives in Safety centre. */
 export const MEMBER_SAFETY_BRIEF_KEY = "mc-safety-brief-v2";
 
+/** Once per browser tab + sign-in — not an emergency alert, so never fan out per profile remount. */
+export const MEMBER_SAFETY_BRIEF_SESSION_KEY = "mc-safety-brief-session-v1";
+
 /** After Got it, wait this long before showing again on a normal Home visit. */
 export const MEMBER_SAFETY_BRIEF_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
@@ -88,4 +91,13 @@ export function markSafetyBriefDismissed(memory: SafetyBriefMemory, now: number,
     lastShownAt: now,
     lastSignInAt: lastSignInAt ?? memory.lastSignInAt ?? null,
   };
+}
+
+/** Tab session stamp so Home remounts (multi-profile) cannot reopen the brief. */
+export function safetyBriefSessionStamp(lastSignInAt?: string | null): string {
+  return lastSignInAt?.trim() || "signed-in";
+}
+
+export function safetyBriefShownThisSession(raw: string | null | undefined, lastSignInAt?: string | null): boolean {
+  return Boolean(raw && raw === safetyBriefSessionStamp(lastSignInAt));
 }

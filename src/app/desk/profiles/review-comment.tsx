@@ -27,12 +27,22 @@ export function ReviewComment({
   inputClass,
   rows = 1,
   readOnly = false,
+  value,
+  onValueChange,
 }: {
   inputClass: string;
   rows?: number;
   readOnly?: boolean;
+  value?: string;
+  onValueChange?: (text: string) => void;
 }) {
-  const [text, setText] = useState("");
+  const [innerText, setInnerText] = useState("");
+  const controlled = value !== undefined;
+  const text = controlled ? value : innerText;
+  const setText = (next: string) => {
+    if (!controlled) setInnerText(next);
+    onValueChange?.(next);
+  };
   const [open, setOpen] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   const [ready, setReady] = useState(false);

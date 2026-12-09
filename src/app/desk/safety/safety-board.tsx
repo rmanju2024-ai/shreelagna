@@ -74,9 +74,18 @@ function SafetyDialog({
   const result = loaded?.attempt === attempt ? loaded.result : undefined;
   const chat = result?.kind === "ready" ? result.chat : null;
   const frozen = result?.kind === "ready" ? result.chat?.frozen ?? false : result?.frozen ?? null;
+  const [statusValue, setStatusValue] = useState(item.status);
   const editable = canEditDeskWork(item.assignedTo, meId);
   const claimHint = deskClaimHint(item.assignedTo, meId);
   const locked = !editable || saving || stale;
+  const freezeChanged = frozen !== null && freezeDraft !== null && freezeDraft !== frozen;
+  const dirty =
+    statusValue !== item.status ||
+    Boolean(note.trim()) ||
+    hidden !== baseHidden ||
+    blocked !== baseBlocked ||
+    freezeChanged;
+  const canSave = editable && dirty && !saving && !stale;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -95,7 +104,7 @@ function SafetyDialog({
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || stale || !editable) return;
+    if (saving || stale || !editable || !dirty) return;
     const data = new FormData(event.currentTarget);
     const status = String(data.get("status"));
     data.set("expected_status", expectedStatus ?? "");
@@ -103,7 +112,7 @@ function SafetyDialog({
     else data.set("hide_profile", hidden ? "on" : "off");
     if (blocked === baseBlocked) data.delete("block_both");
     else data.set("block_both", blocked ? "on" : "off");
-    if (frozen !== null && freezeDraft !== null && freezeDraft !== frozen) {
+    if (freezeChanged) {
       data.set("freeze_chat", freezeDraft ? "on" : "off");
     }
 
@@ -248,7 +257,13 @@ function SafetyDialog({
                   <input type="hidden" name="id" value={item.id} />
                   <label>
                     Status
-                    <select name="status" defaultValue={item.status} aria-label="Case status" disabled={locked}>
+                    <select
+                      name="status"
+                      value={statusValue}
+                      aria-label="Case status"
+                      disabled={locked}
+                      onChange={(event) => setStatusValue(event.target.value)}
+                    >
                       <option value="new">New</option>
                       <option value="in_review">In review</option>
                       <option value="resolved">Resolved</option>
@@ -298,7 +313,7 @@ function SafetyDialog({
                       <small>{frozen === null ? "Available once the current chat status is loaded." : "These two can no longer send messages. Earlier messages stay here for staff. Clear this and save to let them write again."}</small>
                     </span>
                   </label>
-                  <button type="submit" className={btnPrimary} disabled={locked}>{saving ? "Saving…" : "Save"}</button>
+                  <button type="submit" className={btnPrimary} disabled={!canSave}>{saving ? "Saving…" : "Save"}</button>
                   {claimHint ? <p className="desk-save-state" role="status">{claimHint}</p> : null}
                   {message ? <p className="desk-save-state" role="alert">{message}</p> : null}
                   {stale ? <button type="button" className={btnPrimary} onClick={() => { onClose(); router.refresh(); }}>Reload reports</button> : null}

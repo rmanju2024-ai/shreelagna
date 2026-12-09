@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   MEMBER_SAFETY_BRIEF_COOLDOWN_MS,
   MEMBER_SAFETY_BRIEF_KEY,
+  MEMBER_SAFETY_BRIEF_SESSION_KEY,
   writeSafetyBriefMemory,
 } from "@/lib/safety/member-brief";
 import { MemberSafetyBrief } from "./member-safety-brief";
@@ -20,11 +21,13 @@ vi.mock("@/lib/supabase/client", () => ({
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
   vi.useRealTimers();
 });
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   auth.getSession.mockResolvedValue({
     data: { session: { user: { last_sign_in_at: "2026-12-09T06:00:00Z" } } },
     error: null,
@@ -73,6 +76,15 @@ describe("MemberSafetyBrief", () => {
     });
     render(<MemberSafetyBrief />);
     expect(await screen.findByRole("region", { name: /safety/i })).toBeTruthy();
+  });
+
+  it("does not reopen on a second mount in the same sign-in (multi-profile Home)", async () => {
+    const first = render(<MemberSafetyBrief />);
+    expect(await screen.findByRole("region", { name: /safety/i })).toBeTruthy();
+    expect(sessionStorage.getItem(MEMBER_SAFETY_BRIEF_SESSION_KEY)).toBe("2026-12-09T06:00:00Z");
+    first.unmount();
+    render(<MemberSafetyBrief />);
+    await waitFor(() => expect(screen.queryByRole("region", { name: /safety/i })).toBeNull());
   });
 });
 

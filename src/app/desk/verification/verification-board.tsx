@@ -68,10 +68,16 @@ function VerificationDialog({
   const [attempt, setAttempt] = useState(0);
   const [preview, setPreview] = useState<{ url: string; label: string } | null>(null);
   const [phase, setPhase] = useState<"idle" | "saving" | keyof typeof MESSAGES>("idle");
+  const baselineStatus = DESK_VERIFY_DECISIONS.some((option) => option.id === item.status) ? item.status : "in_review";
+  const baselineNote = item.note ?? "";
+  const [statusValue, setStatusValue] = useState(baselineStatus);
+  const [noteValue, setNoteValue] = useState(baselineNote);
   const open = isOpenVerification(item.status);
   const editable = canEditDeskWork(item.assignedTo, meId);
   const claimHint = deskClaimHint(item.assignedTo, meId);
   const locked = !editable || !open || phase === "saving" || phase === "stale";
+  const dirty = statusValue !== baselineStatus || noteValue.trim() !== baselineNote.trim();
+  const canSave = editable && open && dirty && phase !== "saving" && phase !== "stale";
   const previewKind = preview ? evidencePreviewKind(preview.url) : null;
 
   useEffect(() => {
@@ -167,7 +173,7 @@ function VerificationDialog({
             className="desk-verification-form"
             onSubmit={async (event) => {
               event.preventDefault();
-              if (phase === "saving" || phase === "stale" || !editable || !open) return;
+              if (phase === "saving" || phase === "stale" || !editable || !open || !dirty) return;
               const data = new FormData(event.currentTarget);
               setPhase("saving");
               try {
@@ -185,9 +191,11 @@ function VerificationDialog({
               Status
               <select
                 name="status"
-                defaultValue={DESK_VERIFY_DECISIONS.some((option) => option.id === item.status) ? item.status : "in_review"}
+                value={statusValue}
                 className={inputClass}
                 disabled={locked}
+                aria-label="Status"
+                onChange={(event) => setStatusValue(event.target.value)}
               >
                 {DESK_VERIFY_DECISIONS.map((option) => (
                   <option key={option.id} value={option.id}>{option.label}</option>
@@ -196,9 +204,19 @@ function VerificationDialog({
             </label>
             <label className="desk-ticket-note-label">
               Note
-              <textarea name="note" className={inputClass} rows={3} maxLength={500} defaultValue={item.note} placeholder="Internal reason / decision note" readOnly={locked} />
+              <textarea
+                name="note"
+                className={inputClass}
+                rows={3}
+                maxLength={500}
+                value={noteValue}
+                placeholder="Internal reason / decision note"
+                readOnly={locked}
+                aria-label="Note"
+                onChange={(event) => setNoteValue(event.target.value)}
+              />
             </label>
-            <button type="submit" className={btnPrimary} disabled={locked}>
+            <button type="submit" className={btnPrimary} disabled={!canSave}>
               {phase === "saving" ? "Saving…" : "Save decision"}
             </button>
             {claimHint && open ? <p className="desk-save-state" role="status">{claimHint}</p> : null}

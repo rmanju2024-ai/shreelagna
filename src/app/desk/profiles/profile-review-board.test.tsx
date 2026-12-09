@@ -42,10 +42,13 @@ describe("Desk profile review", () => {
 
     const dialog = within(screen.getByRole("dialog", { name: /Chinnamma/i }));
     expect(dialog.getByText("No review comment yet.")).toBeTruthy();
+    const save = dialog.getByRole<HTMLButtonElement>("button", { name: "Save" });
+    expect(save.disabled).toBe(true);
     const comment = dialog.getByRole<HTMLTextAreaElement>("textbox", { name: /Comment for the member/i });
     fireEvent.change(comment, { target: { value: "Please upload a clear photograph of your face." } });
+    expect(save.disabled).toBe(false);
     fireEvent.change(dialog.getByRole("combobox", { name: "Profile status" }), { target: { value: "on_hold" } });
-    fireEvent.submit(dialog.getByRole("button", { name: "Save" }).closest("form")!);
+    fireEvent.submit(save.closest("form")!);
 
     await waitFor(() => expect(vi.mocked(setProfileStatus)).toHaveBeenCalled());
     const [, data] = vi.mocked(setProfileStatus).mock.calls[0];
@@ -78,5 +81,35 @@ describe("Desk profile review", () => {
     const dialog = within(screen.getByRole("dialog"));
     expect(dialog.getByText("Earlier note")).toBeTruthy();
     expect((dialog.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("enables Save from a status change alone while the claim is held", () => {
+    render(
+      <ProfileReviewBoard
+        profiles={[]}
+        extra={{
+          id: "profile-1",
+          subject_full_name: "Chinnamma",
+          status: "active",
+          updated_at: "2026-04-01T10:00:00.000Z",
+          assigned_to: "operator",
+          member_code: "MC-KA-F-1",
+          profile_type: "vadhu",
+          trust_review_note: "Your profile looks very good.",
+          trust_tier: "mobile_confirmed",
+        }}
+        meId="operator"
+      >
+        {null}
+      </ProfileReviewBoard>,
+    );
+
+    const dialog = within(screen.getByRole("dialog", { name: /Chinnamma/i }));
+    const save = dialog.getByRole<HTMLButtonElement>("button", { name: "Save" });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(dialog.getByRole("combobox", { name: "Profile status" }), { target: { value: "on_hold" } });
+    expect(save.disabled).toBe(false);
+    fireEvent.change(dialog.getByRole("combobox", { name: "Profile status" }), { target: { value: "active" } });
+    expect(save.disabled).toBe(true);
   });
 });

@@ -33,17 +33,22 @@ function TicketWorkForm({
 }) {
   const router = useSafeRouter();
   const [statusDraft, setStatusDraft] = useState<{ value: string; expected: string } | null>(null);
+  const [replyText, setReplyText] = useState("");
+  const [noteText, setNoteText] = useState("");
   const [phase, setPhase] = useState<"idle" | "saving" | "saved" | "stale" | "unassigned" | "held" | "failed">("idle");
   const formRef = useRef<HTMLFormElement>(null);
   const currentStatus = ticket.status ?? "new";
   const status = statusDraft?.value ?? currentStatus;
+  const statusChanged = Boolean(statusDraft && statusDraft.value !== statusDraft.expected);
+  const dirty = statusChanged || Boolean(replyText.trim()) || Boolean(noteText.trim());
   const editable = canEditDeskWork(assignedTo, meId);
   const claimHint = deskClaimHint(assignedTo, meId);
   const locked = !editable || phase === "saving";
+  const canSave = editable && dirty && phase !== "saving";
 
   async function saveNote() {
     const form = formRef.current;
-    if (!form || phase === "saving" || !editable) return;
+    if (!form || phase === "saving" || !editable || !dirty) return;
     const data = new FormData(form);
     if (!statusDraft || status === statusDraft.expected) data.delete("status");
     else data.set("expected_status", statusDraft.expected);
@@ -59,10 +64,8 @@ function TicketWorkForm({
         }
         return;
       }
-      for (const field of ["note", "reply"]) {
-        const element = form.elements.namedItem(field);
-        if (element instanceof HTMLTextAreaElement) element.value = "";
-      }
+      setReplyText("");
+      setNoteText("");
       setStatusDraft(null);
       setPhase("saved");
     } catch {
@@ -109,6 +112,9 @@ function TicketWorkForm({
             rows={4}
             maxLength={2000}
             readOnly={locked}
+            value={replyText}
+            onChange={(event) => setReplyText(event.target.value)}
+            aria-label="Reply to member"
           />
         </label>
       ) : (
@@ -116,9 +122,18 @@ function TicketWorkForm({
       )}
       <label className="desk-ticket-note-label">
         Private note (Desk only)
-        <textarea name="note" className={inputClass} rows={4} maxLength={2000} readOnly={locked} />
+        <textarea
+          name="note"
+          className={inputClass}
+          rows={4}
+          maxLength={2000}
+          readOnly={locked}
+          value={noteText}
+          onChange={(event) => setNoteText(event.target.value)}
+          aria-label="Private note"
+        />
       </label>
-      <button type="submit" className={btnPrimary} disabled={locked} aria-busy={phase === "saving"}>
+      <button type="submit" className={btnPrimary} disabled={!canSave} aria-busy={phase === "saving"}>
         {phase === "saving" ? "Saving…" : phase === "saved" ? "Saved" : "Save"}
       </button>
       {claimHint ? <p className="desk-save-state" role="status">{claimHint}</p> : null}

@@ -45,8 +45,9 @@ describe("safety sheet", () => {
     expect(document.activeElement).toBe(close);
     expect(dialog().getByRole("status").textContent).toBe("Loading chat…");
     expect(freeze().disabled).toBe(true);
+    expect(dialog().getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(true);
     fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
-    expect(document.activeElement).toBe(dialog().getByRole("button", { name: "Save" }));
+    expect(document.activeElement).toBe(dialog().getByRole("checkbox", { name: /block both sides/i }));
     fireEvent.keyDown(document.activeElement!, { key: "Tab" });
     expect(document.activeElement).toBe(close);
     fireEvent.keyDown(close, { key: "Escape" });
@@ -71,6 +72,9 @@ describe("safety sheet", () => {
     render(queue([first]));
     fireEvent.click(screen.getByRole("button", { name: "View" }));
     expect((await dialog().findByRole("alert")).textContent).toMatch(/Could not load chat/);
+    expect(dialog().getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(true);
+    fireEvent.change(dialog().getByRole("textbox", { name: "New note" }), { target: { value: "Looked at chat" } });
+    expect(dialog().getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(false);
     save();
     expect((await dialog().findByText("Could not save this report. Please try again.")).textContent).toContain("Could not save");
     expect(mocks.save.mock.calls[0][0].has("freeze_chat")).toBe(false);

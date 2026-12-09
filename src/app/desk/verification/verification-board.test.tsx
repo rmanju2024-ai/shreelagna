@@ -37,7 +37,7 @@ describe("Verification Desk", () => {
     expect(preview.getByTitle("Document 1").tagName).toBe("IFRAME");
     fireEvent.click(preview.getByRole("button", { name: /Back to decision/i }));
     expect(screen.queryByRole("dialog", { name: /Document 1 preview/i })).toBeNull();
-    expect(dialog.getByRole("button", { name: "Save decision" })).toBeTruthy();
+    expect(dialog.getByRole<HTMLButtonElement>("button", { name: "Save decision" }).disabled).toBe(true);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(opener);
@@ -53,7 +53,10 @@ describe("Verification Desk", () => {
     expect(preview.getByRole("img", { name: "Document 1" })).toBeTruthy();
     fireEvent.click(preview.getByRole("button", { name: /Back to decision/i }));
     expect(dialog.getByRole("combobox", { name: "Status" })).toBeTruthy();
-    expect(dialog.getByRole("button", { name: "Save decision" })).toBeTruthy();
+    const save = dialog.getByRole<HTMLButtonElement>("button", { name: "Save decision" });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(dialog.getByRole("combobox", { name: "Status" }), { target: { value: "approved" } });
+    expect(save.disabled).toBe(false);
   });
 
   it("keeps the original review version and note if another staff member saves first", async () => {
@@ -62,9 +65,12 @@ describe("Verification Desk", () => {
     render(<VerificationBoard cases={[row]} staff={[]} meId="operator" />);
     fireEvent.click(screen.getByRole("button", { name: "View" }));
     const dialog = within(screen.getByRole("dialog"));
+    const save = dialog.getByRole<HTMLButtonElement>("button", { name: "Save decision" });
+    expect(save.disabled).toBe(true);
     const note = dialog.getByRole<HTMLTextAreaElement>("textbox", { name: "Note" });
     fireEvent.change(note, { target: { value: "Keep me" } });
-    fireEvent.submit(dialog.getByRole("button", { name: "Save decision" }).closest("form")!);
+    expect(save.disabled).toBe(false);
+    fireEvent.submit(save.closest("form")!);
     await waitFor(() => expect(dialog.getByText(/This case changed/)).toBeTruthy());
     expect(vi.mocked(reviewVerificationCase).mock.calls[0][0].get("version")).toBe(row.version);
     expect(note.value).toBe("Keep me");

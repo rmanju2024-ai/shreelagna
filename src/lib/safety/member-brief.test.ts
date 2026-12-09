@@ -4,9 +4,12 @@ import {
   MEMBER_SAFETY_BRIEF_COOLDOWN_MS,
   MEMBER_SAFETY_BRIEF_KEY,
   MEMBER_SAFETY_BRIEF_MAX_GAP_MS,
+  MEMBER_SAFETY_BRIEF_SESSION_KEY,
   markSafetyBriefDismissed,
   markSafetyBriefShown,
   readSafetyBriefMemory,
+  safetyBriefSessionStamp,
+  safetyBriefShownThisSession,
   shouldShowSafetyBrief,
 } from "./member-brief";
 
@@ -61,5 +64,13 @@ describe("member safety brief", () => {
     expect(memory.dismissedAt).toBe(now);
     expect(shouldShowSafetyBrief(memory, now + HOUR)).toBe(false);
     expect(shouldShowSafetyBrief(memory, now + MEMBER_SAFETY_BRIEF_COOLDOWN_MS)).toBe(true);
+  });
+
+  it("treats the brief as once per tab sign-in, not per profile remount", () => {
+    expect(MEMBER_SAFETY_BRIEF_SESSION_KEY).toBe("mc-safety-brief-session-v1");
+    expect(safetyBriefSessionStamp("2026-12-09T06:00:00Z")).toBe("2026-12-09T06:00:00Z");
+    expect(safetyBriefShownThisSession("2026-12-09T06:00:00Z", "2026-12-09T06:00:00Z")).toBe(true);
+    expect(safetyBriefShownThisSession("2026-12-09T06:00:00Z", "2026-12-09T10:00:00Z")).toBe(false);
+    expect(safetyBriefShownThisSession(null, "2026-12-09T06:00:00Z")).toBe(false);
   });
 });
