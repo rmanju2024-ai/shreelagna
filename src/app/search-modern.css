@@ -2597,6 +2597,14 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   text-align: left;
   box-shadow: inset 0 1px 0 #fff, 0 8px 18px -10px rgb(63 14 13 / 55%), 0 3px 0 #c9ae82;
 }
+/* Portaled tip escapes panel overflow / overflow-x:clip so the full reason stays readable. */
+.pv-held-tip.is-portal {
+  display: block;
+  position: fixed;
+  z-index: 12050;
+  max-width: calc(100vw - 1.5rem);
+  pointer-events: none;
+}
 .pv-shell .pv-frame.is-held:hover .pv-held-tip,
 .pv-shell .pv-frame.is-held:focus .pv-held-tip,
 .pv-shell .pv-frame.is-held:focus-visible .pv-held-tip {
@@ -3396,24 +3404,16 @@ button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;b
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  cursor: default;
+  cursor: pointer;
   box-shadow: inset 0 1px 0 rgb(255 233 199 / 35%), 0 2px 0 #c9ae82;
 }
-.pv-shell .pv-lock-chip .pv-held-tip {
-  left: auto;
-  right: 0;
-  top: auto;
-  bottom: calc(100% + 0.35rem);
-  width: 14.5rem;
-  text-align: left;
-}
-.pv-shell .pv-lock-chip:hover .pv-held-tip,
-.pv-shell .pv-lock-chip:focus .pv-held-tip,
-.pv-shell .pv-lock-chip:focus-visible .pv-held-tip {
-  display: block;
+.pv-shell .pv-lock-chip.is-open {
+  box-shadow: inset 0 1px 0 rgb(255 233 199 / 35%), 0 0 0 2px rgb(194 65 90 / 35%), 0 2px 0 #c9ae82;
 }
 .pv-shell .pv-tile,
-.pv-shell .pv-panel {
+.pv-shell .pv-panel,
+.pv-shell .pv-hope,
+.pv-shell .pv-chip {
   overflow: visible;
 }
 .pv-shell .pv-tile li strong {

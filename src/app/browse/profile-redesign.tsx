@@ -382,13 +382,102 @@ function ContactPanel({
 
 /** One withheld mark + one tip — never mix “Hidden” and “Locked” reasons on the same profile. */
 function HeldMark({ tip }: { tip: string }) {
-  return (
-    <button type="button" className="pv-lock-chip" aria-label={`Hidden. ${tip}`}>
-      Hidden
-      <p className="pv-held-tip" role="tooltip">
+  const [open, setOpen] = useState(false);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const [box, setBox] = useState<{ top: number; left: number; width: number } | null>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const tipRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    setHost(document.body);
+  }, []);
+
+  useEffect(() => {
+    if (!open) {
+      setBox(null);
+      return;
+    }
+    function place() {
+      const node = btnRef.current;
+      if (!node) return;
+      const rect = node.getBoundingClientRect();
+      const width = Math.min(18 * 16, window.innerWidth - 24);
+      let left = rect.right - width;
+      left = Math.min(Math.max(12, left), window.innerWidth - width - 12);
+      // Prefer above the chip; flip below if it would hit the top chrome.
+      const tipHeight = Math.max(tipRef.current?.offsetHeight ?? 0, 72);
+      const aboveTop = rect.top - 8 - tipHeight;
+      const top =
+        aboveTop > 12
+          ? aboveTop
+          : Math.min(window.innerHeight - tipHeight - 12, rect.bottom + 8);
+      setBox({ top, left, width });
+    }
+    place();
+    // Re-measure after paint so tipHeight is accurate.
+    const raf = window.requestAnimationFrame(place);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, tip]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (btnRef.current?.contains(target)) return;
+      if (tipRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const tipNode =
+    open && host && tip ? (
+      <p
+        ref={tipRef}
+        className="pv-held-tip is-portal"
+        role="tooltip"
+        style={
+          box
+            ? { top: box.top, left: box.left, width: box.width }
+            : { visibility: "hidden", top: 0, left: 0 }
+        }
+      >
         {tip}
       </p>
-    </button>
+    ) : null;
+
+  return (
+    <>
+      <button
+        ref={btnRef}
+        type="button"
+        className={`pv-lock-chip${open ? " is-open" : ""}`}
+        aria-label={`Hidden. ${tip}`}
+        aria-expanded={open}
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          setOpen((value) => !value);
+        }}
+      >
+        Hidden
+      </button>
+      {tipNode && host ? createPortal(tipNode, host) : null}
+    </>
   );
 }
 
