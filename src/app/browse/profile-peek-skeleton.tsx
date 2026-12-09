@@ -2,12 +2,16 @@
 export function ProfilePeekSkeleton() {
   return (
     <div className="pv-shell pv-peek-skeleton" aria-busy="true" aria-live="polite">
-      <div className="pv-peek-skeleton-hero" aria-hidden />
-      <div className="pv-peek-skeleton-copy">
-        <p className="pv-peek-skeleton-kicker">Opening profile</p>
-        <span className="pv-peek-skeleton-line is-title" aria-hidden />
-        <span className="pv-peek-skeleton-line" aria-hidden />
-        <span className="pv-peek-skeleton-line is-short" aria-hidden />
+      <div className="pv-peek-skeleton-hero" aria-hidden>
+        <div className="pv-peek-skeleton-status">
+          <p className="pv-peek-skeleton-title">Opening this profile…</p>
+          <p className="pv-peek-skeleton-note">Please wait a moment</p>
+        </div>
+      </div>
+      <div className="pv-peek-skeleton-copy" aria-hidden>
+        <span className="pv-peek-skeleton-line is-title" />
+        <span className="pv-peek-skeleton-line" />
+        <span className="pv-peek-skeleton-line is-short" />
       </div>
       <div className="pv-peek-skeleton-grid" aria-hidden>
         <i />
