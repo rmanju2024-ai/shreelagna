@@ -26,14 +26,32 @@ describe("Discover server results", () => {
     expect(results?.cards.get("b")?.matchPercent).toBe(67);
   });
 
-  it("only keeps cards on the requested ranked page and does not inflate blank scores", async () => {
+  it("returns every ranked row so Discover can soft-switch tabs without remounting", async () => {
     const rows = Array.from({ length: 14 }, (_, i) => ({ ...match, id: `${i}` }));
     const rpc = vi.fn(async () => ({ data: { rows }, error: null }));
     const results = await discoverResults({ ...base, rpc, page: 2 });
     expect(results?.info).toEqual({ total: 14, page: 2, pageSize: 10 });
-    expect([...results?.cards.keys() ?? []]).toEqual(["10", "11", "12", "13"]);
+    expect(results?.lists.smart.map((row) => row.id)).toEqual(rows.map((row) => row.id));
+    expect(results?.cards.size).toBe(14);
     const empty = await discoverResults({ ...base, rpc, mine: {} });
     expect(empty?.info?.total).toBe(0);
+  });
+
+  it("ranks every open category on View all, not only the active tab", async () => {
+    const rows = [
+      { ...match, id: "near", current_city: "Mysuru" },
+      { ...match, id: "far", current_city: "Delhi" },
+    ];
+    const rpc = vi.fn(async () => ({ data: { rows }, error: null }));
+    const results = await discoverResults({
+      ...base,
+      rpc,
+      view: "smart",
+      mine: { ...mine, current_city: "Mysuru", communities: { name: "Iyer" } },
+    });
+    expect(results?.lists.smart.length).toBeGreaterThan(0);
+    expect(results?.lists.nearby.map((row) => row.id)).toContain("near");
+    expect(results?.lists.nearby.map((row) => row.id)).not.toContain("far");
   });
 
   it("skips kundali ranking on the feed when the viewer has no chart details", async () => {

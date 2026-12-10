@@ -9,8 +9,8 @@ afterEach(() => cleanup());
 describe("Discover loading", () => {
   it("shows one premium wait panel without duplicate preparing copy", () => {
     const { container } = render(<BrowseLoadingPanel />);
-    expect(screen.getByRole("status").textContent).toMatch(/Finding matches/i);
-    expect(screen.getByText(/usually takes a moment/i)).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toMatch(/Opening Discover/i);
+    expect(screen.getByText(/usually quick/i)).toBeTruthy();
     expect(screen.queryByText(/Preparing profiles/i)).toBeNull();
     expect(screen.queryByRole("heading", { level: 1, name: /Find your match/i })).toBeNull();
     expect(container.querySelectorAll(".sx-skel-card")).toHaveLength(0);
@@ -20,6 +20,6 @@ describe("Discover loading", () => {
   it("route loading wraps the same panel in the page shell", () => {
     const { container } = render(<BrowseLoading />);
     expect(container.querySelector("main .discover-loading-panel")).toBeTruthy();
-    expect(within(container).getByRole("status").textContent).toMatch(/Finding matches/i);
+    expect(within(container).getByRole("status").textContent).toMatch(/Opening Discover/i);
   });
 });

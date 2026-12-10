@@ -56,7 +56,7 @@ function emptyNotes(mine: Record<string, unknown>): DiscoverResults["viewNotes"]
 }
 
 function rankDiscoverRows({
-  mine, rows, views, full, page, now,
+  mine, rows, views, full, page, now, activeView,
 }: {
   mine: Record<string, unknown>;
   rows: DiscoverRow[];
@@ -64,6 +64,8 @@ function rankDiscoverRows({
   full: boolean;
   page: number;
   now: number;
+  /** When full, info/total follow this tab; every ranked tab still returns its full list for soft switching. */
+  activeView?: RankedView;
 }): DiscoverResults {
   const lists = emptyBrowseBuckets<Ranked>();
   const cards = new Map<string, ResultCard>();
@@ -153,13 +155,16 @@ function rankDiscoverRows({
       // Stable sort preserves the database's created_at/id order on any remaining tie.
     });
     if (full) {
-      info = discoverPageInfo(ranked.length, page);
-      const start = (info.page - 1) * info.pageSize;
-      shown[key] = ranked.slice(start, start + info.pageSize).map(({ id, score }) => ({ id, score }));
+      // Keep every ranked row so Discover can soft-switch tabs without a remount / "Finding matches" wait.
+      shown[key] = ranked.map(({ id, score }) => ({ id, score }));
     } else {
       if (counts) counts[key] = ranked.length;
       shown[key] = ranked.slice(0, DISCOVER_FEED_LIMIT).map(({ id, score }) => ({ id, score }));
     }
+  }
+  if (full) {
+    const focus = activeView && rankedViews.includes(activeView) ? activeView : rankedViews[0];
+    info = discoverPageInfo(focus ? shown[focus].length : 0, page);
   }
   if (counts) {
     for (const key of views) {
@@ -223,15 +228,25 @@ export async function discoverResults({
     const resolvedMine = await mineReady;
     if (!resolvedMine) return null;
     const notes = emptyNotes(resolvedMine);
-    const views = FEED_VIEWS.filter((key) => key === view && !notes[key]);
-    if (!views.length) {
+    // Rank every open category once so tab changes stay on-page (no Discover loading remount).
+    const views = FEED_VIEWS.filter((key) => !notes[key]);
+    const activeView = FEED_VIEWS.includes(view as RankedView) ? (view as RankedView) : undefined;
+    if (!views.length || (activeView && notes[activeView])) {
       return { cards: new Map(), lists: emptyBrowseBuckets(), info: discoverPageInfo(0, 1), viewNotes: notes };
     }
     const ok = await loadDiscoverCandidates(rpc, mineId, true, (rows) => {
       sampledRows.push(...rows);
     });
     if (!ok) return null;
-    return rankDiscoverRows({ mine: resolvedMine, rows: sampledRows, views, full: true, page, now });
+    return rankDiscoverRows({
+      mine: resolvedMine,
+      rows: sampledRows,
+      views,
+      full: true,
+      page,
+      now,
+      activeView: activeView && !notes[activeView] ? activeView : views[0],
+    });
   }
 
   const [resolvedMine, ok] = await Promise.all([

@@ -11,8 +11,8 @@ export function BrowseLoadingPanel() {
         </span>
         <div className="discover-loading-copy">
           <p className="discover-loading-kicker">Discover</p>
-          <h2>Finding matches</h2>
-          <p>Checking compatibility and photo privacy. This usually takes a moment.</p>
+          <h2>Opening Discover</h2>
+          <p>Loading your matches. This is usually quick.</p>
         </div>
         <div className="discover-loading-bar" aria-hidden>
           <i />

@@ -27,7 +27,7 @@ import {
   type DiscoverFeedInfo,
   type DiscoverPageInfo,
 } from "@/lib/match/browse-query";
-import { pageCount } from "@/lib/match/inbox-card";
+import { pageCount, pageItems } from "@/lib/match/inbox-card";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 import { withDiscoverResultsReturn } from "@/lib/ui/dismiss";
 import { HardNavLink } from "@/components/hard-nav-link";
@@ -249,6 +249,8 @@ export function BrowseClient({
         ? initialView
         : "smart";
   const [feedTab, setFeedTab] = useState<BrowseView>(startingFeed);
+  const [resultsTab, setResultsTab] = useState<BrowseView>(startingFeed === "custom" ? "smart" : startingFeed);
+  const [page, setPage] = useState(serverResults?.page ?? 1);
   const [rememberedCounts, setRememberedCounts] = useState<DiscoverFeedCounts>(readStoredFeedCounts);
 
   useEffect(() => {
@@ -256,6 +258,12 @@ export function BrowseClient({
     storeFeedCounts(feedInfo.counts);
     setRememberedCounts(feedInfo.counts);
   }, [feedInfo]);
+
+  useEffect(() => {
+    if (!fullResults || initialView === "custom") return;
+    setResultsTab(initialView);
+    setPage(serverResults?.page ?? 1);
+  }, [fullResults, initialView, serverResults?.page]);
 
   const rankedByView = useMemo(() => {
     const next = {} as Record<BrowseView, BrowseCardNote[]>;
@@ -265,14 +273,18 @@ export function BrowseClient({
     return next;
   }, [catalog, lists]);
 
+  const softResults = fullResults && initialView !== "custom";
   const houseCount = feedInfo?.sampled ?? notesFor(catalog, lists.custom).length;
   const currentView = ALL_VIEWS.find((item) => item.id === initialView) ?? ALL_VIEWS[0];
-  const ranked = rankedByView[currentView.id] ?? [];
-  const resultCount = serverResults?.total ?? ranked.length;
+  const resultsView = ALL_VIEWS.find((item) => item.id === resultsTab) ?? currentView;
+  const activeResultsView = softResults ? resultsView : currentView;
+  const ranked = rankedByView[activeResultsView.id] ?? [];
   const pageSize = serverResults?.pageSize ?? DISCOVER_RESULTS_PAGE_SIZE;
+  const resultCount = softResults ? ranked.length : (serverResults?.total ?? ranked.length);
   const pages = pageCount(resultCount, pageSize);
-  const currentPage = serverResults?.page ?? 1;
-  const pageHref = (next: number) => `${discoverResultsHref(currentView.id, initialFilters)}&page=${next}`;
+  const currentPage = softResults ? Math.min(page, pages) : (serverResults?.page ?? 1);
+  const shown = softResults ? pageItems(ranked, currentPage, pageSize) : ranked;
+  const pageHref = (next: number) => `${discoverResultsHref(activeResultsView.id, initialFilters)}&page=${next}`;
   const stageHref = filterPage ? filterHref(initialFilters) : fullResults ? pageHref(currentPage) : "/browse";
   const gate = noticeKind ?? (user ? "new_profile" : "sign_in");
   const guidance = {
@@ -285,9 +297,11 @@ export function BrowseClient({
   const filterOnFeed = !fullResults && feedTab === "custom";
   const activeFeed = PREVIEW_VIEWS.find((item) => item.id === feedTab) ?? PREVIEW_VIEWS[0];
   const selectedCategory =
-    fullResults && currentView.id !== "custom"
-      ? (PREVIEW_VIEWS.find((item) => item.id === currentView.id) ?? activeFeed)
-      : activeFeed;
+    softResults
+      ? (PREVIEW_VIEWS.find((item) => item.id === resultsTab) ?? activeFeed)
+      : fullResults && currentView.id !== "custom"
+        ? (PREVIEW_VIEWS.find((item) => item.id === currentView.id) ?? activeFeed)
+        : activeFeed;
   const feedNotes = rankedByView[activeFeed.id] ?? [];
   const feedCount = discoverCategoryTabCount({
     fullResults: false,
@@ -303,15 +317,15 @@ export function BrowseClient({
   const feedMore = feedHasMore(feedNotes, feedCount, feedGate);
   const filterSelected = filterPage || filterOnFeed || (fullResults && currentView.id === "custom");
   const showFilterPanel = filterPage || filterOnFeed;
-  const panelLabel = filterSelected ? "Advanced filter" : fullResults ? currentView.label : activeFeed.label;
+  const panelLabel = filterSelected ? "Advanced filter" : fullResults ? activeResultsView.label : activeFeed.label;
   const panelHint = showFilterPanel
     ? "Age, city, faith and more"
     : filterSelected && fullResults
       ? null
       : fullResults
-        ? currentView.hint
+        ? activeResultsView.hint
         : activeFeed.hint;
-  const panelId = filterSelected ? "filter" : fullResults ? currentView.id : activeFeed.id;
+  const panelId = filterSelected ? "filter" : fullResults ? activeResultsView.id : activeFeed.id;
   const panelTone = filterSelected ? "filter" : panelId;
   const panelMeta = (() => {
     if (showFilterPanel) return null;
@@ -331,9 +345,22 @@ export function BrowseClient({
     tab.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
   }, [panelId, filterSelected]);
 
+  function syncResultsUrl(view: BrowseView, nextPage = 1) {
+    if (typeof window === "undefined") return;
+    const href = nextPage > 1 ? `${discoverResultsHref(view)}&page=${nextPage}` : discoverResultsHref(view);
+    window.history.replaceState(window.history.state, "", href);
+  }
+
   function openCategory(itemId: BrowseView) {
     if (filterPage) {
       window.location.assign(discoverFeedHref(itemId));
+      return;
+    }
+    if (softResults) {
+      if (itemId === resultsTab) return;
+      setResultsTab(itemId);
+      setPage(1);
+      syncResultsUrl(itemId, 1);
       return;
     }
     if (fullResults) {
@@ -399,12 +426,13 @@ export function BrowseClient({
                     {PREVIEW_VIEWS.map((item) => {
                       const notes = rankedByView[item.id] ?? [];
                       const count = discoverCategoryTabCount({
-                        fullResults,
-                        activeView: currentView.id,
+                        // Soft results already hold every category list — use lengths, not remembered zeros.
+                        fullResults: softResults ? false : fullResults,
+                        activeView: activeResultsView.id,
                         itemId: item.id,
                         resultCount,
                         notesLength: notes.length,
-                        hasFeedInfo: Boolean(feedInfo),
+                        hasFeedInfo: softResults ? false : Boolean(feedInfo),
                         feedCounts: feedInfo?.counts,
                         rememberedCounts,
                       });
@@ -501,20 +529,20 @@ export function BrowseClient({
                 >
                   {fullResults ? (
                     <>
-                      {currentView.id !== "custom" && !viewNotes?.[currentView.id] ? (
+                      {activeResultsView.id !== "custom" && !viewNotes?.[activeResultsView.id] ? (
                         <p className="sx-note">
                           Ranked from the newest eligible profiles (up to {DISCOVER_VIEW_ALL_CAP}).
                         </p>
                       ) : null}
-                      {viewNotes?.[currentView.id] && ranked.length ? (
-                        <p className="sx-note">{viewNotes[currentView.id]}</p>
+                      {viewNotes?.[activeResultsView.id] && shown.length ? (
+                        <p className="sx-note">{viewNotes[activeResultsView.id]}</p>
                       ) : null}
-                      {ranked.length ? (
+                      {shown.length ? (
                         <ul className="sx-grid is-results-list">
-                          {ranked.map((note, index) => (
+                          {shown.map((note, index) => (
                             <BrowseCard
-                              key={`${currentView.id}-${note.id}`}
-                              note={serverResults
+                              key={`${activeResultsView.id}-${note.id}`}
+                              note={serverResults || softResults
                                 ? { ...note, href: withDiscoverResultsReturn(note.href, pageHref(currentPage)) }
                                 : note}
                               priority={index < 3}
@@ -524,25 +552,53 @@ export function BrowseClient({
                       ) : (
                         <div className="sx-empty">
                           <h3>
-                            {viewNotes?.[currentView.id]
+                            {viewNotes?.[activeResultsView.id]
                               || emptyLine(
-                                currentView.id,
+                                activeResultsView.id,
                                 houseCount,
-                                currentView.id === "custom" && browseFiltersActive(initialFilters),
+                                activeResultsView.id === "custom" && browseFiltersActive(initialFilters),
                               )}
                           </h3>
                         </div>
                       )}
-                      {serverResults && pages > 1 ? (
+                      {pages > 1 ? (
                         <nav className="sx-pager" aria-label="Search pages">
                           {currentPage > 1 ? (
-                            <HardNavLink className={btnGhost} href={pageHref(currentPage - 1)}>Previous</HardNavLink>
+                            softResults ? (
+                              <button
+                                type="button"
+                                className={btnGhost}
+                                onClick={() => {
+                                  const next = currentPage - 1;
+                                  setPage(next);
+                                  syncResultsUrl(activeResultsView.id, next);
+                                }}
+                              >
+                                Previous
+                              </button>
+                            ) : (
+                              <HardNavLink className={btnGhost} href={pageHref(currentPage - 1)}>Previous</HardNavLink>
+                            )
                           ) : (
                             <span />
                           )}
                           <p>Page {currentPage} of {pages}</p>
                           {currentPage < pages ? (
-                            <HardNavLink className={btnGhost} href={pageHref(currentPage + 1)}>Next</HardNavLink>
+                            softResults ? (
+                              <button
+                                type="button"
+                                className={btnGhost}
+                                onClick={() => {
+                                  const next = currentPage + 1;
+                                  setPage(next);
+                                  syncResultsUrl(activeResultsView.id, next);
+                                }}
+                              >
+                                Next
+                              </button>
+                            ) : (
+                              <HardNavLink className={btnGhost} href={pageHref(currentPage + 1)}>Next</HardNavLink>
+                            )
                           ) : (
                             <span />
                           )}

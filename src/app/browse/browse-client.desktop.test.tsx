@@ -117,7 +117,7 @@ describe("laptop Discover browsing", () => {
   });
 
   it("opens a tall results list with paging on a laptop", () => {
-    const { catalog, rows } = makeProfiles(10);
+    const { catalog, rows } = makeProfiles(11);
     show({
       catalog,
       lists: { ...emptyLists(), smart: rows },
@@ -130,7 +130,8 @@ describe("laptop Discover browsing", () => {
     expect(screen.queryByRole("link", { name: /preview/i })).toBeNull();
     expect(screen.getByRole("tab", { name: /advanced filter/i })).toBeTruthy();
     expect(screen.getByText("Page 1 of 2")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /^Next$/i }).getAttribute("href")).toContain("page=2");
+    fireEvent.click(screen.getByRole("button", { name: /^Next$/i }));
+    expect(screen.getByRole("link", { name: /name 10/i })).toBeTruthy();
   });
 
   it("lets a guest start from Discover without member rows", () => {

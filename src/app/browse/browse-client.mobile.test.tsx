@@ -177,11 +177,12 @@ describe("Discover feed", () => {
 });
 
 describe("Discover results", () => {
-  it("lists one category vertically with ten per page", () => {
-    const { catalog, rows } = makeProfiles(10);
+  it("lists one category vertically with ten per page and soft-switches tabs", () => {
+    const smart = makeProfiles(11, "s");
+    const nearby = makeProfiles(1, "n");
     show({
-      catalog,
-      lists: { ...emptyLists(), smart: rows },
+      catalog: { ...smart.catalog, ...nearby.catalog },
+      lists: { ...emptyLists(), smart: smart.rows, nearby: nearby.rows },
       fullResults: true,
       serverResults: { page: 1, pageSize: 10, total: 11 },
     });
@@ -189,8 +190,13 @@ describe("Discover results", () => {
     expect(screen.getByRole("tab", { name: /smart picks/i }).getAttribute("aria-selected")).toBe("true");
     expect(screen.queryByRole("link", { name: /preview/i })).toBeNull();
     expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /name 10/i })).toBeNull();
     expect(screen.getByText("Page 1 of 2")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /^Next$/i }).getAttribute("href")).toContain("page=2");
+    fireEvent.click(screen.getByRole("button", { name: /^Next$/i }));
+    expect(screen.getByRole("link", { name: /name 10/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /nearby/i }));
+    expect(screen.getByRole("heading", { name: "Nearby" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /name 0/i }).getAttribute("href")).toContain("/browse/n0");
   });
 
   it("shows the member and error gates", () => {

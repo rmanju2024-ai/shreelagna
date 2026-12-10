@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import { ChromeSync } from "@/components/chrome-sync";
 import { InstallAppRoot } from "@/components/install-app";
+import { MemberRouteWarmup } from "@/components/member-route-warmup";
 import { NavigationFeedback } from "@/components/navigation-feedback";
 import { PageResumeGuard } from "@/components/page-resume-guard";
 import { SceneLayer } from "@/components/scene-layer";
 import { HeaderSkeleton, SiteFooter, SiteHeader, pageFull, pageInner, readScene } from "@/components/site-chrome";
+import { getAuth } from "@/lib/auth/session";
 
 /**
  * Persistent page frame for /app and /browse. It lives in a layout, so the header, clock and menu
@@ -12,11 +14,13 @@ import { HeaderSkeleton, SiteFooter, SiteHeader, pageFull, pageInner, readScene 
  */
 export async function ChromeLayout({ children }: { children: React.ReactNode }) {
   const scene = await readScene();
+  const { user } = await getAuth();
   return (
     <InstallAppRoot>
       <div className={`relative flex min-h-dvh w-full flex-col page-scene is-${scene}`}>
         <NavigationFeedback />
         <PageResumeGuard />
+        <MemberRouteWarmup enabled={Boolean(user)} />
         <SceneLayer initial={scene} />
         <Suspense fallback={<HeaderSkeleton overlay={false} />}>
           <SiteHeader overlay={false} glass />
