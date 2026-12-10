@@ -8,7 +8,7 @@ import { AssignBar } from "@/app/desk/queue-tools";
 import { TicketNoteTrail, TicketReplyTrail } from "@/app/desk/tickets/ticket-status";
 import { canEditDeskWork, deskClaimHint } from "@/lib/desk/claim";
 import { useTicketDialog } from "@/lib/desk/ticket-dialog";
-import { ticketProfileLabel } from "@/lib/desk/ticket-contact";
+import { ticketProfileLabel } from "@/lib/desk/ticket-contact-label";
 import type { DeskTicketRow } from "@/lib/desk/ticket-rows";
 import { TICKET_STATUSES, ticketEnquiryLabel, ticketStatusClass, ticketStatusLabel, type TicketNote, type TicketReply } from "@/lib/desk/tickets";
 import { useSafeRouter } from "@/lib/nav/safe-router";

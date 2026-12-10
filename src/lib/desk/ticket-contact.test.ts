@@ -3,7 +3,7 @@ import {
   contactNameFallbackFromProfile,
   ticketContactName,
   ticketProfileLabel,
-} from "./ticket-contact";
+} from "./ticket-contact-label";
 
 describe("ticket contact identity", () => {
   it("prefers account / Google name over email local-part", () => {

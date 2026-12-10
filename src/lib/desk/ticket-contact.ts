@@ -1,53 +1,21 @@
 import type { User } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { displayFirstName } from "@/lib/profile/options";
 import { resolveWorkingProfile } from "@/lib/profile/working-profile";
+import {
+  cleanTicketName,
+  contactNameFallbackFromProfile,
+  ticketContactName,
+  ticketProfileLabel,
+  type TicketContactDefaults,
+  type TicketProfileStamp,
+} from "@/lib/desk/ticket-contact-label";
 
-export type TicketContactDefaults = {
-  /** Prefill for the form "Your name" — account contact, not the match profile. */
-  contactName: string;
-  email: string;
-};
-
-export type TicketProfileStamp = {
-  profile_id: string;
-  profile_name: string | null;
-  profile_code: string | null;
-};
-
-function cleanName(value: string | null | undefined): string {
-  return String(value ?? "").replace(/\s+/g, " ").trim();
-}
-
-/** Account / Google name first — never swap in the bridal/groom profile name here. */
-export function ticketContactName(opts: {
-  displayName?: string | null;
-  email?: string | null;
-  userMetadataName?: string | null;
-}): string {
-  const fromAccount = cleanName(opts.displayName) || cleanName(opts.userMetadataName);
-  if (fromAccount) return fromAccount.slice(0, 80);
-  const local = cleanName(opts.email).split("@")[0];
-  return local ? local.slice(0, 80) : "";
-}
-
-/** Prefill hint when account name is thin — first name of the working profile only as last resort. */
-export function contactNameFallbackFromProfile(subjectFullName: string | null | undefined): string {
-  const full = cleanName(subjectFullName);
-  if (!full) return "";
-  const first = displayFirstName(full);
-  return first === "Member" ? "" : first.slice(0, 80);
-}
-
-export function ticketProfileLabel(opts: {
-  profile_name?: string | null;
-  profile_code?: string | null;
-}): string | null {
-  const name = cleanName(opts.profile_name);
-  const code = cleanName(opts.profile_code);
-  if (name && code) return `${name} · ${code}`;
-  return name || code || null;
-}
+export type { TicketContactDefaults, TicketProfileStamp };
+export {
+  contactNameFallbackFromProfile,
+  ticketContactName,
+  ticketProfileLabel,
+} from "@/lib/desk/ticket-contact-label";
 
 /** Working profile snapshot for Desk — separate from the contact name on the ticket. */
 export async function resolveTicketProfileStamp(
@@ -58,12 +26,12 @@ export async function resolveTicketProfileStamp(
   if (!resolved.ok) return null;
   const row = resolved.listed.find((item) => item.id === resolved.id);
   if (!row) return null;
-  const profileName = cleanName(row.subject_full_name) || null;
+  const profileName = cleanTicketName(row.subject_full_name) || null;
   return {
     profile_id: row.id,
     // Trigger also rewrites these from profiles; send them so Desk still works if the trigger is late.
     profile_name: profileName,
-    profile_code: cleanName(row.member_code) || null,
+    profile_code: cleanTicketName(row.member_code) || null,
   };
 }
 
