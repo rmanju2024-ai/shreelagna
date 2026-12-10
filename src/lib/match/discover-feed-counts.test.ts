@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   DISCOVER_FEED_COUNTS_KEY,
   discoverCategoryTabCount,
+  discoverCountsFromLengths,
+  mergeDiscoverFeedCounts,
   readDiscoverFeedCounts,
   writeDiscoverFeedCounts,
 } from "./discover-feed-counts";
@@ -18,37 +20,59 @@ describe("discover feed counts memory", () => {
     expect(readDiscoverFeedCounts("nope")).toEqual({});
   });
 
-  it("does not treat empty Advanced Filter sibling lists as zero", () => {
+  it("merges snapshots without dropping earlier categories", () => {
+    expect(
+      mergeDiscoverFeedCounts({ smart: 11, nearby: 1 }, discoverCountsFromLengths((view) => (
+        view === "community" ? 3 : 0
+      ))),
+    ).toEqual({ smart: 11, nearby: 1, community: 3 });
+  });
+
+  it("keeps Smart / Nearby after Advanced Filter clears sibling lists", () => {
     expect(
       discoverCategoryTabCount({
-        fullResults: true,
+        fullResults: false,
         activeView: "custom",
         itemId: "smart",
-        resultCount: 7,
+        resultCount: 0,
         notesLength: 0,
-        rememberedCounts: { smart: 12, nearby: 5 },
+        rememberedCounts: { smart: 11, nearby: 1, community: 3, kundali: 0 },
       }),
-    ).toBe(12);
+    ).toBe(11);
     expect(
       discoverCategoryTabCount({
-        fullResults: true,
+        fullResults: false,
         activeView: "custom",
         itemId: "nearby",
-        resultCount: 7,
+        resultCount: 0,
         notesLength: 0,
-        rememberedCounts: { smart: 12, nearby: 5 },
+        rememberedCounts: { smart: 11, nearby: 1, community: 3, kundali: 0 },
       }),
-    ).toBe(5);
+    ).toBe(1);
     expect(
       discoverCategoryTabCount({
-        fullResults: true,
+        fullResults: false,
         activeView: "custom",
         itemId: "kundali",
-        resultCount: 7,
+        resultCount: 0,
         notesLength: 0,
-        rememberedCounts: { smart: 12, nearby: 5 },
+        rememberedCounts: { smart: 11, nearby: 1, community: 3, kundali: 0 },
       }),
-    ).toBeUndefined();
+    ).toBe(0);
+  });
+
+  it("prefers live feed zeros for gated tabs over remembered guesses", () => {
+    expect(
+      discoverCategoryTabCount({
+        fullResults: false,
+        activeView: "smart",
+        itemId: "kundali",
+        resultCount: 11,
+        notesLength: 0,
+        feedCounts: { smart: 11, kundali: 0, nearby: 1, community: 3 },
+        rememberedCounts: { kundali: 9 },
+      }),
+    ).toBe(0);
   });
 
   it("still shows the active View all total on that category tab", () => {
@@ -64,7 +88,7 @@ describe("discover feed counts memory", () => {
     ).toBe(18);
   });
 
-  it("on the feed, omits badges when counts were skipped for a large sample", () => {
+  it("uses preview list length when the server omitted a counts map", () => {
     expect(
       discoverCategoryTabCount({
         fullResults: false,
@@ -72,9 +96,8 @@ describe("discover feed counts memory", () => {
         itemId: "smart",
         resultCount: 10,
         notesLength: 10,
-        hasFeedInfo: true,
         feedCounts: undefined,
       }),
-    ).toBeUndefined();
+    ).toBe(10);
   });
 });

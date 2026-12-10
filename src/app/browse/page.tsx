@@ -230,6 +230,7 @@ async function BrowseFeed({
       communities={[...new Set(faith?.communities.map((row) => row.name).filter(Boolean))]}
       fullResults={showAll}
       filterPage={filterPage}
+      startOnFilter={!showAll && !filterPage && one(params.filter) === "1"}
       fromProfile={
         faith && mine
           ? {

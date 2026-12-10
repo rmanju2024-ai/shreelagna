@@ -155,6 +155,43 @@ describe("Discover happy path", () => {
     expect(screen.getByRole("tab", { name: /smart picks/i }).textContent).not.toMatch(/^.*\b0\b.*Smart/i);
   });
 
+  it("keeps live category counts when Advanced Filter opens on the feed", () => {
+    const smart = makeProfiles(3);
+    const nearby = {
+      catalog: { n0: { id: "n0", href: "/browse/n0", name: "Near 0", city: "Mysuru", state: "Karnataka" } },
+      rows: [{ id: "n0", score: null }],
+    };
+    show({
+      catalog: { ...smart.catalog, ...nearby.catalog },
+      lists: { ...emptyLists(), smart: smart.rows, nearby: nearby.rows },
+      feedInfo: { sampled: 20, counts: { smart: 11, kundali: 0, nearby: 1, community: 3 } },
+    });
+    expect(screen.getByRole("tab", { name: /smart picks/i }).textContent).toMatch(/11/);
+    fireEvent.click(screen.getByRole("tab", { name: /advanced filter/i }));
+    expect(screen.getByRole("button", { name: /^apply$/i })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /smart picks/i }).textContent).toMatch(/11/);
+    expect(screen.getByRole("tab", { name: /nearby/i }).textContent).toMatch(/1/);
+    expect(screen.getByRole("tab", { name: /community/i }).textContent).toMatch(/3/);
+    expect(screen.getByRole("tab", { name: /kundali/i }).textContent).toMatch(/0/);
+  });
+
+  it("filter-only page still shows remembered category counts", () => {
+    sessionStorage.setItem(
+      "mc-discover-feed-counts-v1",
+      JSON.stringify({ smart: 11, kundali: 0, nearby: 1, community: 3 }),
+    );
+    show({
+      catalog: {},
+      lists: emptyLists(),
+      filterPage: true,
+      religions: ["Hindu"],
+      communities: ["Iyer"],
+    });
+    expect(screen.getByRole("button", { name: /^apply$/i })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /smart picks/i }).textContent).toMatch(/11/);
+    expect(screen.getByRole("tab", { name: /nearby/i }).textContent).toMatch(/1/);
+  });
+
   it("active custom filters summarize choices on the results head", () => {
     const filters = { ...EMPTY_BROWSE_FILTERS, ageMin: 25, ageMax: 32, city: ["Bengaluru"] };
     show({

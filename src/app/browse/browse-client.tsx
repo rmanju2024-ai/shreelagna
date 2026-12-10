@@ -15,6 +15,8 @@ import { type BrowseScoreRow, type BrowseView } from "@/lib/match/browse-match";
 import {
   DISCOVER_FEED_COUNTS_KEY,
   discoverCategoryTabCount,
+  discoverCountsFromLengths,
+  mergeDiscoverFeedCounts,
   readDiscoverFeedCounts,
   writeDiscoverFeedCounts,
   type DiscoverFeedCounts,
@@ -135,6 +137,11 @@ export function discoverFeedHref(view: BrowseView) {
   return view === "smart" ? "/browse" : `/browse?view=${view}`;
 }
 
+/** Open Advanced Filter on the live feed so category counts stay intact. */
+export function discoverFilterFeedHref() {
+  return "/browse?filter=1";
+}
+
 function filterHref(filters: BrowseFilters) {
   const search = new URLSearchParams(discoverResultsHref("custom", filters).split("?")[1]);
   search.delete("view");
@@ -172,8 +179,11 @@ function feedHasMore(
   count: number | undefined,
   gate: string | undefined,
 ): boolean {
-  if (count == null) return !gate;
-  return count > notes.length;
+  if (typeof count === "number") return count > notes.length;
+  // No authoritative total: only offer View all when the preview is full.
+  // Fewer cards than the cap means we already listed everyone in this sample.
+  if (gate || notes.length === 0) return false;
+  return notes.length >= DISCOVER_PREVIEW_LIMIT;
 }
 
 function readStoredFeedCounts(): DiscoverFeedCounts {
@@ -209,6 +219,7 @@ export function BrowseClient({
   communities,
   fullResults = false,
   filterPage = false,
+  startOnFilter = false,
   serverResults,
   feedInfo,
   fromProfile,
@@ -229,6 +240,8 @@ export function BrowseClient({
   communities: string[];
   fullResults?: boolean;
   filterPage?: boolean;
+  /** Open the in-feed Advanced Filter panel without dropping category lists. */
+  startOnFilter?: boolean;
   serverResults?: DiscoverPageInfo;
   feedInfo?: DiscoverFeedInfo;
   fromProfile?: {
@@ -243,27 +256,17 @@ export function BrowseClient({
   };
 }) {
   const startingFeed: BrowseView =
-    filterPage || initialView === "custom"
+    filterPage || startOnFilter || initialView === "custom"
       ? "custom"
       : PREVIEW_VIEWS.some((item) => item.id === initialView)
         ? initialView
         : "smart";
   const [feedTab, setFeedTab] = useState<BrowseView>(startingFeed);
-  const [resultsTab, setResultsTab] = useState<BrowseView>(startingFeed === "custom" ? "smart" : startingFeed);
+  const [resultsTab, setResultsTab] = useState<BrowseView>(
+    PREVIEW_VIEWS.some((item) => item.id === initialView) ? initialView : "smart",
+  );
   const [page, setPage] = useState(serverResults?.page ?? 1);
   const [rememberedCounts, setRememberedCounts] = useState<DiscoverFeedCounts>(readStoredFeedCounts);
-
-  useEffect(() => {
-    if (!feedInfo?.counts) return;
-    storeFeedCounts(feedInfo.counts);
-    setRememberedCounts(feedInfo.counts);
-  }, [feedInfo]);
-
-  useEffect(() => {
-    if (!fullResults || initialView === "custom") return;
-    setResultsTab(initialView);
-    setPage(serverResults?.page ?? 1);
-  }, [fullResults, initialView, serverResults?.page]);
 
   const rankedByView = useMemo(() => {
     const next = {} as Record<BrowseView, BrowseCardNote[]>;
@@ -274,6 +277,27 @@ export function BrowseClient({
   }, [catalog, lists]);
 
   const softResults = fullResults && initialView !== "custom";
+
+  useEffect(() => {
+    // Persist real totals only — never freeze a feed preview length as the category total.
+    const fromSoftResults = softResults
+      ? discoverCountsFromLengths((view) => rankedByView[view]?.length ?? 0)
+      : {};
+    const patch = mergeDiscoverFeedCounts(feedInfo?.counts ?? {}, fromSoftResults);
+    if (!Object.keys(patch).length) return;
+    setRememberedCounts((prev) => {
+      const next = mergeDiscoverFeedCounts(prev, patch);
+      storeFeedCounts(next);
+      return next;
+    });
+  }, [feedInfo, rankedByView, softResults]);
+
+  useEffect(() => {
+    if (!fullResults || initialView === "custom") return;
+    setResultsTab(initialView);
+    setPage(serverResults?.page ?? 1);
+  }, [fullResults, initialView, serverResults?.page]);
+
   const houseCount = feedInfo?.sampled ?? notesFor(catalog, lists.custom).length;
   const currentView = ALL_VIEWS.find((item) => item.id === initialView) ?? ALL_VIEWS[0];
   const resultsView = ALL_VIEWS.find((item) => item.id === resultsTab) ?? currentView;
@@ -303,18 +327,21 @@ export function BrowseClient({
         ? (PREVIEW_VIEWS.find((item) => item.id === currentView.id) ?? activeFeed)
         : activeFeed;
   const feedNotes = rankedByView[activeFeed.id] ?? [];
-  const feedCount = discoverCategoryTabCount({
+  const feedBadge = discoverCategoryTabCount({
     fullResults: false,
     activeView: activeFeed.id,
     itemId: activeFeed.id,
     resultCount: feedNotes.length,
     notesLength: feedNotes.length,
-    hasFeedInfo: Boolean(feedInfo),
     feedCounts: feedInfo?.counts,
     rememberedCounts,
   });
+  // View-all needs a true total from the server map — preview length is not the catalogue size.
+  const feedTotal = typeof feedInfo?.counts?.[activeFeed.id] === "number"
+    ? feedInfo.counts[activeFeed.id]
+    : undefined;
   const feedGate = viewNotes?.[activeFeed.id];
-  const feedMore = feedHasMore(feedNotes, feedCount, feedGate);
+  const feedMore = feedHasMore(feedNotes, feedTotal, feedGate);
   const filterSelected = filterPage || filterOnFeed || (fullResults && currentView.id === "custom");
   const showFilterPanel = filterPage || filterOnFeed;
   const panelLabel = filterSelected ? "Advanced filter" : fullResults ? activeResultsView.label : activeFeed.label;
@@ -333,7 +360,7 @@ export function BrowseClient({
       return `${profilesLabel(resultCount)} · ${browseFilterSummary(initialFilters)}`;
     }
     if (fullResults) return profilesLabel(resultCount);
-    if (feedCount != null) return profilesLabel(feedCount);
+    if (feedBadge != null) return profilesLabel(feedBadge);
     if (feedNotes.length) return profilesLabel(feedNotes.length);
     return null;
   })();
@@ -372,11 +399,11 @@ export function BrowseClient({
   }
 
   function openFilterTab() {
-    if (fullResults) {
-      window.location.assign(filterHref(initialFilters));
+    // Prefer the live feed Filter panel so Smart/Nearby counts stay on screen.
+    if (fullResults || filterPage) {
+      window.location.assign(discoverFilterFeedHref());
       return;
     }
-    if (filterPage) return;
     setFeedTab("custom");
   }
 
@@ -426,13 +453,11 @@ export function BrowseClient({
                     {PREVIEW_VIEWS.map((item) => {
                       const notes = rankedByView[item.id] ?? [];
                       const count = discoverCategoryTabCount({
-                        // Soft results already hold every category list — use lengths, not remembered zeros.
-                        fullResults: softResults ? false : fullResults,
+                        fullResults: softResults,
                         activeView: activeResultsView.id,
                         itemId: item.id,
                         resultCount,
                         notesLength: notes.length,
-                        hasFeedInfo: softResults ? false : Boolean(feedInfo),
                         feedCounts: feedInfo?.counts,
                         rememberedCounts,
                       });
@@ -610,7 +635,7 @@ export function BrowseClient({
                       {feedMore ? (
                         <div className="sx-discover-actions">
                           <HardNavLink className="sx-view-all" href={discoverResultsHref(activeFeed.id)}>
-                            View all{feedCount == null ? "" : ` ${feedCount}`} profiles <span aria-hidden>→</span>
+                            View all{feedTotal == null ? "" : ` ${feedTotal}`} profiles <span aria-hidden>→</span>
                           </HardNavLink>
                         </div>
                       ) : null}
