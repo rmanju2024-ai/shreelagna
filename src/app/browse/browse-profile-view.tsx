@@ -1175,10 +1175,11 @@ export async function BrowseProfileView({
   const leave = profileLeaveTarget(from);
   const props: ProfileData = {
     id: String(profile.id),
-    closeHref: resultsHref ?? leave.href,
+    // Own profile always offers Close back to Home (any listing status).
+    closeHref: own ? "/" : (resultsHref ?? leave.href),
     // Soft peek shows "Close"; after lock/unlock the full page must keep the same word.
     // returnTo still drives the href so Discover results are restored.
-    closeLabel: leave.label,
+    closeLabel: own ? "Close" : leave.label,
     name: headline.name,
     surname: headline.surname,
     creator: profileCreatorInfo(profile.creator_relationship),

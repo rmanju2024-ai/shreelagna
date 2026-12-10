@@ -806,13 +806,14 @@ export function ProfileRedesign(props: ProfileData) {
   return (
     <div className="pv-shell">
       {shortlistMsg ? <div className="pv-toast">{shortlistMsg}</div> : null}
-      {!props.own ? (
-        <nav className="pv-close-bar" aria-label="Leave profile">
-          <BackLink fallback={props.closeHref ?? "/browse"} className="pv-close">
-            {props.closeLabel ?? "Close"}
-          </BackLink>
-        </nav>
-      ) : null}
+      <nav className="pv-close-bar" aria-label="Leave profile">
+        <BackLink
+          fallback={props.own ? (props.closeHref ?? "/") : (props.closeHref ?? "/browse")}
+          className="pv-close"
+        >
+          {props.own ? "Close" : (props.closeLabel ?? "Close")}
+        </BackLink>
+      </nav>
       {props.preview ? (
         <p className="pv-staff-preview" role="status">
           Staff preview · view only. This does not send a request, start a chat, or change their account.
@@ -926,7 +927,7 @@ export function ProfileRedesign(props: ProfileData) {
               name={props.name}
             />
           </div>
-        ) : !props.preview && props.editHref ? (
+        ) : !props.preview && props.own && props.editHref ? (
           <div className="pv-top-actions is-own-tools">
             <Link href={props.editHref} className="pv-edit">
               Edit profile
