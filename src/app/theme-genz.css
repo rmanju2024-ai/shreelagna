@@ -133,15 +133,12 @@ html[data-opening] .opening-splash {
   text-align: center;
 }
 .opening-splash svg {
-  transform-origin: center;
-  animation: heart-beat 1.15s ease-in-out infinite;
-}
-@keyframes heart-beat {
-  0%, 100% { transform: scale(1); }
-  14% { transform: scale(1.14); }
-  28% { transform: scale(1); }
-  42% { transform: scale(1.08); }
-  60% { transform: scale(1); }
+  transform-origin: 50% 50%;
+  transform-style: preserve-3d;
+  backface-visibility: visible;
+  will-change: transform;
+  /* Same end-to-end Y-spin as the header crest; one full turn while the splash is up. */
+  animation: brand-crest-live 0.9s linear infinite;
 }
 .opening-splash-name {
   margin: 0.55rem 0 0;

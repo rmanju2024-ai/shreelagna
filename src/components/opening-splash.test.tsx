@@ -27,8 +27,9 @@ beforeEach(() => {
 describe("Opening splash", () => {
   it("happy: shows a short welcome once per installed-app session", async () => {
     vi.useFakeTimers();
-    render(<OpeningSplash />);
+    const { container } = render(<OpeningSplash />);
     expect(document.documentElement.dataset.opening).toBe("1");
+    expect(container.querySelector(".opening-splash svg")).toBeTruthy();
     await act(async () => {
       vi.advanceTimersByTime(400);
     });
