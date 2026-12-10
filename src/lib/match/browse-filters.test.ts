@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   browseFilterQuery,
+  browseFiltersActive,
   browseFilterSummary,
   discoverFiltersPayload,
   EMPTY_BROWSE_FILTERS,
@@ -25,6 +26,7 @@ describe("browse filters", () => {
 
   it("parses query params", () => {
     expect(parseBrowseFilters({ age_min: "25", city: " Bengaluru ", country: "India" })).toEqual({
+      q: "",
       ageMin: 25,
       ageMax: null,
       kind: [],
@@ -37,6 +39,21 @@ describe("browse filters", () => {
       education: [],
       income: [],
     });
+  });
+
+  it("parses a single Name or Profile ID find box", () => {
+    expect(parseBrowseFilters({ q: "  priya  " }).q).toBe("priya");
+    expect(parseBrowseFilters({ q: "mc-ka-f-00001" }).q).toBe("MC-KA-F-00001");
+    expect(parseBrowseFilters({ q: "MC KA F 00001" }).q).toBe("MC-KA-F-00001");
+    expect(browseFiltersActive(parseBrowseFilters({ q: "Priya" }))).toBe(true);
+    expect(browseFilterSummary(parseBrowseFilters({ q: "Priya", city: "Bengaluru" }))).toBe("Priya, Bengaluru");
+    expect(discoverFiltersPayload(parseBrowseFilters({ q: "Priya" }))).toEqual({
+      ...EMPTY_BROWSE_FILTERS,
+      q: "Priya",
+    });
+    expect(profileFitsBrowse({ ...row, subject_full_name: "Priya Sharma" }, parseBrowseFilters({ q: "priya" }))).toBe(true);
+    expect(profileFitsBrowse({ ...row, subject_full_name: "Asha", member_code: "MC-KA-F-00001" }, parseBrowseFilters({ q: "MC-KA-F-00001" }))).toBe(true);
+    expect(profileFitsBrowse({ ...row, subject_full_name: "Asha", member_code: "MC-KA-F-00002" }, parseBrowseFilters({ q: "MC-KA-F-00001" }))).toBe(false);
   });
 
   it("parses several choices", () => {

@@ -1,7 +1,9 @@
 import { yearsFromDob } from "@/lib/profile/completeness";
 import { incomeFitsBrowseFilter } from "@/lib/profile/income-floor";
+import { isMemberCode, memberCodeLookup } from "@/lib/profile/member-code";
 
 export type BrowseFilters = {
+  q: string;
   ageMin: number | null;
   ageMax: number | null;
   kind: string[];
@@ -16,6 +18,7 @@ export type BrowseFilters = {
 };
 
 export const EMPTY_BROWSE_FILTERS: BrowseFilters = {
+  q: "",
   ageMin: null,
   ageMax: null,
   kind: [],
@@ -28,6 +31,22 @@ export const EMPTY_BROWSE_FILTERS: BrowseFilters = {
   education: [],
   income: [],
 };
+
+/** Single Discover find box: Profile ID (exact) or name (contains). */
+export function normalizeDiscoverFind(raw: unknown): string {
+  const text = String(Array.isArray(raw) ? raw[0] ?? "" : raw ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .slice(0, 80);
+  if (!text) return "";
+  const upper = text.toUpperCase();
+  if (isMemberCode(upper)) return memberCodeLookup(upper);
+  const compact = upper.replace(/[^A-Z0-9]/g, "");
+  const shaped = compact.match(/^MC([A-Z]{2})([FMX])(\d{5,8})$/);
+  if (shaped) return `MC-${shaped[1]}-${shaped[2]}-${shaped[3]}`;
+  if (/^SL\d{6,}$/.test(compact)) return compact;
+  return text;
+}
 
 function asInt(value: unknown): number | null {
   const raw = Array.isArray(value) ? value[0] : value;
@@ -45,6 +64,7 @@ function asList(value: unknown): string[] {
 
 export function parseBrowseFilters(params: Record<string, string | string[] | undefined>): BrowseFilters {
   return {
+    q: normalizeDiscoverFind(params.q),
     ageMin: asInt(params.age_min),
     ageMax: asInt(params.age_max),
     kind: asList(params.kind),
@@ -63,7 +83,8 @@ export type SavedBrowseFilter = BrowseFilters & { id: string; name: string };
 
 export function browseFiltersActive(filters: BrowseFilters): boolean {
   return Boolean(
-    filters.ageMin != null ||
+    filters.q.trim() ||
+      filters.ageMin != null ||
       filters.ageMax != null ||
       filters.kind.length ||
       filters.country.length ||
@@ -86,6 +107,7 @@ export function discoverFiltersPayload(filters: BrowseFilters): BrowseFilters | 
 export function browseFilterSummary(filters: BrowseFilters): string {
   if (!browseFiltersActive(filters)) return "No filters";
   const parts: string[] = [];
+  if (filters.q.trim()) parts.push(filters.q.trim());
   if (filters.ageMin != null && filters.ageMax != null) parts.push(`${filters.ageMin}–${filters.ageMax} yrs`);
   else if (filters.ageMin != null) parts.push(`${filters.ageMin}+ yrs`);
   else if (filters.ageMax != null) parts.push(`Up to ${filters.ageMax} yrs`);
@@ -105,6 +127,7 @@ export function namedBrowseFilter(name: string, filters: BrowseFilters, id?: str
 
 export function browseFilterQuery(filters: BrowseFilters): Record<string, string> {
   const query: Record<string, string> = {};
+  if (filters.q.trim()) query.q = filters.q.trim();
   if (filters.ageMin != null) query.age_min = String(filters.ageMin);
   if (filters.ageMax != null) query.age_max = String(filters.ageMax);
   if (filters.kind.length) query.kind = filters.kind.join("|");
@@ -135,6 +158,7 @@ export function readSavedBrowseFilters(raw: string | null | undefined): SavedBro
           id,
           name: name.slice(0, 48),
           ...parseBrowseFilters({
+            q: typeof item.q === "string" ? item.q : undefined,
             age_min: item.ageMin != null ? String(item.ageMin) : undefined,
             age_max: item.ageMax != null ? String(item.ageMax) : undefined,
             kind: item.kind as string | string[] | undefined,
@@ -173,9 +197,19 @@ export function profileFitsBrowse(
     diet?: string | null;
     qualification?: string | null;
     income_band?: string | null;
+    subject_full_name?: string | null;
+    member_code?: string | null;
   },
   filters: BrowseFilters,
 ): boolean {
+  const find = filters.q.trim();
+  if (find) {
+    if (isMemberCode(find)) {
+      if (memberCodeLookup(profile.member_code ?? "") !== memberCodeLookup(find)) return false;
+    } else if (!String(profile.subject_full_name ?? "").toLowerCase().includes(find.toLowerCase())) {
+      return false;
+    }
+  }
   const age = profile.date_of_birth ? yearsFromDob(profile.date_of_birth) : null;
   if (filters.ageMin != null && (age == null || age < filters.ageMin)) return false;
   if (filters.ageMax != null && (age == null || age > filters.ageMax)) return false;

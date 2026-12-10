@@ -75,6 +75,9 @@ afterEach(() => {
 describe("discoverResultsHref", () => {
   it("keeps the selected category and custom filters", () => {
     expect(discoverResultsHref("smart")).toBe("/browse/results?view=smart");
+    expect(discoverResultsHref("custom", { ...EMPTY_BROWSE_FILTERS, q: "Priya", ageMin: 25, city: ["Bengaluru"] })).toBe(
+      "/browse/results?view=custom&q=Priya&age_min=25&city=Bengaluru",
+    );
     expect(discoverResultsHref("custom", { ...EMPTY_BROWSE_FILTERS, ageMin: 25, city: ["Bengaluru"] })).toBe(
       "/browse/results?view=custom&age_min=25&city=Bengaluru",
     );

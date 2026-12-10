@@ -47,6 +47,15 @@ function show(extra: Partial<Parameters<typeof BrowseFilterDesk>[0]> = {}) {
 
 describe("Browse filter desk pickers", () => {
   describe("happy path", () => {
+    it("shows a premium Name or Profile ID find box on Discover", () => {
+      show({ searchAction: "/browse/results" });
+      const find = screen.getByRole("searchbox", { name: /name or profile id/i });
+      expect(find.getAttribute("placeholder")).toMatch(/Priya|MC-/i);
+      fireEvent.change(find, { target: { value: "Priya" } });
+      expect((find as HTMLInputElement).value).toBe("Priya");
+      expect(screen.getByText(/blocked and hidden profiles stay out/i)).toBeTruthy();
+    });
+
     it(
       "state menu shows find, A–F bands, cities list, and Done",
       () => {

@@ -20,7 +20,7 @@ create table public.profiles (
   religion_id uuid, community_id uuid, current_country text, current_state text, native_state text,
   current_city text, diet text, qualification text, income_band text, hide_photo_until_accept boolean,
   hide_from_communities text[] default '{}', hide_from_cities text[] default '{}', birth_time time,
-  pref_community_mode text
+  pref_community_mode text, subject_full_name text, member_code text
 );
 create table public.member_blocks (blocker_profile_id uuid, blocked_profile_id uuid);
 create table public.interests (from_profile_id uuid, to_profile_id uuid, status text, created_at timestamptz);
@@ -32,6 +32,8 @@ create table public.media (
 
 \ir ../migrations/096_discover_search.sql
 \ir ../migrations/109_discover_speed.sql
+\ir ../migrations/111_discover_scale.sql
+\ir ../migrations/113_discover_find.sql
 
 create function public.fixture_id(n int) returns uuid language sql as $$
   select ('00000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid
@@ -52,6 +54,8 @@ select public.fixture_id(n), public.fixture_id(n),
   case when n = 8 then null else n <> 2 and n <> 124 end, '06:30', '{"pref_tongues":["Kannada"]}'
 from generate_series(1, 125) n;
 insert into public.member_blocks values (public.fixture_id(3), public.fixture_id(1));
+update public.profiles set subject_full_name = 'Mysuru Match', member_code = 'MC-KA-F-00002' where id = public.fixture_id(2);
+update public.profiles set subject_full_name = 'Blocked Bride', member_code = 'MC-KA-F-00003' where id = public.fixture_id(3);
 update public.profiles set hide_from_cities = array['CHENNAI'] where id = public.fixture_id(4);
 update public.profiles set hide_from_cities = null where id = public.fixture_id(6);
 insert into public.interests values
@@ -90,6 +94,22 @@ begin
   if filtered->'rows'->0 ? 'birth_time' or filtered->'rows'->0->>'has_birth_time' is distinct from 'true'
     or filtered->'rows'->0->>'pref_community_mode' is null then
     raise exception 'Expected a chart readiness boolean and backwards-compatible preferences';
+  end if;
+
+  filtered := public.discover_page(mine, '{"q":"Mysuru Match"}', 1, 10, null, null, true);
+  if filtered->>'total' is distinct from '1'
+    or filtered->'rows'->0->>'id' is distinct from public.fixture_id(2)::text
+    or filtered->'rows'->0->>'member_code' is distinct from 'MC-KA-F-00002' then
+    raise exception 'Expected name find to stay inside Discover eligibility';
+  end if;
+  filtered := public.discover_page(mine, '{"q":"MC-KA-F-00002"}', 1, 10, null, null, true);
+  if filtered->>'total' is distinct from '1'
+    or filtered->'rows'->0->>'id' is distinct from public.fixture_id(2)::text then
+    raise exception 'Expected Profile ID find to return the eligible match';
+  end if;
+  filtered := public.discover_page(mine, '{"q":"Blocked Bride"}', 1, 10, null, null, true);
+  if filtered->>'total' is distinct from '0' or jsonb_array_length(filtered->'rows') <> 0 then
+    raise exception 'Expected blocked profiles to stay hidden from name find';
   end if;
 
   batch := public.discover_page(mine, '{}', 1, 100)->'rows';

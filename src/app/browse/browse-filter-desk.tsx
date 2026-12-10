@@ -184,12 +184,35 @@ export function BrowseFilterDesk({
           <p>
             {includeKind
               ? "Apply to list. Any lists both Brides and Grooms. Active means a recent login; inactive means last login was long ago."
-              : "Pick what you want, then Apply. Age can be 18 to 80."}
+              : discover
+                ? "Find by name or Profile ID, or narrow with filters. Blocked and hidden profiles stay out."
+                : "Pick what you want, then Apply. Age can be 18 to 80."}
           </p>
         </div>
         {discover ? null : actions}
       </div>
       <div className="sx-fields">
+        {discover ? (
+          <label className="sx-discover-find">
+            <span>Name or Profile ID</span>
+            <input
+              name="q"
+              type="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={80}
+              placeholder="e.g. Priya or MC-KA-F-00001"
+              value={draft.q}
+              className={`${inputClass} sx-discover-find-input`}
+              aria-describedby="sx-discover-find-hint"
+              onChange={(event) => setDraft((prev) => ({ ...prev, q: event.target.value }))}
+            />
+            <small id="sx-discover-find-hint" className="sx-filter-hint">
+              One box for both. Results still respect blocks, hide-from settings, and Discover rules.
+            </small>
+          </label>
+        ) : null}
         <label>
           <span>Age from</span>
           <input

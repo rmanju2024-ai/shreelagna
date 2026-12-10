@@ -124,6 +124,7 @@ function profilesLabel(count: number) {
 export function discoverResultsHref(view: BrowseView, filters: BrowseFilters = EMPTY_BROWSE_FILTERS) {
   const params = new URLSearchParams({ view });
   if (view === "custom") {
+    if (filters.q.trim()) params.set("q", filters.q.trim());
     if (filters.ageMin) params.set("age_min", String(filters.ageMin));
     if (filters.ageMax) params.set("age_max", String(filters.ageMax));
     (["kind", "country", "state", "city", "religion", "community", "lifestyle", "education", "income"] as const).forEach((key) => {
