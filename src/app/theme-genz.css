@@ -2659,13 +2659,13 @@ body > .nav-menu {
     max-height: none;
     overflow: visible;
   }
-  /* WhatsApp-style open thread: hide Inbox tabs / Finish banner so the blue
-     head cannot climb over them. Chat fills the leftover viewport above the dock. */
+  /* Open thread: pin the chat panel under the brand and above the dock.
+     This removes the empty cream band that flex height chains kept leaving. */
   .page-scene:has(.wc-shell.has-thread) {
     height: 100dvh !important;
     max-height: 100dvh !important;
     overflow: hidden !important;
-    padding-bottom: var(--mobile-dock-clear) !important;
+    padding-bottom: 0 !important;
   }
   .page-scene:has(.wc-shell.has-thread) > .site-footer {
     max-height: 0 !important;
@@ -2676,24 +2676,9 @@ body > .nav-menu {
     opacity: 0 !important;
     pointer-events: none !important;
   }
-  .page-scene:has(.wc-shell.has-thread) .page-scene-body {
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-    display: flex !important;
-    flex-direction: column !important;
-  }
-  .page-scene:has(.wc-shell.has-thread) .app-main {
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
-    height: auto !important;
-    max-height: none !important;
-    overflow: hidden !important;
-    padding-top: 0 !important;
-    padding-bottom: 0.25rem !important;
-    display: flex !important;
-    flex-direction: column !important;
-  }
+  .page-scene:has(.wc-shell.has-thread) .page-scene-body,
+  .page-scene:has(.wc-shell.has-thread) .app-main,
+  .page-scene:has(.wc-shell.has-thread) .app-main.is-bleed,
   .inbox-unified:has(.wc-shell.has-thread),
   .inbox-unified.is-chat-surface:has(.wc-shell.has-thread) {
     flex: 1 1 auto !important;
@@ -2703,6 +2688,8 @@ body > .nav-menu {
     overflow: hidden !important;
     display: flex !important;
     flex-direction: column !important;
+    margin: 0 !important;
+    padding: 0 !important;
     gap: 0 !important;
   }
   .inbox-unified:has(.wc-shell.has-thread) > .inbox-switcher-wrap,
@@ -2711,17 +2698,26 @@ body > .nav-menu {
     display: none !important;
   }
   .inbox-unified .wc-shell.has-thread {
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: calc(3.55rem + env(safe-area-inset-top, 0px)) !important;
+    bottom: var(--mobile-dock-clear) !important;
+    width: 100% !important;
     height: auto !important;
     max-height: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
     overflow: hidden !important;
     display: flex !important;
     flex-direction: column !important;
-    position: relative !important;
-    z-index: 1 !important;
-    margin: 0 !important;
-    border-radius: 0 !important;
+    z-index: 35 !important;
+    background: #eef3f8 !important;
+  }
+  /* When Acting as is visible, sit the thread under that strip too. */
+  .page-scene:has(.acting-as-bar):has(.wc-shell.has-thread) .inbox-unified .wc-shell.has-thread {
+    top: calc(6.35rem + env(safe-area-inset-top, 0px)) !important;
   }
   .inbox-unified .wc-shell.has-thread .salon-chat.wa-app,
   .inbox-unified .wc-shell.has-thread .wa-app.wc-pane {
@@ -2732,6 +2728,7 @@ body > .nav-menu {
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
+    background: #eef3f8 !important;
   }
   .inbox-unified .wc-shell.has-thread .salon-head {
     flex: 0 0 auto !important;
@@ -2740,19 +2737,6 @@ body > .nav-menu {
     width: 100% !important;
     margin: 0 !important;
     border-radius: 0 !important;
-  }
-  /* Pull the open thread flush under the brand — no empty cream band. */
-  .page-scene:has(.wc-shell.has-thread) .page-scene-body {
-    margin-top: 0 !important;
-    padding-top: 0 !important;
-  }
-  .page-scene:has(.wc-shell.has-thread) .app-main.is-bleed {
-    padding-inline: 0 !important;
-    padding-top: 0 !important;
-  }
-  .page-scene:has(.wc-shell.has-thread) .inbox-unified {
-    margin-top: 0 !important;
-    padding-top: 0 !important;
   }
   .inbox-unified .wc-shell:not(.has-thread) .wc-side {
     display: flex;
@@ -8218,6 +8202,21 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
 }
 .wc-shell .salon-row.is-mine .salon-msg-more {
   color: rgb(255 255 255 / 88%) !important;
+}
+/* Never leave ⋯ painted on bubble text; long-press / desktop hover reveals it. */
+.wc-shell .salon-msg-tools {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.wc-shell .salon-row.is-open .salon-msg-tools {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+@media (hover: hover) {
+  .wc-shell .salon-row.is-mine:hover .salon-msg-tools {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
 }
 .wc-shell .salon-row.is-theirs .salon-slip,
 .bird-wa-row.is-theirs .bird-wa-bubble {

@@ -47,7 +47,7 @@ describe("shared mobile CSS contract", () => {
     );
     expect(css).toMatch(/\.wc-shell\.has-thread \.salon-composer[\s\S]*flex: 0 0 auto !important/);
     expect(css).toMatch(/\.wc-shell\.has-thread \.salon-stage[\s\S]*height: 0 !important/);
-    // Open thread hides tabs/Finish banner (WhatsApp-style) so the blue head cannot cover them.
+    // Open thread hides tabs/Finish banner and pins the panel under the brand.
     expect(css).toMatch(
       /\.inbox-unified:has\(\.wc-shell\.has-thread\) > \.owner-gate[^}]*display: none !important/,
     );
@@ -55,7 +55,10 @@ describe("shared mobile CSS contract", () => {
       /\.inbox-unified:has\(\.wc-shell\.has-thread\) > \.inbox-switcher-wrap[^}]*display: none !important/,
     );
     expect(css).toMatch(
-      /\.inbox-unified \.wc-shell\.has-thread \.salon-chat\.wa-app[\s\S]*min-height: 0 !important/,
+      /\.inbox-unified \.wc-shell\.has-thread \{[^}]*position: fixed !important/,
+    );
+    expect(css).toMatch(
+      /\.inbox-unified \.wc-shell\.has-thread \{[^}]*bottom: var\(--mobile-dock-clear\) !important/,
     );
   });
 

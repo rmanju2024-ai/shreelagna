@@ -23,7 +23,7 @@
     radial-gradient(28rem 16rem at 12% 0%, rgb(240 212 138 / 35%), transparent 60%),
     linear-gradient(180deg, #fffaf2, #f6ead6);
   color: var(--chat-ink);
-  font-family: var(--chat-serif);
+  font-family: var(--chat-sans);
 }
 
 .wc-shell .salon-chat {
@@ -394,7 +394,7 @@
   width: fit-content;
   max-width: min(78%, 36rem);
   min-width: 0;
-  padding: 0.7rem 0.85rem 0.5rem;
+  padding: 0.65rem 0.9rem 0.55rem;
   overflow: visible;
   background: #fffdf8;
   border: 1px solid rgb(184 137 76 / 40%);
@@ -458,16 +458,22 @@
 
 .salon-msg-tools {
   position: absolute;
-  top: 0.2rem;
-  right: 0.2rem;
+  top: 0.15rem;
+  right: 0.1rem;
   opacity: 0;
   pointer-events: none;
 }
 
-.salon-row.is-mine:hover .salon-msg-tools,
 .salon-row.is-open .salon-msg-tools {
   opacity: 1;
   pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .salon-row.is-mine:hover .salon-msg-tools {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .salon-msg-more {
@@ -619,15 +625,3 @@
   }
 }
 
-/* Phones: do not keep ⋯ painted on every bubble (it sat on the message text).
-   Long-press still opens the menu via .is-open. */
-@media (hover: none) {
-  .salon-msg-tools {
-    opacity: 0;
-    pointer-events: none;
-  }
-  .salon-row.is-open .salon-msg-tools {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
