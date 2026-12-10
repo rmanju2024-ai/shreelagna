@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  INTEREST_VIEW_HISTORY_MAX,
   archiveCounterpart,
   archiveInterestScope,
   collectInterestBatches,
@@ -11,6 +12,10 @@ import {
 import { interestFeedback, interestResponseHref } from "./interest-feedback";
 
 describe("member Interests data", () => {
+  it("keeps You viewed / Who viewed history above a single Smart Picks page", () => {
+    expect(INTEREST_VIEW_HISTORY_MAX).toBeGreaterThanOrEqual(120);
+  });
+
   it("collects later database pages and keeps a partial result visible when a later page fails", async () => {
     const data = Array.from({ length: 1_003 }, (_, i) => i);
     const read = vi.fn(async (from: number, to: number) => ({ data: data.slice(from, to + 1), error: null }));

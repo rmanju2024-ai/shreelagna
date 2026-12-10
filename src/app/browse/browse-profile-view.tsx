@@ -28,8 +28,10 @@ import {
   type ProfileUnavailableReason,
 } from "@/lib/profile/visibility";
 import { recordAndDeliverNotice } from "@/lib/notify/house-notice";
+import { revalidateInterestViews, upsertProfileView } from "@/lib/match/profile-view";
 import { createServiceClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import Link from "next/link";
 import { HardNavLink } from "@/components/hard-nav-link";
 import { btnGhost } from "@/lib/ui/classes";
@@ -727,19 +729,11 @@ export async function BrowseProfileView({
   if (!isStaff && !staffPreview && !own && mine && String(mine.id) !== id) {
     const viewerId = String(mine.id);
     const viewedAt = new Date().toISOString();
-    const saved = await db.from("profile_views").upsert(
-      {
-        viewer_profile_id: viewerId,
-        viewed_profile_id: id,
-        viewed_at: viewedAt,
-      },
-      { onConflict: "viewer_profile_id,viewed_profile_id" },
-    );
-    if (saved.error) {
-      await db.from("profile_views").insert({
-        viewer_profile_id: viewerId,
-        viewed_profile_id: id,
-        viewed_at: viewedAt,
+    const saved = await upsertProfileView(db, viewerId, id, viewedAt);
+    if (saved.ok) {
+      // Bust Interests cache after the profile response so You viewed updates immediately.
+      after(() => {
+        revalidateInterestViews();
       });
     }
     const ownerId = typeof profile.created_by === "string" ? profile.created_by : null;

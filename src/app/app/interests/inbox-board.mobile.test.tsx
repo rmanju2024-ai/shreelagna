@@ -53,10 +53,30 @@ describe("Likes sections", () => {
     expect(screen.getByRole("link", { name: /view all 7 profiles/i }).getAttribute("href")).toBe("/app/interests/all?s=sent");
   });
 
-  it("lists one section vertically on its own page", () => {
-    render(<InboxBoard only="sent" received={[]} sent={many(7)} accepted={[]} history={[]} />);
+  it("lists one section vertically with Discover-like tabs on View all", () => {
+    render(<InboxBoard only="sent" received={many(2)} sent={many(7)} accepted={[]} history={[]} viewed={[]} visited={[]} />);
     expect(screen.getAllByRole("link", { name: /name n\d/i })).toHaveLength(7);
-    expect(screen.queryByRole("heading", { name: "Received" })).toBeNull();
+    expect(screen.getByRole("tab", { name: /sent/i }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: /received/i }).getAttribute("href")).toBe("/app/interests/all?s=received");
+    expect(screen.getByRole("heading", { name: "Sent" })).toBeTruthy();
+    expect(screen.getByText(/Interests you have sent, awaiting a reply · 7 profiles/i)).toBeTruthy();
+    expect(screen.getAllByText("Name n0").length).toBeGreaterThan(0);
+  });
+
+  it("keeps the person name in the card body on View all results", () => {
+    const { container } = render(
+      <InboxBoard
+        only="visited"
+        received={[]}
+        sent={[]}
+        accepted={[]}
+        history={[]}
+        visited={[{ ...note("seen"), city: "Hubballi", state: "Karnataka", education: "M.Tech" }]}
+      />,
+    );
+    const name = container.querySelector(".sx-card-name");
+    expect(name?.textContent).toBe("Name seen");
+    expect(screen.getByText("Hubballi, Karnataka")).toBeTruthy();
   });
 
   it("moves a row one card with the arrows", () => {

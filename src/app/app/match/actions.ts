@@ -554,19 +554,7 @@ export async function recordProfileView(viewerId: string, viewedId: string) {
     .eq("created_by", me.id)
     .maybeSingle();
   if (!owned) return;
-  const now = new Date().toISOString();
-  const { error } = await supabase.from("profile_views").upsert(
-    {
-      viewer_profile_id: viewerId,
-      viewed_profile_id: viewedId,
-      viewed_at: now,
-    },
-    { onConflict: "viewer_profile_id,viewed_profile_id" },
-  );
-  if (error) {
-    await supabase.from("profile_views").insert({
-      viewer_profile_id: viewerId,
-      viewed_profile_id: viewedId,
-    });
-  }
+  const { upsertProfileView, revalidateInterestViews } = await import("@/lib/match/profile-view");
+  const saved = await upsertProfileView(supabase, viewerId, viewedId);
+  if (saved.ok) revalidateInterestViews();
 }

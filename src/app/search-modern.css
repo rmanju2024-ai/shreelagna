@@ -1305,6 +1305,9 @@ a.sx-tab.is-3d.sx-tab-filter {
 .inbox-list.sx-grid.is-results-list .sx-photo{aspect-ratio:3/4;width:6.75rem;min-height:8.5rem;height:8.5rem}
 .inbox-list.sx-grid.is-results-list .sx-body{padding:1rem 1.15rem}
 .inbox-list.sx-grid.is-results-list .inbox-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem}
+/* Row previews keep the name on the photo; View all / Discover results keep it in the body. */
+.sx-row .sx-card-identity{display:none}
+.inbox-list.sx-grid.is-results-list .sx-card-identity{display:grid}
 @media (max-width:640px){.inbox-list.sx-grid.is-results-list{grid-template-columns:1fr}.inbox-list.sx-grid.is-results-list .sx-card-link{grid-template-columns:6.75rem minmax(0,1fr);min-height:8.5rem}.inbox-list.sx-grid.is-results-list .sx-photo{width:6.75rem;min-height:8.5rem;height:8.5rem}}
 
 button.sx-view-all{font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;border:0;background:var(--accent);color:#fff}

@@ -133,12 +133,74 @@ export function InboxBoard({
   if (only) {
     const section = SECTIONS.find((item) => item.id === only);
     if (section) {
+      const sectionHref = (id: SectionId) => {
+        if (deskBaseHref) {
+          return deskHref(deskBaseHref, { peek: "inbox", tab: "likes", section: id, thread: undefined });
+        }
+        if (viewAllHref) return viewAllHref(id);
+        return `/app/interests/all?s=${id}`;
+      };
+      const count = notes[only].length;
       return (
         <>
-        <article className="sx-board inbox-modern">
-          <NoteList key={only} empty={section.empty} notes={notes[only]} actions={actions[only]} openFrom={openFrom} deskBaseHref={deskBaseHref} />
-        </article>
-        <LockDialog kind={lockKind} href={holdProfileHref} onClose={() => setLockKind(null)} />
+          <section className="sx-discover-tabs inbox-modern" aria-label="Interest categories">
+            <div className="sx-discover-stick">
+              <div className="sx-discover-toolbar">
+                <div className="sx-tabs is-3d" role="tablist" aria-label="Interest categories">
+                  {SECTIONS.map((item) => {
+                    const selected = item.id === only;
+                    const tabCount = notes[item.id].length;
+                    const countLabel = ` · ${tabCount} ${tabCount === 1 ? "profile" : "profiles"}`;
+                    return (
+                      <Link
+                        key={item.id}
+                        role="tab"
+                        id={`interests-tab-${item.id}`}
+                        href={sectionHref(item.id)}
+                        prefetch={false}
+                        scroll={false}
+                        aria-selected={selected}
+                        aria-controls={`interests-panel-${item.id}`}
+                        aria-label={`${item.label}${countLabel}. ${item.meaning}`}
+                        title={item.meaning}
+                        tabIndex={selected ? 0 : -1}
+                        className={`sx-tab is-3d is-${item.id}${selected ? " is-on" : ""}`}
+                        data-tone={item.id}
+                      >
+                        <span className="sx-tab-glow" aria-hidden />
+                        <span className="sx-tab-copy">
+                          <b>{item.label}</b>
+                          <small className="sx-tab-hint">{item.meaning}</small>
+                        </span>
+                        <em>{tabCount}</em>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+              <header className={`sx-discover-context is-${only}`} data-tone={only}>
+                <div className="sx-discover-context-copy">
+                  <h2 id={`interests-context-${only}`}>{section.label}</h2>
+                  <p>
+                    {section.meaning}
+                    {" · "}
+                    {count} {count === 1 ? "profile" : "profiles"}
+                  </p>
+                </div>
+              </header>
+            </div>
+            <div
+              className="sx-discover-panel"
+              role="tabpanel"
+              id={`interests-panel-${only}`}
+              aria-labelledby={`interests-tab-${only}`}
+            >
+              <article className="sx-board">
+                <NoteList key={only} empty={section.empty} notes={notes[only]} actions={actions[only]} openFrom={openFrom} deskBaseHref={deskBaseHref} />
+              </article>
+            </div>
+          </section>
+          <LockDialog kind={lockKind} href={holdProfileHref} onClose={() => setLockKind(null)} />
         </>
       );
     }
@@ -502,13 +564,17 @@ function CardFace({
   return (
     <div className={`sx-card-link inbox-card-face${closed ? " is-closed" : ""}`}>
       {href ? (
-        <a href={href} className="sx-photo inbox-photo inbox-open">
+        <a href={href} className="sx-photo inbox-photo inbox-open" aria-label={note.name}>
           {inner}
         </a>
       ) : (
         <div className="sx-photo inbox-photo">{inner}</div>
       )}
       <div className="sx-body">
+        <div className="sx-card-identity">
+          <h3 className="sx-card-name">{note.name}</h3>
+          {facts ? <p className="sx-card-facts">{facts}</p> : null}
+        </div>
         {place ? <p className="sx-place">{place}</p> : null}
         {tags.length ? (
           <ul className="sx-tags">

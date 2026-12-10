@@ -7,6 +7,9 @@ import { isListedProfileStatus } from "@/lib/profile/visibility";
 type QueryError = { code?: string; message?: string; details?: string; hint?: string };
 type QueryResult<T> = { data: T[] | null; error: QueryError | null };
 
+/** How many Who viewed you / You viewed rows Interests loads (unique profiles). */
+export const INTEREST_VIEW_HISTORY_MAX = 120;
+
 // Keep each request below the PostgREST row cap. Callers must provide a stable order.
 export async function collectInterestRows<T>(
   read: (from: number, to: number) => PromiseLike<QueryResult<T>>,
