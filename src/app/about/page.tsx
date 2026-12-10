@@ -6,6 +6,7 @@ import { PageHero } from "@/components/page-hero";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { isStaffRole } from "@/lib/desk/access";
 import { loadMemberSupportRequests } from "@/lib/desk/member-requests";
+import { loadTicketContactDefaults } from "@/lib/desk/ticket-contact";
 import { AboutHelpTabs } from "./tabs";
 
 export const metadata: Metadata = {
@@ -22,9 +23,14 @@ export default async function AboutPage({
   const me = supabase && user ? await ensureAppUser(supabase, user) : null;
   const desk = isStaffRole(me?.role);
   const activeTab = Array.isArray(tab) ? tab[0] : tab;
-  const requests = user && supabase && !desk
-    ? await loadMemberSupportRequests(supabase, activeTab === "requests").catch(() => null)
-    : [];
+  const [requests, contactDefaults] = await Promise.all([
+    user && supabase && !desk
+      ? loadMemberSupportRequests(supabase, activeTab === "requests").catch(() => null)
+      : Promise.resolve([] as NonNullable<Awaited<ReturnType<typeof loadMemberSupportRequests>>>),
+    user && supabase && me && !desk
+      ? loadTicketContactDefaults(supabase, user, me).catch(() => null)
+      : Promise.resolve(null),
+  ]);
 
   return (
     <PageShell>
@@ -44,6 +50,10 @@ export default async function AboutPage({
             desk={desk}
             requests={requests ?? []}
             requestsError={requests === null}
+            contactDefaults={contactDefaults
+              ? { name: contactDefaults.contactName, email: contactDefaults.email }
+              : undefined}
+            profileLabel={contactDefaults?.profileLabel ?? null}
           />
         </Suspense>
       </div>

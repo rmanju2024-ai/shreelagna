@@ -3,7 +3,8 @@ import { readNoteBody, readNoteStatus, type TicketNote, type TicketReply } from 
 
 const BASE = "id, name, city, status, created_at, message, email, mobile, enquiry_type";
 const LEGACY = `${BASE}, resolution, assigned_to, due_at`;
-const FULL = `${LEGACY}, owner_verified`;
+const WITH_OWNER = `${LEGACY}, owner_verified`;
+const FULL = `${WITH_OWNER}, profile_id, profile_name, profile_code`;
 
 type Db = Pick<SupabaseClient, "from">;
 
@@ -22,6 +23,9 @@ export type DeskTicketRow = {
   due_at?: string | null;
   assigned_name?: string | null;
   owner_verified?: boolean;
+  profile_id?: string | null;
+  profile_name?: string | null;
+  profile_code?: string | null;
 };
 
 function missingColumn(error: { code?: string } | null) {
@@ -42,6 +46,7 @@ export async function fetchDeskTickets(
     return status ? query.eq("status", status) : query;
   }
   let listed = await list(FULL).range(from, to);
+  if (missingColumn(listed.error)) listed = await list(WITH_OWNER).range(from, to);
   if (missingColumn(listed.error)) listed = await list(LEGACY).range(from, to);
   if (missingColumn(listed.error)) listed = await list(BASE).range(from, to);
   if (listed.error) throw new Error(listed.error.message);
@@ -51,6 +56,7 @@ export async function fetchDeskTickets(
 export async function fetchDeskTicket(supabase: Db, id: string): Promise<DeskTicketRow | null> {
   const get = (cols: string) => supabase.from("tickets").select(cols).eq("id", id).maybeSingle();
   let row = await get(FULL);
+  if (missingColumn(row.error)) row = await get(WITH_OWNER);
   if (missingColumn(row.error)) row = await get(LEGACY);
   if (missingColumn(row.error)) row = await get(BASE);
   if (row.error) throw new Error(row.error.message);

@@ -74,4 +74,33 @@ describe("Desk ticket", () => {
     fireEvent.change(dialog.getByRole("textbox", { name: /Private note/ }), { target: { value: "Follow up tomorrow" } });
     expect(save.disabled).toBe(false);
   });
+
+  it("shows Sent by and Profile as separate facts", () => {
+    render(
+      <TicketBoard
+        historyId="ticket"
+        tickets={[]}
+        extra={{
+          id: "ticket",
+          name: "Priya Sharma",
+          status: "new",
+          owner_verified: true,
+          assigned_to: "operator",
+          profile_id: "profile-1",
+          profile_name: "Ananya Rao",
+          profile_code: "MC-IN-F-36957",
+        }}
+        notes={[]}
+        replies={[]}
+        meId="operator"
+      >
+        {null}
+      </TicketBoard>,
+    );
+
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText("Sent by").closest("div")?.textContent).toContain("Priya Sharma");
+    const profile = dialog.getByRole("link", { name: "Ananya Rao · MC-IN-F-36957" });
+    expect(profile.getAttribute("href")).toBe("/desk/people?open=profile-1&peek=profile");
+  });
 });

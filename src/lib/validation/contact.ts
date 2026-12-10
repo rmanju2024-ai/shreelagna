@@ -5,7 +5,8 @@ export type ContactField = "name" | "email" | "mobile" | "city" | "enquiry_type"
 export type ContactErrors = Partial<Record<ContactField, string>>;
 
 export const contactSchema = z.object({
-  name: z.string().trim().min(2).max(80),
+  // Empty is allowed at parse time so signed-in submits can fall back to account name.
+  name: z.string().trim().max(80),
   email: z.string().trim().pipe(z.union([z.string().email().max(120), z.literal("")])).optional(),
   mobile: z.string().trim().max(25).refine((value) =>
     !value || /^\+?[0-9 ()-]+$/.test(value) && /^\d{7,15}$/.test(value.replace(/\D/g, "")),

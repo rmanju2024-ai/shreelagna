@@ -7,10 +7,26 @@ import { CONTACT_TOPICS, type ContactTopic } from "@/lib/desk/contact-topics";
 import { btnPrimary, inputClass } from "@/lib/ui/classes";
 import type { ContactField } from "@/lib/validation/contact";
 
-export function ContactForm({ signedIn, topic = "general" }: { signedIn: boolean; topic?: ContactTopic }) {
+export function ContactForm({
+  signedIn,
+  topic = "general",
+  defaults,
+  profileLabel,
+}: {
+  signedIn: boolean;
+  topic?: ContactTopic;
+  defaults?: { name?: string; email?: string };
+  /** Working profile shown as context — not editable here; stamped on send. */
+  profileLabel?: string | null;
+}) {
   const [state, action, pending] = useActionState(submitContact, null);
   const [values, setValues] = useState<Record<ContactField, string>>({
-    name: "", email: "", mobile: "", city: "", enquiry_type: topic, message: "",
+    name: defaults?.name ?? "",
+    email: defaults?.email ?? "",
+    mobile: "",
+    city: "",
+    enquiry_type: topic,
+    message: "",
   });
   const errors = state?.ok === false ? state.fields : undefined;
   const field = (name: ContactField) => ({
@@ -43,6 +59,10 @@ export function ContactForm({ signedIn, topic = "general" }: { signedIn: boolean
           {!signedIn ? (
             <p className="help-genz-privacy">
               Leave an email address or mobile number for a reply, or <Link className="underline" href="/login?next=%2Fabout%3Ftab%3Dhelp">sign in</Link> to track your request.
+            </p>
+          ) : profileLabel ? (
+            <p className="help-genz-privacy">
+              This request is linked to your working profile: <strong>{profileLabel}</strong>.
             </p>
           ) : null}
           <div role="alert" className={state?.ok === false ? "help-genz-error" : "help-form-empty-alert"}>

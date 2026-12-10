@@ -139,7 +139,19 @@ function RequestsContent({
   );
 }
 
-function HelpContent({ user, desk, topic }: { user: boolean; desk: boolean; topic: ReturnType<typeof contactTopic> }) {
+function HelpContent({
+  user,
+  desk,
+  topic,
+  contactDefaults,
+  profileLabel,
+}: {
+  user: boolean;
+  desk: boolean;
+  topic: ReturnType<typeof contactTopic>;
+  contactDefaults?: { name?: string; email?: string };
+  profileLabel?: string | null;
+}) {
   return (
     <div className={`${cardClass} help-genz-form-card help-centre-card`}>
       <div className="help-centre-head">
@@ -153,7 +165,15 @@ function HelpContent({ user, desk, topic }: { user: boolean; desk: boolean; topi
       </div>
       {desk
         ? <p>View, assign and respond to member tickets in Desk.</p>
-        : <ContactForm key={topic} signedIn={user} topic={topic} />}
+        : (
+          <ContactForm
+            key={topic}
+            signedIn={user}
+            topic={topic}
+            defaults={contactDefaults}
+            profileLabel={profileLabel}
+          />
+        )}
       <p className="help-genz-legal help-centre-links">
         <Link href={tabHref("faq")} scroll={false}>FAQs</Link>{" · "}
         <Link href="/privacy">Privacy Policy</Link>{" · "}
@@ -172,11 +192,15 @@ export function AboutHelpTabs({
   desk = false,
   requests = [],
   requestsError = false,
+  contactDefaults,
+  profileLabel = null,
 }: {
   user: boolean;
   desk?: boolean;
   requests?: MemberSupportRequest[];
   requestsError?: boolean;
+  contactDefaults?: { name?: string; email?: string };
+  profileLabel?: string | null;
 }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -194,7 +218,15 @@ export function AboutHelpTabs({
         <div key={id} id={`about-panel-${id}`} className="about-tab-panel" role="tabpanel"
           aria-labelledby={`about-tab-${id}`} hidden={id !== tab} tabIndex={0}>
           {id !== tab ? null : id === "about" ? <AboutContent user={user} />
-            : id === "help" ? <HelpContent user={user} desk={desk} topic={contactTopic(params.get("topic"))} />
+            : id === "help" ? (
+              <HelpContent
+                user={user}
+                desk={desk}
+                topic={contactTopic(params.get("topic"))}
+                contactDefaults={contactDefaults}
+                profileLabel={profileLabel}
+              />
+            )
               : id === "requests" ? <RequestsContent user={user} requests={requests} desk={desk} requestsError={requestsError} />
                 : <FaqList showSupportLinks={!desk} />}
         </div>

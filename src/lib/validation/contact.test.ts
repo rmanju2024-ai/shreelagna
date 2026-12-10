@@ -18,8 +18,14 @@ describe("parseContactForm", () => {
     if (r.ok) expect(r.spam).toBe(false);
   });
 
-  it("rejects a short name", () => {
-    const r = parseContactForm({ ...valid, name: "A" });
+  it("allows an empty name so signed-in submits can use the account name", () => {
+    const r = parseContactForm({ ...valid, name: "  " });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.data.name).toBe("");
+  });
+
+  it("rejects an overlong name", () => {
+    const r = parseContactForm({ ...valid, name: "A".repeat(81) });
     expect(r.ok).toBe(false);
   });
 

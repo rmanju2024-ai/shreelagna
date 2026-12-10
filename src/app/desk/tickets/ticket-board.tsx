@@ -1,17 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useSearchParams } from "next/navigation";
+import { AssignBar } from "@/app/desk/queue-tools";
 import { TicketNoteTrail, TicketReplyTrail } from "@/app/desk/tickets/ticket-status";
+import { canEditDeskWork, deskClaimHint } from "@/lib/desk/claim";
 import { useTicketDialog } from "@/lib/desk/ticket-dialog";
-import { TICKET_STATUSES, ticketEnquiryLabel, ticketStatusClass, ticketStatusLabel, type TicketNote, type TicketReply } from "@/lib/desk/tickets";
+import { ticketProfileLabel } from "@/lib/desk/ticket-contact";
 import type { DeskTicketRow } from "@/lib/desk/ticket-rows";
+import { TICKET_STATUSES, ticketEnquiryLabel, ticketStatusClass, ticketStatusLabel, type TicketNote, type TicketReply } from "@/lib/desk/tickets";
 import { useSafeRouter } from "@/lib/nav/safe-router";
 import { formatIstDateTime } from "@/lib/time/ist";
 import { btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
-import { AssignBar } from "@/app/desk/queue-tools";
-import { canEditDeskWork, deskClaimHint } from "@/lib/desk/claim";
 import { saveTicketWork } from "./actions";
 
 const subscribeToMount = () => () => {};
@@ -255,6 +257,20 @@ export function TicketBoard({
                       <dt>Sent by</dt>
                       <dd>{String(ticket.name || "—")}</dd>
                     </div>
+                    {ticket.profile_id || ticket.profile_name || ticket.profile_code ? (
+                      <div>
+                        <dt>Profile</dt>
+                        <dd>
+                          {ticket.profile_id ? (
+                            <Link href={`/desk/people?open=${ticket.profile_id}&peek=profile`}>
+                              {ticketProfileLabel(ticket) || "Open profile"}
+                            </Link>
+                          ) : (
+                            ticketProfileLabel(ticket) || "—"
+                          )}
+                        </dd>
+                      </div>
+                    ) : null}
                     <div>
                       <dt>Handling</dt>
                       <dd className="desk-case-handle">
@@ -323,7 +339,9 @@ export function TicketBoard({
     <>
       {opening ? <p className="desk-save-state" role="status">Opening ticket…</p> : null}
       <ul className="desk-ticket-list">
-        {tickets.map((row) => (
+        {tickets.map((row) => {
+          const profileLine = ticketProfileLabel(row);
+          return (
           <li key={String(row.id)} className={`${cardClass} card-3d desk-ticket-row desk-case-line`}>
             <button type="button" className="desk-ticket-hit" aria-haspopup="dialog" onClick={() => open(String(row.id))}>
               <span className="desk-ticket-name">{String(row.name)}</span>
@@ -332,6 +350,7 @@ export function TicketBoard({
               </span>
               <span className="desk-ticket-meta">
                 {ticketEnquiryLabel(String(row.enquiry_type ?? ""))}
+                {profileLine ? ` · ${profileLine}` : ""}
                 {" · "}
                 {formatIstDateTime(String(row.created_at))}
               </span>
@@ -356,7 +375,8 @@ export function TicketBoard({
               View
             </button>
           </li>
-        ))}
+          );
+        })}
       </ul>
       {children}
       {dialog}
