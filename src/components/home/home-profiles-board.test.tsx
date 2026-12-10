@@ -79,4 +79,16 @@ describe("signed-in Home", () => {
     expect(notices.getByRole("link", { name: "Open profile" }).getAttribute("href")).toBe(`/app/profiles/${profileId}`);
     expect(notices.queryByRole("link", { name: "Finish now" })).toBeNull();
   });
+
+  it("shows a Closed home notice when staff closed the working profile", async () => {
+    mocks.listOwnProfiles.mockResolvedValueOnce([
+      { id: profileId, subject_full_name: "Test Member", status: "banned", member_code: "TM1" },
+    ]);
+    render(await HomeProfilesBoard({}));
+    const notices = within(screen.getByRole("region", { name: "Important notice" }));
+    expect(notices.getByText("Closed")).toBeTruthy();
+    expect(notices.getByText(/closed by the house/i)).toBeTruthy();
+    expect(notices.getByRole("link", { name: "Help & support" }).getAttribute("href")).toBe("/about?tab=help");
+    expect(notices.queryByRole("link", { name: "Finish now" })).toBeNull();
+  });
 });

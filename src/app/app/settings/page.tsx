@@ -1,4 +1,5 @@
 import { BackToAccount } from "@/components/back-to-account";
+import { ListingLockPanel } from "@/components/marriage-fixed-lock";
 import { cookies } from "next/headers";
 import { SettingsForm } from "@/app/app/profiles/settings-form";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
@@ -8,6 +9,7 @@ import { loadFaithCatalog, loadFormLists } from "@/lib/profile/load-form-lists";
 import { canPauseProfile, PROFILE_SETTINGS_COLUMNS, readProfileSettings } from "@/lib/match/profile-settings";
 import { loadSettingsProfile } from "@/lib/match/settings-profile";
 import { displayFirstName } from "@/lib/profile/options";
+import { listingLockKind, workingProfileStatus } from "@/lib/profile/visibility";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { parseScene, SCENE_COOKIE } from "@/lib/ui/scenes";
 import { PageHero } from "@/components/page-hero";
@@ -25,6 +27,7 @@ export default async function SettingsPage({
   if (!me) redirect("/login?error=account");
 
   const working = await requireWorkingProfile(supabase, me);
+  const lockKind = listingLockKind(workingProfileStatus(working));
   const [{ profile, error: loadError }, scene, faith, lists] = await Promise.all([
     loadSettingsProfile(supabase, me.id, working.id),
     cookies().then((jar) => parseScene(jar.get(SCENE_COOKIE)?.value)),
@@ -49,7 +52,9 @@ export default async function SettingsPage({
           </p>
         ) : null}
         <ScenePicker initial={scene} />
-        {profile ? (
+        {lockKind ? (
+          <ListingLockPanel kind={lockKind} surface="settings" />
+        ) : profile ? (
           <SettingsForm
             key={profile.id}
             profileId={profile.id}

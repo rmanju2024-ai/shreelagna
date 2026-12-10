@@ -8,13 +8,13 @@ import { isMissingColumnError } from "@/lib/profile/db-errors";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
 import { createServiceClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { isMarriageFixed, workingProfileStatus } from "@/lib/profile/visibility";
+import { matchingToolsLocked, workingProfileStatus } from "@/lib/profile/visibility";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { profileOpenHref, withProfileFrom } from "@/lib/ui/dismiss";
 import { AlertsList } from "@/app/app/alerts/alerts-list";
 
-/** After Marriage fixed, keep chat/account/help links only — no other-member peeks. */
-function alertHrefWhenMarriageFixed(href: string | null): string | null {
+/** After Marriage fixed / Closed, keep chat/account/help links only — no other-member peeks. */
+function alertHrefWhenMatchingLocked(href: string | null): string | null {
   if (!href) return null;
   if (
     href.startsWith("/app/chat")
@@ -52,7 +52,7 @@ export async function AlertsFeed() {
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
-  const marriageFixed = isMarriageFixed(workingProfileStatus(working));
+  const matchingLocked = matchingToolsLocked(workingProfileStatus(working));
   const media = createServiceClient() ?? supabase;
   const since = new Date();
   since.setMonth(since.getMonth() - 6);
@@ -154,7 +154,7 @@ export async function AlertsFeed() {
           when: alertWhen(note.created_at),
           createdAt: note.created_at,
           photo: publicMediaUrl(photoMap.get(note.match_profile_id ?? "")),
-          href: marriageFixed ? alertHrefWhenMarriageFixed(rawHref) : rawHref,
+          href: matchingLocked ? alertHrefWhenMatchingLocked(rawHref) : rawHref,
           kind: note.kind,
         };
       })}

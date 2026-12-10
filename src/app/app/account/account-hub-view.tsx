@@ -4,12 +4,12 @@ import { HouseCrest } from "@/components/house-crest";
 import { accountGroupsForStatus } from "@/lib/account/hub";
 import { unreadLabel } from "@/lib/match/chat-ui";
 import type { PlanMark } from "@/lib/membership/account-plan";
-import { marriageFixedAccessCopy } from "@/lib/profile/visibility";
+import { listingLockAccessCopy, listingLockKind, type ListingLockKind } from "@/lib/profile/visibility";
 
 export type AccountProfileChip = { label: string; href?: string; switchable?: boolean };
 
 export function AccountHubView({
-  profile, planMarks, live, staff, openRequests, loadFailed, marriageFixed = false,
+  profile, planMarks, live, staff, openRequests, loadFailed, listingStatus = null,
 }: {
   profile: AccountProfileChip | null;
   planMarks: PlanMark[];
@@ -17,10 +17,11 @@ export function AccountHubView({
   staff: boolean;
   openRequests: number;
   loadFailed: boolean;
-  marriageFixed?: boolean;
+  listingStatus?: string | null;
 }) {
-  const groups = accountGroupsForStatus(marriageFixed ? "married" : "active");
-  const marriedCopy = marriageFixedAccessCopy();
+  const lockKind: ListingLockKind | null = listingLockKind(listingStatus);
+  const groups = accountGroupsForStatus(listingStatus);
+  const lockCopy = lockKind ? listingLockAccessCopy(lockKind) : null;
   const profileName = profile ? (
     <>
       <span>Profile</span>
@@ -66,8 +67,8 @@ export function AccountHubView({
       {loadFailed ? (
         <p className="browse-flash is-warn" role="status">Couldn’t load all your profile and membership details. Refresh to try again.</p>
       ) : null}
-      {marriageFixed ? (
-        <p className="browse-flash" role="status">{marriedCopy.home}</p>
+      {lockCopy ? (
+        <p className="browse-flash" role="status">{lockCopy.home}</p>
       ) : null}
       {!staff ? (
         <div className="account-hub-board">

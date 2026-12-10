@@ -89,6 +89,26 @@ describe("Settings save action", () => {
     expect(mocks.revalidate).not.toHaveBeenCalled();
   });
 
+  it("keeps marriage-fixed and Closed privacy controls read only", async () => {
+    for (const status of ["married", "banned"] as const) {
+      vi.resetAllMocks();
+      const { writes } = setup({
+        row: {
+          id: "mine",
+          status,
+          created_by: "owner",
+          ...Object.fromEntries(PROFILE_SETTINGS_COLUMNS.map((column) => [column, null])),
+        },
+      });
+      await expect(saveProfileSettings(null, submission())).resolves.toMatchObject({
+        kind: "error",
+        message: expect.stringMatching(/privacy controls stay read only/i),
+      });
+      expect(writes).toEqual([]);
+      expect(mocks.audit).not.toHaveBeenCalled();
+    }
+  });
+
   it("does not reinterpret permission failures or touch another owner's profile", async () => {
     const failure = setup({ readError: { code: "42501", message: "permission denied for hide_from_cities" } });
     await expect(saveProfileSettings(null, submission())).resolves.toMatchObject({ kind: "error" });

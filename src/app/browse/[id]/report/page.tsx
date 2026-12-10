@@ -1,9 +1,9 @@
 import { reportProfile } from "@/app/app/safety/actions";
-import { MarriageFixedLock } from "@/components/marriage-fixed-lock";
+import { ListingLockPanel } from "@/components/marriage-fixed-lock";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { displayFirstName } from "@/lib/profile/options";
-import { isMarriageFixed, workingProfileStatus } from "@/lib/profile/visibility";
+import { listingLockKind, workingProfileStatus } from "@/lib/profile/visibility";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { BackLink } from "@/components/back-link";
 import { SafetyFlash } from "@/app/browse/safety-flash";
@@ -29,10 +29,11 @@ export default async function ReportProfilePage({ params, searchParams }: {
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
-  if (isMarriageFixed(workingProfileStatus(working))) {
+  const lockKind = listingLockKind(workingProfileStatus(working));
+  if (lockKind) {
     return (
       <PageShell>
-        <MarriageFixedLock surface="profile" />
+        <ListingLockPanel kind={lockKind} surface="profile" />
       </PageShell>
     );
   }

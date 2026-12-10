@@ -1,7 +1,7 @@
 "use server";
 
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { isMarriageFixed, workingProfileStatus } from "@/lib/profile/visibility";
+import { matchingToolsLocked, workingProfileStatus } from "@/lib/profile/visibility";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { writeAudit } from "@/lib/desk/audit";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -17,7 +17,7 @@ async function member() {
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
-  if (isMarriageFixed(workingProfileStatus(working))) redirect("/app/account");
+  if (matchingToolsLocked(workingProfileStatus(working))) redirect("/app/account");
   return { db: createServiceClient() ?? supabase, me, id: working.id };
 }
 
@@ -82,7 +82,7 @@ export async function unblockProfile(ownerId: string, targetId: string) {
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
-  if (isMarriageFixed(workingProfileStatus(working))) redirect("/app/account");
+  if (matchingToolsLocked(workingProfileStatus(working))) redirect("/app/account");
   const id = working.id;
   if (id !== ownerId || !targetId) redirect("/app/blocked?safety=unblock_error");
 

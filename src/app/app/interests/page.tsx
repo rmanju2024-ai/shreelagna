@@ -18,8 +18,8 @@ import { publicMediaUrl, type PrimaryPhotoRow } from "@/lib/match/inbox-card";
 import { yearsFromDob } from "@/lib/profile/completeness";
 import { formatHeightImperial } from "@/lib/profile/match-compare";
 import { displayFirstName } from "@/lib/profile/options";
-import { MarriageFixedLock } from "@/components/marriage-fixed-lock";
-import { isListedProfileStatus, isMarriageFixed, workingProfileStatus } from "@/lib/profile/visibility";
+import { ListingLockPanel } from "@/components/marriage-fixed-lock";
+import { isListedProfileStatus, listingLockKind, workingProfileStatus } from "@/lib/profile/visibility";
 import { profileOpenHref } from "@/lib/ui/dismiss";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
@@ -99,11 +99,11 @@ export async function InterestsView({ only, feedback }: {
   const working = await requireWorkingProfile(supabase, me);
   const myId = working.id;
   const workingStatus = workingProfileStatus(working);
-  const marriageLocked = isMarriageFixed(workingStatus);
+  const lockKind = listingLockKind(workingStatus);
   const holdLocked = workingStatus === "on_hold";
   after(() => expireStaleInterestsForMember(working.id));
 
-  if (marriageLocked) {
+  if (lockKind) {
     return (
       <PageShell>
         <div className="inbox-unified">
@@ -111,7 +111,7 @@ export async function InterestsView({ only, feedback }: {
             <InboxSwitcher active="likes" />
           </Suspense>
         </div>
-        <MarriageFixedLock surface="interests" />
+        <ListingLockPanel kind={lockKind} surface="interests" />
       </PageShell>
     );
   }

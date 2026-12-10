@@ -12,7 +12,7 @@ import { parkHouseProfiles } from "@/lib/profile/house-account";
 import { displayFirstName, profileKindLabel } from "@/lib/profile/options";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { workingProfileId } from "@/lib/profile/working-profile";
-import { isMarriageFixed, marriageFixedAccessCopy } from "@/lib/profile/visibility";
+import { listingLockAccessCopy, listingLockKind, matchingToolsLocked } from "@/lib/profile/visibility";
 import { memberHoldGuide } from "@/lib/desk/media-review";
 import { recordCollapsibleNotice, recordStaffReviewNotice } from "@/lib/notify/house-notice";
 import { DismissHomeNotice, type HomeNoticeTarget } from "@/components/home/dismiss-home-notice";
@@ -253,22 +253,24 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
     .filter(Boolean)
     .join(" ");
   const notes: HomePoint[] = [...holdPoints];
-  const marriedCopy = marriageFixedAccessCopy();
   for (const row of listed) {
-    if (!isMarriageFixed(row.status) || seenHold.has(`married:${row.id}`)) continue;
-    seenHold.add(`married:${row.id}`);
+    const lockKind = listingLockKind(row.status);
+    if (!lockKind || seenHold.has(`lock:${row.id}`)) continue;
+    seenHold.add(`lock:${row.id}`);
+    const lockCopy = listingLockAccessCopy(lockKind);
     notes.unshift({
       profileId: row.id,
-      id: `married-${row.id}`,
-      text: marriedCopy.home,
-      mark: marriedCopy.title,
+      id: `lock-${row.id}`,
+      text: lockCopy.home,
+      mark: lockCopy.title,
       actions: [
         { href: `/app/profiles/${row.id}`, label: "Open profile" },
+        ...(lockKind === "closed" ? [{ href: "/about?tab=help", label: "Help & support" }] : []),
         ...(listed.length > 1 && row.id === working ? [{ href: "/?pick=1", label: "Switch profile" }] : []),
       ],
     });
   }
-  if (working && finishText && !isMarriageFixed(listed.find((row) => row.id === working)?.status)) {
+  if (working && finishText && !matchingToolsLocked(listed.find((row) => row.id === working)?.status)) {
     notes.unshift({
       profileId: working,
       id: "finish",

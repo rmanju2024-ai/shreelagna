@@ -86,18 +86,24 @@ describe("linked Account Hub pages", () => {
     expect(screen.getByRole("link", { name: "Blocked profiles" }).getAttribute("href")).toBe("/app/blocked");
   });
 
-  it("locks shortlist, blocked, and safety pages after Marriage fixed", async () => {
-    mocks.working = { id: "mine", listed: [{ id: "mine", status: "married" }] };
-    for (const page of [
-      await ShortlistPage({ searchParams }),
-      await BlockedProfilesPage({ searchParams }),
-      await SafetyPage({ searchParams }),
-    ]) {
-      cleanup();
-      render(page);
-      expect(screen.getByRole("heading", { name: "Marriage fixed" })).toBeTruthy();
-      expect(screen.getByRole("link", { name: "Back to Home" }).getAttribute("href")).toBe("/app");
-      expect(screen.queryByRole("link", { name: "Open Discover" })).toBeNull();
+  it("locks shortlist, blocked, and safety pages after Marriage fixed or Closed", async () => {
+    for (const [status, title, secondary] of [
+      ["married", "Marriage fixed", "Account"],
+      ["banned", "Closed", "Help & support"],
+    ] as const) {
+      mocks.working = { id: "mine", listed: [{ id: "mine", status }] };
+      for (const page of [
+        await ShortlistPage({ searchParams }),
+        await BlockedProfilesPage({ searchParams }),
+        await SafetyPage({ searchParams }),
+      ]) {
+        cleanup();
+        render(page);
+        expect(screen.getByRole("heading", { name: title })).toBeTruthy();
+        expect(screen.getByRole("link", { name: "Back to Home" }).getAttribute("href")).toBe("/app");
+        expect(screen.getByRole("link", { name: secondary })).toBeTruthy();
+        expect(screen.queryByRole("link", { name: "Open Discover" })).toBeNull();
+      }
     }
   });
 });

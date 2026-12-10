@@ -4,7 +4,7 @@ import { ChatIcon } from "@/components/chat-icon";
 import { openChatCount, threadIdWith } from "@/app/app/chat/chat-sidebar";
 import { LiveRefresh } from "@/components/live-refresh";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { isMarriageFixed, marriageFixedAccessCopy } from "@/lib/profile/visibility";
+import { listingLockAccessCopy, listingLockKind } from "@/lib/profile/visibility";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { btnPrimary } from "@/lib/ui/classes";
 
@@ -24,22 +24,22 @@ export default async function ChatListPage({
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
-  const married = isMarriageFixed(working.listed.find((row) => row.id === working.id)?.status);
-  const marriedCopy = marriageFixedAccessCopy();
+  const lockKind = listingLockKind(working.listed.find((row) => row.id === working.id)?.status);
+  const lockCopy = lockKind ? listingLockAccessCopy(lockKind) : null;
   // Share the sidebar cache so this pane does not flash “pick a match” for 10s while chats load.
   const count = await openChatCount();
-  if (married) {
+  if (lockCopy) {
     return (
       <>
         <LiveRefresh table="messages" />
-        <section className="wc-welcome" aria-label={marriedCopy.title}>
+        <section className="wc-welcome" aria-label={lockCopy.title}>
           <div>
             <ChatIcon />
-            <h2>{marriedCopy.title}</h2>
-            <p>{count ? marriedCopy.chatWelcome : marriedCopy.inbox}</p>
+            <h2>{lockCopy.title}</h2>
+            <p>{count ? lockCopy.chatWelcome : lockCopy.inbox}</p>
             <p>
-              <Link href="/app" className={btnPrimary}>
-                Back to Home
+              <Link href={lockKind === "closed" ? "/about?tab=help" : "/app"} className={btnPrimary}>
+                {lockKind === "closed" ? "Help & support" : "Back to Home"}
               </Link>
             </p>
           </div>

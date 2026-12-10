@@ -4,6 +4,7 @@ import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { canEditMemberProfile, isStaffRole } from "@/lib/desk/access";
 import { parkHouseProfiles } from "@/lib/profile/house-account";
 import { isProfileEditTarget, portraitTabForSection } from "@/lib/profile/sections";
+import { matchingToolsLocked } from "@/lib/profile/visibility";
 import { createServiceClient } from "@/lib/supabase/server";
 import { notFound, redirect } from "next/navigation";
 
@@ -34,22 +35,23 @@ export default async function ProfilePage({
   const showForm = Boolean(query.error) || query.edit === "1";
 
   if (!showForm) {
-    let peek = (await db.from("profiles").select("id, created_by").eq("id", id).maybeSingle()).data;
+    let peek = (await db.from("profiles").select("id, created_by, status").eq("id", id).maybeSingle()).data;
     if (!peek && /^(SL\d{6,}|MC-[A-Z]{2}-[FMX]-\d{6,8})$/i.test(id)) {
-      peek = (await db.from("profiles").select("id, created_by").eq("member_code", id.toUpperCase()).maybeSingle()).data;
+      peek = (await db.from("profiles").select("id, created_by, status").eq("member_code", id.toUpperCase()).maybeSingle()).data;
     }
     if (peek && peek.created_by === me.id && house) {
       await parkHouseProfiles(db, me.id, me.role);
       redirect("/");
     }
     if (peek && peek.created_by === me.id) {
+      const locked = matchingToolsLocked(peek.status);
       const { BrowseProfileView } = await import("@/app/browse/browse-profile-view");
       return (
         <PageShell full>
           <BrowseProfileView
             params={Promise.resolve({ id: String(peek.id) })}
             searchParams={Promise.resolve({})}
-            editHref={`/app/profiles/${peek.id}?edit=1`}
+            editHref={locked ? undefined : `/app/profiles/${peek.id}?edit=1`}
           />
         </PageShell>
       );
@@ -93,6 +95,11 @@ export default async function ProfilePage({
     ? { data: { id: me.id, email: me.email, role: me.role } }
     : await db.from("app_users").select("id, email, role").eq("id", profile.created_by).maybeSingle();
   if (!own && !canEditMemberProfile(me, owner)) notFound();
+  const locked = matchingToolsLocked(typeof profile.status === "string" ? profile.status : null);
+  // Members keep a read-only view after Marriage fixed / Closed; desk may still open edit.
+  if (showForm && locked && own && !house) {
+    redirect(`/app/profiles/${profile.id}`);
+  }
 
   const photos = (mediaRows ?? []).filter((m) => m.kind === "photo");
   const video = (mediaRows ?? []).find((m) => m.kind === "video") ?? null;
@@ -133,6 +140,7 @@ export default async function ProfilePage({
         initialTab={portraitTabForSection(query.tab) ?? query.tab}
         loginEmail={owner?.email ?? me.email}
         deskReview={house}
+        readOnly={locked && own && !house}
       />
     </PageShell>
   );

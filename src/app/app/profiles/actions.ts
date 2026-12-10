@@ -15,7 +15,7 @@ import { loadFormLists } from "@/lib/profile/load-form-lists";
 import { ABOUT_MAX, ABOUT_MIN, FAMILY_NOTE_MAX, aboutPlainText } from "@/lib/profile/about-html";
 import { contactViewedCopy, interestReceivedCopy, interestSentCopy } from "@/lib/match/alert-copy";
 import { contactMayRelease, parseContactReleaseMode } from "@/lib/match/profile-settings";
-import { isMarriageFixed } from "@/lib/profile/visibility";
+import { matchingToolsLocked } from "@/lib/profile/visibility";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { contactRevealPlanError } from "@/lib/match/contact-access";
@@ -86,7 +86,11 @@ async function loadEditableProfile(
 ) {
   const { data } = await supabase.from("profiles").select("*").eq("id", profileId).maybeSingle();
   if (!data) return null;
-  if (data.created_by === me.id) return data;
+  if (data.created_by === me.id) {
+    // Marriage-fixed / Closed member profiles stay view-only; desk can still edit.
+    if (matchingToolsLocked(data.status) && !isStaffRole(me.role)) return null;
+    return data;
+  }
   if (!isStaffRole(me.role)) return null;
   const { data: owner } = await supabase.from("app_users").select("role").eq("id", data.created_by).maybeSingle();
   if (!canEditMemberProfile(me, { id: data.created_by, role: owner?.role })) return null;
@@ -394,6 +398,9 @@ export async function saveProfile(formData: FormData) {
     prior = row as Record<string, unknown>;
     if (row.created_by === me.id) {
       target = row;
+      if (matchingToolsLocked(row.status)) {
+        redirect(`/app/profiles/${row.id}`);
+      }
       if (memberCode && row.member_code && memberCode !== row.member_code) {
         redirect(`/app/profiles/${row.id}?error=${encodeURIComponent("This profile belongs to another member ID.")}&edit=1`);
       }
@@ -671,7 +678,7 @@ export async function saveShortlist(profileId: string, want: boolean): Promise<{
   const db = createServiceClient() ?? supabase;
   if (want) {
     const { data: mine } = await db.from("profiles").select("status").eq("id", me.active_profile_id).maybeSingle();
-    if (isMarriageFixed(mine?.status)) return { ok: false, on: false };
+    if (matchingToolsLocked(mine?.status)) return { ok: false, on: false };
   }
   const { data: existing } = await db
     .from("profile_shortlists")

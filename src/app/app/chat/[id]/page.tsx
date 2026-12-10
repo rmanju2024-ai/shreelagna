@@ -11,7 +11,7 @@ import { hasAcceptedInterest, pairCanChat } from "@/lib/match/interest-status";
 import { loadMembership } from "@/lib/membership/load";
 import { displayFirstName } from "@/lib/profile/options";
 import { profileOpenHref } from "@/lib/ui/dismiss";
-import { canSearchFamilies, isMarriageFixed, marriageFixedAccessCopy } from "@/lib/profile/visibility";
+import { canSearchFamilies, listingLockAccessCopy, listingLockKind, matchingToolsLocked } from "@/lib/profile/visibility";
 import { loadBlockedProfileIds, loadStaffBlockedProfileIds } from "@/lib/safety/blocked";
 import { safetyChatFrozenBanner, safetyMatchHeldBanner } from "@/lib/safety/outcome-copy";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
@@ -42,9 +42,10 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
     .in("id", [thread.profile_a, thread.profile_b]);
   const mine = mineRows?.find((row) => row.id === working.id) ?? null;
   const held = mine?.status === "on_hold";
-  const married = isMarriageFixed(mine?.status);
-  if (!mine || (!canSearchFamilies(mine.status) && !held && !married)) notFound();
-  const marriedCopy = marriageFixedAccessCopy();
+  const lockKind = listingLockKind(mine?.status);
+  const matchingLocked = matchingToolsLocked(mine?.status);
+  if (!mine || (!canSearchFamilies(mine.status) && !held && !matchingLocked)) notFound();
+  const lockCopy = lockKind ? listingLockAccessCopy(lockKind) : null;
 
   const otherId = mine.id === thread.profile_a ? thread.profile_b : thread.profile_a;
   const openedAt = new Date().toISOString();
@@ -97,7 +98,7 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
     loadStaffBlockedProfileIds(db, [mine.id]),
   ]);
   const staffHold = staffBlocked.has(otherId);
-  const readOnlyBlock = (blocked.has(otherId) && !staffHold) || Boolean(held) || married;
+  const readOnlyBlock = (blocked.has(otherId) && !staffHold) || Boolean(held) || matchingLocked;
   const acceptedPair = hasAcceptedInterest(interestRows ?? [], mine.id, otherId);
   const chatLive = myAccess.live || acceptedPair;
   const otherOpen = Boolean(other && (other.status === "active" || readOnlyBlock));
@@ -125,7 +126,7 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
         myProfileId={mine.id}
         peerName={name}
         peerPhoto={photo}
-        peerHref={staffHold || married ? null : profileOpenHref(otherId, "chat")}
+        peerHref={staffHold || matchingLocked ? null : profileOpenHref(otherId, "chat")}
         presence={presence}
         online={online}
         needPlan={!thread.frozen && !staffHold && !chatLive}
@@ -147,8 +148,8 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
         canDeleteThread
         readOnly={readOnlyBlock}
         readOnlyNote={
-          married
-            ? marriedCopy.chatClosed
+          lockCopy
+            ? lockCopy.chatClosed
             : held
               ? "Your profile is on hold. Messaging opens again after staff review."
               : blocked.has(otherId) && !staffHold
@@ -157,8 +158,8 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
         }
         frozen={Boolean(thread.frozen) || staffHold}
         closedNote={
-          married ? (
-            <p className="salon-closed">{marriedCopy.chatClosed}</p>
+          lockCopy ? (
+            <p className="salon-closed">{lockCopy.chatClosed}</p>
           ) : held ? (
             <p className="salon-closed">Your profile is on hold. You can still read this chat; sending opens again after staff review.</p>
           ) : thread.frozen ? (

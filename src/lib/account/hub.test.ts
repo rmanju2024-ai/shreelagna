@@ -15,17 +15,19 @@ describe("account hub", () => {
     expect(hrefs).toContain("/about?tab=faq");
   });
 
-  it("hides matching and safety tools from the hub after Marriage fixed", () => {
-    const hrefs = accountGroupsForStatus("married").flatMap((group) => group.items.map((item) => item.href));
-    expect(hrefs).toContain("/app");
-    expect(hrefs).toContain("/app/settings");
-    expect(hrefs).toContain("/app/plans");
-    expect(hrefs).toContain("/app/settings/closing");
-    expect(hrefs).toContain("/contact");
-    expect(hrefs).not.toContain("/app/shortlist");
-    expect(hrefs).not.toContain("/app/blocked");
-    expect(hrefs).not.toContain("/app/safety");
-    expect(hrefs).not.toContain("/app/verification");
+  it("hides matching and safety tools from the hub after Marriage fixed or Closed", () => {
+    for (const status of ["married", "banned"] as const) {
+      const hrefs = accountGroupsForStatus(status).flatMap((group) => group.items.map((item) => item.href));
+      expect(hrefs, status).toContain("/app");
+      expect(hrefs, status).toContain("/app/settings");
+      expect(hrefs, status).toContain("/app/plans");
+      expect(hrefs, status).toContain("/app/settings/closing");
+      expect(hrefs, status).toContain("/contact");
+      expect(hrefs, status).not.toContain("/app/shortlist");
+      expect(hrefs, status).not.toContain("/app/blocked");
+      expect(hrefs, status).not.toContain("/app/safety");
+      expect(hrefs, status).not.toContain("/app/verification");
+    }
   });
 
   it("only appends a missing surname and does not invent a profile name", () => {

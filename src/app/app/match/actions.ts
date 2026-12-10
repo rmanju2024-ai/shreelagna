@@ -9,7 +9,7 @@ import { settingsPauseChange, settingsPayloadFromForm, type SettingsSaveResult }
 import { loadSettingsProfile } from "@/lib/match/settings-profile";
 import { orderedProfilePair, pairCanChat, hasAcceptedInterest, isStalePending, trimDeclineReason } from "@/lib/match/interest-status";
 import { loadMembership } from "@/lib/membership/load";
-import { canSearchFamilies } from "@/lib/profile/visibility";
+import { canSearchFamilies, listingLockAccessCopy, listingLockKind, matchingToolsLocked } from "@/lib/profile/visibility";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { loadHouseReady, viewerEmailVerified } from "@/lib/profile/house-ready";
 import { displayFirstName } from "@/lib/profile/options";
@@ -224,6 +224,10 @@ async function updateProfileSettings(formData: FormData, privacyOnly = false): P
   if (typeof profileId !== "string" || !profileId) return saveError;
   const { profile, error } = await loadSettingsProfile(supabase, me.id, profileId);
   if (error || !profile) return saveError;
+  const lockKind = listingLockKind(profile.status);
+  if (lockKind) {
+    return { kind: "error", message: listingLockAccessCopy(lockKind).settings };
+  }
 
   const settings = settingsPayloadFromForm(formData, profile, privacyOnly);
   if (!settings) return { kind: "error", message: "Choose a contact release option and save again." };

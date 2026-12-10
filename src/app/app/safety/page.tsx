@@ -1,10 +1,10 @@
 import { SafetyFlash } from "@/app/browse/safety-flash";
 import { BackToAccount } from "@/components/back-to-account";
-import { MarriageFixedLock } from "@/components/marriage-fixed-lock";
+import { ListingLockPanel } from "@/components/marriage-fixed-lock";
 import Link from "next/link";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { isMarriageFixed, workingProfileStatus } from "@/lib/profile/visibility";
+import { listingLockKind, workingProfileStatus } from "@/lib/profile/visibility";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { formatIstDate, parseInstant } from "@/lib/time/ist";
 import { redirect } from "next/navigation";
@@ -33,11 +33,12 @@ export default async function SafetyPage({ searchParams }: { searchParams: Promi
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
-  if (isMarriageFixed(workingProfileStatus(working))) {
+  const lockKind = listingLockKind(workingProfileStatus(working));
+  if (lockKind) {
     return (
       <PageShell>
         <BackToAccount />
-        <MarriageFixedLock surface="safety" />
+        <ListingLockPanel kind={lockKind} surface="safety" />
       </PageShell>
     );
   }

@@ -8,7 +8,7 @@ import { ChatFrame } from "@/app/app/chat/chat-thread-list";
 import { InboxSwitcher, InboxSwitcherNav } from "@/components/inbox-switcher";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { isMarriageFixed, marriageFixedAccessCopy } from "@/lib/profile/visibility";
+import { listingLockAccessCopy, listingLockKind } from "@/lib/profile/visibility";
 import { resolveWorkingProfile } from "@/lib/profile/working-profile";
 import { btnPrimary } from "@/lib/ui/classes";
 import "@/app/app/chat/salon-chat.css";
@@ -49,8 +49,8 @@ export default async function ChatLayout({ children }: { children: React.ReactNo
   }
 
   const workingStatus = working.listed.find((row) => row.id === working.id)?.status;
-  const married = isMarriageFixed(workingStatus);
-  const marriedCopy = marriageFixedAccessCopy();
+  const lockKind = listingLockKind(workingStatus);
+  const lockCopy = lockKind ? listingLockAccessCopy(lockKind) : null;
 
   return (
     <PageShell bleed>
@@ -61,10 +61,12 @@ export default async function ChatLayout({ children }: { children: React.ReactNo
         <Suspense fallback={null}>
           <ProfileFinishBanner />
         </Suspense>
-        {married ? (
+        {lockCopy ? (
           <p className="browse-flash" role="status">
-            {marriedCopy.inbox}{" "}
-            <Link href="/app">Back to Home</Link>
+            {lockCopy.inbox}{" "}
+            <Link href={lockKind === "closed" ? "/about?tab=help" : "/app"}>
+              {lockKind === "closed" ? "Help & support" : "Back to Home"}
+            </Link>
           </p>
         ) : null}
         <ChatFrame>

@@ -3,6 +3,10 @@ import {
   canBrowseDiscover,
   canSearchFamilies,
   isMarriageFixed,
+  isStaffClosed,
+  listingLockAccessCopy,
+  listingLockKind,
+  matchingToolsLocked,
   marriageFixedAccessCopy,
   canViewProfile,
   isListedProfileStatus,
@@ -186,8 +190,23 @@ describe("visibility", () => {
     expect(copy.verification).toMatch(/Verification stays closed/i);
     expect(copy.blocked).toMatch(/blocked-profile management stays closed/i);
     expect(copy.profile).toMatch(/other member profiles stay closed/i);
+    expect(copy.profileEdit).toMatch(/read only/i);
+    expect(copy.settings).toMatch(/privacy controls stay read only/i);
     expect(copy.chatClosed).toMatch(/sending stays closed/i);
     expect(copy.chatWelcome).toMatch(/Earlier conversations stay here/i);
+  });
+
+  it("locks Closed (banned) profiles like Marriage fixed, with house copy", () => {
+    expect(isStaffClosed("banned")).toBe(true);
+    expect(matchingToolsLocked("banned")).toBe(true);
+    expect(matchingToolsLocked("married")).toBe(true);
+    expect(matchingToolsLocked("hidden")).toBe(false);
+    expect(listingLockKind("banned")).toBe("closed");
+    const copy = listingLockAccessCopy("closed");
+    expect(copy.title).toBe("Closed");
+    expect(copy.home).toMatch(/closed by the house/i);
+    expect(copy.discover).toMatch(/Discover is closed/i);
+    expect(copy.settings).toMatch(/privacy controls stay read only/i);
   });
 
   it("lets sent or received interest open a paused profile they already know", () => {
@@ -215,11 +234,22 @@ describe("visibility", () => {
     ).toBe(true);
   });
 
-  it("blocks marriage-fixed viewers from other profiles even with an interest link", () => {
+  it("blocks marriage-fixed and Closed viewers from other profiles even with an interest link", () => {
     expect(
       canViewProfile({
         viewerType: "vara",
         viewerStatus: "married",
+        targetType: "vadhu",
+        targetStatus: "active",
+        isOwner: false,
+        isStaff: false,
+        linkedByInterest: true,
+      }),
+    ).toBe(false);
+    expect(
+      canViewProfile({
+        viewerType: "vara",
+        viewerStatus: "banned",
         targetType: "vadhu",
         targetStatus: "active",
         isOwner: false,

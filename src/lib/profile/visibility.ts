@@ -18,6 +18,27 @@ export function isMarriageFixed(status: string | null | undefined): boolean {
   return status === "married";
 }
 
+/** Staff Closed listing (`banned` in DB) — house shut the profile for policy/safety. */
+export function isStaffClosed(status: string | null | undefined): boolean {
+  return status === "banned";
+}
+
+/**
+ * Matching / privacy tools stay locked for Marriage fixed and staff Closed.
+ * Pause (hidden) is separate — members can still match after they unpause.
+ */
+export function matchingToolsLocked(status: string | null | undefined): boolean {
+  return isMarriageFixed(status) || isStaffClosed(status);
+}
+
+export type ListingLockKind = "married" | "closed";
+
+export function listingLockKind(status: string | null | undefined): ListingLockKind | null {
+  if (isMarriageFixed(status)) return "married";
+  if (isStaffClosed(status)) return "closed";
+  return null;
+}
+
 /**
  * Chat / interest-side activity: draft, review, live, or self-hidden.
  * House hold (on_hold) is excluded so messaging stays locked until staff release.
@@ -48,8 +69,8 @@ export function canViewProfile(args: {
   if (args.isOwner) return true;
   if (args.targetOwnerIsAdmin && !args.viewerIsAdmin) return false;
   if (args.isStaff) return true;
-  // Marriage-fixed viewers stay out of other profiles — even past interest links.
-  if (args.viewerStatus != null && isMarriageFixed(args.viewerStatus)) return false;
+  // Marriage-fixed / Closed viewers stay out of other profiles — even past interest links.
+  if (args.viewerStatus != null && matchingToolsLocked(args.viewerStatus)) return false;
   if (args.linkedByInterest && (isListedProfileStatus(args.targetStatus) || args.targetStatus === "hidden")) {
     return true;
   }
@@ -87,7 +108,7 @@ export function profileUnavailableCopy(reason: ProfileUnavailableReason): { titl
   };
 }
 
-export type MarriageFixedSurface =
+export type ListingLockSurface =
   | "home"
   | "discover"
   | "inbox"
@@ -98,17 +119,43 @@ export type MarriageFixedSurface =
   | "safety"
   | "verification"
   | "blocked"
-  | "profile";
+  | "profile"
+  | "profileEdit"
+  | "settings";
 
-/** Account hub rows that no longer apply after Marriage fixed. */
-export const MARRIAGE_FIXED_HIDDEN_ACCOUNT_HREFS = [
+/** @deprecated Use ListingLockSurface */
+export type MarriageFixedSurface = ListingLockSurface;
+
+/** Account hub rows that no longer apply after matching tools lock. */
+export const MATCHING_LOCKED_HIDDEN_ACCOUNT_HREFS = [
   "/app/shortlist",
   "/app/blocked",
   "/app/safety",
   "/app/verification",
 ] as const;
 
-export function marriageFixedAccessCopy(): Record<"title" | MarriageFixedSurface, string> {
+/** @deprecated Use MATCHING_LOCKED_HIDDEN_ACCOUNT_HREFS */
+export const MARRIAGE_FIXED_HIDDEN_ACCOUNT_HREFS = MATCHING_LOCKED_HIDDEN_ACCOUNT_HREFS;
+
+export function listingLockAccessCopy(kind: ListingLockKind): Record<"title" | ListingLockSurface, string> {
+  if (kind === "closed") {
+    return {
+      title: "Closed",
+      home: "This profile is closed by the house. Matching tools stay closed. You can still use Account, open Help & support, and switch to another profile if you have one.",
+      discover: "This profile is closed, so Discover is closed.",
+      inbox: "This profile is closed, so new chat stays closed. You can still read earlier conversations.",
+      interests: "This profile is closed, so Interests stay closed.",
+      chatClosed: "This profile is closed. You can still read this chat; sending stays closed.",
+      chatWelcome: "This profile is closed. Earlier conversations stay here to read; new chat stays closed.",
+      shortlist: "This profile is closed, so Shortlist stays closed.",
+      safety: "This profile is closed, so Safety centre matching tools stay closed. Use Help & support if you need staff.",
+      verification: "This profile is closed, so Verification stays closed.",
+      blocked: "This profile is closed, so blocked-profile management stays closed.",
+      profile: "This profile is closed, so other member profiles stay closed.",
+      profileEdit: "This profile is closed, so the profile stays read only. You can still open it to view.",
+      settings: "This profile is closed, so privacy controls stay read only.",
+    };
+  }
   return {
     title: "Marriage fixed",
     home: "Marriage is fixed for this profile. Matching tools stay closed. You can still use Account, open your own profile, and switch to another profile if you have one.",
@@ -123,7 +170,13 @@ export function marriageFixedAccessCopy(): Record<"title" | MarriageFixedSurface
     verification: "Marriage is fixed for this profile, so Verification stays closed.",
     blocked: "Marriage is fixed for this profile, so blocked-profile management stays closed.",
     profile: "Marriage is fixed for this profile, so other member profiles stay closed.",
+    profileEdit: "Marriage is fixed for this profile, so the profile stays read only. You can still open it to view.",
+    settings: "Marriage is fixed for this profile, so privacy controls stay read only.",
   };
+}
+
+export function marriageFixedAccessCopy(): Record<"title" | ListingLockSurface, string> {
+  return listingLockAccessCopy("married");
 }
 
 export function workingProfileStatus(working: {

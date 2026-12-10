@@ -1,4 +1,4 @@
-import { isMarriageFixed, MARRIAGE_FIXED_HIDDEN_ACCOUNT_HREFS } from "@/lib/profile/visibility";
+import { matchingToolsLocked, MATCHING_LOCKED_HIDDEN_ACCOUNT_HREFS } from "@/lib/profile/visibility";
 
 export const ACCOUNT_GROUPS = [
   {
@@ -46,10 +46,10 @@ export const ACCOUNT_GROUPS = [
   },
 ] as const;
 
-/** Drop matching/safety tools that no longer apply after Marriage fixed. */
+/** Drop matching/safety tools that no longer apply after Marriage fixed or Closed. */
 export function accountGroupsForStatus(status: string | null | undefined) {
-  if (!isMarriageFixed(status)) return ACCOUNT_GROUPS;
-  const hidden = new Set<string>(MARRIAGE_FIXED_HIDDEN_ACCOUNT_HREFS);
+  if (!matchingToolsLocked(status)) return ACCOUNT_GROUPS;
+  const hidden = new Set<string>(MATCHING_LOCKED_HIDDEN_ACCOUNT_HREFS);
   return ACCOUNT_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter((item) => !hidden.has(item.href)),

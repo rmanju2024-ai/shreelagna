@@ -15,7 +15,7 @@ import { loadFaithCatalog } from "@/lib/profile/load-form-lists";
 import { formatHeightImperial } from "@/lib/profile/match-compare";
 import { displayFirstName, profileKindLabel } from "@/lib/profile/options";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
-import { canBrowseDiscover, isMarriageFixed, marriageFixedAccessCopy, oppositeType } from "@/lib/profile/visibility";
+import { canBrowseDiscover, listingLockAccessCopy, listingLockKind, oppositeType } from "@/lib/profile/visibility";
 import { syncSingleActiveProfile, workingProfileId } from "@/lib/profile/working-profile";
 import { profileOpenHref } from "@/lib/ui/dismiss";
 import { Suspense } from "react";
@@ -153,9 +153,10 @@ async function BrowseFeed({
       if (!canBrowseDiscover(listedMine?.status)) {
         mine = await minePromise;
         noticeKind = "restricted";
-        notice = isMarriageFixed(listedMine?.status)
-          ? marriageFixedAccessCopy().discover
-          : "This profile cannot search right now.";
+        notice = (() => {
+          const lockKind = listingLockKind(listedMine?.status);
+          return lockKind ? listingLockAccessCopy(lockKind).discover : "This profile cannot search right now.";
+        })();
       } else if (filterPage && !showAll) {
         // Filter editor only needs the working profile + faith lookups — skip match RPCs.
         const [opened, faithEarly] = await Promise.all([minePromise, loadFaithCatalog()]);
