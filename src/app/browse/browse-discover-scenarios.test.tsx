@@ -138,6 +138,23 @@ describe("Discover happy path", () => {
     expect(edit.getAttribute("href")).toBe(ADVANCED_FILTER_HREF);
   });
 
+  it("keeps Smart / Nearby feed counts after Advanced Filter instead of resetting to zero", () => {
+    sessionStorage.setItem("mc-discover-feed-counts-v1", JSON.stringify({ smart: 12, nearby: 5, kundali: 3 }));
+    const { catalog, rows } = makeProfiles(2);
+    show({
+      catalog,
+      lists: { ...emptyLists(), custom: rows },
+      initialView: "custom",
+      initialFilters: EMPTY_BROWSE_FILTERS,
+      fullResults: true,
+      serverResults: { page: 1, pageSize: 10, total: 2 },
+    });
+    expect(screen.getByRole("tab", { name: /smart picks/i }).textContent).toMatch(/12/);
+    expect(screen.getByRole("tab", { name: /nearby/i }).textContent).toMatch(/5/);
+    expect(screen.getByRole("tab", { name: /kundali/i }).textContent).toMatch(/3/);
+    expect(screen.getByRole("tab", { name: /smart picks/i }).textContent).not.toMatch(/^.*\b0\b.*Smart/i);
+  });
+
   it("active custom filters summarize choices on the results head", () => {
     const filters = { ...EMPTY_BROWSE_FILTERS, ageMin: 25, ageMax: 32, city: ["Bengaluru"] };
     show({

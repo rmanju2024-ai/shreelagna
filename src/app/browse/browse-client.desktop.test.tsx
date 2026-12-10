@@ -117,15 +117,20 @@ describe("laptop Discover browsing", () => {
   });
 
   it("opens a tall results list with paging on a laptop", () => {
-    const { catalog, rows } = makeProfiles(11);
-    show({ catalog, lists: { ...emptyLists(), smart: rows }, fullResults: true });
+    const { catalog, rows } = makeProfiles(10);
+    show({
+      catalog,
+      lists: { ...emptyLists(), smart: rows },
+      fullResults: true,
+      serverResults: { page: 1, pageSize: 10, total: 11 },
+    });
     expect(screen.getByRole("heading", { level: 1, name: "Find your Bride" })).toBeTruthy();
     expect(screen.getByRole("tablist", { name: "Match categories" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /smart picks/i }).getAttribute("aria-selected")).toBe("true");
     expect(screen.queryByRole("link", { name: /preview/i })).toBeNull();
     expect(screen.getByRole("tab", { name: /advanced filter/i })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /next/i }));
-    expect(screen.getByRole("link", { name: /name 10/i })).toBeTruthy();
+    expect(screen.getByText("Page 1 of 2")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Next$/i }).getAttribute("href")).toContain("page=2");
   });
 
   it("lets a guest start from Discover without member rows", () => {

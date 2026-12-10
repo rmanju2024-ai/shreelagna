@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal, useFormStatus } from "react-dom";
-import { DISCOVER_ROW_WINDOW, discoverRowStart } from "@/app/browse/browse-client";
+import { DISCOVER_ROW_WINDOW, discoverRowStart } from "@/lib/ui/row-window";
 import { respondInterest } from "@/app/app/match/actions";
 import { DECLINE_REASON_MAX } from "@/lib/match/interest-status";
 import { SECTIONS, type SectionId } from "@/lib/match/likes-sections";

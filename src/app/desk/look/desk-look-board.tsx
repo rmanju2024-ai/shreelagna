@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { BrowseCard, type BrowseCardNote } from "@/app/browse/browse-card";
 import { BrowseFilterDesk } from "@/app/browse/browse-filter-desk";
-import { DISCOVER_RESULTS_PAGE_SIZE } from "@/app/browse/browse-client";
+import { DISCOVER_PAGE_SIZE as DISCOVER_RESULTS_PAGE_SIZE } from "@/lib/match/browse-query";
 import { EMPTY_BROWSE_FILTERS, profileFitsBrowse, type BrowseFilters } from "@/lib/match/browse-filters";
 import { pageCount, pageItems } from "@/lib/match/inbox-card";
 import { ACTIVE_DAYS, activityTier } from "@/lib/match/browse-priority";

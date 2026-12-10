@@ -8,7 +8,6 @@ import {
   DISCOVER_PREVIEW_LIMIT,
   discoverFeedHref,
   discoverResultsHref,
-  discoverRowStart,
 } from "./browse-client";
 import { EMPTY_BROWSE_FILTERS } from "@/lib/match/browse-filters";
 import type { BrowseView } from "@/lib/match/browse-match";
@@ -71,16 +70,6 @@ function show(extra: Partial<ComponentProps<typeof BrowseClient>> = {}) {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-});
-
-describe("discoverRowStart", () => {
-  it("steps one card and stops at the last full window", () => {
-    expect(discoverRowStart(0, 1, 11)).toBe(1);
-    expect(discoverRowStart(6, 1, 11)).toBe(7);
-    expect(discoverRowStart(7, 1, 11)).toBe(7);
-    expect(discoverRowStart(1, -1, 11)).toBe(0);
-    expect(discoverRowStart(0, -1, 11)).toBe(0);
-  });
 });
 
 describe("discoverResultsHref", () => {
@@ -189,16 +178,19 @@ describe("Discover feed", () => {
 
 describe("Discover results", () => {
   it("lists one category vertically with ten per page", () => {
-    const { catalog, rows } = makeProfiles(11);
-    show({ catalog, lists: { ...emptyLists(), smart: rows }, fullResults: true });
+    const { catalog, rows } = makeProfiles(10);
+    show({
+      catalog,
+      lists: { ...emptyLists(), smart: rows },
+      fullResults: true,
+      serverResults: { page: 1, pageSize: 10, total: 11 },
+    });
     expect(screen.getByRole("heading", { level: 1, name: "Find your Bride" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /smart picks/i }).getAttribute("aria-selected")).toBe("true");
     expect(screen.queryByRole("link", { name: /preview/i })).toBeNull();
     expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /name 10/i })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /next/i }));
-    expect(screen.getByRole("link", { name: /name 10/i })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /name 0/i })).toBeNull();
+    expect(screen.getByText("Page 1 of 2")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^Next$/i }).getAttribute("href")).toContain("page=2");
   });
 
   it("shows the member and error gates", () => {

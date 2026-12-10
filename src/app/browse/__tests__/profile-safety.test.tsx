@@ -9,7 +9,6 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push, back, replace }) }
 vi.mock("@/app/app/safety/actions", () => ({ blockProfile: vi.fn(), reportProfile: vi.fn() }));
 
 import { BackLink } from "@/components/back-link";
-import { PromoBubble } from "@/app/browse/promo-bubble";
 import { SafetyFlash } from "@/app/browse/safety-flash";
 import { SafetyProfileControl } from "@/app/app/safety/safety-profile-control";
 import { blockProfile } from "@/app/app/safety/actions";
@@ -128,23 +127,4 @@ describe("profile safety and close behaviour", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("promo bubble opens, closes and stays closed for the session", () => {
-    vi.useFakeTimers();
-    const { unmount } = render(<PromoBubble name="Asha" />);
-    expect(screen.queryByLabelText("Premium offer")).toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(4100);
-    });
-    expect(screen.getByText(/Asha could be your match/)).toBeTruthy();
-    expect(screen.getByText("Unlock premium ✨").getAttribute("href")).toBe("/app/plans");
-    fireEvent.click(screen.getByLabelText("Close"));
-    expect(screen.queryByText(/could be your match/)).toBeNull();
-    unmount();
-    render(<PromoBubble name="Asha" />);
-    act(() => {
-      vi.advanceTimersByTime(5000);
-    });
-    expect(screen.queryByLabelText("Premium offer")).toBeNull();
-    vi.useRealTimers();
-  });
 });

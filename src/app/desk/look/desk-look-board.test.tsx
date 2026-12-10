@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { BrowseCardNote } from "@/app/browse/browse-card";
 import { DeskLookBoard, noteFitsLook, sortLookNotes } from "./desk-look-board";
-import { DISCOVER_RESULTS_PAGE_SIZE } from "@/app/browse/browse-client";
+import { DISCOVER_PAGE_SIZE as DISCOVER_RESULTS_PAGE_SIZE } from "@/lib/match/browse-query";
 import { EMPTY_BROWSE_FILTERS } from "@/lib/match/browse-filters";
 
 afterEach(cleanup);
