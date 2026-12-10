@@ -29,7 +29,14 @@ vi.mock("@/lib/membership/load", () => ({
   fetchPendingPlanCode: mocks.pending,
   fetchPlans: mocks.fetchPlans,
 }));
+vi.mock("next/navigation", () => ({
+  redirect: (href: string) => { throw new Error(href); },
+  useRouter: () => ({ back: vi.fn(), replace: vi.fn() }),
+}));
 vi.mock("@/components/chrome-layout", () => ({ InnerShell: ({ children }: { children: ReactNode }) => <>{children}</> }));
+vi.mock("@/components/back-to-account", () => ({
+  BackToAccount: () => <nav aria-label="Close"><a href="/app/account">Close</a></nav>,
+}));
 vi.mock("./actions", () => ({ requestPlan: vi.fn() }));
 
 const expired: Membership = {
@@ -48,12 +55,15 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Plans page", () => {
-  it("shows which profile is renewing and never presents expired usage or add-ons as live", async () => {
+  it("shows a Renew section for the lapsed plan and never presents expired usage or add-ons as live", async () => {
     render(await PlansPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Priya")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Switch profile" }).getAttribute("href")).toBe("/?pick=1");
+    expect(screen.getByRole("heading", { name: "Renew" })).toBeTruthy();
     const renew = screen.getByRole("button", { name: "Renew Gold" });
+    expect(renew.closest(".plans-renew")).toBeTruthy();
     expect(renew.closest("form")?.querySelector('input[name="profile"]')?.getAttribute("value")).toBe("one");
+    expect(screen.getByText("Renew above to continue")).toBeTruthy();
     expect(screen.getByText("Ended on 2 Jan 2026")).toBeTruthy();
     expect(screen.queryByText("Active")).toBeNull();
     expect(screen.queryByRole("button", { name: /Five more/ })).toBeNull();
@@ -61,11 +71,12 @@ describe("Plans page", () => {
     expect(mocks.db.from).not.toHaveBeenCalled();
   });
 
-  it("shows the saved pending state without offering to resend the same request", async () => {
+  it("shows renew pending in the Renew section without offering to resend", async () => {
     mocks.pending.mockResolvedValue("gold");
     render(await PlansPage({ searchParams: Promise.resolve({}) }));
-    expect(screen.getByRole("status").textContent).toMatch(/Gold requested.*replaces this pending request/);
-    expect(screen.getByText("Request pending")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Renew" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toMatch(/Renew requested.*replaces this request/);
+    expect(screen.getByText("Renew pending above")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Renew Gold" })).toBeNull();
     expect(screen.getByRole("button", { name: "Request Silver" })).toBeTruthy();
   });

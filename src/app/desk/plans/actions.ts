@@ -108,8 +108,8 @@ async function writeMembership(
   ]);
   refresh();
   const message = {
-    confirm: addon ? "Five More added to the account." : "Plan confirmed and active.",
-    decline: "Request declined.",
+    confirm: addon ? "Five More added to the account." : "Plan approved and active.",
+    decline: "Request rejected.",
     grant: addon ? "Five More granted to the account." : "Plan granted and active.",
     extend: "Membership extended.",
     refund: "Membership cancelled and refund noted. No payment was sent.",

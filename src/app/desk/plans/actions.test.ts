@@ -49,7 +49,7 @@ describe("Desk membership actions", () => {
       .mockResolvedValueOnce({ data: saved, error: null })
       .mockResolvedValueOnce({ data: { outcome: "not_pending" }, error: null });
     const request = form({ operation: "confirm", id, plan: "gold", profile });
-    expect(await updatePlanMembership(null, request)).toEqual({ ok: true, message: "Plan confirmed and active." });
+    expect(await updatePlanMembership(null, request)).toEqual({ ok: true, message: "Plan approved and active." });
     expect(await updatePlanMembership(null, request)).toMatchObject({ ok: false });
     expect(mocks.rpc).toHaveBeenCalledWith("write_desk_membership", {
       p_operation: "confirm", p_membership_id: id, p_expected_plan_code: "gold", p_expected_profile_id: profile,

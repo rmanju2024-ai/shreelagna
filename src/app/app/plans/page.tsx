@@ -49,6 +49,11 @@ export default async function PlansPage({
   const catalog = plans.filter((plan) => plan.forSale && !plan.addon);
   const addons = plans.filter((plan) => plan.forSale && plan.addon);
   const pending = planByCode(pendingCode, plans);
+  const renewPlan = profile && !house && access.lapsed
+    ? (access.planCode ? planByCode(access.planCode, catalog) : null)
+    : null;
+  const showRenew = Boolean(profile && !house && access.lapsed);
+  const renewPending = Boolean(renewPlan && pendingCode === renewPlan.code);
   const requestError = error === "profile"
     ? "Your working profile changed. Review the profile shown here before you request a plan."
     : error === "unavailable"
@@ -127,11 +132,58 @@ export default async function PlansPage({
         {pendingCode === undefined ? (
           <p className="plans-msg is-error" role="status">Could not check your pending request. Refresh to try again.</p>
         ) : null}
-        {pendingCode ? (
+        {pendingCode && !renewPending ? (
           <p className="plans-msg wrap-anywhere" role="status">
             {pending ? `${pending.name} requested.` : "Plan requested."} Our team will contact you.
             {" "}Requesting another plan or add-on replaces this pending request.
           </p>
+        ) : null}
+
+        {showRenew && profile ? (
+          <section className="plans-renew" aria-labelledby="plans-renew-title">
+            <header className="plans-renew-head">
+              <p className="browse-kicker">Continue membership</p>
+              <h2 id="plans-renew-title">Renew</h2>
+              <p>
+                {renewPlan
+                  ? `Your ${renewPlan.name} cover ended. Renew it to restore interests and new contact details.`
+                  : "Your previous cover ended. Choose a plan below to continue, or renew once your last plan is back on sale."}
+              </p>
+            </header>
+            {renewPlan ? (
+              <article className={`plans-renew-hero ${planThemeClass(renewPlan.code)}`}>
+                <div className="plans-renew-copy">
+                  <span className="plans-renew-badge">{renewPending ? "Renew pending" : "Previous plan"}</span>
+                  <h3>{renewPlan.name}</h3>
+                  <p className="plans-price">{formatInr(renewPlan.priceInr)} <small>indicative · {renewPlan.months} months</small></p>
+                  <p className="plans-desc">{renewPlan.tagline}</p>
+                  <ul className="plans-benefits">
+                    {planBenefitLines(renewPlan.interestLimit).map((line) => (
+                      <li key={line}>✔ {line}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="plans-renew-cta">
+                  {renewPending ? (
+                    <p className="plans-renew-pending" role="status">
+                      Renew requested. Our team will contact you. Choosing another plan replaces this request.
+                    </p>
+                  ) : (
+                    <form action={requestPlan}>
+                      <input type="hidden" name="plan" value={renewPlan.code} />
+                      <input type="hidden" name="profile" value={profile.id} />
+                      <button type="submit" className="plans-btn is-primary plans-renew-btn">
+                        Renew {renewPlan.name}
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </article>
+            ) : null}
+            {catalog.some((plan) => plan.code !== renewPlan?.code) ? (
+              <p className="plans-renew-switch">Prefer a different cover? Request another plan in the catalog below.</p>
+            ) : null}
+          </section>
         ) : null}
 
         <ul className="plans-grid">
@@ -156,12 +208,14 @@ export default async function PlansPage({
           {catalog.map((plan) => {
             const on = access.live && access.planCode === plan.code;
             const asked = pendingCode === plan.code;
+            const isRenewTarget = Boolean(renewPlan && renewPlan.code === plan.code);
             return (
               <li key={plan.code} className={`plans-card ${planThemeClass(plan.code)}${plan.featured ? " is-featured" : ""}${on ? " is-active" : ""}`}>
                 <div className="plans-card-head">
                   <p className="plans-months">{plan.months} months</p>
                   <span className="plans-marks">
                     {on ? <span className="plans-mark is-live">Active</span> : null}
+                    {isRenewTarget ? <span className="plans-mark">Your last plan</span> : null}
                     {plan.featured ? <span className="plans-mark">Recommended</span> : null}
                   </span>
                 </div>
@@ -177,6 +231,8 @@ export default async function PlansPage({
                   <p className="plans-note">Staff and admin already have access.</p>
                 ) : on ? (
                   <p className="plans-status-badge">This plan is live</p>
+                ) : isRenewTarget ? (
+                  <p className="plans-note">{renewPending ? "Renew pending above" : "Renew above to continue"}</p>
                 ) : asked ? (
                   <p className="plans-note">Request pending</p>
                 ) : profile ? (
@@ -184,7 +240,7 @@ export default async function PlansPage({
                     <input type="hidden" name="plan" value={plan.code} />
                     <input type="hidden" name="profile" value={profile.id} />
                     <button type="submit" className={`plans-btn${plan.featured ? " is-primary" : ""}`}>
-                      {access.lapsed && access.planCode === plan.code ? `Renew ${plan.name}` : `Request ${plan.name}`}
+                      Request {plan.name}
                     </button>
                   </form>
                 ) : null}

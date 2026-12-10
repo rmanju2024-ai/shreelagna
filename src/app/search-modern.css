@@ -1848,6 +1848,79 @@ a.sx-tab.is-3d.sx-tab-filter {
 .plans-btn:hover { background: rgb(184 137 76 / 12%); }
 .plans-btn.is-primary { color: #fff; background: linear-gradient(135deg, #c2415a, #7c2d12); border: 0; }
 
+.plans-renew {
+  margin: 0 0.6rem 1.35rem;
+  padding: 1.15rem 1.2rem 1.25rem;
+  border-radius: 1.55rem;
+  color: #fff8e7;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(232 184 74 / 35%), transparent 55%),
+    linear-gradient(145deg, #5c1a14 0%, #9a3412 48%, #c2415a 100%);
+  box-shadow: 0 24px 48px -28px rgb(63 14 13 / 75%);
+}
+.plans-renew-head { margin-bottom: 0.95rem; }
+.plans-renew-head .browse-kicker { margin: 0; color: #ffe9a8; }
+.plans-renew-head h2 {
+  margin: 0.2rem 0 0.4rem;
+  font-size: clamp(1.55rem, 4vw, 2.1rem);
+  color: #fff8e7;
+  letter-spacing: -0.02em;
+}
+.plans-renew-head p { margin: 0; max-width: 38rem; color: #ffe9c7; font-size: 0.92rem; line-height: 1.45; }
+.plans-renew-hero {
+  display: grid;
+  gap: 1rem;
+  align-items: end;
+  padding: 1.05rem 1.1rem 1.15rem;
+  border-radius: 1.25rem;
+  border: 1px solid rgb(255 248 231 / 28%);
+  background: rgb(255 255 255 / 10%);
+  backdrop-filter: blur(8px);
+}
+@media (min-width: 720px) {
+  .plans-renew-hero { grid-template-columns: 1.4fr 0.85fr; }
+}
+.plans-renew-badge {
+  display: inline-block;
+  margin-bottom: 0.35rem;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #3f0e0d;
+  background: #ffe9a8;
+}
+.plans-renew-copy h3 { margin: 0; font-size: 1.55rem; color: #fff8e7; }
+.plans-renew-copy .plans-price { color: #fff8e7; }
+.plans-renew-copy .plans-price small,
+.plans-renew-copy .plans-desc { color: #ffe9c7; }
+.plans-renew-copy .plans-benefits { color: #fff8e7; }
+.plans-renew-cta { display: grid; gap: 0.55rem; align-content: end; }
+.plans-renew-btn {
+  min-height: 3rem;
+  font-size: 0.95rem;
+  box-shadow: 0 14px 28px -16px rgb(0 0 0 / 55%);
+}
+.plans-renew-pending {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 1rem;
+  font-weight: 800;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: #14532d;
+  background: #dcfce7;
+  border: 1px solid #4ade80;
+}
+.plans-renew-switch {
+  margin: 0.85rem 0 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #ffe9c7;
+}
+
 /* Shortlist toast message (replaces banner) */
 .shortlist-toast {
   position: fixed;

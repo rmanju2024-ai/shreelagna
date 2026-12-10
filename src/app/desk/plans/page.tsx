@@ -97,7 +97,7 @@ function coverLabel(status: string) {
   if (status === "pending") return "Waiting";
   if (status === "active") return "Live";
   if (status === "expired") return "Expired";
-  if (status === "declined") return "Declined";
+  if (status === "declined") return "Rejected";
   return status.replace(/_/g, " ");
 }
 
@@ -200,7 +200,7 @@ export default async function DeskPlansPage({
         </p>
       </header>
       <p className="browse-saved-note">
-        Confirm a paid request after UPI, or grant a plan by profile ID. Do not grant to an admin account.
+        Approve a paid request after UPI lands, Reject if it should not go live, Extend or Refund live covers, or grant a plan by profile ID. Do not grant to an admin account.
       </p>
       <div className="plan-edit-stack">
           <h3 className="plan-edit-title">Catalog</h3>
@@ -239,7 +239,7 @@ export default async function DeskPlansPage({
         <GrantPlanForm catalog={catalog.map(({ code, name, months, priceInr }) => ({ code, name, months, priceInr }))}
           initialRequestId={randomUUID()} />
       ) : (
-        <p className="browse-saved-note">Only an admin can grant a plan by profile ID. Staff can still confirm paid requests.</p>
+        <p className="browse-saved-note">Only an admin can grant a plan by profile ID. Staff can still approve or reject paid requests.</p>
       )}
       <ul className="desk-staff-list">
         {listFailed ? (
@@ -301,10 +301,13 @@ export default async function DeskPlansPage({
                 </dl>
                 {replacesLive ? (
                   <p className="desk-profile-nudge">
-                    Confirm replaces live cover {row.profile_id ? "for this profile" : "across this account"}.
+                    Approve replaces the live cover {row.profile_id ? "for this profile" : "across this account"}.
                   </p>
                 ) : null}
-                <PlanRowActions row={{ id: row.id, status: row.status, plan_code: row.plan_code, profile_id: row.profile_id, note: row.note }} />
+                <PlanRowActions
+                  row={{ id: row.id, status: row.status, plan_code: row.plan_code, profile_id: row.profile_id, note: row.note }}
+                  coverState={state}
+                />
               </li>
             );
           })
