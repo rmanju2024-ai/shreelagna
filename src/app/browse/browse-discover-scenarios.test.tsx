@@ -319,6 +319,13 @@ describe("Discover unhappy path", () => {
   it("banned / married cannot browse Discover", () => {
     expect(canBrowseDiscover("banned")).toBe(false);
     expect(canBrowseDiscover("married")).toBe(false);
+    show({
+      notice: "Marriage is fixed for this profile, so Discover is closed.",
+      noticeKind: "restricted",
+      user: true,
+    });
+    expect(screen.getByText(/Marriage is fixed for this profile, so Discover is closed/i)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "View your profile" })).toBeTruthy();
     expect(
       canViewProfile({
         viewerType: "vadhu",

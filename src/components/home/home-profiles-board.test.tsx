@@ -67,4 +67,16 @@ describe("signed-in Home", () => {
     expect(screen.getByText("Home could not open just now.")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Create your first profile" })).toBeNull();
   });
+
+  it("shows a Marriage fixed home notice when the working profile is married", async () => {
+    mocks.listOwnProfiles.mockResolvedValueOnce([
+      { id: profileId, subject_full_name: "Test Member", status: "married", member_code: "TM1" },
+    ]);
+    render(await HomeProfilesBoard({}));
+    const notices = within(screen.getByRole("region", { name: "Important notice" }));
+    expect(notices.getByText("Marriage fixed")).toBeTruthy();
+    expect(notices.getByText(/Discover and new chat stay closed/i)).toBeTruthy();
+    expect(notices.getByRole("link", { name: "Open profile" }).getAttribute("href")).toBe(`/app/profiles/${profileId}`);
+    expect(notices.queryByRole("link", { name: "Finish now" })).toBeNull();
+  });
 });

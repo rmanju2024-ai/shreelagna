@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   canBrowseDiscover,
   canSearchFamilies,
+  isMarriageFixed,
+  marriageFixedAccessCopy,
   canViewProfile,
   isListedProfileStatus,
   isPublicProfileStatus,
@@ -163,9 +165,24 @@ describe("visibility", () => {
       title: "Profile paused",
       body: "This member has paused their profile for now. They may return later.",
     });
-    expect(profileUnavailableCopy("married").title).toBe("Profile closed");
+    expect(profileUnavailableCopy("married").title).toBe("Marriage fixed");
+    expect(profileUnavailableCopy("married").body).toMatch(/marriage is fixed/i);
     expect(profileUnavailableCopy("gone").title).toBe("Profile not available");
     expect(profileUnavailableCopy("gone").body).not.toMatch(/paused/i);
+  });
+
+  it("keeps marriage-fixed account access copy clear for Home, Discover, and Inbox", () => {
+    expect(isMarriageFixed("married")).toBe(true);
+    expect(isMarriageFixed("active")).toBe(false);
+    expect(isMarriageFixed("hidden")).toBe(false);
+    const copy = marriageFixedAccessCopy();
+    expect(copy.title).toBe("Marriage fixed");
+    expect(copy.home).toMatch(/Discover and new chat stay closed/i);
+    expect(copy.discover).toMatch(/Discover is closed/i);
+    expect(copy.inbox).toMatch(/read earlier conversations/i);
+    expect(copy.interests).toMatch(/Interest replies stay closed/i);
+    expect(copy.chatClosed).toMatch(/sending stays closed/i);
+    expect(copy.chatWelcome).toMatch(/Earlier conversations stay here/i);
   });
 
   it("lets sent or received interest open a paused profile they already know", () => {

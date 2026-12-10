@@ -73,7 +73,7 @@ describe("ThreadView message options", () => {
     fireEvent.click(screen.getByRole("button", { name: "Chat menu" }));
     expect(screen.getByRole("menuitem", { name: "View profile" })).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: "Delete this chat" })).toBeNull();
-    expect(screen.getByText(/nobody is notified/i)).toBeTruthy();
+    expect(screen.getByText(/this chat is read only/i)).toBeTruthy();
   });
 
   it("keeps send off until there is a note, and marks Seen on every read send", () => {

@@ -8605,32 +8605,44 @@ a.browse-view {
 .help-genz-legal { margin: 1rem 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.55; }
 
 .inbox-unified { display: grid; gap: 0.55rem; }
-.inbox-unified:has(.wc-shell) {
-  grid-template-rows: auto minmax(0, 1fr);
-  height: calc(100dvh - 6.4rem);
-  max-height: calc(100dvh - 6.4rem);
+/* Fill the remaining chrome height so the composer is not clipped under the dock. */
+.inbox-unified:has(.wc-shell),
+.inbox-unified.is-chat-surface:has(.wc-shell) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 0.45rem;
   min-height: 0;
+  height: auto;
+  max-height: none;
   overflow: hidden;
 }
-.inbox-unified:has(.wc-shell):has(.owner-gate) {
-  grid-template-rows: auto auto minmax(0, 1fr);
-}
 .inbox-unified .owner-gate {
-  align-self: start;
+  align-self: stretch;
+  flex: none;
   margin: 0;
 }
 .app-main:has(.inbox-unified .wc-shell) {
-  padding-top: 0.4rem !important;
-  padding-bottom: 0.4rem !important;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
+  padding-top: 0.35rem !important;
+  padding-bottom: 0.35rem !important;
+}
+.inbox-unified:has(.wc-shell) .inbox-switcher-wrap,
+.inbox-unified:has(.wc-shell) > .inbox-switcher-wrap {
+  flex: none;
 }
 .inbox-unified:has(.wc-shell) .wc-shell {
-  height: 100%;
+  flex: 1 1 auto;
+  height: auto;
   max-height: none;
   min-height: 0;
   width: 100%;
   max-width: none;
+  overflow: hidden;
 }
 .inbox-unified .wa-app {
   min-height: 0 !important;

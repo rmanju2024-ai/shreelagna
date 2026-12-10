@@ -12,6 +12,7 @@ import { parkHouseProfiles } from "@/lib/profile/house-account";
 import { displayFirstName, profileKindLabel } from "@/lib/profile/options";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { workingProfileId } from "@/lib/profile/working-profile";
+import { isMarriageFixed, marriageFixedAccessCopy } from "@/lib/profile/visibility";
 import { memberHoldGuide } from "@/lib/desk/media-review";
 import { recordCollapsibleNotice, recordStaffReviewNotice } from "@/lib/notify/house-notice";
 import { DismissHomeNotice, type HomeNoticeTarget } from "@/components/home/dismiss-home-notice";
@@ -252,12 +253,29 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
     .filter(Boolean)
     .join(" ");
   const notes: HomePoint[] = [...holdPoints];
-  if (working && finishText) notes.unshift({
-    profileId: working,
-    id: "finish",
-    text: finishText,
-    actions: [{ href: `/app/profiles/${working}`, label: "Finish now" }],
-  });
+  const marriedCopy = marriageFixedAccessCopy();
+  for (const row of listed) {
+    if (!isMarriageFixed(row.status) || seenHold.has(`married:${row.id}`)) continue;
+    seenHold.add(`married:${row.id}`);
+    notes.unshift({
+      profileId: row.id,
+      id: `married-${row.id}`,
+      text: marriedCopy.home,
+      mark: marriedCopy.title,
+      actions: [
+        { href: `/app/profiles/${row.id}`, label: "Open profile" },
+        ...(listed.length > 1 && row.id === working ? [{ href: "/?pick=1", label: "Switch profile" }] : []),
+      ],
+    });
+  }
+  if (working && finishText && !isMarriageFixed(listed.find((row) => row.id === working)?.status)) {
+    notes.unshift({
+      profileId: working,
+      id: "finish",
+      text: finishText,
+      actions: [{ href: `/app/profiles/${working}`, label: "Finish now" }],
+    });
+  }
   const importantGroups: { profileId: string; code: string; points: HomePoint[] }[] = [];
   for (const note of notes) {
     let group = importantGroups.find((item) => item.profileId === note.profileId);

@@ -11,7 +11,7 @@ import { hasAcceptedInterest, pairCanChat } from "@/lib/match/interest-status";
 import { loadMembership } from "@/lib/membership/load";
 import { displayFirstName } from "@/lib/profile/options";
 import { profileOpenHref } from "@/lib/ui/dismiss";
-import { canSearchFamilies } from "@/lib/profile/visibility";
+import { canSearchFamilies, isMarriageFixed, marriageFixedAccessCopy } from "@/lib/profile/visibility";
 import { loadBlockedProfileIds, loadStaffBlockedProfileIds } from "@/lib/safety/blocked";
 import { safetyChatFrozenBanner, safetyMatchHeldBanner } from "@/lib/safety/outcome-copy";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
@@ -42,7 +42,9 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
     .in("id", [thread.profile_a, thread.profile_b]);
   const mine = mineRows?.find((row) => row.id === working.id) ?? null;
   const held = mine?.status === "on_hold";
-  if (!mine || (!canSearchFamilies(mine.status) && !held)) notFound();
+  const married = isMarriageFixed(mine?.status);
+  if (!mine || (!canSearchFamilies(mine.status) && !held && !married)) notFound();
+  const marriedCopy = marriageFixedAccessCopy();
 
   const otherId = mine.id === thread.profile_a ? thread.profile_b : thread.profile_a;
   const openedAt = new Date().toISOString();
@@ -95,7 +97,7 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
     loadStaffBlockedProfileIds(db, [mine.id]),
   ]);
   const staffHold = staffBlocked.has(otherId);
-  const readOnlyBlock = (blocked.has(otherId) && !staffHold) || Boolean(held);
+  const readOnlyBlock = (blocked.has(otherId) && !staffHold) || Boolean(held) || married;
   const acceptedPair = hasAcceptedInterest(interestRows ?? [], mine.id, otherId);
   const chatLive = myAccess.live || acceptedPair;
   const otherOpen = Boolean(other && (other.status === "active" || readOnlyBlock));
@@ -144,10 +146,22 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
         messagesUnavailable={Boolean(messageResult.error)}
         canDeleteThread
         readOnly={readOnlyBlock}
-        readOnlyNote={held ? null : blocked.has(otherId) && !staffHold ? "This chat is read only." : undefined}
+        readOnlyNote={
+          married
+            ? marriedCopy.chatClosed
+            : held
+              ? "Your profile is on hold. Messaging opens again after staff review."
+              : blocked.has(otherId) && !staffHold
+                ? "This chat is read only."
+                : undefined
+        }
         frozen={Boolean(thread.frozen) || staffHold}
         closedNote={
-          held ? null : thread.frozen ? (
+          married ? (
+            <p className="salon-closed">{marriedCopy.chatClosed}</p>
+          ) : held ? (
+            <p className="salon-closed">Your profile is on hold. You can still read this chat; sending opens again after staff review.</p>
+          ) : thread.frozen ? (
             <p className="salon-closed">{safetyChatFrozenBanner()}</p>
           ) : staffHold ? (
             <p className="salon-closed">{safetyMatchHeldBanner()}</p>

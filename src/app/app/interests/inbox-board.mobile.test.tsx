@@ -142,6 +142,24 @@ describe("Likes sections", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("locks interest replies for marriage-fixed profiles with clear copy", () => {
+    render(
+      <InboxBoard
+        marriageLocked
+        holdProfileHref="/app/profiles/married"
+        received={many(1)}
+        sent={[]}
+        accepted={[]}
+        history={[]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    expect(screen.getByRole("dialog", { name: "Marriage fixed" })).toBeTruthy();
+    expect(screen.getByText(/Interest replies stay closed/i)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open profile" }).getAttribute("href")).toBe("/app/profiles/married");
+    expect(respondInterest).not.toHaveBeenCalled();
+  });
+
   it("shows a closed history status and decline reason without hover or a profile link", () => {
     render(<InboxBoard
       only="history"

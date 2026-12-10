@@ -18,7 +18,7 @@ import { publicMediaUrl, type PrimaryPhotoRow } from "@/lib/match/inbox-card";
 import { yearsFromDob } from "@/lib/profile/completeness";
 import { formatHeightImperial } from "@/lib/profile/match-compare";
 import { displayFirstName } from "@/lib/profile/options";
-import { isListedProfileStatus } from "@/lib/profile/visibility";
+import { isListedProfileStatus, isMarriageFixed, marriageFixedAccessCopy } from "@/lib/profile/visibility";
 import { profileOpenHref } from "@/lib/ui/dismiss";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
@@ -97,6 +97,9 @@ export async function InterestsView({ only, feedback }: {
 
   const working = await requireWorkingProfile(supabase, me);
   const myId = working.id;
+  const workingStatus = working.listed.find((row) => row.id === myId)?.status;
+  const marriageLocked = isMarriageFixed(workingStatus);
+  const holdLocked = workingStatus === "on_hold";
   after(() => expireStaleInterestsForMember(working.id));
 
   return (
@@ -117,6 +120,12 @@ export async function InterestsView({ only, feedback }: {
         <Suspense fallback={null}>
           <ProfileFinishBanner />
         </Suspense>
+        {marriageLocked ? (
+          <p className="browse-flash" role="status">
+            {marriageFixedAccessCopy().interests}{" "}
+            <Link href={`/app/profiles/${myId}`}>Open profile</Link>
+          </p>
+        ) : null}
         {feedback ? (
           <p className={`browse-flash${feedback.warn ? " is-warn" : ""}`} role={feedback.warn ? "alert" : "status"}>
             {feedback.message}{" "}
@@ -129,7 +138,8 @@ export async function InterestsView({ only, feedback }: {
             only={only}
             meId={me.id}
             myId={myId}
-            holdLocked={working.listed.find((row) => row.id === myId)?.status === "on_hold"}
+            holdLocked={holdLocked}
+            marriageLocked={marriageLocked}
           />
         </Suspense>
       </div>
@@ -150,11 +160,13 @@ async function InterestsBoardSection({
   meId,
   myId,
   holdLocked,
+  marriageLocked,
 }: {
   only?: SectionId;
   meId: string;
   myId: string;
   holdLocked: boolean;
+  marriageLocked: boolean;
 }) {
   const { supabase, user } = await getAuth();
   if (!supabase || !user) redirect("/login?next=/app/interests");
@@ -373,6 +385,7 @@ async function InterestsBoardSection({
       <InboxBoard
         key={myId}
         holdLocked={holdLocked}
+        marriageLocked={marriageLocked}
         holdProfileHref={`/app/profiles/${myId}`}
         only={only}
         received={inbox.map((i) =>

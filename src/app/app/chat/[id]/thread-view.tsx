@@ -96,6 +96,7 @@ export function ThreadView({
   const q = query.trim();
   const canChangeMessages = !readOnly && !frozen;
   const canUseMenu = Boolean(peerHref || canDeleteThread);
+  const lockComposer = readOnly || frozen || messagesUnavailable;
 
   useEffect(() => {
     const root = document.querySelector<HTMLElement>(".inbox-unified");
@@ -515,14 +516,14 @@ export function ThreadView({
           })}
         </ul>
       </div>
-      {readOnly && readOnlyNote !== null ? (
-        <p className="salon-readonly">{readOnlyNote ?? "Read only · staff review · nobody is notified"}</p>
+      {readOnly ? (
+        <p className="salon-readonly">{readOnlyNote || "This chat is read only."}</p>
       ) : null}
       {messagesUnavailable ? (
         <p className="salon-closed" role="status">Couldn’t load the messages. We’ll try again shortly.</p>
       ) : null}
       {error ? <p className="salon-closed" role="alert">{error}</p> : null}
-      {readOnly || frozen || messagesUnavailable ? null : (
+      {lockComposer ? null : (
         <form
           className="salon-composer"
           onSubmit={(event) => {
@@ -604,7 +605,8 @@ export function ThreadView({
           </button>
         </form>
       )}
-      {closedNote && !needPlan && !readOnly ? closedNote : frozen ? closedNote : null}
+      {/* When typing is locked, always show why — never leave an empty bottom. */}
+      {lockComposer ? closedNote : needPlan ? null : closedNote}
     </article>
   );
 }

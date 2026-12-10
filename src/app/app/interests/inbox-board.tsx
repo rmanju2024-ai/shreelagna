@@ -11,6 +11,7 @@ import { DECLINE_REASON_MAX } from "@/lib/match/interest-status";
 import { SECTIONS, type SectionId } from "@/lib/match/likes-sections";
 import { pageCount, pageItems, PROFILE_PAGE_SIZE } from "@/lib/match/inbox-card";
 import { PROFILE_FINISH_LINE } from "@/components/owner-gate";
+import { marriageFixedAccessCopy } from "@/lib/profile/visibility";
 import { btnGhost, btnPrimary } from "@/lib/ui/classes";
 import { withProfileFrom } from "@/lib/ui/dismiss";
 
@@ -84,6 +85,7 @@ export function InboxBoard({
   only,
   readOnly = false,
   holdLocked = false,
+  marriageLocked = false,
   holdProfileHref = "/app",
   viewAllHref,
   openFrom = "likes",
@@ -92,6 +94,7 @@ export function InboxBoard({
   only?: SectionId;
   readOnly?: boolean;
   holdLocked?: boolean;
+  marriageLocked?: boolean;
   holdProfileHref?: string;
   viewAllHref?: (section: SectionId) => string;
   openFrom?: "likes" | "desk";
@@ -103,7 +106,8 @@ export function InboxBoard({
   viewed?: InboxView[];
   visited?: InboxView[];
 }) {
-  const [holdOpen, setHoldOpen] = useState(false);
+  const [lockKind, setLockKind] = useState<"hold" | "married" | null>(null);
+  const responseLocked = marriageLocked || holdLocked;
   const notes: Record<SectionId, InboxNote[]> = { received, sent, accepted, history, viewed, visited };
   const actions: Partial<Record<SectionId, (note: InboxNote) => ReactNode>> = readOnly
     ? {}
@@ -112,8 +116,8 @@ export function InboxBoard({
       <ResponseForms
         interestId={note.id}
         section={only === "received" ? "received" : "board"}
-        holdLocked={holdLocked}
-        onHold={() => setHoldOpen(true)}
+        responseLocked={responseLocked}
+        onLocked={() => setLockKind(marriageLocked ? "married" : "hold")}
       />
     ),
     accepted: (note) => note.profileInReview ? <p className="sx-note">Chat will be available when this profile is live again.</p> : (
@@ -134,7 +138,7 @@ export function InboxBoard({
         <article className="sx-board inbox-modern">
           <NoteList key={only} empty={section.empty} notes={notes[only]} actions={actions[only]} openFrom={openFrom} deskBaseHref={deskBaseHref} />
         </article>
-        <HoldDialog open={holdOpen} href={holdProfileHref} onClose={() => setHoldOpen(false)} />
+        <LockDialog kind={lockKind} href={holdProfileHref} onClose={() => setLockKind(null)} />
         </>
       );
     }
@@ -168,22 +172,33 @@ export function InboxBoard({
         </div>
       ))}
     </article>
-    <HoldDialog open={holdOpen} href={holdProfileHref} onClose={() => setHoldOpen(false)} />
+    <LockDialog kind={lockKind} href={holdProfileHref} onClose={() => setLockKind(null)} />
     </>
   );
 }
 
-function HoldDialog({ open, href, onClose }: { open: boolean; href: string; onClose: () => void }) {
+function LockDialog({
+  kind,
+  href,
+  onClose,
+}: {
+  kind: "hold" | "married" | null;
+  href: string;
+  onClose: () => void;
+}) {
   const closeButton = useRef<HTMLButtonElement>(null);
+  const marriedCopy = marriageFixedAccessCopy();
   useEffect(() => {
-    if (!open) return;
+    if (!kind) return;
     const previous = document.activeElement;
     closeButton.current?.focus();
     return () => {
       if (previous instanceof HTMLElement) previous.focus();
     };
-  }, [open]);
-  if (!open) return null;
+  }, [kind]);
+  if (!kind) return null;
+  const title = kind === "married" ? marriedCopy.title : "Your profile is on hold";
+  const body = kind === "married" ? marriedCopy.interests : PROFILE_FINISH_LINE;
   return createPortal(
     <div
       className="hold-dialog"
@@ -201,8 +216,8 @@ function HoldDialog({ open, href, onClose }: { open: boolean; href: string; onCl
           </svg>
         </button>
         <p className="hold-dialog-kicker">Profile status</p>
-        <h2 id="hold-dialog-title">Your profile is on hold</h2>
-        <p>{PROFILE_FINISH_LINE}</p>
+        <h2 id="hold-dialog-title">{title}</h2>
+        <p>{body}</p>
         <Link href={href} className={`${btnPrimary} hold-dialog-go`}>Open profile</Link>
       </div>
     </div>,
@@ -343,13 +358,13 @@ function PreviewCard({
 function ResponseForms({
   interestId,
   section,
-  holdLocked,
-  onHold,
+  responseLocked,
+  onLocked,
 }: {
   interestId: string;
   section: "board" | "received";
-  holdLocked: boolean;
-  onHold: () => void;
+  responseLocked: boolean;
+  onLocked: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const reason = useRef<HTMLTextAreaElement>(null);
@@ -357,22 +372,22 @@ function ResponseForms({
     if (open) reason.current?.focus();
   }, [open]);
 
-  function checkHold(event: FormEvent<HTMLFormElement>) {
-    if (!holdLocked) return;
+  function checkLock(event: FormEvent<HTMLFormElement>) {
+    if (!responseLocked) return;
     event.preventDefault();
-    onHold();
+    onLocked();
   }
 
   return (
     <>
-      <form action={respondInterest} onSubmit={checkHold}>
+      <form action={respondInterest} onSubmit={checkLock}>
         <input type="hidden" name="interest_id" value={interestId} />
         <input type="hidden" name="decision" value="accepted" />
         <input type="hidden" name="inbox_section" value={section} />
         <ResponseButton label="Accept" pendingLabel="Accepting…" className={btnPrimary} />
       </form>
       {open ? (
-        <form action={respondInterest} className="inbox-decline" onSubmit={checkHold}>
+        <form action={respondInterest} className="inbox-decline" onSubmit={checkLock}>
           <input type="hidden" name="interest_id" value={interestId} />
           <input type="hidden" name="decision" value="declined" />
           <input type="hidden" name="inbox_section" value={section} />
@@ -390,7 +405,7 @@ function ResponseForms({
           </div>
         </form>
       ) : (
-        <button type="button" className={btnGhost} onClick={() => (holdLocked ? onHold() : setOpen(true))}>
+        <button type="button" className={btnGhost} onClick={() => (responseLocked ? onLocked() : setOpen(true))}>
           Decline
         </button>
       )}

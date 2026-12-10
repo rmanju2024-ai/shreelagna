@@ -70,12 +70,30 @@ export function profileUnavailableCopy(reason: ProfileUnavailableReason): { titl
   }
   if (reason === "married") {
     return {
-      title: "Profile closed",
-      body: "This member marked that they are married, so the profile is no longer open on Search.",
+      title: "Marriage fixed",
+      body: "This member’s marriage is fixed, so the profile is no longer open on Search.",
     };
   }
   return {
     title: "Profile not available",
     body: "This profile cannot be opened. It may have been removed, blocked, or is no longer on Search.",
+  };
+}
+
+/** Own-profile gate: marriage fixed keeps the account, closes Discover and new chat. */
+export function isMarriageFixed(status: string | null | undefined): boolean {
+  return status === "married";
+}
+
+export function marriageFixedAccessCopy() {
+  return {
+    title: "Marriage fixed",
+    home: "Marriage is fixed for this profile. Discover and new chat stay closed. You can still use Account, and switch to another profile if you have one.",
+    discover: "Marriage is fixed for this profile, so Discover is closed.",
+    inbox: "Marriage is fixed for this profile, so new chat stays closed. You can still read earlier conversations.",
+    interests: "Marriage is fixed for this profile. Interest replies stay closed.",
+    chatClosed: "Marriage is fixed for this profile. You can still read this chat; sending stays closed.",
+    chatWelcome:
+      "Marriage is fixed for this profile. Earlier conversations stay here to read; new chat stays closed.",
   };
 }

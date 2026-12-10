@@ -8,6 +8,7 @@ import { ChatFrame } from "@/app/app/chat/chat-thread-list";
 import { InboxSwitcher, InboxSwitcherNav } from "@/components/inbox-switcher";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
+import { isMarriageFixed, marriageFixedAccessCopy } from "@/lib/profile/visibility";
 import { resolveWorkingProfile } from "@/lib/profile/working-profile";
 import { btnPrimary } from "@/lib/ui/classes";
 import "@/app/app/chat/salon-chat.css";
@@ -28,8 +29,8 @@ export default async function ChatLayout({ children }: { children: React.ReactNo
     if (working.reason === "none") redirect("/app/profiles/new");
     if (working.reason === "pick") redirect("/?pick=1");
     return (
-      <PageShell>
-        <div className="inbox-unified">
+      <PageShell bleed>
+        <div className="inbox-unified is-chat-surface">
           <InboxSwitcherNav active="chats" />
           <section className="wc-welcome" aria-label="Inbox unavailable" role="alert">
             <div>
@@ -47,15 +48,25 @@ export default async function ChatLayout({ children }: { children: React.ReactNo
     );
   }
 
+  const workingStatus = working.listed.find((row) => row.id === working.id)?.status;
+  const married = isMarriageFixed(workingStatus);
+  const marriedCopy = marriageFixedAccessCopy();
+
   return (
-    <PageShell>
-      <div className="inbox-unified">
+    <PageShell bleed>
+      <div className="inbox-unified is-chat-surface">
         <Suspense fallback={<InboxSwitcherNav active="chats" />}>
           <InboxSwitcher active="chats" />
         </Suspense>
         <Suspense fallback={null}>
           <ProfileFinishBanner />
         </Suspense>
+        {married ? (
+          <p className="browse-flash" role="status">
+            {marriedCopy.inbox}{" "}
+            <Link href="/app">Back to Home</Link>
+          </p>
+        ) : null}
         <ChatFrame>
           <Suspense fallback={<ChatSidebarSkeleton />}>
             <ChatSidebar />
