@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal, useFormStatus } from "react-dom";
-import { DISCOVER_ROW_WINDOW, discoverRowStart } from "@/lib/ui/row-window";
 import { respondInterest } from "@/app/app/match/actions";
 import { DECLINE_REASON_MAX } from "@/lib/match/interest-status";
 import { SECTIONS, type SectionId } from "@/lib/match/likes-sections";
@@ -47,6 +46,14 @@ function profileHref(
   return withProfileFrom(href, "likes");
 }
 
+function pickDefaultSection(notes: Record<SectionId, InboxNote[]>, preferred?: SectionId): SectionId {
+  if (preferred && SECTIONS.some((item) => item.id === preferred)) return preferred;
+  for (const item of SECTIONS) {
+    if (notes[item.id].length) return item.id;
+  }
+  return "received";
+}
+
 export type InboxNote = {
   id: string;
   name: string;
@@ -73,8 +80,6 @@ export type InboxNote = {
 
 export type InboxView = InboxNote;
 
-export const LIKES_PREVIEW_LIMIT = 5;
-
 export function InboxBoard({
   received,
   sent,
@@ -87,7 +92,6 @@ export function InboxBoard({
   holdLocked = false,
   marriageLocked = false,
   holdProfileHref = "/app",
-  viewAllHref,
   openFrom = "likes",
   deskBaseHref,
 }: {
@@ -96,7 +100,6 @@ export function InboxBoard({
   holdLocked?: boolean;
   marriageLocked?: boolean;
   holdProfileHref?: string;
-  viewAllHref?: (section: SectionId) => string;
   openFrom?: "likes" | "desk";
   deskBaseHref?: string;
   received: InboxNote[];
@@ -106,16 +109,37 @@ export function InboxBoard({
   viewed?: InboxView[];
   visited?: InboxView[];
 }) {
+  const router = useRouter();
   const [lockKind, setLockKind] = useState<"hold" | "married" | null>(null);
   const responseLocked = marriageLocked || holdLocked;
   const notes: Record<SectionId, InboxNote[]> = { received, sent, accepted, history, viewed, visited };
+  const [active, setActive] = useState<SectionId>(() => pickDefaultSection(notes, only));
+
+  useEffect(() => {
+    if (only) setActive(only);
+  }, [only]);
+
+  const section = SECTIONS.find((item) => item.id === active) ?? SECTIONS[0];
+  const count = notes[active].length;
+
+  function sectionHref(id: SectionId) {
+    if (deskBaseHref) {
+      return deskHref(deskBaseHref, { peek: "inbox", tab: "likes", section: id, thread: undefined });
+    }
+    return `/app/interests?s=${id}`;
+  }
+
+  function selectTab(id: SectionId) {
+    setActive(id);
+    router.replace(sectionHref(id), { scroll: false });
+  }
+
   const actions: Partial<Record<SectionId, (note: InboxNote) => ReactNode>> = readOnly
     ? {}
     : {
     received: (note) => note.profileInReview ? <p className="sx-note">You can respond once this profile is live again.</p> : (
       <ResponseForms
         interestId={note.id}
-        section={only === "received" ? "received" : "board"}
         responseLocked={responseLocked}
         onLocked={() => setLockKind(marriageLocked ? "married" : "hold")}
       />
@@ -130,111 +154,72 @@ export function InboxBoard({
     ),
   };
 
-  if (only) {
-    const section = SECTIONS.find((item) => item.id === only);
-    if (section) {
-      const sectionHref = (id: SectionId) => {
-        if (deskBaseHref) {
-          return deskHref(deskBaseHref, { peek: "inbox", tab: "likes", section: id, thread: undefined });
-        }
-        if (viewAllHref) return viewAllHref(id);
-        return `/app/interests/all?s=${id}`;
-      };
-      const count = notes[only].length;
-      return (
-        <>
-          <section className="sx-discover-tabs inbox-modern" aria-label="Interest categories">
-            <div className="sx-discover-stick">
-              <div className="sx-discover-toolbar">
-                <div className="sx-tabs is-3d" role="tablist" aria-label="Interest categories">
-                  {SECTIONS.map((item) => {
-                    const selected = item.id === only;
-                    const tabCount = notes[item.id].length;
-                    const countLabel = ` · ${tabCount} ${tabCount === 1 ? "profile" : "profiles"}`;
-                    return (
-                      <Link
-                        key={item.id}
-                        role="tab"
-                        id={`interests-tab-${item.id}`}
-                        href={sectionHref(item.id)}
-                        prefetch={false}
-                        scroll={false}
-                        aria-selected={selected}
-                        aria-controls={`interests-panel-${item.id}`}
-                        aria-label={`${item.label}${countLabel}. ${item.meaning}`}
-                        title={item.meaning}
-                        tabIndex={selected ? 0 : -1}
-                        className={`sx-tab is-3d is-${item.id}${selected ? " is-on" : ""}`}
-                        data-tone={item.id}
-                      >
-                        <span className="sx-tab-glow" aria-hidden />
-                        <span className="sx-tab-copy">
-                          <b>{item.label}</b>
-                          <small className="sx-tab-hint">{item.meaning}</small>
-                        </span>
-                        <em>{tabCount}</em>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-              <header className={`sx-discover-context is-${only}`} data-tone={only}>
-                <div className="sx-discover-context-copy">
-                  <h2 id={`interests-context-${only}`}>{section.label}</h2>
-                  <p>
-                    {section.meaning}
-                    {" · "}
-                    {count} {count === 1 ? "profile" : "profiles"}
-                  </p>
-                </div>
-              </header>
-            </div>
-            <div
-              className="sx-discover-panel"
-              role="tabpanel"
-              id={`interests-panel-${only}`}
-              aria-labelledby={`interests-tab-${only}`}
-            >
-              <article className="sx-board">
-                <NoteList key={only} empty={section.empty} notes={notes[only]} actions={actions[only]} openFrom={openFrom} deskBaseHref={deskBaseHref} />
-              </article>
-            </div>
-          </section>
-          <LockDialog kind={lockKind} href={holdProfileHref} onClose={() => setLockKind(null)} />
-        </>
-      );
-    }
-  }
-
-  const lane = (ids: SectionId[]) => {
-    const rows = ids.map((id) => SECTIONS.find((item) => item.id === id)).filter((item) => item != null);
-    return [...rows.filter((item) => notes[item.id].length > 0), ...rows.filter((item) => notes[item.id].length === 0)];
-  };
-  const lanes = [
-    { id: "notice", sections: lane(["viewed", "visited", "history"]) },
-    { id: "interest", sections: lane(["received", "sent", "accepted"]) },
-  ];
-
   return (
     <>
-    <article className="sx-feed inbox-modern is-board">
-      {lanes.map((column) => (
-        <div key={column.id} className={`inbox-lane is-${column.id}`}>
-          {column.sections.map((section) => (
-            <LikesSection
-              key={section.id}
-              section={section}
-              notes={notes[section.id]}
-              actions={actions[section.id]}
-              viewAllHref={viewAllHref}
+      <section className="sx-discover-tabs inbox-modern" aria-label="Interest categories">
+        <div className="sx-discover-stick">
+          <div className="sx-discover-toolbar">
+            <div className="sx-tabs is-3d" role="tablist" aria-label="Interest categories">
+              {SECTIONS.map((item) => {
+                const selected = item.id === active;
+                const tabCount = notes[item.id].length;
+                const countLabel = ` · ${tabCount} ${tabCount === 1 ? "profile" : "profiles"}`;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    id={`interests-tab-${item.id}`}
+                    aria-selected={selected}
+                    aria-controls={`interests-panel-${item.id}`}
+                    aria-label={`${item.label}${countLabel}. ${item.meaning}`}
+                    title={item.meaning}
+                    tabIndex={selected ? 0 : -1}
+                    className={`sx-tab is-3d is-${item.id}${selected ? " is-on" : ""}`}
+                    data-tone={item.id}
+                    onClick={() => selectTab(item.id)}
+                  >
+                    <span className="sx-tab-glow" aria-hidden />
+                    <span className="sx-tab-copy">
+                      <b>{item.label}</b>
+                      <small className="sx-tab-hint">{item.meaning}</small>
+                    </span>
+                    <em>{tabCount}</em>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <header className={`sx-discover-context is-${active}`} data-tone={active}>
+            <div className="sx-discover-context-copy">
+              <h2 id={`interests-context-${active}`}>{section.label}</h2>
+              <p>
+                {section.meaning}
+                {" · "}
+                {count} {count === 1 ? "profile" : "profiles"}
+              </p>
+            </div>
+          </header>
+        </div>
+        <div
+          className="sx-discover-panel"
+          role="tabpanel"
+          id={`interests-panel-${active}`}
+          aria-labelledby={`interests-tab-${active}`}
+        >
+          <article className="sx-board">
+            <NoteList
+              key={active}
+              empty={section.empty}
+              notes={notes[active]}
+              actions={actions[active]}
               openFrom={openFrom}
               deskBaseHref={deskBaseHref}
             />
-          ))}
+          </article>
         </div>
-      ))}
-    </article>
-    <LockDialog kind={lockKind} href={holdProfileHref} onClose={() => setLockKind(null)} />
+      </section>
+      <LockDialog kind={lockKind} href={holdProfileHref} onClose={() => setLockKind(null)} />
     </>
   );
 }
@@ -287,144 +272,12 @@ function LockDialog({
   );
 }
 
-function LikesSection({
-  section,
-  notes,
-  actions,
-  viewAllHref,
-  openFrom = "likes",
-  deskBaseHref,
-}: {
-  section: (typeof SECTIONS)[number];
-  notes: InboxNote[];
-  actions?: (note: InboxNote) => ReactNode;
-  viewAllHref?: (section: SectionId) => string;
-  openFrom?: "likes" | "desk";
-  deskBaseHref?: string;
-}) {
-  const [start, setStart] = useState(0);
-  const count = notes.length;
-  const windowSize = Math.min(DISCOVER_ROW_WINDOW, Math.max(count, 1));
-  const current = discoverRowStart(start, 0, count, windowSize);
-  if (current !== start) setStart(current);
-  const shown = notes.slice(current, current + windowSize);
-  const canPrev = current > 0;
-  const canNext = current + windowSize < count;
-  const move = (delta: number) => setStart((current) => discoverRowStart(current, delta, count, windowSize));
-  const id = `likes-${section.id}`;
-  return (
-    <section className="sx-feed-row" aria-labelledby={id}>
-      <header className="sx-feed-head">
-          <div className={`sx-3d-banner is-${section.id}`}>
-          <span className="sx-star is-a" aria-hidden>✦</span>
-          <span className="sx-star is-b" aria-hidden>✧</span>
-          <span className="sx-star is-c" aria-hidden>✦</span>
-          <div className="sx-3d-copy">
-            <h2 id={id}>{section.label}</h2>
-            <p>{section.meaning}</p>
-          </div>
-          <small>{count} {count === 1 ? "profile" : "profiles"}</small>
-        </div>
-      </header>
-      {count ? (
-        <div className="sx-row-shell">
-          <div className="sx-row-nav">
-            {count > windowSize ? (
-              <button
-                type="button"
-                className="sx-row-arrow is-left"
-                aria-label={`Show previous ${section.label} profiles`}
-                disabled={!canPrev}
-                onClick={() => move(-1)}
-              >
-                ‹
-              </button>
-            ) : null}
-          </div>
-          <div className="sx-row-clip">
-            <ul className="sx-row" data-start={String(current)}>
-              {shown.map((note) => (
-                <PreviewCard key={note.id} note={note} actions={actions} openFrom={openFrom} deskBaseHref={deskBaseHref} />
-              ))}
-            </ul>
-          </div>
-          <div className="sx-row-nav">
-            {count > windowSize ? (
-              <button
-                type="button"
-                className="sx-row-arrow is-right"
-                aria-label={`Show more ${section.label} profiles`}
-                disabled={!canNext}
-                onClick={() => move(1)}
-              >
-                ›
-              </button>
-            ) : null}
-          </div>
-        </div>
-      ) : (
-        <div className="sx-empty is-compact">
-          <h3>{section.empty}</h3>
-        </div>
-      )}
-      <div className="sx-view-all-center">
-        {count > LIKES_PREVIEW_LIMIT ? (
-          <Link
-            className="sx-view-all"
-            prefetch={false}
-            scroll={false}
-            href={
-              deskBaseHref
-                ? deskHref(deskBaseHref, { peek: "inbox", tab: "likes", section: section.id, thread: undefined })
-                : viewAllHref
-                  ? viewAllHref(section.id)
-                  : `/app/interests/all?s=${section.id}`
-            }
-          >
-            View all {count} profiles <span aria-hidden>→</span>
-          </Link>
-        ) : (
-          <span className="sx-view-all-slot" aria-hidden />
-        )}
-      </div>
-    </section>
-  );
-}
-
-function PreviewCard({
-  note,
-  actions,
-  openFrom = "likes",
-  deskBaseHref,
-}: {
-  note: InboxNote;
-  actions?: (note: InboxNote) => ReactNode;
-  openFrom?: "likes" | "desk";
-  deskBaseHref?: string;
-}) {
-  const router = useRouter();
-  const href = profileHref(note, openFrom, deskBaseHref);
-  return (
-    <li
-      className={`sx-card inbox-card inbox-profile${isClosedHistory(note) ? " is-closed" : ""}${href ? " is-openable" : ""}`}
-      onClick={(event) => {
-        if (!href || (event.target as HTMLElement).closest(".inbox-actions, a.inbox-open")) return;
-        router.push(href);
-      }}
-    >
-      <CardFace note={note} actions={actions ? actions(note) : null} openFrom={openFrom} deskBaseHref={deskBaseHref} />
-    </li>
-  );
-}
-
 function ResponseForms({
   interestId,
-  section,
   responseLocked,
   onLocked,
 }: {
   interestId: string;
-  section: "board" | "received";
   responseLocked: boolean;
   onLocked: () => void;
 }) {
@@ -445,14 +298,14 @@ function ResponseForms({
       <form action={respondInterest} onSubmit={checkLock}>
         <input type="hidden" name="interest_id" value={interestId} />
         <input type="hidden" name="decision" value="accepted" />
-        <input type="hidden" name="inbox_section" value={section} />
+        <input type="hidden" name="inbox_section" value="received" />
         <ResponseButton label="Accept" pendingLabel="Accepting…" className={btnPrimary} />
       </form>
       {open ? (
         <form action={respondInterest} className="inbox-decline" onSubmit={checkLock}>
           <input type="hidden" name="interest_id" value={interestId} />
           <input type="hidden" name="decision" value="declined" />
-          <input type="hidden" name="inbox_section" value={section} />
+          <input type="hidden" name="inbox_section" value="received" />
           <textarea
             ref={reason}
             name="reason"
@@ -513,7 +366,7 @@ function CardFace({
   const closed = isClosedHistory(note);
   const memberHistory = closed && openFrom === "likes" && !deskBaseHref;
   const event = [memberHistory ? note.status : note.whenLabel, note.when].filter(Boolean).join(" · ");
-  const inner = (
+  const photo = (
     <>
       {album.length ? (
         <span className="sx-photo-album">
@@ -555,20 +408,16 @@ function CardFace({
           ))}
         </span>
       ) : null}
-      <div className="sx-photo-copy">
-        <h3>{note.name}</h3>
-        {facts ? <p>{facts}</p> : null}
-      </div>
     </>
   );
   return (
     <div className={`sx-card-link inbox-card-face${closed ? " is-closed" : ""}`}>
       {href ? (
         <a href={href} className="sx-photo inbox-photo inbox-open" aria-label={note.name}>
-          {inner}
+          {photo}
         </a>
       ) : (
-        <div className="sx-photo inbox-photo">{inner}</div>
+        <div className="sx-photo inbox-photo">{photo}</div>
       )}
       <div className="sx-body">
         <div className="sx-card-identity">

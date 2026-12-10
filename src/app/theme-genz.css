@@ -442,25 +442,6 @@ main { animation: gz-rise 0.35s ease both; }
   }
   .inbox-unified .inbox-switcher-badge { grid-area: badge; line-height: 1; }
 }
-.sx-feed.inbox-modern.is-board {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto;
-  align-items: start;
-}
-.inbox-lane {
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  min-width: 0;
-}
-.sx-feed.inbox-modern.is-board .sx-feed-row {
-  min-height: 0;
-  height: auto;
-}
-@media (max-width: 900px) {
-  .sx-feed.inbox-modern.is-board { grid-template-columns: minmax(0, 1fr); }
-  .inbox-lane.is-interest { order: -1; }
-}
 .inbox-pane-modern { display: grid; gap: 1rem; }
 .inbox-tab-shell, .sx-tab-shell { position: relative; min-width: 0; }
 .inbox-tabs { flex-direction: row !important; align-items: center; min-height: 0; }

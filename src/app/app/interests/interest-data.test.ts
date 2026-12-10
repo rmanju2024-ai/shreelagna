@@ -85,7 +85,7 @@ describe("member Interests data", () => {
 
 describe("interest response feedback", () => {
   it("returns to the selected Received section and renders known outcomes only", () => {
-    expect(interestResponseHref("received", { result: "declined" })).toBe("/app/interests/all?result=declined&s=received");
+    expect(interestResponseHref("received", { result: "declined" })).toBe("/app/interests?result=declined&s=received");
     expect(interestResponseHref("board", { error: "sql" })).toBe("/app/interests?error=sql");
     expect(interestResponseHref("/outside", { hold: "1" })).toBe("/app/interests?hold=1");
     expect(interestFeedback({ error: "incomplete" })).toMatchObject({ warn: true, profileLink: true });

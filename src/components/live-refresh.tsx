@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { RESUME_REFRESH_DELAY_MS, resumeNeedsSettle } from "@/lib/ui/resume-refresh";
 
 /** Refreshes the page when a row changes in `table` for this filter (Supabase Realtime, RLS applies). */
 export function LiveRefresh({
@@ -28,6 +29,8 @@ export function LiveRefresh({
   useEffect(() => {
     let cleanup = () => {};
     let timer: number | undefined;
+    let wakeTimer: number | undefined;
+    let hiddenAt = 0;
     let refreshing = false;
     const refresh = () => {
       if (document.visibilityState === "hidden" || refreshing) return;
@@ -39,7 +42,14 @@ export function LiveRefresh({
     };
     const poll = interval > 0 ? window.setInterval(refresh, interval) : undefined;
     const onVisible = () => {
-      if (document.visibilityState === "visible") refresh();
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+        window.clearTimeout(wakeTimer);
+        return;
+      }
+      const delay = resumeNeedsSettle(hiddenAt) ? RESUME_REFRESH_DELAY_MS : 0;
+      window.clearTimeout(wakeTimer);
+      wakeTimer = window.setTimeout(refresh, delay);
     };
     document.addEventListener("visibilitychange", onVisible);
     void import("@/lib/supabase/client").then(({ createClient }) => {
@@ -56,6 +66,7 @@ export function LiveRefresh({
     });
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(wakeTimer);
       if (poll) window.clearInterval(poll);
       document.removeEventListener("visibilitychange", onVisible);
       cleanup();

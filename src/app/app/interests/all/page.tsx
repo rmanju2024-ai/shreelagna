@@ -1,13 +1,16 @@
-import { InterestsView } from "@/app/app/interests/page";
-import { SECTIONS } from "@/lib/match/likes-sections";
-import { interestFeedback } from "../interest-feedback";
+import { redirect } from "next/navigation";
 
+/** Old View-all URL — Interests home now owns the Discover-like tabs. */
 export default async function InterestsAllPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const query = await searchParams;
-  const only = SECTIONS.find((item) => item.id === query.s)?.id ?? "received";
-  return <InterestsView only={only} feedback={interestFeedback(query)} />;
+  const next = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (typeof value === "string" && value) next.set(key, value);
+  }
+  if (!next.has("s")) next.set("s", "received");
+  redirect(`/app/interests?${next}`);
 }

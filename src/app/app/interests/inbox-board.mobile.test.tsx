@@ -6,11 +6,10 @@ import { respondInterest } from "@/app/app/match/actions";
 import { InboxBoard } from "./inbox-board";
 
 const push = vi.fn();
-const scrollBy = vi.fn();
-const scrollIntoView = vi.fn();
+const replace = vi.fn();
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ push, replace }),
 }));
 
 vi.mock("@/app/app/match/actions", () => ({
@@ -22,48 +21,43 @@ afterEach(cleanup);
 beforeEach(() => {
   vi.mocked(respondInterest).mockReset();
   push.mockClear();
-  scrollBy.mockClear();
-  scrollIntoView.mockClear();
-  Object.defineProperty(HTMLElement.prototype, "scrollBy", {
-    configurable: true,
-    value: scrollBy,
-  });
-  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
-    configurable: true,
-    value: scrollIntoView,
-  });
+  replace.mockClear();
 });
 
 describe("Likes sections", () => {
   const note = (id: string) => ({ id, name: `Name ${id}`, when: "today", href: `/browse/${id}` });
   const many = (count: number) => Array.from({ length: count }, (_, i) => note(`n${i}`));
 
-  it("shows every section as its own row with a count", () => {
+  it("opens Interests with Discover-like tabs for every section", () => {
     render(<InboxBoard received={[]} sent={many(1)} accepted={[]} history={[]} viewed={many(1)} visited={many(1)} />);
     for (const label of ["Received", "Sent", "Accepted", "History", "Who viewed you", "You viewed"]) {
-      expect(screen.getAllByRole("heading", { name: label })).toHaveLength(1);
+      expect(screen.getByRole("tab", { name: new RegExp(label, "i") })).toBeTruthy();
     }
-    expect(screen.getAllByText("1 profile")).toHaveLength(3);
-    expect(screen.getAllByText("0 profiles")).toHaveLength(3);
+    // Defaults to the first section that has profiles (Sent here).
+    expect(screen.getByRole("tab", { name: /sent/i }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("heading", { name: "Sent" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /name n0/i })).toBeTruthy();
   });
 
-  it("previews a window of cards and expands on View all", () => {
-    render(<InboxBoard received={[]} sent={many(7)} accepted={[]} history={[]} />);
-    expect(screen.getAllByRole("link", { name: /name n\d/i })).toHaveLength(4);
-    expect(screen.getByRole("link", { name: /view all 7 profiles/i }).getAttribute("href")).toBe("/app/interests/all?s=sent");
+  it("switches tabs on the Interests home page without leaving the board", () => {
+    render(<InboxBoard received={many(2)} sent={many(1)} accepted={[]} history={[]} />);
+    expect(screen.getByRole("tab", { name: /received/i }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByRole("tab", { name: /sent/i }));
+    expect(screen.getByRole("tab", { name: /sent/i }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("heading", { name: "Sent" })).toBeTruthy();
+    expect(replace).toHaveBeenCalledWith("/app/interests?s=sent", { scroll: false });
   });
 
-  it("lists one section vertically with Discover-like tabs on View all", () => {
+  it("lists the selected section as a vertical results list", () => {
     render(<InboxBoard only="sent" received={many(2)} sent={many(7)} accepted={[]} history={[]} viewed={[]} visited={[]} />);
     expect(screen.getAllByRole("link", { name: /name n\d/i })).toHaveLength(7);
     expect(screen.getByRole("tab", { name: /sent/i }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("tab", { name: /received/i }).getAttribute("href")).toBe("/app/interests/all?s=received");
     expect(screen.getByRole("heading", { name: "Sent" })).toBeTruthy();
     expect(screen.getByText(/Interests you have sent, awaiting a reply · 7 profiles/i)).toBeTruthy();
     expect(screen.getAllByText("Name n0").length).toBeGreaterThan(0);
   });
 
-  it("keeps the person name in the card body on View all results", () => {
+  it("keeps the person name in the card body", () => {
     const { container } = render(
       <InboxBoard
         only="visited"
@@ -77,27 +71,6 @@ describe("Likes sections", () => {
     const name = container.querySelector(".sx-card-name");
     expect(name?.textContent).toBe("Name seen");
     expect(screen.getByText("Hubballi, Karnataka")).toBeTruthy();
-  });
-
-  it("moves a row one card with the arrows", () => {
-    render(<InboxBoard received={[]} sent={many(6)} accepted={[]} history={[]} />);
-    expect(screen.getByRole("link", { name: /name n0/i })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Show more Sent profiles" }));
-    expect(screen.queryByRole("link", { name: /name n0/i })).toBeNull();
-    expect(screen.getByRole("link", { name: /name n4/i })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Show previous Sent profiles" }));
-    expect(screen.getByRole("link", { name: /name n0/i })).toBeTruthy();
-  });
-
-  it("keeps a full usable row after profiles disappear while the row is scrolled", () => {
-    const board = (count: number) => <InboxBoard received={[]} sent={many(count)} accepted={[]} history={[]} />;
-    const { rerender } = render(board(8));
-    const next = screen.getByRole("button", { name: "Show more Sent profiles" });
-    for (let i = 0; i < 4; i++) fireEvent.click(next);
-    expect(screen.queryByRole("link", { name: "Name n0" })).toBeNull();
-    rerender(board(3));
-    expect(screen.getAllByRole("link", { name: /name n\d/i })).toHaveLength(3);
-    expect(screen.getByRole("link", { name: "Name n0" })).toBeTruthy();
   });
 
   it("repages when the active page disappears and resets when a different section is selected", () => {
@@ -129,7 +102,7 @@ describe("Likes sections", () => {
     expect(screen.getByText("You can respond once this profile is live again.")).toBeTruthy();
   });
 
-  it("submits a decline from View all with its return context and prevents a repeat while pending", async () => {
+  it("submits a decline with Received return context and prevents a repeat while pending", async () => {
     let finish!: () => void;
     vi.mocked(respondInterest).mockImplementationOnce(() => new Promise<never>((resolve) => {
       finish = () => resolve(undefined as never);

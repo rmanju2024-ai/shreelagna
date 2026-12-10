@@ -4,7 +4,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 /** Keep Interests “You viewed” / “Who viewed you” fresh after a Discover open. */
 export function revalidateInterestViews() {
   revalidatePath("/app/interests");
-  revalidatePath("/app/interests/all");
 }
 
 /**

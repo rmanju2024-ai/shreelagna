@@ -88,7 +88,7 @@ beforeEach(() => {
 describe("member interest responses", () => {
   it("does not expire an already-accepted interest on a stale submission", async () => {
     const { updates } = setup({ status: "accepted", createdAt: "2000-01-01" });
-    await expect(respondInterest(response("declined"))).rejects.toThrow("/app/interests/all?error=unavailable&s=received");
+    await expect(respondInterest(response("declined"))).rejects.toThrow("/app/interests?error=unavailable&s=received");
     expect(updates).toEqual([]);
     expect(mocks.notice).not.toHaveBeenCalled();
     expect(mocks.revalidate).not.toHaveBeenCalled();
@@ -96,19 +96,18 @@ describe("member interest responses", () => {
 
   it("only expires a stale interest if it is still pending when the write executes", async () => {
     const { updates } = setup({ createdAt: "2000-01-01" });
-    await expect(respondInterest(response("declined"))).rejects.toThrow("/app/interests/all?error=unavailable&s=received");
+    await expect(respondInterest(response("declined"))).rejects.toThrow("/app/interests?error=unavailable&s=received");
     expect(updates).toEqual([{
       patch: { status: "expired", responded_at: expect.any(String) },
       filters: [["id", "interest"], ["status", "pending"]],
     }]);
     expect(mocks.revalidate).toHaveBeenCalledWith("/app/interests");
-    expect(mocks.revalidate).toHaveBeenCalledWith("/app/interests/all");
   });
 
   it("rejects a response if the counterpart was blocked after the board loaded", async () => {
     const { updates, threads } = setup();
     mocks.loadInterestBlocks.mockResolvedValue({ blocked: new Set(["peer"]), error: null });
-    await expect(respondInterest(response("accepted"))).rejects.toThrow("/app/interests/all?error=unavailable&s=received");
+    await expect(respondInterest(response("accepted"))).rejects.toThrow("/app/interests?error=unavailable&s=received");
     expect(updates).toEqual([]);
     expect(mocks.revalidate).not.toHaveBeenCalled();
     expect(threads).not.toHaveBeenCalled();
@@ -118,7 +117,7 @@ describe("member interest responses", () => {
   it("shows a retryable failure and leaves the interest untouched if block status is unavailable", async () => {
     const { updates } = setup();
     mocks.loadInterestBlocks.mockResolvedValue({ blocked: new Set(), error: { code: "temporary" } });
-    await expect(respondInterest(response("declined"))).rejects.toThrow("/app/interests/all?error=sql&s=received");
+    await expect(respondInterest(response("declined"))).rejects.toThrow("/app/interests?error=sql&s=received");
     expect(updates).toEqual([]);
     expect(mocks.notice).not.toHaveBeenCalled();
     expect(mocks.revalidate).not.toHaveBeenCalled();
@@ -128,9 +127,9 @@ describe("member interest responses", () => {
     const { updates } = setup();
     const form = response("declined");
     form.set("reason", "  not a  match ");
-    await expect(respondInterest(form)).rejects.toThrow("/app/interests/all?result=declined&s=received");
+    await expect(respondInterest(form)).rejects.toThrow("/app/interests?result=declined&s=received");
     expect(updates[0].patch).toMatchObject({ status: "declined", decline_reason: "not a match" });
-    expect(mocks.revalidate).toHaveBeenCalledWith("/app/interests/all");
+    expect(mocks.revalidate).toHaveBeenCalledWith("/app/interests");
     // "Corner cache" for the header/inbox badge is driven by /app/alerts.
     expect(mocks.revalidate).toHaveBeenCalledWith("/app/alerts");
     // Chat sidebar + thread list also depends on /app/chat.
@@ -140,7 +139,7 @@ describe("member interest responses", () => {
 
   it("does not duplicate response side effects when a concurrent response wins", async () => {
     const { updates, threads } = setup({ updateResult: { data: null, error: null } });
-    await expect(respondInterest(response("accepted"))).rejects.toThrow("/app/interests/all?error=unavailable&s=received");
+    await expect(respondInterest(response("accepted"))).rejects.toThrow("/app/interests?error=unavailable&s=received");
     expect(updates).toHaveLength(1);
     expect(threads).not.toHaveBeenCalled();
     expect(mocks.notice).not.toHaveBeenCalled();

@@ -55,6 +55,6 @@ describe("upsertProfileView", () => {
     const { revalidateInterestViews } = await import("./profile-view");
     revalidateInterestViews();
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/app/interests");
-    expect(mocks.revalidatePath).toHaveBeenCalledWith("/app/interests/all");
+    expect(mocks.revalidatePath).toHaveBeenCalledTimes(1);
   });
 });

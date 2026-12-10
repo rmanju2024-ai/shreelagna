@@ -27,11 +27,11 @@ export function interestFeedback({ hold, error, result }: FeedbackParams) {
   return null;
 }
 
-export function interestResponseHref(section: FormDataEntryValue | null, feedback: { hold: "1" } | {
-  error: keyof typeof responseErrors;
-} | { result: "declined" }) {
+export function interestResponseHref(
+  section: FormDataEntryValue | null,
+  feedback: { hold: "1" } | { error: keyof typeof responseErrors } | { result: "declined" },
+) {
   const query = new URLSearchParams(Object.entries(feedback));
-  if (section !== "received") return `/app/interests?${query}`;
-  query.set("s", section);
-  return `/app/interests/all?${query}`;
+  if (section === "received") query.set("s", "received");
+  return `/app/interests?${query}`;
 }

@@ -2,6 +2,7 @@
 
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RESUME_REFRESH_DELAY_MS } from "@/lib/ui/resume-refresh";
 import { CHROME_BADGE_REFRESH_MS, ChromeSync } from "./chrome-sync";
 
 const refresh = vi.fn();
@@ -33,6 +34,19 @@ describe("ChromeSync", () => {
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
     render(<ChromeSync />);
     vi.advanceTimersByTime(CHROME_BADGE_REFRESH_MS);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits briefly after a long lock before refreshing chrome", () => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible", writable: true });
+    render(<ChromeSync />);
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden", writable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(30_000);
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible", writable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(refresh).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(RESUME_REFRESH_DELAY_MS);
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 });

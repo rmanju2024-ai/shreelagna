@@ -75,7 +75,6 @@ export async function respondInterest(formData: FormData) {
       .eq("id", id)
       .eq("status", "pending");
     revalidatePath("/app/interests");
-    revalidatePath("/app/interests/all");
     redirect(unavailable);
   }
 
@@ -124,7 +123,6 @@ export async function respondInterest(formData: FormData) {
   }
   if (changed.error) {
     revalidatePath("/app/interests");
-    revalidatePath("/app/interests/all");
     redirect(interestResponseHref(section, { error: "sql" }));
   }
   // A second click or concurrent response finds no pending row and must not repeat side effects.
@@ -197,7 +195,6 @@ export async function respondInterest(formData: FormData) {
     metadata: { from: row.from_profile_id, to: row.to_profile_id },
   });
   revalidatePath("/app/interests");
-  revalidatePath("/app/interests/all");
   revalidatePath("/app/chat");
   revalidatePath("/app/alerts");
   if (next === "declined") redirect(interestResponseHref(section, { result: "declined" }));

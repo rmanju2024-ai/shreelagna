@@ -78,13 +78,6 @@ export async function StaffInboxPreview({
 
       {active === "likes" ? (
         <div className="desk-review-likes-board">
-          {SECTIONS.some((item) => item.id === section) ? (
-            <p className="desk-review-note">
-              <Link href={withParams(baseHref, { peek: "inbox", tab: "likes", section: undefined, thread: undefined })} scroll={false}>
-                ← All interests
-              </Link>
-            </p>
-          ) : null}
           <InboxBoard
             readOnly
             openFrom="desk"

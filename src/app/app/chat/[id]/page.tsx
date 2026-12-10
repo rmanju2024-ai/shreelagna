@@ -15,9 +15,14 @@ import { canSearchFamilies, listingLockAccessCopy, listingLockKind, matchingTool
 import { loadBlockedProfileIds, loadStaffBlockedProfileIds } from "@/lib/safety/blocked";
 import { safetyChatFrozenBanner, safetyMatchHeldBanner } from "@/lib/safety/outcome-copy";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
+import { chatThreadLoadFate } from "@/lib/match/chat-thread-load";
 import { markOpenChatSeen } from "@/lib/notices/unread-badge";
 import { createServiceClient } from "@/lib/supabase/server";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
+
+function retryChatLoad(): never {
+  throw new Error("Couldn't open this chat just now. Try again.");
+}
 
 export default async function ChatThreadPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -27,29 +32,32 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
 
-  const { data: thread } = await supabase
+  const { data: thread, error: threadError } = await supabase
     .from("threads")
     .select("id, profile_a, profile_b, frozen")
     .eq("id", id)
     .maybeSingle();
-  if (!thread) notFound();
+  if (threadError) retryChatLoad();
+  if (!thread) redirect("/app/chat");
 
   const db = createServiceClient() ?? supabase;
-  const { data: mineRows } = await db
+  const { data: mineRows, error: mineError } = await db
     .from("profiles")
     .select("id, status")
     .eq("created_by", me.id)
     .in("id", [thread.profile_a, thread.profile_b]);
+  if (mineError) retryChatLoad();
   const mine = mineRows?.find((row) => row.id === working.id) ?? null;
   const held = mine?.status === "on_hold";
   const lockKind = listingLockKind(mine?.status);
   const matchingLocked = matchingToolsLocked(mine?.status);
-  if (!mine || (!canSearchFamilies(mine.status) && !held && !matchingLocked)) notFound();
+  const mineOk = Boolean(mine && (canSearchFamilies(mine.status) || held || matchingLocked));
+  if (!mine || !mineOk) redirect("/app/chat");
   const lockCopy = lockKind ? listingLockAccessCopy(lockKind) : null;
 
   const otherId = mine.id === thread.profile_a ? thread.profile_b : thread.profile_a;
   const openedAt = new Date().toISOString();
-  const [{ data: interestRows }, myAccess, { data: other }, messageResult, { data: photos }, blocked, staffBlocked] =
+  const [interestsResult, myAccess, otherResult, messageResult, { data: photos }, blocked, staffBlocked] =
     await Promise.all([
       supabase
         .from("interests")
@@ -94,13 +102,24 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
       loadBlockedProfileIds(db, [mine.id]),
       loadStaffBlockedProfileIds(db, [mine.id]),
     ]);
-  if (!pairCanChat(interestRows ?? [], mine.id, otherId)) notFound();
+  const interestRows = interestsResult.data;
+  const other = otherResult.data;
   const staffHold = staffBlocked.has(otherId);
   const readOnlyBlock = (blocked.has(otherId) && !staffHold) || Boolean(held) || matchingLocked;
+  const canChat = pairCanChat(interestRows ?? [], mine.id, otherId);
   const acceptedPair = hasAcceptedInterest(interestRows ?? [], mine.id, otherId);
   const chatLive = myAccess.live || acceptedPair;
   const otherOpen = Boolean(other && (other.status === "active" || readOnlyBlock));
-  if (!otherOpen) notFound();
+  const fate = chatThreadLoadFate({
+    interestError: interestsResult.error,
+    otherError: otherResult.error,
+    thread,
+    mineOk: true,
+    canChat,
+    otherOpen,
+  });
+  if (fate === "retry") retryChatLoad();
+  if (fate === "gone") redirect("/app/chat");
   const updatedRead = !readOnlyBlock && !messageResult.error
     ? await markOpenChatSeen(mine.id, me.id, id, openedAt) : false;
   // Same first-name privacy as the sidebar — accepted chat never needs the full legal name.

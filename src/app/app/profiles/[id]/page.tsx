@@ -35,9 +35,13 @@ export default async function ProfilePage({
   const showForm = Boolean(query.error) || query.edit === "1";
 
   if (!showForm) {
-    let peek = (await db.from("profiles").select("id, created_by, status").eq("id", id).maybeSingle()).data;
+    const peekRes = await db.from("profiles").select("id, created_by, status").eq("id", id).maybeSingle();
+    if (peekRes.error) throw new Error("Couldn't open this profile just now. Try again.");
+    let peek = peekRes.data;
     if (!peek && /^(SL\d{6,}|MC-[A-Z]{2}-[FMX]-\d{6,8})$/i.test(id)) {
-      peek = (await db.from("profiles").select("id, created_by, status").eq("member_code", id.toUpperCase()).maybeSingle()).data;
+      const byCode = await db.from("profiles").select("id, created_by, status").eq("member_code", id.toUpperCase()).maybeSingle();
+      if (byCode.error) throw new Error("Couldn't open this profile just now. Try again.");
+      peek = byCode.data;
     }
     if (peek && peek.created_by === me.id && house) {
       await parkHouseProfiles(db, me.id, me.role);
@@ -66,9 +70,11 @@ export default async function ProfilePage({
       .maybeSingle(),
     db.from("media").select("id, kind, storage_path, status").eq("profile_id", id).order("created_at"),
   ]);
+  if (profileJoin.error) throw new Error("Couldn't open this profile just now. Try again.");
   let profile = profileJoin.data;
   if (!profile) {
     const plain = await db.from("profiles").select("*").eq("id", id).maybeSingle();
+    if (plain.error) throw new Error("Couldn't open this profile just now. Try again.");
     profile = plain.data;
   }
   if (!profile && /^(SL\d{6,}|MC-[A-Z]{2}-[FMX]-\d{6,8})$/i.test(id)) {
@@ -77,9 +83,11 @@ export default async function ProfilePage({
       .select("*, religions(name), communities(name)")
       .eq("member_code", id.toUpperCase())
       .maybeSingle();
+    if (byCode.error) throw new Error("Couldn't open this profile just now. Try again.");
     profile = byCode.data;
     if (!profile) {
       const plainCode = await db.from("profiles").select("*").eq("member_code", id.toUpperCase()).maybeSingle();
+      if (plainCode.error) throw new Error("Couldn't open this profile just now. Try again.");
       profile = plainCode.data;
     }
   }
@@ -91,9 +99,11 @@ export default async function ProfilePage({
     await parkHouseProfiles(db, me.id, me.role);
     redirect("/");
   }
-  const { data: owner } = own
-    ? { data: { id: me.id, email: me.email, role: me.role } }
+  const ownerResult = own
+    ? { data: { id: me.id, email: me.email, role: me.role }, error: null }
     : await db.from("app_users").select("id, email, role").eq("id", profile.created_by).maybeSingle();
+  if (ownerResult.error) throw new Error("Couldn't open this profile just now. Try again.");
+  const owner = ownerResult.data;
   if (!own && !canEditMemberProfile(me, owner)) notFound();
   const locked = matchingToolsLocked(typeof profile.status === "string" ? profile.status : null);
   // Members keep a read-only view after Marriage fixed / Closed; desk may still open edit.

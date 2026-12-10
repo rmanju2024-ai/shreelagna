@@ -2,7 +2,7 @@ import Link from "next/link";
 import { InboxSwitcher, InboxSwitcherNav } from "@/components/inbox-switcher";
 import { LikesSeen } from "@/components/likes-seen";
 import { InboxBoard } from "@/app/app/interests/inbox-board";
-import { type SectionId } from "@/lib/match/likes-sections";
+import { SECTIONS, type SectionId } from "@/lib/match/likes-sections";
 import { expireStaleInterestsForMember } from "@/lib/match/expire-interests";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
@@ -81,7 +81,9 @@ type InterestRow = {
 type InterestSearch = Record<string, string | string[] | undefined>;
 
 export default async function InterestsPage({ searchParams }: { searchParams: Promise<InterestSearch> }) {
-  return <InterestsView feedback={interestFeedback(await searchParams)} />;
+  const query = await searchParams;
+  const section = SECTIONS.find((item) => item.id === query.s)?.id;
+  return <InterestsView only={section} feedback={interestFeedback(query)} />;
 }
 
 export async function InterestsView({ only, feedback }: {
@@ -91,7 +93,7 @@ export async function InterestsView({ only, feedback }: {
   await redirectHouseFromMemberSurface();
   const { supabase, user } = await getAuth();
   if (!supabase || !user) {
-    const next = only ? `/app/interests/all?s=${only}` : "/app/interests";
+    const next = only ? `/app/interests?s=${only}` : "/app/interests";
     redirect(`/login?next=${encodeURIComponent(next)}`);
   }
   const me = await ensureAppUser(supabase, user);
@@ -129,11 +131,6 @@ export async function InterestsView({ only, feedback }: {
           <div className="sx-hero-copy">
             <p className="sx-eyebrow">Inbox</p>
             <h1>Interests</h1>
-            {only ? (
-              <Link href="/app/interests" className="sx-back-to-discover" scroll={false}>
-                Close
-              </Link>
-            ) : null}
           </div>
         </header>
         <Suspense fallback={null}>
@@ -195,7 +192,7 @@ async function InterestsBoardSection({
       return rich.error && isMissingColumnError(rich.error, "decline_reason") ? read(base) : rich;
     }, 40, 60);
 
-  // Always load every section so View all can show Discover-like tabs with live counts.
+  // Load every section so Discover-like tabs always have live counts.
   const [rec, sen, archivedQuery, viewsResult, visitsResult, blocks] = await Promise.all([
     loadInterests("to_profile_id"),
     loadInterests("from_profile_id"),
