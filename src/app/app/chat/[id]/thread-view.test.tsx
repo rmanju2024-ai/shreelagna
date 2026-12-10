@@ -116,6 +116,32 @@ describe("ThreadView message options", () => {
     expect(screen.getByText(/this chat is read only/i)).toBeTruthy();
   });
 
+  it("shows only one Sending is closed notice when locked (not readonly + closedNote)", () => {
+    render(
+      <ThreadView
+        threadId="t1"
+        myProfileId="me"
+        canSend={false}
+        readOnly
+        readOnlyNote="You can read this chat. Sending is closed."
+        closedNote={<p className="salon-closed">You can read this chat. Sending is closed.</p>}
+        peerName="Priya"
+        presence=""
+        online={false}
+        messages={[
+          {
+            id: "1",
+            sender_profile_id: "me",
+            body: "Huu",
+            created_at: "2026-09-28T10:00:00Z",
+          },
+        ]}
+      />,
+    );
+    expect(screen.getAllByText(/sending is closed/i)).toHaveLength(1);
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
   it("keeps send off until there is a note, and marks Seen on every read send", () => {
     render(
       <ThreadView

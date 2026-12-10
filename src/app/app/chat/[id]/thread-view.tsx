@@ -530,7 +530,8 @@ export function ThreadView({
         </ul>
         <div ref={endRef} className="salon-stage-end" aria-hidden />
       </div>
-      {readOnly ? (
+      {/* Prefer closedNote when both would say the same thing (Marriage locked / Closed). */}
+      {readOnly && !closedNote ? (
         <p className="salon-readonly">{readOnlyNote || "This chat is read only."}</p>
       ) : null}
       {messagesUnavailable ? (

@@ -2659,13 +2659,14 @@ body > .nav-menu {
     max-height: none;
     overflow: visible;
   }
-  /* Open thread: pin the chat panel under the brand and above the dock.
-     This removes the empty cream band that flex height chains kept leaving. */
+  /* Open thread (mobile): keep brand + Acting as in normal flow, hide Inbox
+     tabs/Finish banner, and let the shell fill only the leftover height.
+     Do NOT use position:fixed — that left a cream gap and shoved Acting as down. */
   .page-scene:has(.wc-shell.has-thread) {
     height: 100dvh !important;
     max-height: 100dvh !important;
     overflow: hidden !important;
-    padding-bottom: 0 !important;
+    padding-bottom: var(--mobile-dock-clear) !important;
   }
   .page-scene:has(.wc-shell.has-thread) > .site-footer {
     max-height: 0 !important;
@@ -2675,6 +2676,15 @@ body > .nav-menu {
     border: 0 !important;
     opacity: 0 !important;
     pointer-events: none !important;
+  }
+  .page-scene:has(.wc-shell.has-thread) > .site-topbar-brand,
+  .page-scene:has(.wc-shell.has-thread) > .acting-as-bar,
+  .page-scene:has(.wc-shell.has-thread) .site-topbar > .site-topbar-brand,
+  .page-scene:has(.wc-shell.has-thread) .site-topbar > .acting-as-bar {
+    flex: 0 0 auto !important;
+    position: relative !important; /* cancel sticky so it cannot float mid-screen */
+    top: auto !important;
+    z-index: 40 !important;
   }
   .page-scene:has(.wc-shell.has-thread) .page-scene-body,
   .page-scene:has(.wc-shell.has-thread) .app-main,
@@ -2698,26 +2708,19 @@ body > .nav-menu {
     display: none !important;
   }
   .inbox-unified .wc-shell.has-thread {
-    position: fixed !important;
-    left: 0 !important;
-    right: 0 !important;
-    top: calc(3.55rem + env(safe-area-inset-top, 0px)) !important;
-    bottom: var(--mobile-dock-clear) !important;
-    width: 100% !important;
+    position: relative !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
     height: auto !important;
     max-height: none !important;
-    min-height: 0 !important;
+    width: 100% !important;
     margin: 0 !important;
     border-radius: 0 !important;
     overflow: hidden !important;
     display: flex !important;
     flex-direction: column !important;
-    z-index: 35 !important;
+    z-index: 1 !important;
     background: #eef3f8 !important;
-  }
-  /* When Acting as is visible, sit the thread under that strip too. */
-  .page-scene:has(.acting-as-bar):has(.wc-shell.has-thread) .inbox-unified .wc-shell.has-thread {
-    top: calc(6.35rem + env(safe-area-inset-top, 0px)) !important;
   }
   .inbox-unified .wc-shell.has-thread .salon-chat.wa-app,
   .inbox-unified .wc-shell.has-thread .wa-app.wc-pane {
@@ -2737,6 +2740,10 @@ body > .nav-menu {
     width: 100% !important;
     margin: 0 !important;
     border-radius: 0 !important;
+  }
+  .inbox-unified .wc-shell.has-thread .salon-readonly,
+  .inbox-unified .wc-shell.has-thread .salon-closed {
+    flex: 0 0 auto !important;
   }
   .inbox-unified .wc-shell:not(.has-thread) .wc-side {
     display: flex;
