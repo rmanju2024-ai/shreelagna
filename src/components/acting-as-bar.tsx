@@ -8,6 +8,7 @@ import {
   actingAsBarVisible,
   type ActingAsProfile,
 } from "@/lib/profile/acting-as";
+import { profileSwitchReturnPath } from "@/lib/profile/switch-return";
 import { endNavProgress, startNavProgress } from "@/lib/nav/progress";
 
 function SwitchPendingWatcher({
@@ -44,8 +45,10 @@ export function ActingAsBarClient({
   const menuId = `acting-as-${reactId}`;
   const visible = actingAsBarVisible(pathname);
 
-  const next =
-    pathname + (search?.toString() ? `?${search.toString()}` : "");
+  const next = profileSwitchReturnPath(
+    pathname + (search?.toString() ? `?${search.toString()}` : ""),
+    "/browse",
+  );
 
   const busy = Boolean(switchingTo);
 

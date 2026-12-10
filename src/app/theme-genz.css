@@ -2659,9 +2659,51 @@ body > .nav-menu {
     max-height: none;
     overflow: visible;
   }
+  /* WhatsApp-style thread: lock the viewport so the composer stays above the dock. */
+  .page-scene:has(.wc-shell.has-thread) {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    padding-bottom: var(--mobile-dock-clear) !important;
+  }
+  .page-scene:has(.wc-shell.has-thread) > .site-footer {
+    max-height: 0 !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  .page-scene:has(.wc-shell.has-thread) .page-scene-body {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  .page-scene:has(.wc-shell.has-thread) .app-main {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+    padding-bottom: 0.35rem !important;
+  }
+  .inbox-unified:has(.wc-shell.has-thread),
+  .inbox-unified.is-chat-surface:has(.wc-shell.has-thread) {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+  }
   .inbox-unified .wc-shell.has-thread {
-    flex: 1 1 auto;
-    min-height: 0;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
   }
   .inbox-unified .wc-shell:not(.has-thread) .wc-side {
     display: flex;
@@ -8231,14 +8273,6 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
     min-height: 0 !important;
     overflow: hidden !important;
   }
-  .wc-shell.has-thread .salon-stage,
-  .wc-shell.has-thread .wa-stage {
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
-    height: auto !important;
-    overflow-y: auto !important;
-    padding-bottom: 0.6rem !important;
-  }
   .wc-shell.has-thread .salon-composer,
   .wc-shell.has-thread .wa-composer {
     position: relative !important;
@@ -8252,9 +8286,18 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
     opacity: 1 !important;
     background: #ffffff !important;
     margin: 0.35rem !important;
-    margin-bottom: 0.55rem !important;
+    margin-bottom: 0.35rem !important;
     border-radius: 1.25rem !important;
     box-shadow: 0 -6px 18px rgb(16 35 63 / 16%) !important;
+  }
+  .wc-shell.has-thread .salon-stage,
+  .wc-shell.has-thread .wa-stage {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding-bottom: 0.6rem !important;
   }
   .wc-shell.has-thread .salon-closed {
     flex: 0 0 auto !important;

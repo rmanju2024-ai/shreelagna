@@ -72,6 +72,7 @@ export function ThreadView({
   const lastScrolledLength = useRef<number | null>(null);
   const followEnd = useRef(true);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const endRef = useRef<HTMLDivElement | null>(null);
   const boxRef = useRef<HTMLTextAreaElement | null>(null);
   const sendLockRef = useRef(false);
   const threadDeleteLockRef = useRef(false);
@@ -125,7 +126,7 @@ export function ThreadView({
     };
   }, []);
 
-  // Open on the latest messages + composer. Unread divider stays as a cue when scrolling up.
+  // Open on the latest messages + composer (WhatsApp-style). Unread divider stays as a cue when scrolling up.
   useLayoutEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -137,13 +138,15 @@ export function ThreadView({
 
     if (isInitial) {
       followEnd.current = true;
+      window.scrollTo(0, 0);
       return scheduleChatStagePin(() => stageRef.current, {
         shouldPin: () => followEnd.current,
-        settleMs: 360,
+        settleMs: 520,
+        getEnd: () => endRef.current,
       });
     }
 
-    pinChatStageToEnd(stage);
+    pinChatStageToEnd(stage, endRef.current);
   }, [shown.length]);
 
   useEffect(() => {
@@ -525,6 +528,7 @@ export function ThreadView({
             );
           })}
         </ul>
+        <div ref={endRef} className="salon-stage-end" aria-hidden />
       </div>
       {readOnly ? (
         <p className="salon-readonly">{readOnlyNote || "This chat is read only."}</p>
@@ -565,13 +569,17 @@ export function ThreadView({
             ref={boxRef}
             value={draft}
             onFocus={() => {
-              if (followEnd.current && stageRef.current) pinChatStageToEnd(stageRef.current);
+              if (followEnd.current && stageRef.current) {
+                pinChatStageToEnd(stageRef.current, endRef.current);
+              }
               if (typeof window.matchMedia !== "function") return;
               if (!window.matchMedia("(max-width: 820px)").matches) return;
               document.body.classList.add("is-chat-keyboard");
               window.visualViewport?.dispatchEvent(new Event("resize"));
               window.setTimeout(() => {
-                if (followEnd.current && stageRef.current) pinChatStageToEnd(stageRef.current);
+                if (followEnd.current && stageRef.current) {
+                  pinChatStageToEnd(stageRef.current, endRef.current);
+                }
               }, 80);
             }}
             onBlur={() => {

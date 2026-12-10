@@ -82,4 +82,13 @@ describe("ActingAsBarClient", () => {
     });
     expect(screen.getAllByText(/Switching to Arjun/).length).toBeGreaterThan(0);
   });
+
+  it("returns to the Inbox list after Switch from a thread so the other profile does not 404", async () => {
+    nav.pathname = "/app/chat/thread-owned-by-krishna";
+    render(<ActingAsBarClient active={active} others={others} />);
+    fireEvent.click(screen.getByRole("button", { name: "Switch" }));
+    const option = await screen.findByRole("button", { name: /Arjun/ });
+    const form = document.getElementById(option.getAttribute("form")!);
+    expect(form?.querySelector<HTMLInputElement>('input[name="next"]')?.value).toBe("/app/chat");
+  });
 });

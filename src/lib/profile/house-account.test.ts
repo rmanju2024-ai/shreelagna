@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { parkHouseProfiles } from "./house-account";
 
 const mocks = vi.hoisted(() => ({
   service: null as null | object,
@@ -14,7 +15,6 @@ describe("parkHouseProfiles", () => {
   });
 
   it("happy desk login: hides listings and mutes profile-view alerts", async () => {
-    const { parkHouseProfiles } = await import("./house-account");
     const profileUpdates: Record<string, unknown>[] = [];
     const userUpdates: Record<string, unknown>[] = [];
     const db = {
@@ -47,7 +47,6 @@ describe("parkHouseProfiles", () => {
   });
 
   it("unhappy: member login is left alone", async () => {
-    const { parkHouseProfiles } = await import("./house-account");
     const updates: Record<string, unknown>[] = [];
     const db = {
       from() {

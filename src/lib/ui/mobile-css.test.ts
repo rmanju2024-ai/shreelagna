@@ -39,6 +39,16 @@ describe("shared mobile CSS contract", () => {
     expect(css).toContain("body.is-chat-keyboard .page-scene > .site-nav");
   });
 
+  it("locks the open chat thread viewport so the composer stays above the dock", () => {
+    expect(css).toContain(".page-scene:has(.wc-shell.has-thread)");
+    expect(css).toContain("height: 100dvh !important");
+    expect(css).toMatch(
+      /\.page-scene:has\(\.wc-shell\.has-thread\) > \.site-footer \{[^}]*max-height: 0 !important/,
+    );
+    expect(css).toMatch(/\.wc-shell\.has-thread \.salon-composer[\s\S]*flex: 0 0 auto !important/);
+    expect(css).toMatch(/\.wc-shell\.has-thread \.salon-stage[\s\S]*height: 0 !important/);
+  });
+
   it("styles the current Desk queue view and delegates audit table scrolling to its wrapper", () => {
     expect(css).toMatch(/\.desk-queue-views \.is-on \{[^}]*linear-gradient/);
     expect(css).toMatch(/\.desk-queue-views :is\(a, \.is-on\), \.desk-stage \.desk-person-row button \{ min-height: 44px;/);

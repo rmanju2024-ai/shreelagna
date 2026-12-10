@@ -16,6 +16,7 @@ import { ABOUT_MAX, ABOUT_MIN, FAMILY_NOTE_MAX, aboutPlainText } from "@/lib/pro
 import { contactViewedCopy, interestReceivedCopy, interestSentCopy } from "@/lib/match/alert-copy";
 import { contactMayRelease, parseContactReleaseMode } from "@/lib/match/profile-settings";
 import { matchingToolsLocked } from "@/lib/profile/visibility";
+import { profileSwitchReturnPath } from "@/lib/profile/switch-return";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { contactRevealPlanError } from "@/lib/match/contact-access";
@@ -619,8 +620,7 @@ export async function setActiveProfile(formData: FormData) {
   revalidatePath("/app/chat");
   revalidatePath("/app/shortlist");
   revalidatePath("/app/alerts");
-  const next = String(formData.get("next") ?? "").trim();
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/browse");
+  redirect(profileSwitchReturnPath(String(formData.get("next") ?? "").trim(), "/browse"));
 }
 
 export async function deleteOwnProfile(
