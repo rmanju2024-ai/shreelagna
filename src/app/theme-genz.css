@@ -6301,10 +6301,14 @@ button.field-help-btn,
 .desk-lane-tab.is-tickets { color: #6f1d1b; background: linear-gradient(180deg, #fff5f4, #f3c9c6); box-shadow: inset 0 1px 0 #fff, 0 5px 0 #d9a09b; }
 .desk-lane-tab.is-safety { color: #7a4a12; background: linear-gradient(180deg, #fffaf0, #f3d48a); box-shadow: inset 0 1px 0 #fff, 0 5px 0 #c9a45a; }
 .desk-lane-tab.is-verify { color: #14532d; background: linear-gradient(180deg, #f4fff7, #bfe8cc); box-shadow: inset 0 1px 0 #fff, 0 5px 0 #7dbea0; }
+.desk-lane-tab.is-paid { color: #6f1d1b; background: linear-gradient(180deg, #fff5f4, #f3c9c6); box-shadow: inset 0 1px 0 #fff, 0 5px 0 #d9a09b; }
+.desk-lane-tab.is-renew { color: #7a4a12; background: linear-gradient(180deg, #fffaf0, #f3d48a); box-shadow: inset 0 1px 0 #fff, 0 5px 0 #c9a45a; }
 .desk-lane-tab.is-review.is-on,
-.desk-lane-tab.is-tickets.is-on { color: #fff8e7; background: linear-gradient(180deg, #c45258, #5c1418); box-shadow: inset 0 1px 0 rgb(255 220 210 / 55%), 0 6px 0 #3a0c0e; }
+.desk-lane-tab.is-tickets.is-on,
+.desk-lane-tab.is-paid.is-on { color: #fff8e7; background: linear-gradient(180deg, #c45258, #5c1418); box-shadow: inset 0 1px 0 rgb(255 220 210 / 55%), 0 6px 0 #3a0c0e; }
 .desk-lane-tab.is-started.is-on,
-.desk-lane-tab.is-safety.is-on { color: #3f0e0d; background: linear-gradient(180deg, #ffe7a8, #b8862e); box-shadow: inset 0 1px 0 #fff, 0 6px 0 #8a5a18; }
+.desk-lane-tab.is-safety.is-on,
+.desk-lane-tab.is-renew.is-on { color: #3f0e0d; background: linear-gradient(180deg, #ffe7a8, #b8862e); box-shadow: inset 0 1px 0 #fff, 0 6px 0 #8a5a18; }
 .desk-lane-tab.is-media.is-on,
 .desk-lane-tab.is-verify.is-on { color: #f4fff7; background: linear-gradient(180deg, #3d9a62, #14532d); box-shadow: inset 0 1px 0 rgb(220 255 230 / 45%), 0 6px 0 #0c3320; }
 .desk-lane-tab.is-on span { color: inherit; opacity: 0.82; }

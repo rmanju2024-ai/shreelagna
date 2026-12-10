@@ -8,7 +8,8 @@ import { refreshDesk } from "@/lib/desk/refresh";
 import { isAddonPlan, isPlanCode, readPlanForm } from "@/lib/membership/catalog";
 import { notifyPlanActivated } from "@/lib/notify/dispatch";
 
-const deskPath = "/desk/plans";
+const deskPath = "/desk/covers";
+const catalogPath = "/desk/plans";
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export type PlanActionState = { ok: true; message: string } | { ok: false; error: string };
@@ -26,8 +27,12 @@ type MembershipWrite = {
   notice_ends_at: string | null;
 };
 
-function refresh() {
-  refreshDesk([deskPath, "/app/plans", "/"]);
+function refreshMembership() {
+  refreshDesk([deskPath, catalogPath, "/app/plans", "/"]);
+}
+
+function refreshCatalog() {
+  refreshDesk([catalogPath, deskPath, "/app/plans", "/"]);
 }
 
 async function writeMembership(
@@ -106,7 +111,7 @@ async function writeMembership(
     data.notice_ends_at && notifyPlanActivated(data.user_id, data.plan_name || data.plan_code, new Date(data.notice_ends_at))
       .catch(() => undefined),
   ]);
-  refresh();
+  refreshMembership();
   const message = {
     confirm: addon ? "Five More added to the account." : "Plan approved and active.",
     decline: "Request rejected.",
@@ -167,7 +172,7 @@ export async function grantPlan(_prev: GrantState | null, formData: FormData): P
 }
 
 async function writeCatalog(operation: "add" | "save", formData: FormData): Promise<PlanWriteState> {
-  const desk = await requireDesk(deskPath);
+  const desk = await requireDesk(catalogPath);
   if (!desk.allowed || !desk.admin) return { ok: false, error: "Only admins can change the catalog." };
   const plan = readPlanForm(formData);
   if (!plan) return { ok: false, error: "Check the plan fields and try again." };
@@ -201,7 +206,7 @@ async function writeCatalog(operation: "add" | "save", formData: FormData): Prom
     entityId: plan.code,
     metadata: operation === "add" ? { name: plan.name } : { name: plan.name, months: plan.months, price: plan.priceInr },
   });
-  refresh();
+  refreshCatalog();
   return { ok: true, name: plan.name, code: plan.code };
 }
 

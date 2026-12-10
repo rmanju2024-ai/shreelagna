@@ -6,6 +6,9 @@ const mocks = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock("@/lib/desk/access", () => ({
   requireDesk: async () => ({ allowed: true, supabase: { rpc: mocks.rpc } }),
 }));
+vi.mock("@/app/desk/desk-lane", () => ({
+  DeskLane: () => null,
+}));
 
 afterEach(() => vi.resetAllMocks());
 

@@ -10326,54 +10326,62 @@ button.set-switch[aria-checked="true"]::after,
   margin-bottom: 1rem;
 }
 
-.plans-desk-ops {
-  display: grid;
-  gap: 0.55rem;
-  margin-top: 0.35rem;
-  padding: 0.75rem 0.85rem;
-  border-radius: 1rem;
-  background: linear-gradient(180deg, #fffdf8, #f8efe3);
-  border: 1px solid rgb(184 137 76 / 32%);
-}
-
-.plans-desk-ops.is-money {
-  background: linear-gradient(180deg, #fffaf3, #fff7ed);
-}
-
-.plans-desk-ops-label {
-  margin: 0;
-  font-size: 0.68rem;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #9a3412;
-}
-
 .plans-desk-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
 }
 
-.plans-desk-money {
-  display: grid;
-  gap: 0.55rem;
+.covers-grant {
+  margin: 0 0 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 1.1rem;
+  background: linear-gradient(180deg, #fffdf8, #f8efe3);
+  border: 1px solid rgb(184 137 76 / 32%);
 }
 
-.plans-desk-money .desk-assign-bar {
+.covers-modal {
+  max-width: min(52rem, calc(100vw - 1.5rem));
+}
+
+.covers-modal-grid {
+  align-items: start;
+}
+
+.covers-ops {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.covers-ops-title {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #3f0e0d;
+}
+
+.covers-ops-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.covers-ops-form {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.covers-ops-form p {
+  margin: 0;
+  color: #5b4a43;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.covers-ops-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
   gap: 0.45rem;
-}
-
-.plans-desk-extend .btn-3d-maroon,
-.plans-desk-approve {
-  min-width: 7.5rem;
-}
-
-.plans-desk-reject {
-  min-width: 6.5rem;
+  justify-content: flex-end;
 }
 
 .desk-client-card {

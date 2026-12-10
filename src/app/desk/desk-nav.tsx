@@ -7,12 +7,12 @@ import { NavGlyph } from "@/components/nav-icons";
 export const DESK_ITEMS = [
   { href: "/desk/profiles", id: "queue", icon: "profile", label: "Queue", hint: "Profile and media review", group: "review", match: ["/desk/profiles", "/desk/started"] },
   { href: "/desk/tickets", id: "cases", icon: "tickets", label: "Cases", hint: "Tickets, safety, and verify", group: "review", match: ["/desk/tickets", "/desk/safety", "/desk/verification"] },
+  { href: "/desk/covers", id: "covers", icon: "plans", label: "Covers", hint: "Paid requests and renewals", group: "review", match: ["/desk/covers", "/desk/ending"] },
   { href: "/desk/analytics", id: "analytics", icon: "analytics", label: "Insights", hint: "Totals and place", group: "analytics" },
   { href: "/desk/audit", id: "audit", icon: "audit", label: "Audit", hint: "Staff and admin log", group: "analytics" },
   { href: "/desk/people", id: "people", icon: "profile", label: "Members", hint: "One member file", group: "analytics" },
   { href: "/desk/look", id: "look", icon: "look", label: "Filters", hint: "Live bride and groom list", group: "analytics" },
-  { href: "/desk/plans", id: "plans", icon: "plans", label: "Plans", hint: "Membership", group: "analytics" },
-  { href: "/desk/ending", id: "ending", icon: "plans", label: "Renew", hint: "Ending and expired", group: "review" },
+  { href: "/desk/plans", id: "plans", icon: "plans", label: "Plans", hint: "Plan design and catalog", group: "analytics" },
   { href: "/desk/staff", id: "staff", icon: "staff", label: "Staff", hint: "Appoint and remove", group: "analytics", adminOnly: true },
 ] as const;
 

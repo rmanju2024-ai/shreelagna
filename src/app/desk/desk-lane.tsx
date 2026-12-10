@@ -14,12 +14,17 @@ const CASES = [
   { href: "/desk/verification", label: "Verify", hint: "Identity checks", tone: "verify" },
 ] as const;
 
-export function DeskLane({ kind }: { kind: "queue" | "cases" }) {
+const COVERS = [
+  { href: "/desk/covers", label: "Paid", hint: "Requests, extend, refund", tone: "paid" },
+  { href: "/desk/ending", label: "Renew", hint: "Ending and expired", tone: "renew" },
+] as const;
+
+export function DeskLane({ kind }: { kind: "queue" | "cases" | "covers" }) {
   const path = usePathname() ?? "";
-  const lanes = kind === "queue" ? QUEUE : CASES;
+  const lanes = kind === "queue" ? QUEUE : kind === "cases" ? CASES : COVERS;
   if (lanes.length < 2) return null;
   return (
-    <nav className="desk-lane" aria-label={kind === "queue" ? "Profile queues" : "Case queues"}>
+    <nav className="desk-lane" aria-label={kind === "queue" ? "Profile queues" : kind === "cases" ? "Case queues" : "Cover queues"}>
       {lanes.map((lane) => {
         const on = path === lane.href || path.startsWith(`${lane.href}/`);
         const same = path === lane.href;

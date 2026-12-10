@@ -17,11 +17,12 @@ afterEach(() => {
 });
 
 describe("Desk menu", () => {
-  it("shows Queue and Cases to staff, and Staff only to admin", () => {
+  it("shows Queue, Cases and Covers to staff, and Staff only to admin", () => {
     path.mockReturnValue("/desk/ending");
     const { rerender } = render(<DeskNav admin={false} />);
     expect(screen.getByRole("link", { name: "Queue" }).getAttribute("href")).toBe("/desk/profiles");
     expect(screen.getByRole("link", { name: "Cases" }).getAttribute("href")).toBe("/desk/tickets");
+    expect(screen.getByRole("navigation", { name: "Staff desk" }).querySelector("[aria-current=page]")?.textContent).toBe("Covers");
     expect(screen.queryByRole("link", { name: "Staff" })).toBeNull();
     rerender(<DeskNav admin />);
     expect(screen.getByRole("link", { name: "Staff" }).getAttribute("href")).toBe("/desk/staff");

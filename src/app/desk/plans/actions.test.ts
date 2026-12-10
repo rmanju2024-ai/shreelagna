@@ -63,7 +63,7 @@ describe("Desk membership actions", () => {
     mocks.single.mockResolvedValue({ data: { outcome: "request_changed" }, error: null });
     expect(await updatePlanMembership(null, form({ operation: "confirm", id, plan: "gold", profile })))
       .toEqual({ ok: false, error: "The member changed this request. Review the updated plan and profile before deciding." });
-    expect(mocks.revalidate).toHaveBeenCalledWith("/desk/plans");
+    expect(mocks.revalidate).toHaveBeenCalledWith("/desk/covers");
     expect(mocks.audit).not.toHaveBeenCalled();
     expect(mocks.notify).not.toHaveBeenCalled();
   });

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { AutoSelect } from "@/app/desk/auto-select";
 import { DeskFilterForm } from "@/app/desk/desk-filter-form";
+import { DeskLane } from "@/app/desk/desk-lane";
 import { DeskPager } from "@/app/desk/desk-pager";
 import { requireDesk } from "@/lib/desk/access";
 import { deskPage } from "@/lib/desk/pager";
@@ -51,10 +52,11 @@ export default async function DeskEndingPage({
 
   return (
     <section className="desk-panel">
+      <DeskLane kind="covers" />
       <header className="desk-panel-head">
         <div>
-          <p className="browse-kicker">Renew</p>
-          <h2>Members</h2>
+          <p className="browse-kicker">Covers</p>
+          <h2>Renew</h2>
         </div>
         {list ? <p>{list.total} {countLabel}</p> : null}
       </header>

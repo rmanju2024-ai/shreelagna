@@ -37,4 +37,12 @@ describe("DeskLane", () => {
     expect(() => render(<DeskLane kind="queue" />)).not.toThrow();
     expect(screen.getByRole("navigation", { name: /profile queues/i })).toBeTruthy();
   });
+
+  it("shows Paid and Renew under cover queues", async () => {
+    usePathname.mockReturnValue("/desk/covers");
+    const { DeskLane } = await import("./desk-lane");
+    render(<DeskLane kind="covers" />);
+    expect(screen.getByText("Paid").closest("[aria-current='page']")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /renew/i }).getAttribute("href")).toBe("/desk/ending");
+  });
 });
