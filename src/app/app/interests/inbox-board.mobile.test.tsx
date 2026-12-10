@@ -45,8 +45,8 @@ describe("Likes sections", () => {
     expect(screen.getByRole("tab", { name: /sent/i }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("heading", { name: "Sent" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /name n0/i })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Show more interest tabs" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Show previous interest tabs" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show more interest categories" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show previous interest categories" })).toBeTruthy();
   });
 
   it("opens on a notice tab first when received, sent, and accepted are empty", () => {

@@ -14,6 +14,7 @@ import {
   type SectionId,
 } from "@/lib/match/likes-sections";
 import { pageCount, pageItems, PROFILE_PAGE_SIZE } from "@/lib/match/inbox-card";
+import { CategoryTabStrip } from "@/components/category-tab-strip";
 import { PROFILE_FINISH_LINE } from "@/components/owner-gate";
 import { marriageFixedAccessCopy } from "@/lib/profile/visibility";
 import { btnGhost, btnPrimary } from "@/lib/ui/classes";
@@ -169,12 +170,38 @@ export function InboxBoard({
       <section className="sx-discover-tabs inbox-modern" aria-label="Interest categories">
         <div className="sx-discover-stick">
           <div className="sx-discover-toolbar">
-            <InterestTabStrip
-              ordered={ordered}
-              counts={counts}
-              active={active}
-              onSelect={selectTab}
-            />
+            <CategoryTabStrip label="Interest categories" activeId={`interests-tab-${active}`}>
+              {ordered.map((id) => {
+                const item = sectionMeta(id);
+                const selected = id === active;
+                const tabCount = counts[id];
+                const countLabel = ` · ${tabCount} ${tabCount === 1 ? "profile" : "profiles"}`;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    id={`interests-tab-${id}`}
+                    data-tab-id={`interests-tab-${id}`}
+                    aria-selected={selected}
+                    aria-controls={`interests-panel-${id}`}
+                    aria-label={`${item.label}${countLabel}. ${item.meaning}`}
+                    title={item.meaning}
+                    tabIndex={selected ? 0 : -1}
+                    className={`sx-tab is-3d is-${id}${selected ? " is-on" : ""}`}
+                    data-tone={id}
+                    onClick={() => selectTab(id)}
+                  >
+                    <span className="sx-tab-glow" aria-hidden />
+                    <span className="sx-tab-copy">
+                      <b>{item.label}</b>
+                      <small className="sx-tab-hint">{item.meaning}</small>
+                    </span>
+                    <em>{tabCount}</em>
+                  </button>
+                );
+              })}
+            </CategoryTabStrip>
           </div>
           <header className={`sx-discover-context is-${active}`} data-tone={active}>
             <div className="sx-discover-context-copy">
@@ -207,113 +234,6 @@ export function InboxBoard({
       </section>
       <LockDialog kind={lockKind} href={holdProfileHref} onClose={() => setLockKind(null)} />
     </>
-  );
-}
-
-function InterestTabStrip({
-  ordered,
-  counts,
-  active,
-  onSelect,
-}: {
-  ordered: SectionId[];
-  counts: Record<SectionId, number>;
-  active: SectionId;
-  onSelect: (id: SectionId) => void;
-}) {
-  const scroller = useRef<HTMLDivElement>(null);
-  const [canPrev, setCanPrev] = useState(false);
-  const [canNext, setCanNext] = useState(false);
-
-  function syncEdges() {
-    const node = scroller.current;
-    if (!node) return;
-    const max = node.scrollWidth - node.clientWidth;
-    setCanPrev(node.scrollLeft > 4);
-    setCanNext(max - node.scrollLeft > 4);
-  }
-
-  useEffect(() => {
-    const node = scroller.current;
-    if (!node) return;
-    syncEdges();
-    const onScroll = () => syncEdges();
-    node.addEventListener("scroll", onScroll, { passive: true });
-    const resize = typeof ResizeObserver !== "undefined" ? new ResizeObserver(syncEdges) : null;
-    resize?.observe(node);
-    window.addEventListener("resize", syncEdges);
-    return () => {
-      node.removeEventListener("scroll", onScroll);
-      resize?.disconnect();
-      window.removeEventListener("resize", syncEdges);
-    };
-  }, [ordered]);
-
-  useEffect(() => {
-    const node = scroller.current;
-    const tab = node?.querySelector<HTMLElement>(`#interests-tab-${active}`);
-    tab?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
-    syncEdges();
-  }, [active]);
-
-  function nudge(dir: -1 | 1) {
-    const node = scroller.current;
-    if (!node) return;
-    node.scrollBy({ left: dir * Math.max(160, node.clientWidth * 0.7), behavior: "smooth" });
-  }
-
-  return (
-    <div className={`sx-interest-tabs${canPrev ? " has-prev" : ""}${canNext ? " has-next" : ""}`}>
-      <button
-        type="button"
-        className="sx-interest-tab-arrow is-left"
-        aria-label="Show previous interest tabs"
-        disabled={!canPrev}
-        onClick={() => nudge(-1)}
-      >
-        ‹
-      </button>
-      <div ref={scroller} className="sx-tabs is-3d sx-interest-tab-scroll" role="tablist" aria-label="Interest categories">
-        {ordered.map((id) => {
-          const item = sectionMeta(id);
-          const selected = id === active;
-          const tabCount = counts[id];
-          const countLabel = ` · ${tabCount} ${tabCount === 1 ? "profile" : "profiles"}`;
-          return (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`interests-tab-${id}`}
-              aria-selected={selected}
-              aria-controls={`interests-panel-${id}`}
-              aria-label={`${item.label}${countLabel}. ${item.meaning}`}
-              title={item.meaning}
-              tabIndex={selected ? 0 : -1}
-              className={`sx-tab is-3d is-${id}${selected ? " is-on" : ""}`}
-              data-tone={id}
-              onClick={() => onSelect(id)}
-            >
-              <span className="sx-tab-glow" aria-hidden />
-              <span className="sx-tab-copy">
-                <b>{item.label}</b>
-                <small className="sx-tab-hint">{item.meaning}</small>
-              </span>
-              <em>{tabCount}</em>
-            </button>
-          );
-        })}
-      </div>
-      <button
-        type="button"
-        className="sx-interest-tab-arrow is-right"
-        aria-label="Show more interest tabs"
-        disabled={!canNext}
-        onClick={() => nudge(1)}
-      >
-        ›
-      </button>
-    </div>
   );
 }
 

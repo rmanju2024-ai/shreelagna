@@ -32,6 +32,7 @@ import {
 import { pageCount, pageItems } from "@/lib/match/inbox-card";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 import { withDiscoverResultsReturn } from "@/lib/ui/dismiss";
+import { CategoryTabStrip } from "@/components/category-tab-strip";
 import { HardNavLink } from "@/components/hard-nav-link";
 import { NavGlyph } from "@/components/nav-icons";
 import { OwnerGate } from "@/components/owner-gate";
@@ -449,7 +450,10 @@ export function BrowseClient({
             <section className="sx-discover-tabs" aria-label="Discover categories">
               <div className="sx-discover-stick">
                 <div className="sx-discover-toolbar">
-                  <div className="sx-tabs is-3d" role="tablist" aria-label="Match categories">
+                  <CategoryTabStrip
+                    label="Match categories"
+                    activeId={filterSelected ? "discover-tab-filter" : `discover-tab-${selectedCategory.id}`}
+                  >
                     {PREVIEW_VIEWS.map((item) => {
                       const notes = rankedByView[item.id] ?? [];
                       const count = discoverCategoryTabCount({
@@ -470,6 +474,7 @@ export function BrowseClient({
                           type="button"
                           role="tab"
                           id={`discover-tab-${item.id}`}
+                          data-tab-id={`discover-tab-${item.id}`}
                           aria-selected={selected}
                           aria-controls={`discover-panel-${item.id}`}
                           aria-label={`${item.label}${countLabel}. ${item.hint}`}
@@ -492,6 +497,7 @@ export function BrowseClient({
                       type="button"
                       role="tab"
                       id="discover-tab-filter"
+                      data-tab-id="discover-tab-filter"
                       aria-selected={filterSelected}
                       aria-controls="discover-panel-filter"
                       aria-label="Advanced filter. Age, city, faith and more"
@@ -507,7 +513,7 @@ export function BrowseClient({
                         <small className="sx-tab-hint">Age, city, faith and more</small>
                       </span>
                     </button>
-                  </div>
+                  </CategoryTabStrip>
                 </div>
                 <header className={`sx-discover-context is-${panelTone}`} data-tone={panelTone}>
                   <div className="sx-discover-context-copy">

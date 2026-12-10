@@ -460,51 +460,70 @@
   top: auto;
   z-index: 1;
 }
-.sx-interest-tabs {
+.sx-category-tabs {
   display: grid;
   grid-template-columns: 2.2rem minmax(0, 1fr) 2.2rem;
   align-items: center;
   gap: 0.35rem;
   min-width: 0;
 }
-.sx-interest-tab-scroll {
+.sx-category-tab-scroll {
   min-width: 0;
   position: relative;
   top: auto;
   z-index: 1;
   scroll-snap-type: x proximity;
 }
-.sx-interest-tab-scroll .sx-tab {
+.sx-category-tab-scroll .sx-tab {
   scroll-snap-align: start;
   flex: 0 0 auto;
 }
-.sx-interest-tab-arrow {
+.sx-category-tab-arrow {
   width: 2.2rem;
   height: 2.2rem;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(180deg, #fffdf8, #f3e0c4);
+  background:
+    radial-gradient(circle at 30% 25%, rgb(255 255 255 / 70%), transparent 42%),
+    linear-gradient(165deg, #fffdf8 0%, #f6e4c0 48%, #e7c48a 100%);
   color: #6f1d1b;
   font-size: 1.35rem;
   line-height: 1;
   font-weight: 800;
-  box-shadow: 0 6px 14px -10px rgb(63 14 13 / 55%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 85%),
+    0 8px 16px -12px rgb(63 14 13 / 55%),
+    0 1px 0 rgb(184 137 76 / 35%);
   cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
-.sx-interest-tab-arrow:disabled {
+.sx-category-tab-arrow:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 90%),
+    0 12px 20px -12px rgb(63 14 13 / 60%),
+    0 1px 0 rgb(184 137 76 / 45%);
+}
+.sx-category-tab-arrow:not(:disabled):active {
+  transform: translateY(0);
+}
+.sx-category-tab-arrow:disabled {
   opacity: 0.28;
   cursor: default;
 }
-.sx-interest-tabs.has-next .sx-interest-tab-arrow.is-right,
-.sx-interest-tabs.has-prev .sx-interest-tab-arrow.is-left {
-  background: linear-gradient(180deg, #fff8e7, #e8c78a);
+.sx-category-tabs.has-next .sx-category-tab-arrow.is-right,
+.sx-category-tabs.has-prev .sx-category-tab-arrow.is-left {
+  background:
+    radial-gradient(circle at 30% 25%, rgb(255 255 255 / 75%), transparent 42%),
+    linear-gradient(165deg, #fff8e7 0%, #efd19a 52%, #d9b06a 100%);
+  color: #5a1413;
 }
 @media (max-width: 640px) {
-  .sx-interest-tabs {
+  .sx-category-tabs {
     grid-template-columns: 1.9rem minmax(0, 1fr) 1.9rem;
     gap: 0.25rem;
   }
-  .sx-interest-tab-arrow {
+  .sx-category-tab-arrow {
     width: 1.9rem;
     height: 1.9rem;
     font-size: 1.2rem;
