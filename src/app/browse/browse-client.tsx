@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BrowseCard, type BrowseCardNote } from "@/app/browse/browse-card";
 import { BrowseFilterDesk } from "@/app/browse/browse-filter-desk";
 import { DiscoverScrollport } from "@/app/browse/discover-scrollport";
@@ -274,8 +274,39 @@ export function BrowseClient({
   const feedMore = feedHasMore(activeFeed, feedNotes, feedCount, feedGate);
   const filterSelected = filterPage || filterOnFeed || (fullResults && currentView.id === "custom");
   const showFilterPanel = filterPage || filterOnFeed;
-  const panelLabel = fullResults ? currentView.label : activeFeed.label;
-  const panelId = fullResults ? currentView.id : activeFeed.id;
+  const panelLabel = filterSelected ? "Advanced filter" : fullResults ? currentView.label : activeFeed.label;
+  const panelHint = showFilterPanel
+    ? "Age, city, faith and more"
+    : filterSelected && fullResults
+      ? null
+      : fullResults
+        ? currentView.hint
+        : activeFeed.hint;
+  const panelId = filterSelected ? "filter" : fullResults ? currentView.id : activeFeed.id;
+  const panelTone = filterSelected ? "filter" : panelId;
+  const panelMeta = (() => {
+    if (showFilterPanel) return null;
+    if (fullResults && currentView.id === "custom") {
+      return `${resultCount} ${resultCount === 1 ? "profile" : "profiles"} · ${browseFilterSummary(initialFilters)}`;
+    }
+    if (fullResults) {
+      return `${resultCount} ${resultCount === 1 ? "profile" : "profiles"}`;
+    }
+    if (feedCount != null) {
+      return `${feedCount} ${feedCount === 1 ? "profile" : "profiles"}`;
+    }
+    if (feedNotes.length) {
+      return `${feedNotes.length} ${feedNotes.length === 1 ? "profile" : "profiles"}`;
+    }
+    return null;
+  })();
+
+  useEffect(() => {
+    const tabId = filterSelected ? "discover-tab-filter" : `discover-tab-${panelId}`;
+    const tab = document.getElementById(tabId);
+    if (!tab || typeof tab.scrollIntoView !== "function") return;
+    tab.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  }, [panelId, filterSelected]);
 
   return (
     <DiscoverScrollport>
@@ -315,80 +346,97 @@ export function BrowseClient({
           </div>
         ) : (
           <section className="sx-discover-tabs" aria-label="Discover categories">
-            <div className="sx-discover-toolbar">
-              <div className="sx-tabs is-3d" role="tablist" aria-label="Match categories">
-                {PREVIEW_VIEWS.map((item) => {
-                  const notes = rankedByView[item.id] ?? [];
-                  const count = fullResults && item.id === currentView.id
-                    ? resultCount
-                    : feedTabCount(item, notes, feedInfo);
-                  const selected = !filterSelected && item.id === selectedCategory.id;
-                  const countLabel =
-                    count == null
-                      ? ""
-                      : ` · ${count} ${count === 1 ? "profile" : "profiles"}`;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="tab"
-                      id={`discover-tab-${item.id}`}
-                      aria-selected={selected}
-                      aria-controls={`discover-panel-${item.id}`}
-                      aria-label={`${item.label}${countLabel}. ${item.hint}`}
-                      title={item.hint}
-                      tabIndex={selected ? 0 : -1}
-                      className={`sx-tab is-3d is-${item.id}${selected ? " is-on" : ""}`}
-                      data-tone={item.id}
-                      onClick={() => {
-                        if (filterPage) {
-                          window.location.assign(discoverFeedHref(item.id));
-                          return;
-                        }
-                        if (fullResults) {
-                          if (item.id === currentView.id) return;
-                          window.location.assign(discoverResultsHref(item.id));
-                          return;
-                        }
-                        setFeedTab(item.id);
-                      }}
-                    >
-                      <span className="sx-tab-glow" aria-hidden />
-                      <span className="sx-tab-copy">
-                        <b>{item.short}</b>
-                        <small className="sx-tab-hint">{item.hint}</small>
-                      </span>
-                      {count != null ? <em>{count}</em> : null}
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  role="tab"
-                  id="discover-tab-filter"
-                  aria-selected={filterSelected}
-                  aria-controls="discover-panel-filter"
-                  aria-label="Advanced filter. Age, city, faith and more"
-                  title="Age, city, faith and more"
-                  tabIndex={filterSelected ? 0 : -1}
-                  className={`sx-tab is-3d sx-tab-filter is-filter${filterSelected ? " is-on" : ""}`}
-                  data-tone="filter"
-                  onClick={() => {
-                    if (fullResults) {
-                      window.location.assign(filterHref(initialFilters));
-                      return;
-                    }
-                    if (filterPage) return;
-                    setFeedTab("custom");
-                  }}
-                >
-                  <span className="sx-tab-glow" aria-hidden />
-                  <span className="sx-tab-copy">
-                    <b>Filter</b>
-                    <small className="sx-tab-hint">Age, city, faith and more</small>
-                  </span>
-                </button>
+            <div className="sx-discover-stick">
+              <div className="sx-discover-toolbar">
+                <div className="sx-tabs is-3d" role="tablist" aria-label="Match categories">
+                  {PREVIEW_VIEWS.map((item) => {
+                    const notes = rankedByView[item.id] ?? [];
+                    const count = fullResults && item.id === currentView.id
+                      ? resultCount
+                      : feedTabCount(item, notes, feedInfo);
+                    const selected = !filterSelected && item.id === selectedCategory.id;
+                    const countLabel =
+                      count == null
+                        ? ""
+                        : ` · ${count} ${count === 1 ? "profile" : "profiles"}`;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="tab"
+                        id={`discover-tab-${item.id}`}
+                        aria-selected={selected}
+                        aria-controls={`discover-panel-${item.id}`}
+                        aria-label={`${item.label}${countLabel}. ${item.hint}`}
+                        title={item.hint}
+                        tabIndex={selected ? 0 : -1}
+                        className={`sx-tab is-3d is-${item.id}${selected ? " is-on" : ""}`}
+                        data-tone={item.id}
+                        onClick={() => {
+                          if (filterPage) {
+                            window.location.assign(discoverFeedHref(item.id));
+                            return;
+                          }
+                          if (fullResults) {
+                            if (item.id === currentView.id) return;
+                            window.location.assign(discoverResultsHref(item.id));
+                            return;
+                          }
+                          setFeedTab(item.id);
+                        }}
+                      >
+                        <span className="sx-tab-glow" aria-hidden />
+                        <span className="sx-tab-copy">
+                          <b>{item.short}</b>
+                          <small className="sx-tab-hint">{item.hint}</small>
+                        </span>
+                        {count != null ? <em>{count}</em> : null}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    role="tab"
+                    id="discover-tab-filter"
+                    aria-selected={filterSelected}
+                    aria-controls="discover-panel-filter"
+                    aria-label="Advanced filter. Age, city, faith and more"
+                    title="Age, city, faith and more"
+                    tabIndex={filterSelected ? 0 : -1}
+                    className={`sx-tab is-3d sx-tab-filter is-filter${filterSelected ? " is-on" : ""}`}
+                    data-tone="filter"
+                    onClick={() => {
+                      if (fullResults) {
+                        window.location.assign(filterHref(initialFilters));
+                        return;
+                      }
+                      if (filterPage) return;
+                      setFeedTab("custom");
+                    }}
+                  >
+                    <span className="sx-tab-glow" aria-hidden />
+                    <span className="sx-tab-copy">
+                      <b>Filter</b>
+                      <small className="sx-tab-hint">Age, city, faith and more</small>
+                    </span>
+                  </button>
+                </div>
               </div>
+              <header className={`sx-discover-context is-${panelTone}`} data-tone={panelTone}>
+                <div className="sx-discover-context-copy">
+                  <h2 id={`discover-context-${panelId}`}>{panelLabel}</h2>
+                  {panelHint || panelMeta ? (
+                    <p>
+                      {panelHint}
+                      {panelHint && panelMeta ? " · " : null}
+                      {panelMeta}
+                    </p>
+                  ) : null}
+                </div>
+                {fullResults && currentView.id === "custom" && !showFilterPanel ? (
+                  <HardNavLink className={btnGhost} href={filterHref(initialFilters)}>Edit filters</HardNavLink>
+                ) : null}
+              </header>
             </div>
 
             {showFilterPanel ? (
@@ -398,7 +446,6 @@ export function BrowseClient({
                 id="discover-panel-filter"
                 aria-labelledby="discover-tab-filter"
               >
-                <h2 className="visually-hidden">Advanced filter</h2>
                 <BrowseFilterDesk
                   key={filterHref(initialFilters)}
                   discover
@@ -418,22 +465,11 @@ export function BrowseClient({
                 aria-labelledby={`discover-tab-${panelId}`}
                 aria-live="polite"
               >
-                <h2 className="visually-hidden">{panelLabel}</h2>
                 {fullResults ? (
                   <>
-                    {currentView.id === "custom" ? (
-                      <div className="sx-discover-actions">
-                        <HardNavLink className={btnGhost} href={filterHref(initialFilters)}>Edit filters</HardNavLink>
-                      </div>
-                    ) : null}
                     {currentView.id !== "custom" && !viewNotes?.[currentView.id] ? (
                       <p className="sx-note">
                         Ranked from the newest eligible profiles (up to {DISCOVER_VIEW_ALL_CAP}).
-                      </p>
-                    ) : null}
-                    {currentView.id === "custom" ? (
-                      <p className="sx-note">
-                        {resultCount} {resultCount === 1 ? "profile" : "profiles"} · {browseFilterSummary(initialFilters)}
                       </p>
                     ) : null}
                     {viewNotes?.[currentView.id] && shown.length ? <p className="sx-note">{viewNotes[currentView.id]}</p> : null}

@@ -326,7 +326,7 @@ export function ProfileForm({
                 disabled={photoBusy}
                 onClick={() => void startDraftForPhoto()}
               >
-                <p>{photoBusy ? "Preparing…" : slot === 0 ? "Main" : `+${slot + 1}`}</p>
+                <p>{photoBusy ? "Preparing…" : slot === 0 ? "Main" : "Extra"}</p>
                 <span>{slot === 0 ? "Required" : "Optional"}</span>
               </button>
             ))}

@@ -60,7 +60,7 @@ describe("MemberSafetyBrief", () => {
     expect(await screen.findByRole("region", { name: /safety/i })).toBeTruthy();
   });
 
-  it("shows again after a fresh login even inside cooldown", async () => {
+  it("stays hidden after a fresh login inside cooldown", async () => {
     const now = Date.now();
     localStorage.setItem(
       MEMBER_SAFETY_BRIEF_KEY,
@@ -75,7 +75,7 @@ describe("MemberSafetyBrief", () => {
       error: null,
     });
     render(<MemberSafetyBrief />);
-    expect(await screen.findByRole("region", { name: /safety/i })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("region", { name: /safety/i })).toBeNull());
   });
 
   it("does not reopen on a second mount in the same sign-in (multi-profile Home)", async () => {

@@ -77,9 +77,9 @@ export function MemberSafetyBrief() {
         setSignInAt(lastSignInAt);
         const now = Date.now();
         const memory = readMemory();
-        // Account-level only — not per profile. One show per tab sign-in session.
+        // Account-level only — not per profile. Cooldown/max-gap; tab stamp blocks remount flicker.
         if (safetyBriefShownThisSession(readSessionStamp(), lastSignInAt)) return;
-        if (!shouldShowSafetyBrief(memory, now, { lastSignInAt })) return;
+        if (!shouldShowSafetyBrief(memory, now)) return;
         saveMemory(markSafetyBriefShown(memory, now, lastSignInAt));
         writeSessionStamp(lastSignInAt);
         if (active) setOpen(true);

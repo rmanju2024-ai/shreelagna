@@ -20,6 +20,7 @@ import { browseFilterSummary, discoverFiltersPayload as filtersPayload } from "@
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/browse",
 }));
 
 const VIEWPORTS = [
@@ -93,6 +94,7 @@ describe("Discover happy path", () => {
     show({ catalog, lists });
     fireEvent.click(screen.getByRole("tab", { name: /nearby/i }));
     expect(screen.getByRole("heading", { name: "Nearby" })).toBeTruthy();
+    expect(document.querySelector(".sx-discover-context.is-nearby")?.textContent).toMatch(/Close to where you live/i);
     expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(1);
   });
 

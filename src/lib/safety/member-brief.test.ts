@@ -39,12 +39,12 @@ describe("member safety brief", () => {
     ).toBe(true);
   });
 
-  it("shows again on a new login even inside the 24h cooldown", () => {
+  it("does not force a re-show on a new login inside the 24h cooldown", () => {
     const now = Date.parse("2026-12-09T12:00:00+05:30");
     const dismissed = markSafetyBriefDismissed({}, now, "2026-12-09T06:00:00Z");
     expect(
       shouldShowSafetyBrief(dismissed, now + 2 * HOUR, { lastSignInAt: "2026-12-09T08:00:00Z" }),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it("forces a reminder within 48h for members who stay signed in", () => {

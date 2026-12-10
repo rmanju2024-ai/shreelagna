@@ -13,7 +13,7 @@ export const MEMBER_SAFETY_BRIEF_MAX_GAP_MS = 48 * 60 * 60 * 1000;
 export type SafetyBriefMemory = {
   dismissedAt?: number;
   lastShownAt?: number;
-  /** Supabase `last_sign_in_at` when we last showed or dismissed — detects login again. */
+  /** Supabase `last_sign_in_at` when we last showed or dismissed (audit only). */
   lastSignInAt?: string | null;
 };
 
@@ -59,17 +59,16 @@ export function writeSafetyBriefMemory(memory: SafetyBriefMemory): string {
 /**
  * Show again:
  * - first time
- * - new login (`last_sign_in_at` changed)
  * - 24h after dismiss
  * - or at most 48h since last show (always-signed-in members)
+ *
+ * Fresh logins do not force a re-show — cooldown / max-gap only.
  */
 export function shouldShowSafetyBrief(
   memory: SafetyBriefMemory,
   now: number,
-  opts?: { lastSignInAt?: string | null },
+  _opts?: { lastSignInAt?: string | null },
 ): boolean {
-  const signIn = opts?.lastSignInAt ?? null;
-  if (signIn && signIn !== memory.lastSignInAt) return true;
   if (memory.dismissedAt == null && memory.lastShownAt == null) return true;
   if (memory.dismissedAt != null && now - memory.dismissedAt >= MEMBER_SAFETY_BRIEF_COOLDOWN_MS) return true;
   const anchor = memory.lastShownAt ?? memory.dismissedAt;

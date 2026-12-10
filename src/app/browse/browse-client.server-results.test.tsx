@@ -11,6 +11,7 @@ const assign = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/browse/results",
 }));
 
 beforeEach(() => {

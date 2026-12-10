@@ -196,7 +196,7 @@ export function AlbumViewer({
                 </>
               ) : (
                 <label className="album-stage album-empty album-add album-slot-stage">
-                  <p>{busy ? "Saving…" : slot === 0 ? "Main" : `+${slot + 1}`}</p>
+                  <p>{busy ? "Saving…" : slot === 0 ? "Main" : "Extra"}</p>
                   <span>{slot === 0 ? "Required" : "Optional"}</span>
                   <input
                     type="file"

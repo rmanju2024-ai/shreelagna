@@ -17,6 +17,7 @@ import type { BrowseScoreRow } from "@/lib/match/browse-match";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/browse",
 }));
 
 
