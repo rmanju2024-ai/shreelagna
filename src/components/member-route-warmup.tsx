@@ -18,7 +18,7 @@ export function MemberRouteWarmup({ enabled }: { enabled: boolean }) {
   const router = useRouter();
 
   useEffect(() => {
-    if (!enabled || typeof window === "undefined") return;
+    if (!enabled) return;
 
     let cancelled = false;
     const run = () => {
@@ -32,13 +32,18 @@ export function MemberRouteWarmup({ enabled }: { enabled: boolean }) {
       }
     };
 
-    const ric = window.requestIdleCallback?.bind(window);
-    const idleId = ric ? ric(run, { timeout: 2500 }) : window.setTimeout(run, 400);
+    let idleId = 0;
+    let timeoutId = 0;
+    if (typeof window.requestIdleCallback === "function") {
+      idleId = window.requestIdleCallback(run, { timeout: 2500 });
+    } else {
+      timeoutId = window.setTimeout(run, 400);
+    }
 
     return () => {
       cancelled = true;
-      if (ric && typeof idleId === "number") window.cancelIdleCallback?.(idleId);
-      else window.clearTimeout(idleId as number);
+      if (idleId) window.cancelIdleCallback(idleId);
+      if (timeoutId) window.clearTimeout(timeoutId);
     };
   }, [enabled, router]);
 
