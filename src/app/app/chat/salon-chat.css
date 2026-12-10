@@ -416,13 +416,18 @@
 
 .salon-slip p {
   margin: 0;
-  font-family: var(--chat-serif);
-  font-size: 0.98rem;
-  line-height: 1.5;
+  padding-right: 0;
+  font-family: var(--chat-sans);
+  font-size: 0.95rem;
+  line-height: 1.45;
   color: inherit;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+.salon-row.is-mine .salon-slip:has(.salon-msg-tools) p {
+  padding-right: 1.6rem; /* keep body clear of the ⋯ control */
 }
 
 .salon-row.is-deleted .salon-slip p {
@@ -614,8 +619,14 @@
   }
 }
 
+/* Phones: do not keep ⋯ painted on every bubble (it sat on the message text).
+   Long-press still opens the menu via .is-open. */
 @media (hover: none) {
   .salon-msg-tools {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .salon-row.is-open .salon-msg-tools {
     opacity: 1;
     pointer-events: auto;
   }

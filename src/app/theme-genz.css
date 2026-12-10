@@ -2741,6 +2741,19 @@ body > .nav-menu {
     margin: 0 !important;
     border-radius: 0 !important;
   }
+  /* Pull the open thread flush under the brand — no empty cream band. */
+  .page-scene:has(.wc-shell.has-thread) .page-scene-body {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
+  .page-scene:has(.wc-shell.has-thread) .app-main.is-bleed {
+    padding-inline: 0 !important;
+    padding-top: 0 !important;
+  }
+  .page-scene:has(.wc-shell.has-thread) .inbox-unified {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+  }
   .inbox-unified .wc-shell:not(.has-thread) .wc-side {
     display: flex;
     height: auto;
@@ -8196,6 +8209,15 @@ html[data-scene="rain"] :is(.btn-3d-ivory, .home-family-cta .btn-3d-ivory) {
   border: 0 !important;
   font-family: var(--font-geist-sans), "Segoe UI", sans-serif !important;
   box-shadow: 0 1px 1px rgb(16 35 63 / 8%) !important;
+}
+.wc-shell .salon-slip p,
+.bird-wa-bubble p {
+  font-family: var(--font-geist-sans), "Segoe UI", sans-serif !important;
+  font-size: 0.95rem !important;
+  line-height: 1.45 !important;
+}
+.wc-shell .salon-row.is-mine .salon-msg-more {
+  color: rgb(255 255 255 / 88%) !important;
 }
 .wc-shell .salon-row.is-theirs .salon-slip,
 .bird-wa-row.is-theirs .bird-wa-bubble {
