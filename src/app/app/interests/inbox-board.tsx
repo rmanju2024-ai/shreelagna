@@ -7,7 +7,12 @@ import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type Reac
 import { createPortal, useFormStatus } from "react-dom";
 import { respondInterest } from "@/app/app/match/actions";
 import { DECLINE_REASON_MAX } from "@/lib/match/interest-status";
-import { SECTIONS, type SectionId } from "@/lib/match/likes-sections";
+import {
+  orderInterestSections,
+  pickDefaultInterestSection,
+  sectionMeta,
+  type SectionId,
+} from "@/lib/match/likes-sections";
 import { pageCount, pageItems, PROFILE_PAGE_SIZE } from "@/lib/match/inbox-card";
 import { PROFILE_FINISH_LINE } from "@/components/owner-gate";
 import { marriageFixedAccessCopy } from "@/lib/profile/visibility";
@@ -46,12 +51,15 @@ function profileHref(
   return withProfileFrom(href, "likes");
 }
 
-function pickDefaultSection(notes: Record<SectionId, InboxNote[]>, preferred?: SectionId): SectionId {
-  if (preferred && SECTIONS.some((item) => item.id === preferred)) return preferred;
-  for (const item of SECTIONS) {
-    if (notes[item.id].length) return item.id;
-  }
-  return "received";
+function sectionCounts(notes: Record<SectionId, InboxNote[]>): Record<SectionId, number> {
+  return {
+    received: notes.received.length,
+    sent: notes.sent.length,
+    accepted: notes.accepted.length,
+    viewed: notes.viewed.length,
+    visited: notes.visited.length,
+    history: notes.history.length,
+  };
 }
 
 export type InboxNote = {
@@ -113,13 +121,15 @@ export function InboxBoard({
   const [lockKind, setLockKind] = useState<"hold" | "married" | null>(null);
   const responseLocked = marriageLocked || holdLocked;
   const notes: Record<SectionId, InboxNote[]> = { received, sent, accepted, history, viewed, visited };
-  const [active, setActive] = useState<SectionId>(() => pickDefaultSection(notes, only));
+  const counts = sectionCounts(notes);
+  const ordered = orderInterestSections(counts);
+  const [active, setActive] = useState<SectionId>(() => pickDefaultInterestSection(counts, only));
 
   useEffect(() => {
     if (only) setActive(only);
   }, [only]);
 
-  const section = SECTIONS.find((item) => item.id === active) ?? SECTIONS[0];
+  const section = sectionMeta(active);
   const count = notes[active].length;
 
   function sectionHref(id: SectionId) {
@@ -159,36 +169,12 @@ export function InboxBoard({
       <section className="sx-discover-tabs inbox-modern" aria-label="Interest categories">
         <div className="sx-discover-stick">
           <div className="sx-discover-toolbar">
-            <div className="sx-tabs is-3d" role="tablist" aria-label="Interest categories">
-              {SECTIONS.map((item) => {
-                const selected = item.id === active;
-                const tabCount = notes[item.id].length;
-                const countLabel = ` · ${tabCount} ${tabCount === 1 ? "profile" : "profiles"}`;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    id={`interests-tab-${item.id}`}
-                    aria-selected={selected}
-                    aria-controls={`interests-panel-${item.id}`}
-                    aria-label={`${item.label}${countLabel}. ${item.meaning}`}
-                    title={item.meaning}
-                    tabIndex={selected ? 0 : -1}
-                    className={`sx-tab is-3d is-${item.id}${selected ? " is-on" : ""}`}
-                    data-tone={item.id}
-                    onClick={() => selectTab(item.id)}
-                  >
-                    <span className="sx-tab-glow" aria-hidden />
-                    <span className="sx-tab-copy">
-                      <b>{item.label}</b>
-                      <small className="sx-tab-hint">{item.meaning}</small>
-                    </span>
-                    <em>{tabCount}</em>
-                  </button>
-                );
-              })}
-            </div>
+            <InterestTabStrip
+              ordered={ordered}
+              counts={counts}
+              active={active}
+              onSelect={selectTab}
+            />
           </div>
           <header className={`sx-discover-context is-${active}`} data-tone={active}>
             <div className="sx-discover-context-copy">
@@ -221,6 +207,113 @@ export function InboxBoard({
       </section>
       <LockDialog kind={lockKind} href={holdProfileHref} onClose={() => setLockKind(null)} />
     </>
+  );
+}
+
+function InterestTabStrip({
+  ordered,
+  counts,
+  active,
+  onSelect,
+}: {
+  ordered: SectionId[];
+  counts: Record<SectionId, number>;
+  active: SectionId;
+  onSelect: (id: SectionId) => void;
+}) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(false);
+
+  function syncEdges() {
+    const node = scroller.current;
+    if (!node) return;
+    const max = node.scrollWidth - node.clientWidth;
+    setCanPrev(node.scrollLeft > 4);
+    setCanNext(max - node.scrollLeft > 4);
+  }
+
+  useEffect(() => {
+    const node = scroller.current;
+    if (!node) return;
+    syncEdges();
+    const onScroll = () => syncEdges();
+    node.addEventListener("scroll", onScroll, { passive: true });
+    const resize = typeof ResizeObserver !== "undefined" ? new ResizeObserver(syncEdges) : null;
+    resize?.observe(node);
+    window.addEventListener("resize", syncEdges);
+    return () => {
+      node.removeEventListener("scroll", onScroll);
+      resize?.disconnect();
+      window.removeEventListener("resize", syncEdges);
+    };
+  }, [ordered]);
+
+  useEffect(() => {
+    const node = scroller.current;
+    const tab = node?.querySelector<HTMLElement>(`#interests-tab-${active}`);
+    tab?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
+    syncEdges();
+  }, [active]);
+
+  function nudge(dir: -1 | 1) {
+    const node = scroller.current;
+    if (!node) return;
+    node.scrollBy({ left: dir * Math.max(160, node.clientWidth * 0.7), behavior: "smooth" });
+  }
+
+  return (
+    <div className={`sx-interest-tabs${canPrev ? " has-prev" : ""}${canNext ? " has-next" : ""}`}>
+      <button
+        type="button"
+        className="sx-interest-tab-arrow is-left"
+        aria-label="Show previous interest tabs"
+        disabled={!canPrev}
+        onClick={() => nudge(-1)}
+      >
+        ‹
+      </button>
+      <div ref={scroller} className="sx-tabs is-3d sx-interest-tab-scroll" role="tablist" aria-label="Interest categories">
+        {ordered.map((id) => {
+          const item = sectionMeta(id);
+          const selected = id === active;
+          const tabCount = counts[id];
+          const countLabel = ` · ${tabCount} ${tabCount === 1 ? "profile" : "profiles"}`;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`interests-tab-${id}`}
+              aria-selected={selected}
+              aria-controls={`interests-panel-${id}`}
+              aria-label={`${item.label}${countLabel}. ${item.meaning}`}
+              title={item.meaning}
+              tabIndex={selected ? 0 : -1}
+              className={`sx-tab is-3d is-${id}${selected ? " is-on" : ""}`}
+              data-tone={id}
+              onClick={() => onSelect(id)}
+            >
+              <span className="sx-tab-glow" aria-hidden />
+              <span className="sx-tab-copy">
+                <b>{item.label}</b>
+                <small className="sx-tab-hint">{item.meaning}</small>
+              </span>
+              <em>{tabCount}</em>
+            </button>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        className="sx-interest-tab-arrow is-right"
+        aria-label="Show more interest tabs"
+        disabled={!canNext}
+        onClick={() => nudge(1)}
+      >
+        ›
+      </button>
+    </div>
   );
 }
 
@@ -462,7 +555,9 @@ function NoteList({
   const [page, setPage] = useState(1);
   const pages = pageCount(notes.length);
   const current = Math.min(page, pages);
-  if (current !== page) setPage(current);
+  useEffect(() => {
+    if (current !== page) setPage(current);
+  }, [current, page]);
   if (!notes.length) return <p className="inbox-empty">{empty}</p>;
   const shown = pageItems(notes, current);
 

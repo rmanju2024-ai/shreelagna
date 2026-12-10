@@ -11,6 +11,7 @@ export default async function InterestsAllPage({
   for (const [key, value] of Object.entries(query)) {
     if (typeof value === "string" && value) next.set(key, value);
   }
-  if (!next.has("s")) next.set("s", "received");
-  redirect(`/app/interests?${next}`);
+  // Leave `s` unset when missing so Interests can open on the first tab that has data.
+  const qs = next.toString();
+  redirect(qs ? `/app/interests?${qs}` : "/app/interests");
 }

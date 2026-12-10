@@ -22,6 +22,14 @@ beforeEach(() => {
   vi.mocked(respondInterest).mockReset();
   push.mockClear();
   replace.mockClear();
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: vi.fn(),
+  });
+  Object.defineProperty(HTMLElement.prototype, "scrollBy", {
+    configurable: true,
+    value: vi.fn(),
+  });
 });
 
 describe("Likes sections", () => {
@@ -33,10 +41,18 @@ describe("Likes sections", () => {
     for (const label of ["Received", "Sent", "Accepted", "History", "Who viewed you", "You viewed"]) {
       expect(screen.getByRole("tab", { name: new RegExp(label, "i") })).toBeTruthy();
     }
-    // Defaults to the first section that has profiles (Sent here).
+    // Interest lane wins when it has data; Sent is first filled interest tab.
     expect(screen.getByRole("tab", { name: /sent/i }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("heading", { name: "Sent" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /name n0/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show more interest tabs" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show previous interest tabs" })).toBeTruthy();
+  });
+
+  it("opens on a notice tab first when received, sent, and accepted are empty", () => {
+    render(<InboxBoard received={[]} sent={[]} accepted={[]} history={[]} visited={many(2)} viewed={[]} />);
+    expect(screen.getByRole("tab", { name: /you viewed/i }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("heading", { name: "You viewed" })).toBeTruthy();
   });
 
   it("switches tabs on the Interests home page without leaving the board", () => {
