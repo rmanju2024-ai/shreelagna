@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { FieldMark } from "@/app/app/profiles/field-mark";
 import { HouseCrest } from "@/components/house-crest";
-import { ACCOUNT_GROUPS } from "@/lib/account/hub";
+import { accountGroupsForStatus } from "@/lib/account/hub";
 import { unreadLabel } from "@/lib/match/chat-ui";
 import type { PlanMark } from "@/lib/membership/account-plan";
+import { marriageFixedAccessCopy } from "@/lib/profile/visibility";
 
 export type AccountProfileChip = { label: string; href?: string; switchable?: boolean };
 
 export function AccountHubView({
-  profile, planMarks, live, staff, openRequests, loadFailed,
+  profile, planMarks, live, staff, openRequests, loadFailed, marriageFixed = false,
 }: {
   profile: AccountProfileChip | null;
   planMarks: PlanMark[];
@@ -16,7 +17,10 @@ export function AccountHubView({
   staff: boolean;
   openRequests: number;
   loadFailed: boolean;
+  marriageFixed?: boolean;
 }) {
+  const groups = accountGroupsForStatus(marriageFixed ? "married" : "active");
+  const marriedCopy = marriageFixedAccessCopy();
   const profileName = profile ? (
     <>
       <span>Profile</span>
@@ -62,9 +66,12 @@ export function AccountHubView({
       {loadFailed ? (
         <p className="browse-flash is-warn" role="status">Couldn’t load all your profile and membership details. Refresh to try again.</p>
       ) : null}
+      {marriageFixed ? (
+        <p className="browse-flash" role="status">{marriedCopy.home}</p>
+      ) : null}
       {!staff ? (
         <div className="account-hub-board">
-          {ACCOUNT_GROUPS.map((group) => (
+          {groups.map((group) => (
             <section id={group.id} key={group.id} className="account-hub-panel">
               <header className="account-hub-panel-head">
                 <p className="account-hub-section-kicker">{group.kicker}</p>

@@ -75,7 +75,7 @@ describe("signed-in Home", () => {
     render(await HomeProfilesBoard({}));
     const notices = within(screen.getByRole("region", { name: "Important notice" }));
     expect(notices.getByText("Marriage fixed")).toBeTruthy();
-    expect(notices.getByText(/Discover and new chat stay closed/i)).toBeTruthy();
+    expect(notices.getByText(/Matching tools stay closed/i)).toBeTruthy();
     expect(notices.getByRole("link", { name: "Open profile" }).getAttribute("href")).toBe(`/app/profiles/${profileId}`);
     expect(notices.queryByRole("link", { name: "Finish now" })).toBeNull();
   });

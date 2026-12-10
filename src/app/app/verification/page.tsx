@@ -1,8 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BackToAccount } from "@/components/back-to-account";
+import { MarriageFixedLock } from "@/components/marriage-fixed-lock";
 import { Suspense } from "react";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
+import { isMarriageFixed, workingProfileStatus } from "@/lib/profile/visibility";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { redirect } from "next/navigation";
 import { appealVerification, requestVerification, withdrawVerification } from "@/app/app/verification/actions";
@@ -138,6 +140,14 @@ export default async function MemberVerificationPage({ searchParams }: { searchP
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
+  if (isMarriageFixed(workingProfileStatus(working))) {
+    return (
+      <PageShell>
+        <BackToAccount />
+        <MarriageFixedLock surface="verification" />
+      </PageShell>
+    );
+  }
   const notice = typeof review === "string" && Object.hasOwn(REVIEW_NOTICES, review)
     ? REVIEW_NOTICES[review as keyof typeof REVIEW_NOTICES]
     : null;

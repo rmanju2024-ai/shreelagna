@@ -10,7 +10,7 @@ vi.mock("@/lib/auth/session", () => ({
   ensureAppUser: async () => ({ id: "owner", active_profile_id: null, role: "member" }),
 }));
 vi.mock("@/lib/profile/working-profile", () => ({
-  requireWorkingProfile: async () => ({ id: "mine" }),
+  requireWorkingProfile: async () => ({ id: "mine", listed: [{ id: "mine", status: "active" }] }),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceClient: () => null }));
 vi.mock("@/lib/desk/audit", () => ({ writeAudit: mocks.audit }));

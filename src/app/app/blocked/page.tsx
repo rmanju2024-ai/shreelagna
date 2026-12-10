@@ -4,12 +4,14 @@ import { collectInterestBatches, collectInterestRows } from "@/app/app/interests
 import { ListActionButton } from "@/app/app/shortlist/list-action-button";
 import { SafetyFlash } from "@/app/browse/safety-flash";
 import { BackToAccount } from "@/components/back-to-account";
+import { MarriageFixedLock } from "@/components/marriage-fixed-lock";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { displayFirstName } from "@/lib/profile/options";
 import { createServiceClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { isMarriageFixed, workingProfileStatus } from "@/lib/profile/visibility";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 
 export default async function BlockedProfilesPage({ searchParams }: { searchParams: Promise<{ safety?: string }> }) {
@@ -19,6 +21,14 @@ export default async function BlockedProfilesPage({ searchParams }: { searchPara
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
+  if (isMarriageFixed(workingProfileStatus(working))) {
+    return (
+      <PageShell>
+        <BackToAccount />
+        <MarriageFixedLock surface="blocked" />
+      </PageShell>
+    );
+  }
   const db = createServiceClient() ?? supabase;
   const list = (from: number, to: number) => supabase
     .from("member_blocks")

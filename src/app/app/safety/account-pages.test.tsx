@@ -3,13 +3,19 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ from: vi.fn(), shortlist: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  from: vi.fn(),
+  shortlist: vi.fn(),
+  working: { id: "mine", listed: [{ id: "mine", status: "active" as string | null }] },
+}));
 vi.mock("@/lib/auth/session", () => ({
   getAuth: async () => ({ supabase: { from: mocks.from }, user: { id: "owner" } }),
   ensureAppUser: async () => ({ id: "owner", role: "member" }),
 }));
 vi.mock("@/lib/profile/member-surface", () => ({ redirectHouseFromMemberSurface: async () => {} }));
-vi.mock("@/lib/profile/working-profile", () => ({ requireWorkingProfile: async () => ({ id: "mine" }) }));
+vi.mock("@/lib/profile/working-profile", () => ({
+  requireWorkingProfile: async () => mocks.working,
+}));
 vi.mock("@/components/chrome-layout", () => ({ InnerShell: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceClient: () => null }));
 vi.mock("@/app/app/shortlist/shortlist-data", () => ({ loadShortlist: mocks.shortlist }));
@@ -24,6 +30,7 @@ const searchParams = Promise.resolve({});
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  mocks.working = { id: "mine", listed: [{ id: "mine", status: "active" }] };
 });
 
 describe("linked Account Hub pages", () => {
@@ -77,5 +84,20 @@ describe("linked Account Hub pages", () => {
     expect(screen.getByRole("status").textContent).toContain("Your reports could not load.");
     expect(screen.queryByText("You have not sent a report.")).toBeNull();
     expect(screen.getByRole("link", { name: "Blocked profiles" }).getAttribute("href")).toBe("/app/blocked");
+  });
+
+  it("locks shortlist, blocked, and safety pages after Marriage fixed", async () => {
+    mocks.working = { id: "mine", listed: [{ id: "mine", status: "married" }] };
+    for (const page of [
+      await ShortlistPage({ searchParams }),
+      await BlockedProfilesPage({ searchParams }),
+      await SafetyPage({ searchParams }),
+    ]) {
+      cleanup();
+      render(page);
+      expect(screen.getByRole("heading", { name: "Marriage fixed" })).toBeTruthy();
+      expect(screen.getByRole("link", { name: "Back to Home" }).getAttribute("href")).toBe("/app");
+      expect(screen.queryByRole("link", { name: "Open Discover" })).toBeNull();
+    }
   });
 });

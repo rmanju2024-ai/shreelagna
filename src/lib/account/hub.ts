@@ -1,3 +1,5 @@
+import { isMarriageFixed, MARRIAGE_FIXED_HIDDEN_ACCOUNT_HREFS } from "@/lib/profile/visibility";
+
 export const ACCOUNT_GROUPS = [
   {
     id: "journey",
@@ -43,6 +45,16 @@ export const ACCOUNT_GROUPS = [
     ],
   },
 ] as const;
+
+/** Drop matching/safety tools that no longer apply after Marriage fixed. */
+export function accountGroupsForStatus(status: string | null | undefined) {
+  if (!isMarriageFixed(status)) return ACCOUNT_GROUPS;
+  const hidden = new Set<string>(MARRIAGE_FIXED_HIDDEN_ACCOUNT_HREFS);
+  return ACCOUNT_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => !hidden.has(item.href)),
+  })).filter((group) => group.items.length > 0);
+}
 
 export function accountProfileName(profile: { subject_full_name?: string | null; surname?: string | null }): string {
   const name = profile.subject_full_name?.trim().replace(/\s+/g, " ") ?? "";

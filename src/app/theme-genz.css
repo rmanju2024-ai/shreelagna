@@ -2209,25 +2209,26 @@ table { max-width: 100%; }
   display: block;
   object-fit: contain;
 }
-/* Slow jewelry-like tilt — keeps the header feeling live without a full spin. */
+/* Star Plus–style: full 360° Y-spin so the crest turns cleanly end to end. */
 .brand-mark .brand-crest svg,
 .site-head-brand .brand-crest svg,
 .site-topbar .brand-crest svg {
-  transform-origin: 50% 55%;
+  transform-origin: 50% 50%;
   transform-style: preserve-3d;
+  backface-visibility: visible;
   will-change: transform;
-  animation: brand-crest-live 5.6s ease-in-out infinite;
+  animation: brand-crest-live 3.2s linear infinite;
 }
 .brand-mark:hover .brand-crest svg,
 .site-head-brand .brand-mark:hover .brand-crest svg {
-  animation-duration: 2.8s;
+  animation-duration: 2.2s;
 }
 @keyframes brand-crest-live {
-  0%, 100% {
-    transform: perspective(480px) rotateY(-16deg) rotateX(7deg) rotateZ(-1.5deg);
+  from {
+    transform: perspective(520px) rotateY(0deg);
   }
-  50% {
-    transform: perspective(480px) rotateY(16deg) rotateX(4deg) rotateZ(1.5deg) translateY(-0.08rem);
+  to {
+    transform: perspective(520px) rotateY(360deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {

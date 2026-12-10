@@ -177,10 +177,15 @@ describe("visibility", () => {
     expect(isMarriageFixed("hidden")).toBe(false);
     const copy = marriageFixedAccessCopy();
     expect(copy.title).toBe("Marriage fixed");
-    expect(copy.home).toMatch(/Discover and new chat stay closed/i);
+    expect(copy.home).toMatch(/Matching tools stay closed/i);
     expect(copy.discover).toMatch(/Discover is closed/i);
     expect(copy.inbox).toMatch(/read earlier conversations/i);
-    expect(copy.interests).toMatch(/Interest replies stay closed/i);
+    expect(copy.interests).toMatch(/Interests stay closed/i);
+    expect(copy.shortlist).toMatch(/Shortlist stays closed/i);
+    expect(copy.safety).toMatch(/Safety centre/i);
+    expect(copy.verification).toMatch(/Verification stays closed/i);
+    expect(copy.blocked).toMatch(/blocked-profile management stays closed/i);
+    expect(copy.profile).toMatch(/other member profiles stay closed/i);
     expect(copy.chatClosed).toMatch(/sending stays closed/i);
     expect(copy.chatWelcome).toMatch(/Earlier conversations stay here/i);
   });
@@ -206,6 +211,30 @@ describe("visibility", () => {
         isOwner: false,
         isStaff: false,
         linkedByInterest: true,
+      }),
+    ).toBe(true);
+  });
+
+  it("blocks marriage-fixed viewers from other profiles even with an interest link", () => {
+    expect(
+      canViewProfile({
+        viewerType: "vara",
+        viewerStatus: "married",
+        targetType: "vadhu",
+        targetStatus: "active",
+        isOwner: false,
+        isStaff: false,
+        linkedByInterest: true,
+      }),
+    ).toBe(false);
+    expect(
+      canViewProfile({
+        viewerType: "vara",
+        viewerStatus: "married",
+        targetType: "vadhu",
+        targetStatus: "active",
+        isOwner: true,
+        isStaff: false,
       }),
     ).toBe(true);
   });

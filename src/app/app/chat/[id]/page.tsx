@@ -125,7 +125,7 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
         myProfileId={mine.id}
         peerName={name}
         peerPhoto={photo}
-        peerHref={staffHold ? null : profileOpenHref(otherId, "chat")}
+        peerHref={staffHold || married ? null : profileOpenHref(otherId, "chat")}
         presence={presence}
         online={online}
         needPlan={!thread.frozen && !staffHold && !chatLive}

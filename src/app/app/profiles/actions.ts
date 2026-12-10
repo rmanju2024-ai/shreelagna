@@ -15,6 +15,7 @@ import { loadFormLists } from "@/lib/profile/load-form-lists";
 import { ABOUT_MAX, ABOUT_MIN, FAMILY_NOTE_MAX, aboutPlainText } from "@/lib/profile/about-html";
 import { contactViewedCopy, interestReceivedCopy, interestSentCopy } from "@/lib/match/alert-copy";
 import { contactMayRelease, parseContactReleaseMode } from "@/lib/match/profile-settings";
+import { isMarriageFixed } from "@/lib/profile/visibility";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { contactRevealPlanError } from "@/lib/match/contact-access";
@@ -668,6 +669,10 @@ export async function saveShortlist(profileId: string, want: boolean): Promise<{
   const { supabase, me } = await requireMember();
   if (!profileId || !me.active_profile_id || profileId === me.active_profile_id) return { ok: false, on: false };
   const db = createServiceClient() ?? supabase;
+  if (want) {
+    const { data: mine } = await db.from("profiles").select("status").eq("id", me.active_profile_id).maybeSingle();
+    if (isMarriageFixed(mine?.status)) return { ok: false, on: false };
+  }
   const { data: existing } = await db
     .from("profile_shortlists")
     .select("owner_profile_id")

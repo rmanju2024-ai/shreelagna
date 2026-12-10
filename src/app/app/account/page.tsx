@@ -7,6 +7,7 @@ import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { planHeaderMarks } from "@/lib/membership/account-plan";
 import { SALE_PLANS } from "@/lib/membership/catalog";
 import { fetchPendingPlanCode, fetchPlanByCode, loadInterestQuota, loadMembership } from "@/lib/membership/load";
+import { isMarriageFixed } from "@/lib/profile/visibility";
 import { workingProfileId } from "@/lib/profile/working-profile";
 import { createServiceClient } from "@/lib/supabase/server";
 import { isStaffRole } from "@/lib/desk/access";
@@ -24,13 +25,16 @@ export default async function AccountHubPage() {
   const [mine, requests] = await Promise.all([
     staff
       ? Promise.resolve(null)
-      : supabase.from("profiles").select("id, subject_full_name, surname, created_at").eq("created_by", me.id),
+      : supabase.from("profiles").select("id, subject_full_name, surname, created_at, status").eq("created_by", me.id),
     staff ? Promise.resolve([]) : loadMemberSupportRequests(supabase, false).catch(() => []),
   ]);
 
   const rows = mine?.data ?? [];
   const selectedId = workingProfileId(me.active_profile_id, rows.map(({ id }) => id));
-  const selected = rows.find(({ id }) => id === selectedId);
+  const selected = rows.find(({ id }) => id === selectedId) as
+    | { id: string; subject_full_name?: string | null; surname?: string | null; status?: string | null }
+    | undefined;
+  const marriageFixed = isMarriageFixed(selected?.status);
   const profile: AccountProfileChip | null = staff || mine?.error ? null
     : selected ? {
         label: accountProfileName(selected),
@@ -71,6 +75,7 @@ export default async function AccountHubPage() {
         staff={staff}
         openRequests={requests.filter(({ status }) => isOpenTicket(status)).length}
         loadFailed={Boolean(mine?.error) || pendingCode === undefined}
+        marriageFixed={marriageFixed}
       />
     </PageShell>
   );

@@ -3,6 +3,7 @@ import { loadShortlist } from "./shortlist-data";
 import { ListActionButton } from "./list-action-button";
 import { SafetyFlash } from "@/app/browse/safety-flash";
 import { BackToAccount } from "@/components/back-to-account";
+import { MarriageFixedLock } from "@/components/marriage-fixed-lock";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { publicMediaUrl } from "@/lib/match/inbox-card";
@@ -13,6 +14,7 @@ import { btnPrimary } from "@/lib/ui/classes";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { redirectHouseFromMemberSurface } from "@/lib/profile/member-surface";
+import { isMarriageFixed, workingProfileStatus } from "@/lib/profile/visibility";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { profileOpenHref } from "@/lib/ui/dismiss";
 
@@ -24,6 +26,14 @@ export default async function ShortlistPage({ searchParams }: { searchParams: Pr
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
   const working = await requireWorkingProfile(supabase, me);
+  if (isMarriageFixed(workingProfileStatus(working))) {
+    return (
+      <PageShell>
+        <BackToAccount />
+        <MarriageFixedLock surface="shortlist" />
+      </PageShell>
+    );
+  }
   const { ids, profiles, photos, failed } = await loadShortlist(supabase, createServiceClient() ?? supabase, working.id);
 
   return (

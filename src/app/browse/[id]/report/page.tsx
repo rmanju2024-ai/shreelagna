@@ -1,7 +1,10 @@
 import { reportProfile } from "@/app/app/safety/actions";
+import { MarriageFixedLock } from "@/components/marriage-fixed-lock";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { displayFirstName } from "@/lib/profile/options";
+import { isMarriageFixed, workingProfileStatus } from "@/lib/profile/visibility";
+import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { BackLink } from "@/components/back-link";
 import { SafetyFlash } from "@/app/browse/safety-flash";
 import { redirect } from "next/navigation";
@@ -25,6 +28,14 @@ export default async function ReportProfilePage({ params, searchParams }: {
   if (!supabase || !user) redirect(`/login?next=/browse/${id}/report`);
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
+  const working = await requireWorkingProfile(supabase, me);
+  if (isMarriageFixed(workingProfileStatus(working))) {
+    return (
+      <PageShell>
+        <MarriageFixedLock surface="profile" />
+      </PageShell>
+    );
+  }
   const { data: profile } = await supabase.from("profiles").select("subject_full_name, member_code").eq("id", id).maybeSingle();
   const name = displayFirstName(typeof profile?.subject_full_name === "string" ? profile.subject_full_name : "this member");
   const back = `/browse/${id}`;

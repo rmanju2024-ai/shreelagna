@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_GROUPS, accountProfileName, isAccountSection } from "./hub";
+import { ACCOUNT_GROUPS, accountGroupsForStatus, accountProfileName, isAccountSection } from "./hub";
 
 describe("account hub", () => {
   it("keeps every section reachable from the board", () => {
@@ -13,6 +13,19 @@ describe("account hub", () => {
     expect(hrefs).toContain("/about?tab=requests");
     expect(hrefs).toContain("/app/settings/closing");
     expect(hrefs).toContain("/about?tab=faq");
+  });
+
+  it("hides matching and safety tools from the hub after Marriage fixed", () => {
+    const hrefs = accountGroupsForStatus("married").flatMap((group) => group.items.map((item) => item.href));
+    expect(hrefs).toContain("/app");
+    expect(hrefs).toContain("/app/settings");
+    expect(hrefs).toContain("/app/plans");
+    expect(hrefs).toContain("/app/settings/closing");
+    expect(hrefs).toContain("/contact");
+    expect(hrefs).not.toContain("/app/shortlist");
+    expect(hrefs).not.toContain("/app/blocked");
+    expect(hrefs).not.toContain("/app/safety");
+    expect(hrefs).not.toContain("/app/verification");
   });
 
   it("only appends a missing surname and does not invent a profile name", () => {

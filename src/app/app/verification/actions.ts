@@ -2,6 +2,7 @@
 
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { writeAudit } from "@/lib/desk/audit";
+import { isMarriageFixed } from "@/lib/profile/visibility";
 import { cleanClosedCaseEvidence } from "@/lib/verification/evidence";
 import {
   isOpenVerification,
@@ -51,6 +52,8 @@ export async function requestVerification(formData: FormData) {
   const posted = String(formData.get("profile_id") ?? "");
   const profileId = posted || me.active_profile_id || "";
   if (!profileId) feedback("stale");
+  const { data: profile } = await supabase.from("profiles").select("status").eq("id", profileId).eq("created_by", me.id).maybeSingle();
+  if (isMarriageFixed(profile?.status)) redirect("/app/account");
   const state = await readMemberVerification(supabase, profileId, me.id);
   if (!state) feedback("failed");
   if (state.hasOpenCase) feedback("busy");
