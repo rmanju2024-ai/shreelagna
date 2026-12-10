@@ -44,12 +44,13 @@ describe("dismissTo", () => {
     vi.unstubAllGlobals();
   });
 
-  it("sends every list back to its own section", () => {
-    expect(profileLeaveTarget("shortlist")).toEqual({ href: "/app/shortlist", label: "Back to shortlist" });
-    expect(profileLeaveTarget("blocked")).toEqual({ href: "/app/blocked", label: "Back to blocked" });
-    expect(profileLeaveTarget("likes")).toEqual({ href: "/app/interests", label: "Back to interests" });
-    expect(profileLeaveTarget("alerts")).toEqual({ href: "/app/alerts", label: "Back to alerts" });
-    expect(profileLeaveTarget("chat")).toEqual({ href: "/app/chat", label: "Back to inbox" });
+  it("sends every list back to its own section with a Close label", () => {
+    expect(profileLeaveTarget("shortlist")).toEqual({ href: "/app/shortlist", label: "Close" });
+    expect(profileLeaveTarget("blocked")).toEqual({ href: "/app/blocked", label: "Close" });
+    expect(profileLeaveTarget("likes")).toEqual({ href: "/app/interests", label: "Close" });
+    expect(profileLeaveTarget("alerts")).toEqual({ href: "/app/alerts", label: "Close" });
+    expect(profileLeaveTarget("chat")).toEqual({ href: "/app/chat", label: "Close" });
+    expect(profileLeaveTarget("plans")).toEqual({ href: "/app/plans", label: "Close" });
     expect(profileLeaveTarget()).toEqual({ href: "/browse", label: "Close" });
     expect(profileOpenHref("p1", "shortlist")).toBe("/browse/p1?from=shortlist");
     expect(profileOpenHref("p1", "blocked")).toBe("/browse/p1?from=blocked");

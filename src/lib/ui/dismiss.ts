@@ -20,16 +20,16 @@ export function dismissTo(router: AppRouterInstance, fallback: string) {
 }
 
 const PROFILE_LEAVE: Record<string, { href: string; label: string }> = {
-  shortlist: { href: "/app/shortlist", label: "Back to shortlist" },
-  blocked: { href: "/app/blocked", label: "Back to blocked" },
-  likes: { href: "/app/interests", label: "Back to interests" },
-  alerts: { href: "/app/alerts", label: "Back to alerts" },
-  chat: { href: "/app/chat", label: "Back to inbox" },
+  shortlist: { href: "/app/shortlist", label: "Close" },
+  blocked: { href: "/app/blocked", label: "Close" },
+  likes: { href: "/app/interests", label: "Close" },
+  alerts: { href: "/app/alerts", label: "Close" },
+  chat: { href: "/app/chat", label: "Close" },
   discover: { href: "/browse", label: "Close" },
-  look: { href: "/desk/look", label: "Back to browse" },
-  desk: { href: "/desk/profiles", label: "Back to review" },
-  safety: { href: "/desk/safety", label: "Back to safety" },
-  plans: { href: "/app/plans", label: "Back to membership" },
+  look: { href: "/desk/look", label: "Close" },
+  desk: { href: "/desk/profiles", label: "Close" },
+  safety: { href: "/desk/safety", label: "Close" },
+  plans: { href: "/app/plans", label: "Close" },
 };
 
 const STAFF_PREVIEW_FROM = new Set(["desk", "look", "safety"]);

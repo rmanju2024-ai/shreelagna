@@ -1,3 +1,4 @@
+import { BackToAccount } from "@/components/back-to-account";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { canAddProfile } from "@/lib/profile/caps";
@@ -60,6 +61,7 @@ export default async function NewProfilePage({
 
   return (
     <PageShell>
+      {house ? null : <BackToAccount />}
       {house ? (
         <section className="house-hold" aria-label="Desk logins do not create a profile">
           <p className="house-hold-kicker">{isAdminRole(me.role) ? "Admin" : "Staff"}</p>

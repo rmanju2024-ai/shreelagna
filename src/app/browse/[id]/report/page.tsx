@@ -1,4 +1,5 @@
 import { reportProfile } from "@/app/app/safety/actions";
+import { BackToAccount } from "@/components/back-to-account";
 import { ListingLockPanel } from "@/components/marriage-fixed-lock";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
@@ -33,6 +34,7 @@ export default async function ReportProfilePage({ params, searchParams }: {
   if (lockKind) {
     return (
       <PageShell>
+        <BackToAccount />
         <ListingLockPanel kind={lockKind} surface="profile" />
       </PageShell>
     );
@@ -44,7 +46,7 @@ export default async function ReportProfilePage({ params, searchParams }: {
   return (
     <PageShell>
       <section className="report-page">
-        <BackLink fallback={back} className="report-back">← Back to profile</BackLink>
+        <BackLink fallback={back} className="report-back">Close</BackLink>
         <div className="report-card">
           <p className="report-kicker">Confidential · only our safety team sees this</p>
           <h1>Report {name}</h1>

@@ -18,9 +18,49 @@ vi.mock("@/app/app/match/actions", () => ({
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.useRealTimers();
 });
 
 describe("ThreadView message options", () => {
+  it("opens on the latest messages so the composer stays in reach", () => {
+    vi.useFakeTimers();
+    const messages = Array.from({ length: 12 }, (_, index) => ({
+      id: String(index + 1),
+      sender_profile_id: index % 2 === 0 ? "them" : "me",
+      body: `Line ${index + 1}`,
+      created_at: `2026-09-28T10:${String(index).padStart(2, "0")}:00Z`,
+      read_at: index < 8 ? "2026-09-28T10:20:00Z" : null,
+    }));
+    const { container } = render(
+      <ThreadView
+        threadId="t1"
+        myProfileId="me"
+        canSend
+        peerName="Priya"
+        presence="Online now"
+        online
+        messages={messages}
+      />,
+    );
+    const stage = container.querySelector(".salon-stage") as HTMLElement;
+    let scrollTop = 0;
+    Object.defineProperty(stage, "scrollHeight", { configurable: true, get: () => 2400 });
+    Object.defineProperty(stage, "clientHeight", { configurable: true, get: () => 480 });
+    Object.defineProperty(stage, "scrollTop", {
+      configurable: true,
+      get: () => scrollTop,
+      set: (value: number) => {
+        scrollTop = value;
+      },
+    });
+    // Layout settle retries from scheduleChatStagePin
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(scrollTop).toBe(2400);
+    expect(screen.getByLabelText("Write a message…")).toBeTruthy();
+  });
+
   it("lets you open Edit and Delete on your own message", () => {
     render(
       <ThreadView

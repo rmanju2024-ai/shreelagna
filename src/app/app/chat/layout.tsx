@@ -71,7 +71,7 @@ async function ChatLayoutReady({ children }: { children: React.ReactNode }) {
         <p className="browse-flash" role="status">
           {lockCopy.inbox}{" "}
           <Link href={lockKind === "closed" ? "/about?tab=help" : "/app"}>
-            {lockKind === "closed" ? "Help & support" : "Back to Home"}
+            {lockKind === "closed" ? "Help & support" : "Close"}
           </Link>
         </p>
       ) : null}

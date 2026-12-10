@@ -50,9 +50,7 @@ export default async function AboutPage({
 
   return (
     <PageShell>
-      {user && !desk && (activeTab === "help" || activeTab === "requests" || activeTab === "faq") ? (
-        <BackToAccount />
-      ) : null}
+      {user && !desk ? <BackToAccount /> : null}
       <div className="sx-stage public-stage">
         <PageHero kicker="MarriageConnect" title="About &amp; Help" motto={false} />
         <Suspense fallback={<AboutTabsFallback />}>

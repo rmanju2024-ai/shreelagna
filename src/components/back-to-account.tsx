@@ -1,19 +1,19 @@
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 
-/** Consistent way back to the Account hub from any of its sections. */
+/** Close an Account hub child and return to Account (or history when possible). */
 export function BackToAccount({ align = "wide" }: { align?: "wide" | "profile" }) {
   return (
-    <nav className={`back-to-account${align === "profile" ? " is-profile" : ""}`} aria-label="Back">
-      <Link href="/app/account">← Back to Account</Link>
+    <nav className={`back-to-account${align === "profile" ? " is-profile" : ""}`} aria-label="Close">
+      <BackLink fallback="/app/account">Close</BackLink>
     </nav>
   );
 }
 
-/** Leave amend-profile and open the public house view. */
+/** Close amend-profile and return to the public house view. */
 export function BackToMyProfile({ href }: { href: string }) {
   return (
-    <nav className="back-to-account is-profile" aria-label="Back">
-      <Link href={href}>← Back to my profile</Link>
+    <nav className="back-to-account is-profile" aria-label="Close">
+      <BackLink fallback={href}>Close</BackLink>
     </nav>
   );
 }

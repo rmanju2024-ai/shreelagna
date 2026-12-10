@@ -18,7 +18,7 @@ type SafetyFormProps = {
 export function ProfileHero({ data, showActions }: { data: ProfileHeroData; showActions: boolean }) {
   return (
     <nav className="ph-bar" aria-label="Profile actions">
-      <BackLink fallback="/browse" className="ph-back">← Back</BackLink>
+      <BackLink fallback="/browse" className="ph-back">Close</BackLink>
       {showActions ? (
         <>
           <form action={toggleShortlist}>

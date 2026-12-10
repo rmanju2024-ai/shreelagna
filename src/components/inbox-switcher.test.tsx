@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe("InboxSwitcher", () => {
-  it("opens Chat, Interests and Alerts without a Back to Account link", () => {
+  it("opens Chat, Interests and Alerts without an Account Close link", () => {
     render(<InboxSwitcherNav active="chats" />);
     expect(screen.queryByRole("link", { name: /back to account/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /chats/i })).toBeNull();

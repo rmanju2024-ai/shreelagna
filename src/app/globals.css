@@ -8649,7 +8649,8 @@ a.browse-view {
   height: 100%;
   overflow: hidden;
 }
-.inbox-unified .wc-pane .wa-composer {
+.inbox-unified .wc-pane .wa-composer,
+.inbox-unified .wc-pane .salon-composer {
   flex: none;
   position: sticky;
   bottom: 0;

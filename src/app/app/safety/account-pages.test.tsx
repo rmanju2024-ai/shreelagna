@@ -8,6 +8,10 @@ const mocks = vi.hoisted(() => ({
   shortlist: vi.fn(),
   working: { id: "mine", listed: [{ id: "mine", status: "active" as string | null }] },
 }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ back: vi.fn(), replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }),
+  redirect: vi.fn(),
+}));
 vi.mock("@/lib/auth/session", () => ({
   getAuth: async () => ({ supabase: { from: mocks.from }, user: { id: "owner" } }),
   ensureAppUser: async () => ({ id: "owner", role: "member" }),
@@ -39,7 +43,7 @@ describe("linked Account Hub pages", () => {
     render(await ShortlistPage({ searchParams }));
     expect(screen.getByText(/No shortlisted profiles yet/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open Discover" }).getAttribute("href")).toBe("/browse");
-    expect(screen.getByRole("link", { name: /Back to Account/ }).getAttribute("href")).toBe("/app/account");
+    expect(screen.getByRole("link", { name: /^Close$/ }).getAttribute("href")).toBe("/app/account");
     expect(screen.getAllByRole("main")).toHaveLength(1);
   });
 

@@ -103,8 +103,8 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
   if (!otherOpen) notFound();
   const updatedRead = !readOnlyBlock && !messageResult.error
     ? await markOpenChatSeen(mine.id, me.id, id, openedAt) : false;
-  const name =
-    (other?.subject_full_name ?? "").replace(/\s+/g, " ").trim() || displayFirstName(other?.subject_full_name ?? "Match");
+  // Same first-name privacy as the sidebar — accepted chat never needs the full legal name.
+  const name = displayFirstName(other?.subject_full_name ?? "Match");
   const cover = (photos ?? []).find((row) => row.is_primary) ?? photos?.[0];
   const photo = inboxPhotoVisible({
     status: other?.status, hideUntilAccept: other?.hide_photo_until_accept,

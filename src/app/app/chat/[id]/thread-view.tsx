@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
-import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { deleteChatMessage, deleteChatThread, editChatMessage, sendPeekChat } from "@/app/app/match/actions";
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import { chatBodyLine } from "@/lib/match/chat-ui";
+import { pinChatStageToEnd, scheduleChatStagePin } from "@/lib/match/salon-scroll";
 import { formatIstTime, parseInstant } from "@/lib/time/ist";
 import { buildSalonRows, firstUnreadIndex, messageMatchesQuery, type SalonMsg } from "@/lib/match/salon-thread";
 
@@ -68,7 +69,6 @@ export function ThreadView({
   const [openedUnreadId] = useState(() => (readOnly ? undefined : messages[firstUnreadIndex(messages, myProfileId)]?.id));
   const [previousMessages, setPreviousMessages] = useState(messages);
   const [, startTransition] = useTransition();
-  const unreadRef = useRef<HTMLLIElement | null>(null);
   const lastScrolledLength = useRef<number | null>(null);
   const followEnd = useRef(true);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -125,16 +125,26 @@ export function ThreadView({
     };
   }, []);
 
-  useEffect(() => {
+  // Open on the latest messages + composer. Unread divider stays as a cue when scrolling up.
+  useLayoutEffect(() => {
     const stage = stageRef.current;
-    if (!stage || lastScrolledLength.current === shown.length) return;
-    if (lastScrolledLength.current === null && unreadRef.current && openedUnreadId) {
-      stage.scrollTop += unreadRef.current.getBoundingClientRect().top - stage.getBoundingClientRect().top - 12;
-    } else if (followEnd.current) {
-      stage.scrollTop = stage.scrollHeight;
-    }
+    if (!stage) return;
+    const isInitial = lastScrolledLength.current === null;
+    if (lastScrolledLength.current === shown.length) return;
     lastScrolledLength.current = shown.length;
-  }, [openedUnreadId, shown.length]);
+
+    if (!isInitial && !followEnd.current) return;
+
+    if (isInitial) {
+      followEnd.current = true;
+      return scheduleChatStagePin(() => stageRef.current, {
+        shouldPin: () => followEnd.current,
+        settleMs: 360,
+      });
+    }
+
+    pinChatStageToEnd(stage);
+  }, [shown.length]);
 
   useEffect(() => {
     const el = boxRef.current;
@@ -440,7 +450,7 @@ export function ThreadView({
             }
             if (row.kind === "unread") {
               return (
-                <li key="unread" ref={unreadRef} className="salon-unread">
+                <li key="unread" className="salon-unread">
                   New messages
                 </li>
               );
@@ -555,10 +565,14 @@ export function ThreadView({
             ref={boxRef}
             value={draft}
             onFocus={() => {
+              if (followEnd.current && stageRef.current) pinChatStageToEnd(stageRef.current);
               if (typeof window.matchMedia !== "function") return;
               if (!window.matchMedia("(max-width: 820px)").matches) return;
               document.body.classList.add("is-chat-keyboard");
               window.visualViewport?.dispatchEvent(new Event("resize"));
+              window.setTimeout(() => {
+                if (followEnd.current && stageRef.current) pinChatStageToEnd(stageRef.current);
+              }, 80);
             }}
             onBlur={() => {
               window.setTimeout(() => {

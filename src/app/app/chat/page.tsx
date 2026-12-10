@@ -40,7 +40,7 @@ export default async function ChatListPage({
             <p>{count ? lockCopy.chatWelcome : lockCopy.inbox}</p>
             <p>
               <Link href={lockKind === "closed" ? "/about?tab=help" : "/app"} className={btnPrimary}>
-                {lockKind === "closed" ? "Help & support" : "Back to Home"}
+                {lockKind === "closed" ? "Help & support" : "Close"}
               </Link>
             </p>
           </div>
