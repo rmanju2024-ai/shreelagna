@@ -2,7 +2,8 @@
 
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import AccountHubPage from "./page";
+import { AccountHubBody } from "./page";
+import { InnerShell as PageShell } from "@/components/chrome-layout";
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -51,7 +52,7 @@ afterEach(cleanup);
 
 describe("Account Hub", () => {
   it("offers profile creation but keeps help and existing requests available without a profile", async () => {
-    render(await AccountHubPage());
+    render(<PageShell>{await AccountHubBody()}</PageShell>);
     expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(screen.getByRole("link", { name: /Create a profile/ }).getAttribute("href")).toBe("/app/profiles/new?from=account");
     const request = screen.getByRole("link", { name: /Your requests.*1 open request/ });
@@ -65,7 +66,7 @@ describe("Account Hub", () => {
 
   it("asks the family to choose instead of showing the wrong profile or pending plan", async () => {
     mocks.eq.mockResolvedValue({ data: [first, second], error: null });
-    render(await AccountHubPage());
+    render(<PageShell>{await AccountHubBody()}</PageShell>);
     expect(screen.getByRole("link", { name: /Choose a profile/ }).getAttribute("href")).toBe("/?pick=1");
     expect(screen.queryByText("First Example")).toBeNull();
     expect(mocks.pending).not.toHaveBeenCalled();
@@ -75,12 +76,16 @@ describe("Account Hub", () => {
   it("uses only the selected profile for membership, and never shows expired usage", async () => {
     mocks.account.mockResolvedValue({ ...member, active_profile_id: second.id });
     mocks.eq.mockResolvedValue({ data: [first, second], error: null });
-    render(await AccountHubPage());
+    render(<PageShell>{await AccountHubBody()}</PageShell>);
     expect(screen.getByRole("link", { name: /Second Example.*Switch profile/ }).getAttribute("href")).toBe("/?pick=1");
     const summary = within(screen.getByLabelText("Account overview"));
     expect(summary.getByText("Expired on")).toBeTruthy();
     expect(summary.queryByText("Profiles used")).toBeNull();
-    expect(mocks.membership).toHaveBeenCalledExactlyOnceWith(db, expect.objectContaining({ id: member.id }), second);
+    expect(mocks.membership).toHaveBeenCalledExactlyOnceWith(
+      db,
+      expect.objectContaining({ id: member.id }),
+      expect.objectContaining({ id: second.id }),
+    );
     expect(mocks.pending).toHaveBeenCalledExactlyOnceWith(db, member.id, second.id, { throwOnError: true });
     expect(mocks.quota).not.toHaveBeenCalled();
   });
@@ -89,7 +94,7 @@ describe("Account Hub", () => {
     mocks.eq.mockResolvedValue({ data: [first], error: null });
     mocks.membership.mockResolvedValue({ ...ended, kind: "welcome", live: true, lapsed: false, daysLeft: 22 });
     mocks.quota.mockResolvedValue({ used: 4, limit: 20 });
-    render(await AccountHubPage());
+    render(<PageShell>{await AccountHubBody()}</PageShell>);
     expect(screen.getByText("First Example")).toBeTruthy();
     expect(screen.getByText("4 of 20")).toBeTruthy();
     expect(screen.getByText(/reveal contact details or send interest/)).toBeTruthy();
@@ -98,7 +103,7 @@ describe("Account Hub", () => {
 
   it("does not mistake a failed profile query for an empty account", async () => {
     mocks.eq.mockResolvedValue({ data: null, error: { code: "503" } });
-    render(await AccountHubPage());
+    render(<PageShell>{await AccountHubBody()}</PageShell>);
     expect(screen.getByRole("status").textContent).toContain("Couldn’t load all your profile and membership details");
     expect(screen.queryByRole("link", { name: /Create a profile/ })).toBeNull();
   });
@@ -106,7 +111,7 @@ describe("Account Hub", () => {
   it("keeps the hub usable when the pending membership query fails", async () => {
     mocks.eq.mockResolvedValue({ data: [first], error: null });
     mocks.pending.mockRejectedValue(new Error("Unavailable"));
-    render(await AccountHubPage());
+    render(<PageShell>{await AccountHubBody()}</PageShell>);
     expect(screen.getByText("First Example")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("Refresh to try again");
     expect(screen.getByRole("link", { name: /Privacy controls/ })).toBeTruthy();
@@ -115,7 +120,7 @@ describe("Account Hub", () => {
   it("routes staff to desk plans without querying member profiles or activity", async () => {
     mocks.account.mockResolvedValue({ ...member, role: "service" });
     mocks.membership.mockResolvedValue({ ...ended, kind: "house", live: true, lapsed: false, label: "Staff house access", until: null });
-    render(await AccountHubPage());
+    render(<PageShell>{await AccountHubBody()}</PageShell>);
     expect(screen.getByRole("link", { name: /Open plans in Desk/ }).getAttribute("href")).toBe("/desk/plans");
     expect(screen.queryByText("Profiles used")).toBeNull();
     expect(mocks.from).not.toHaveBeenCalled();

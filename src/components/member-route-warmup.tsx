@@ -9,6 +9,7 @@ const WARM_ROUTES = [
   "/app/interests",
   "/app/chat",
   "/app/alerts",
+  "/app/account",
 ] as const;
 
 export function MemberRouteWarmup({ enabled }: { enabled: boolean }) {

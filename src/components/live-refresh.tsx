@@ -10,12 +10,15 @@ export function LiveRefresh({
   tables,
   filter,
   interval = 0,
+  debounceMs = 40,
   refreshAfterRead = false,
 }: {
   table?: string;
   tables?: string[];
   filter?: string;
   interval?: number;
+  /** Delay before router.refresh after a realtime event (chat list should be calm). */
+  debounceMs?: number;
   refreshAfterRead?: boolean;
 }) {
   const router = useRouter();
@@ -58,7 +61,7 @@ export function LiveRefresh({
       for (const name of watch.split(",").filter(Boolean)) {
         channel.on("postgres_changes", { event: "*", schema: "public", table: name, ...(filter ? { filter } : {}) }, () => {
           window.clearTimeout(timer);
-          timer = window.setTimeout(refresh, 40);
+          timer = window.setTimeout(refresh, Math.max(40, debounceMs));
         });
       }
       channel.subscribe();
@@ -71,6 +74,6 @@ export function LiveRefresh({
       document.removeEventListener("visibilitychange", onVisible);
       cleanup();
     };
-  }, [watch, filter, interval, router]);
+  }, [watch, filter, interval, debounceMs, router]);
   return null;
 }

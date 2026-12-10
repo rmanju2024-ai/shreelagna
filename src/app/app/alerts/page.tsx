@@ -5,10 +5,13 @@ import { redirectHouseFromMemberSurface } from "@/lib/profile/member-surface";
 import { InboxSwitcher, InboxSwitcherNav } from "@/components/inbox-switcher";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 
-export default async function AlertsPage() {
-  await redirectHouseFromMemberSurface();
+/** Sync shell so Inbox → Alerts hops paint the switcher before the feed. */
+export default function AlertsPage() {
   return (
     <PageShell>
+      <Suspense fallback={null}>
+        <AlertsHouseGate />
+      </Suspense>
       <div className="inbox-unified is-alerts">
         <Suspense fallback={<InboxSwitcherNav active="alerts" />}>
           <InboxSwitcher active="alerts" />
@@ -24,4 +27,9 @@ export default async function AlertsPage() {
       </div>
     </PageShell>
   );
+}
+
+async function AlertsHouseGate() {
+  await redirectHouseFromMemberSurface();
+  return null;
 }

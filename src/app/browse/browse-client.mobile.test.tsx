@@ -14,8 +14,15 @@ import type { BrowseView } from "@/lib/match/browse-match";
 import type { BrowseCardNote } from "./browse-card";
 import type { BrowseScoreRow } from "@/lib/match/browse-match";
 
+const routerMocks = vi.hoisted(() => ({
+  replace: vi.fn(),
+  push: vi.fn(),
+  back: vi.fn(),
+  refresh: vi.fn(),
+}));
+
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => routerMocks,
   usePathname: () => "/browse",
 }));
 
@@ -167,15 +174,14 @@ describe("Discover feed", () => {
     expect(String(assign.mock.calls[0]?.[0])).toContain("/browse/results");
   });
 
-  it("dedicated filter route still hard-navigates out to a category", () => {
-    const assign = vi.fn();
-    vi.stubGlobal("location", { ...window.location, assign });
+  it("dedicated filter route soft-navigates out to a category", () => {
+    routerMocks.push.mockClear();
     show({ initialView: "custom", filterPage: true, religions: [], communities: [] });
     fireEvent.click(screen.getByRole("tab", { name: /smart picks/i }));
-    expect(assign).toHaveBeenCalledWith("/browse");
-    assign.mockClear();
+    expect(routerMocks.push).toHaveBeenCalledWith("/browse");
+    routerMocks.push.mockClear();
     fireEvent.click(screen.getByRole("tab", { name: /nearby/i }));
-    expect(assign).toHaveBeenCalledWith("/browse?view=nearby");
+    expect(routerMocks.push).toHaveBeenCalledWith("/browse?view=nearby");
   });
 });
 

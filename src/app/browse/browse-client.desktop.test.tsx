@@ -1,13 +1,18 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 import { BrowseClient, DISCOVER_PREVIEW_LIMIT, discoverResultsHref } from "./browse-client";
 import { EMPTY_BROWSE_FILTERS } from "@/lib/match/browse-filters";
 import type { BrowseView } from "@/lib/match/browse-match";
 import type { BrowseCardNote } from "./browse-card";
 import type { BrowseScoreRow } from "@/lib/match/browse-match";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/browse",
+}));
 
 function emptyLists(): Record<BrowseView, BrowseScoreRow[]> {
   return {

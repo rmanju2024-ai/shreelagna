@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { BrowseCard, type BrowseCardNote } from "@/app/browse/browse-card";
 import { BrowseFilterDesk } from "@/app/browse/browse-filter-desk";
 import { DiscoverScrollport } from "@/app/browse/discover-scrollport";
@@ -367,6 +368,9 @@ export function BrowseClient({
     return null;
   })();
 
+  const router = useRouter();
+  const [, startNav] = useTransition();
+
   useEffect(() => {
     const tabId = filterSelected ? "discover-tab-filter" : `discover-tab-${panelId}`;
     const tab = document.getElementById(tabId);
@@ -382,7 +386,8 @@ export function BrowseClient({
 
   function openCategory(itemId: BrowseView) {
     if (filterPage) {
-      window.location.assign(discoverFeedHref(itemId));
+      // Soft hop back to the live feed — /browse is not intercepted as a profile id.
+      startNav(() => router.push(discoverFeedHref(itemId)));
       return;
     }
     if (softResults) {
@@ -394,6 +399,7 @@ export function BrowseClient({
     }
     if (fullResults) {
       if (itemId === currentView.id) return;
+      // /browse/results must hard-nav (soft intercept treats it like a profile id).
       window.location.assign(discoverResultsHref(itemId));
       return;
     }
@@ -403,7 +409,7 @@ export function BrowseClient({
   function openFilterTab() {
     // Prefer the live feed Filter panel so Smart/Nearby counts stay on screen.
     if (fullResults || filterPage) {
-      window.location.assign(discoverFilterFeedHref());
+      startNav(() => router.push(discoverFilterFeedHref()));
       return;
     }
     setFeedTab("custom");

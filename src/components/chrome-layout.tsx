@@ -9,18 +9,19 @@ import { HeaderSkeleton, SiteFooter, SiteHeader, pageFull, pageInner, readScene 
 import { getAuth } from "@/lib/auth/session";
 
 /**
- * Persistent page frame for /app and /browse. It lives in a layout, so the header, clock and menu
- * stay mounted (no blink) while only the page underneath changes.
+ * Persistent page frame for /app and /browse.
+ * Auth does not gate the page body — only the cookie scene wash waits (cheap).
  */
 export async function ChromeLayout({ children }: { children: React.ReactNode }) {
   const scene = await readScene();
-  const { user } = await getAuth();
   return (
     <InstallAppRoot>
       <div className={`relative flex min-h-dvh w-full flex-col page-scene is-${scene}`}>
         <NavigationFeedback />
         <PageResumeGuard />
-        <MemberRouteWarmup enabled={Boolean(user)} />
+        <Suspense fallback={null}>
+          <ChromeWarmup />
+        </Suspense>
         <SceneLayer initial={scene} />
         <Suspense fallback={<HeaderSkeleton overlay={false} />}>
           <SiteHeader overlay={false} glass />
@@ -33,6 +34,11 @@ export async function ChromeLayout({ children }: { children: React.ReactNode }) 
       </div>
     </InstallAppRoot>
   );
+}
+
+async function ChromeWarmup() {
+  const { user } = await getAuth();
+  return <MemberRouteWarmup enabled={Boolean(user)} />;
 }
 
 /** Page body only; the frame comes from ChromeLayout. */

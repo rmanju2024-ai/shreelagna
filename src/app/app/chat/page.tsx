@@ -32,7 +32,7 @@ export default async function ChatListPage({
   if (lockCopy) {
     return (
       <>
-        <LiveRefresh table="messages" />
+        <LiveRefresh table="messages" debounceMs={1200} />
         <section className="wc-welcome" aria-label={lockCopy.title}>
           <div>
             <ChatIcon />
@@ -50,7 +50,7 @@ export default async function ChatListPage({
   }
   return (
     <>
-      <LiveRefresh table="messages" />
+      <LiveRefresh table="messages" debounceMs={1200} />
       <section className="wc-welcome" aria-label={count ? "No chat selected" : "No chats yet"}>
         <div>
           <ChatIcon />

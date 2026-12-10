@@ -18,7 +18,11 @@ export default function ChatLayout({ children }: { children: React.ReactNode }) 
   return (
     <PageShell bleed>
       <div className="inbox-unified is-chat-surface">
-        <Suspense fallback={<InboxOpeningShell />}>
+        {/* Switcher paints immediately; auth + threads stream under it. */}
+        <Suspense fallback={<InboxSwitcherNav active="chats" />}>
+          <InboxSwitcher active="chats" />
+        </Suspense>
+        <Suspense fallback={<InboxOpeningShell hideSwitcher />}>
           <ChatLayoutReady>{children}</ChatLayoutReady>
         </Suspense>
       </div>
@@ -38,20 +42,17 @@ async function ChatLayoutReady({ children }: { children: React.ReactNode }) {
     if (working.reason === "none") redirect("/app/profiles/new");
     if (working.reason === "pick") redirect("/?pick=1");
     return (
-      <>
-        <InboxSwitcherNav active="chats" />
-        <section className="wc-welcome" aria-label="Inbox unavailable" role="alert">
-          <div>
-            <h2>Couldn’t open Inbox</h2>
-            <p>Please try again in a moment. Your conversations are safe.</p>
-            <p>
-              <Link href="/app/chat" className={btnPrimary}>
-                Try again
-              </Link>
-            </p>
-          </div>
-        </section>
-      </>
+      <section className="wc-welcome" aria-label="Inbox unavailable" role="alert">
+        <div>
+          <h2>Couldn’t open Inbox</h2>
+          <p>Please try again in a moment. Your conversations are safe.</p>
+          <p>
+            <Link href="/app/chat" className={btnPrimary}>
+              Try again
+            </Link>
+          </p>
+        </div>
+      </section>
     );
   }
 
@@ -61,9 +62,6 @@ async function ChatLayoutReady({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <Suspense fallback={<InboxSwitcherNav active="chats" />}>
-        <InboxSwitcher active="chats" />
-      </Suspense>
       <Suspense fallback={null}>
         <ProfileFinishBanner />
       </Suspense>

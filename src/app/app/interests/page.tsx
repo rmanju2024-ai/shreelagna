@@ -80,7 +80,45 @@ type InterestRow = {
 
 type InterestSearch = Record<string, string | string[] | undefined>;
 
-export default async function InterestsPage({ searchParams }: { searchParams: Promise<InterestSearch> }) {
+/** Sync shell so dock hops show Interests chrome immediately (like Discover). */
+export default function InterestsPage({ searchParams }: { searchParams: Promise<InterestSearch> }) {
+  return (
+    <PageShell>
+      <Suspense fallback={null}>
+        <InterestsHouseGate />
+      </Suspense>
+      <div className="inbox-unified">
+        <Suspense fallback={<InboxSwitcherNav active="likes" />}>
+          <InboxSwitcher active="likes" />
+        </Suspense>
+      </div>
+      <Suspense fallback={<InterestsOpeningFallback />}>
+        <InterestsBody searchParams={searchParams} />
+      </Suspense>
+    </PageShell>
+  );
+}
+
+async function InterestsHouseGate() {
+  await redirectHouseFromMemberSurface();
+  return null;
+}
+
+function InterestsOpeningFallback() {
+  return (
+    <div className="sx-stage">
+      <header className="sx-hero is-inbox is-house">
+        <div className="sx-hero-copy">
+          <p className="sx-eyebrow">Inbox</p>
+          <h1>Interests</h1>
+        </div>
+      </header>
+      <InterestsBoardSkeleton />
+    </div>
+  );
+}
+
+async function InterestsBody({ searchParams }: { searchParams: Promise<InterestSearch> }) {
   const query = await searchParams;
   const section = SECTIONS.find((item) => item.id === query.s)?.id;
   return <InterestsView only={section} feedback={interestFeedback(query)} />;
@@ -90,7 +128,6 @@ export async function InterestsView({ only, feedback }: {
   only?: SectionId;
   feedback?: ReturnType<typeof interestFeedback>;
 } = {}) {
-  await redirectHouseFromMemberSurface();
   const { supabase, user } = await getAuth();
   if (!supabase || !user) {
     const next = only ? `/app/interests?s=${only}` : "/app/interests";
@@ -107,53 +144,37 @@ export async function InterestsView({ only, feedback }: {
   after(() => expireStaleInterestsForMember(working.id));
 
   if (lockKind) {
-    return (
-      <PageShell>
-        <div className="inbox-unified">
-          <Suspense fallback={<InboxSwitcherNav active="likes" />}>
-            <InboxSwitcher active="likes" />
-          </Suspense>
-        </div>
-        <ListingLockPanel kind={lockKind} surface="interests" />
-      </PageShell>
-    );
+    return <ListingLockPanel kind={lockKind} surface="interests" />;
   }
 
   return (
-    <PageShell>
-      <div className="inbox-unified">
-        <Suspense fallback={<InboxSwitcherNav active="likes" />}>
-          <InboxSwitcher active="likes" />
-        </Suspense>
-      </div>
-      <div className="sx-stage">
-        <header className="sx-hero is-inbox is-house">
-          <div className="sx-hero-copy">
-            <p className="sx-eyebrow">Inbox</p>
-            <h1>Interests</h1>
-          </div>
-        </header>
-        <Suspense fallback={null}>
-          <ProfileFinishBanner />
-        </Suspense>
-        {feedback ? (
-          <p className={`browse-flash${feedback.warn ? " is-warn" : ""}`} role={feedback.warn ? "alert" : "status"}>
-            {feedback.message}{" "}
-            {feedback.profileLink ? <Link href={`/app/profiles/${myId}`}>Open profile</Link> : null}
-          </p>
-        ) : null}
-        <LikesSeen />
-        <Suspense fallback={<InterestsBoardSkeleton />}>
-          <InterestsBoardSection
-            only={only}
-            meId={me.id}
-            myId={myId}
-            holdLocked={holdLocked}
-            marriageLocked={false}
-          />
-        </Suspense>
-      </div>
-    </PageShell>
+    <div className="sx-stage">
+      <header className="sx-hero is-inbox is-house">
+        <div className="sx-hero-copy">
+          <p className="sx-eyebrow">Inbox</p>
+          <h1>Interests</h1>
+        </div>
+      </header>
+      <Suspense fallback={null}>
+        <ProfileFinishBanner />
+      </Suspense>
+      {feedback ? (
+        <p className={`browse-flash${feedback.warn ? " is-warn" : ""}`} role={feedback.warn ? "alert" : "status"}>
+          {feedback.message}{" "}
+          {feedback.profileLink ? <Link href={`/app/profiles/${myId}`}>Open profile</Link> : null}
+        </p>
+      ) : null}
+      <LikesSeen />
+      <Suspense fallback={<InterestsBoardSkeleton />}>
+        <InterestsBoardSection
+          only={only}
+          meId={me.id}
+          myId={myId}
+          holdLocked={holdLocked}
+          marriageLocked={false}
+        />
+      </Suspense>
+    </div>
   );
 }
 

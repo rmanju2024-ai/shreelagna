@@ -134,7 +134,13 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
   const presence = quiet || other?.hide_last_seen ? "" : chatPresenceLine(online, other?.last_seen_at ?? null);
   return (
     <>
-      <LiveRefresh table="messages" filter={`thread_id=eq.${id}`} interval={6000} refreshAfterRead={updatedRead} />
+      <LiveRefresh
+        table="messages"
+        filter={`thread_id=eq.${id}`}
+        interval={6000}
+        debounceMs={800}
+        refreshAfterRead={updatedRead}
+      />
       <ThreadView
         key={id}
         threadId={id}
