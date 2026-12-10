@@ -29,11 +29,11 @@ describe("salon chat stage scroll", () => {
     expect(stage.scrollTop).toBe(1800);
   });
 
-  it("scrolls the end sentinel into view when provided", () => {
+  it("pins with an end sentinel without scrolling the page (keeps Inbox banner clear)", () => {
     const stage = fakeStage(2200);
     const end = { scrollIntoView: vi.fn() } as unknown as HTMLElement;
     pinChatStageToEnd(stage, end);
-    expect(end.scrollIntoView).toHaveBeenCalledWith({ block: "end", inline: "nearest" });
+    expect(end.scrollIntoView).not.toHaveBeenCalled();
     expect(stage.scrollTop).toBe(2200);
   });
 

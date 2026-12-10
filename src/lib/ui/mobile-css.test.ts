@@ -47,6 +47,13 @@ describe("shared mobile CSS contract", () => {
     );
     expect(css).toMatch(/\.wc-shell\.has-thread \.salon-composer[\s\S]*flex: 0 0 auto !important/);
     expect(css).toMatch(/\.wc-shell\.has-thread \.salon-stage[\s\S]*height: 0 !important/);
+    // Shell fills leftover space under tabs/Finish banner — never force height: 100%.
+    expect(css).toMatch(
+      /\.inbox-unified \.wc-shell\.has-thread \{[^}]*height: auto !important/,
+    );
+    expect(css).toMatch(
+      /\.inbox-unified:has\(\.wc-shell\.has-thread\) > \.owner-gate[^}]*z-index: 3 !important/,
+    );
   });
 
   it("styles the current Desk queue view and delegates audit table scrolling to its wrapper", () => {

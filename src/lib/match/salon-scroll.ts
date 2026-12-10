@@ -1,23 +1,8 @@
 /** Pin the chat message stage to the latest line (composer stays in view below). */
-export function pinChatStageToEnd(stage: HTMLElement, end?: HTMLElement | null) {
-  // Prefer the end sentinel when the stage itself is not yet the scrollport.
-  if (end) {
-    try {
-      end.scrollIntoView({ block: "end", inline: "nearest" });
-    } catch {
-      /* older browsers */
-    }
-  }
+export function pinChatStageToEnd(stage: HTMLElement, _end?: HTMLElement | null) {
+  // Scroll only the stage. Never call scrollIntoView here — that scrolls the page
+  // and pulls the blue thread head over Inbox tabs / the Finish-profile banner.
   stage.scrollTop = stage.scrollHeight;
-  // If the document (not the stage) is scrolling, also pull the composer into view.
-  const composer = stage.parentElement?.querySelector<HTMLElement>(".salon-composer, .wa-composer");
-  if (composer) {
-    try {
-      composer.scrollIntoView({ block: "nearest", inline: "nearest" });
-    } catch {
-      /* ignore */
-    }
-  }
 }
 
 /**
