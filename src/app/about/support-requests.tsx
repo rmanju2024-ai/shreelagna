@@ -58,6 +58,7 @@ function MemberReply({ request }: { request: MemberSupportRequest }) {
           router.refresh();
         } catch {
           setPhase("failed");
+          router.refresh();
         }
       }}
     >

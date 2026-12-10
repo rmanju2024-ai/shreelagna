@@ -76,7 +76,7 @@ function NavChip({
     );
   }
   return (
-    <Link href={item.href} scroll={false} aria-current={current ? "page" : undefined} className={className}>
+    <Link href={item.href} prefetch scroll={false} aria-current={current ? "page" : undefined} className={className}>
       {body}
     </Link>
   );

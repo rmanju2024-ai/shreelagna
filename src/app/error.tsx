@@ -2,10 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-
-function isNextNavigationError(error: Error & { digest?: string }) {
-  return String(error?.digest ?? "").startsWith("NEXT_");
-}
+import { isNextNavigationError } from "@/lib/next/navigation-error";
 
 export default function RouteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
@@ -13,7 +10,6 @@ export default function RouteError({ error, reset }: { error: Error & { digest?:
     console.error("[route-error]", error.digest ?? error.message);
   }, [error]);
 
-  // Redirects/notFound thrown through Suspense must not become the butterfly page.
   if (isNextNavigationError(error)) throw error;
 
   return (

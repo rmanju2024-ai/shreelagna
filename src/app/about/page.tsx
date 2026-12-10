@@ -14,6 +14,22 @@ export const metadata: Metadata = {
   description: "Marriage Connect.in — and how to reach staff.",
 };
 
+function AboutTabsFallback() {
+  return (
+    <div className="about-tabs-bar" role="tablist" aria-busy="true" aria-label="About and help sections">
+      <span className="about-tab-btn" aria-hidden>
+        About
+      </span>
+      <span className="about-tab-btn" aria-hidden>
+        Help
+      </span>
+      <span className="about-tab-btn" aria-hidden>
+        FAQs
+      </span>
+    </div>
+  );
+}
+
 export default async function AboutPage({
   searchParams,
 }: {
@@ -34,17 +50,12 @@ export default async function AboutPage({
 
   return (
     <PageShell>
-      {user && !desk && (activeTab === "help" || activeTab === "requests" || activeTab === "faq")
-        ? <BackToAccount />
-        : null}
+      {user && !desk && (activeTab === "help" || activeTab === "requests" || activeTab === "faq") ? (
+        <BackToAccount />
+      ) : null}
       <div className="sx-stage public-stage">
-        <PageHero
-          kicker="MarriageConnect"
-          title="About &amp; Help"
-          motto={false}
-        />
-        {/* Suspense required because AboutHelpTabs uses useSearchParams() */}
-        <Suspense>
+        <PageHero kicker="MarriageConnect" title="About &amp; Help" motto={false} />
+        <Suspense fallback={<AboutTabsFallback />}>
           <AboutHelpTabs
             user={!!user}
             desk={desk}

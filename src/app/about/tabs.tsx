@@ -30,7 +30,6 @@ function tabHref(tab: Tab) {
   return tab === "about" ? "/about" : `/about?tab=${tab}`;
 }
 
-/* ── Tab bar ─────────────────────────────────────────────── */
 function TabBar({
   active,
   onChange,
@@ -54,9 +53,16 @@ function TabBar({
           tabIndex={active === t.id ? 0 : -1}
           onClick={() => onChange(t.id)}
           onKeyDown={(event) => {
-            const target = event.key === "ArrowRight" ? (i + 1) % TABS.length
-              : event.key === "ArrowLeft" ? (i + TABS.length - 1) % TABS.length
-                : event.key === "Home" ? 0 : event.key === "End" ? TABS.length - 1 : null;
+            const target =
+              event.key === "ArrowRight"
+                ? (i + 1) % TABS.length
+                : event.key === "ArrowLeft"
+                  ? (i + TABS.length - 1) % TABS.length
+                  : event.key === "Home"
+                    ? 0
+                    : event.key === "End"
+                      ? TABS.length - 1
+                      : null;
             if (target === null) return;
             event.preventDefault();
             document.getElementById(`about-tab-${TABS[target].id}`)?.focus();
@@ -66,7 +72,9 @@ function TabBar({
           <span className="about-tab-full">{t.full}</span>
           <span className="about-tab-short">{t.short}</span>
           {t.id === "requests" && requestCount > 0 ? (
-            <b className="about-tab-count" aria-hidden>{requestCount > 999 ? "999+" : requestCount}</b>
+            <b className="about-tab-count" aria-hidden>
+              {requestCount > 999 ? "999+" : requestCount}
+            </b>
           ) : null}
         </button>
       ))}
@@ -74,16 +82,27 @@ function TabBar({
   );
 }
 
-/* ── About content ───────────────────────────────────────── */
 function AboutContent({ user }: { user: boolean }) {
   return (
     <>
       <div className="public-card-grid">
         {[
-          ["Built for Indian families", "Create your own matrimonial profile, or help a family member create theirs with their permission. Brides must be 18 or older. Groom profiles must be 21 or older."],
-          ["From profile to introduction", "Sign in with Google, complete the profile and add a photo. Once it’s live, use Discover to find matches. With an active plan, you can chat after sending an interest, even while it’s pending."],
-          ["Share at your own pace", "Use Privacy controls to manage photo visibility and contact sharing. Identity verification is optional and is not a background check."],
-          ["Registered enterprise", "MarriageConnect Matrimonial Service is registered under Udyam as a Micro services enterprise in Bengaluru, Karnataka (UDYAM-KR-03-0776717)."],
+          [
+            "Built for Indian families",
+            "Create your own matrimonial profile, or help a family member create theirs with their permission. Brides must be 18 or older. Groom profiles must be 21 or older.",
+          ],
+          [
+            "From profile to introduction",
+            "Sign in with Google, complete the profile and add a photo. Once it’s live, use Discover to find matches. With an active plan, you can chat after sending an interest, even while it’s pending.",
+          ],
+          [
+            "Share at your own pace",
+            "Use Privacy controls to manage photo visibility and contact sharing. Identity verification is optional and is not a background check.",
+          ],
+          [
+            "Registered enterprise",
+            "MarriageConnect Matrimonial Service is registered under Udyam as a Micro services enterprise in Bengaluru, Karnataka (UDYAM-KR-03-0776717).",
+          ],
         ].map(([t, d]) => (
           <article key={t} className={`${cardClass} public-story-card`}>
             <h2 className="font-[family-name:var(--font-display)]">{t}</h2>
@@ -105,7 +124,6 @@ function AboutContent({ user }: { user: boolean }) {
   );
 }
 
-/* ── Help content ────────────────────────────────────────── */
 function RequestsContent({
   user,
   requests,
@@ -118,11 +136,21 @@ function RequestsContent({
   requestsError: boolean;
 }) {
   if (desk) {
-    return <section className="help-requests"><h2>Staff requests</h2><p>Review and respond to all ticket statuses in Desk.</p><Link className={btnPrimary} href="/desk/tickets?status=all">Open Desk tickets</Link></section>;
+    return (
+      <section className="help-requests">
+        <h2>Staff requests</h2>
+        <p>Review and respond to all ticket statuses in Desk.</p>
+        <Link className={btnPrimary} href="/desk/tickets?status=all">
+          Open Desk tickets
+        </Link>
+      </section>
+    );
   }
   return (
     <>
-      {user ? <SupportRequests requests={requests} requestsError={requestsError} /> : (
+      {user ? (
+        <SupportRequests requests={requests} requestsError={requestsError} />
+      ) : (
         <section className="help-requests">
           <h2>Your requests</h2>
           <p>Sign in to track requests sent from your account. Guest requests are handled using the contact details provided.</p>
@@ -132,7 +160,9 @@ function RequestsContent({
         </section>
       )}
       <p className="faq-footer">
-        <Link href={tabHref("help")} className={btnGhost} scroll={false}>Contact support</Link>
+        <Link href={tabHref("help")} className={btnGhost} scroll={false}>
+          Contact support
+        </Link>
         {user ? " For an older request that isn’t listed, mention it when you contact us." : null}
       </p>
     </>
@@ -157,27 +187,35 @@ function HelpContent({
       <div className="help-centre-head">
         <div className="help-genz-form-head">
           <span aria-hidden>✦</span>
-          <div><p>{desk ? "Staff support" : "Member support"}</p><h2>How can we help?</h2></div>
+          <div>
+            <p>{desk ? "Staff support" : "Member support"}</p>
+            <h2>How can we help?</h2>
+          </div>
         </div>
-        <Link className={btnGhost} href={desk ? "/desk/tickets?status=all" : tabHref("requests")} scroll={desk ? undefined : false}>
+        <Link
+          className={btnGhost}
+          href={desk ? "/desk/tickets?status=all" : tabHref("requests")}
+          scroll={desk ? undefined : false}
+        >
           {desk ? "Open Desk tickets" : "Track a request"}
         </Link>
       </div>
-      {desk
-        ? <p>View, assign and respond to member tickets in Desk.</p>
-        : (
-          <ContactForm
-            key={topic}
-            signedIn={user}
-            topic={topic}
-            defaults={contactDefaults}
-            profileLabel={profileLabel}
-          />
-        )}
+      {desk ? (
+        <p>View, assign and respond to member tickets in Desk.</p>
+      ) : (
+        <ContactForm
+          key={topic}
+          signedIn={user}
+          topic={topic}
+          defaults={contactDefaults}
+          profileLabel={profileLabel}
+        />
+      )}
       <p className="help-genz-legal help-centre-links">
-        <Link href={tabHref("faq")} scroll={false}>FAQs</Link>{" · "}
-        <Link href="/privacy">Privacy Policy</Link>{" · "}
-        <Link href="/terms">Terms</Link>{" · "}
+        <Link href={tabHref("faq")} scroll={false}>
+          FAQs
+        </Link>{" "}
+        · <Link href="/privacy">Privacy Policy</Link> · <Link href="/terms">Terms</Link> ·{" "}
         <Link href="/community-rules">Community Rules &amp; Safety</Link>
         {" · "}
         <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
@@ -186,7 +224,6 @@ function HelpContent({
   );
 }
 
-/* ── Combined page ───────────────────────────────────────── */
 export function AboutHelpTabs({
   user,
   desk = false,
@@ -213,22 +250,36 @@ export function AboutHelpTabs({
 
   return (
     <>
-      <TabBar active={tab} onChange={switchTab} requestCount={requests.filter(({ status }) => isOpenTicket(status)).length} />
+      <TabBar
+        active={tab}
+        onChange={switchTab}
+        requestCount={requests.filter(({ status }) => isOpenTicket(status)).length}
+      />
       {TABS.map(({ id }) => (
-        <div key={id} id={`about-panel-${id}`} className="about-tab-panel" role="tabpanel"
-          aria-labelledby={`about-tab-${id}`} hidden={id !== tab} tabIndex={0}>
-          {id !== tab ? null : id === "about" ? <AboutContent user={user} />
-            : id === "help" ? (
-              <HelpContent
-                user={user}
-                desk={desk}
-                topic={contactTopic(params.get("topic"))}
-                contactDefaults={contactDefaults}
-                profileLabel={profileLabel}
-              />
-            )
-              : id === "requests" ? <RequestsContent user={user} requests={requests} desk={desk} requestsError={requestsError} />
-                : <FaqList showSupportLinks={!desk} />}
+        <div
+          key={id}
+          id={`about-panel-${id}`}
+          className="about-tab-panel"
+          role="tabpanel"
+          aria-labelledby={`about-tab-${id}`}
+          hidden={id !== tab}
+          tabIndex={0}
+        >
+          {id !== tab ? null : id === "about" ? (
+            <AboutContent user={user} />
+          ) : id === "help" ? (
+            <HelpContent
+              user={user}
+              desk={desk}
+              topic={contactTopic(params.get("topic"))}
+              contactDefaults={contactDefaults}
+              profileLabel={profileLabel}
+            />
+          ) : id === "requests" ? (
+            <RequestsContent user={user} requests={requests} desk={desk} requestsError={requestsError} />
+          ) : (
+            <FaqList showSupportLinks={!desk} />
+          )}
         </div>
       ))}
     </>

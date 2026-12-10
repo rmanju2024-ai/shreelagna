@@ -5,9 +5,15 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeProfilesBoard } from "./home-profiles-board";
 
-const mocks = vi.hoisted(() => ({ getAuth: vi.fn(), ensureAppUser: vi.fn(), listOwnProfiles: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  getAuth: vi.fn(),
+  ensureAppUser: vi.fn(),
+  listOwnProfiles: vi.fn(),
+  parkHouseProfiles: vi.fn(),
+}));
 vi.mock("@/lib/auth/session", () => ({ getAuth: mocks.getAuth, ensureAppUser: mocks.ensureAppUser }));
 vi.mock("@/lib/profile/own-profile", () => ({ listOwnProfiles: mocks.listOwnProfiles }));
+vi.mock("@/lib/profile/house-account", () => ({ parkHouseProfiles: mocks.parkHouseProfiles }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceClient: () => null }));
 vi.mock("@/app/app/profiles/actions", () => ({ setActiveProfile: vi.fn() }));
 vi.mock("@/components/home/note-watch", () => ({ NoteWatch: () => null }));
@@ -90,5 +96,33 @@ describe("signed-in Home", () => {
     expect(notices.getByText(/Staff closed this profile/i)).toBeTruthy();
     expect(notices.getByRole("link", { name: "Help & support" }).getAttribute("href")).toBe("/about?tab=help");
     expect(notices.queryByRole("link", { name: "Finish now" })).toBeNull();
+  });
+
+  it("opens the first-profile gate when the account has no listings yet", async () => {
+    mocks.listOwnProfiles.mockResolvedValueOnce([]);
+    render(await HomeProfilesBoard({}));
+    expect(screen.getByRole("region", { name: "Start with a profile" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Create your first profile/i }).getAttribute("href")).toBe(
+      "/app/profiles/new",
+    );
+    expect(screen.queryByText("Home could not open just now.")).toBeNull();
+  });
+
+  it("parks desk logins instead of showing member profile cards", async () => {
+    mocks.ensureAppUser.mockResolvedValueOnce({ id: memberId, role: "service", active_profile_id: profileId });
+    mocks.parkHouseProfiles.mockResolvedValueOnce(undefined);
+    render(await HomeProfilesBoard({}));
+    expect(mocks.parkHouseProfiles).toHaveBeenCalledWith(db, memberId, "service");
+    expect(mocks.listOwnProfiles).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "Staff login" })).toBeTruthy();
+    expect(screen.getByText(/No profile on this Google account/i)).toBeTruthy();
+  });
+
+  it("rethrows Next navigation errors instead of the soft Home failure card", async () => {
+    mocks.listOwnProfiles.mockRejectedValueOnce(
+      Object.assign(new Error("NEXT_REDIRECT"), { digest: "NEXT_REDIRECT;replace;/login;303;" }),
+    );
+    await expect(HomeProfilesBoard({})).rejects.toThrow(/NEXT_REDIRECT/);
+    expect(screen.queryByText("Home could not open just now.")).toBeNull();
   });
 });

@@ -49,7 +49,7 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
 
   const otherId = mine.id === thread.profile_a ? thread.profile_b : thread.profile_a;
   const openedAt = new Date().toISOString();
-  const [{ data: interestRows }, myAccess, { data: other }, messageResult, { data: photos }] =
+  const [{ data: interestRows }, myAccess, { data: other }, messageResult, { data: photos }, blocked, staffBlocked] =
     await Promise.all([
       supabase
         .from("interests")
@@ -91,20 +91,16 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
         .eq("kind", "photo")
         .eq("status", "approved")
         .order("created_at"),
+      loadBlockedProfileIds(db, [mine.id]),
+      loadStaffBlockedProfileIds(db, [mine.id]),
     ]);
   if (!pairCanChat(interestRows ?? [], mine.id, otherId)) notFound();
-  const [blocked, staffBlocked] = await Promise.all([
-    loadBlockedProfileIds(db, [mine.id]),
-    loadStaffBlockedProfileIds(db, [mine.id]),
-  ]);
   const staffHold = staffBlocked.has(otherId);
   const readOnlyBlock = (blocked.has(otherId) && !staffHold) || Boolean(held) || matchingLocked;
   const acceptedPair = hasAcceptedInterest(interestRows ?? [], mine.id, otherId);
   const chatLive = myAccess.live || acceptedPair;
   const otherOpen = Boolean(other && (other.status === "active" || readOnlyBlock));
   if (!otherOpen) notFound();
-  // Use the pre-receipt snapshot for the new-messages divider. Only an
-  // accessible, successfully loaded thread may clear a member's unread state.
   const updatedRead = !readOnlyBlock && !messageResult.error
     ? await markOpenChatSeen(mine.id, me.id, id, openedAt) : false;
   const name =

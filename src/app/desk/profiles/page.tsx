@@ -25,15 +25,10 @@ import { deskPage, deskRange } from "@/lib/desk/pager";
 import { createServiceClient } from "@/lib/supabase/server";
 import { formatIstDateTime } from "@/lib/time/ist";
 import { profileOpenHref } from "@/lib/ui/dismiss";
+import { isNextNavigationError } from "@/lib/next/navigation-error";
 import { btnGhost, btnPrimary, cardClass, inputClass } from "@/lib/ui/classes";
 import Link from "next/link";
 import { Suspense } from "react";
-
-function isNextNavigationError(error: unknown) {
-  if (!error || typeof error !== "object") return false;
-  const digest = "digest" in error ? String((error as { digest?: unknown }).digest ?? "") : "";
-  return digest.startsWith("NEXT_");
-}
 
 const SELECT =
   "id, member_code, subject_full_name, status, is_complete, profile_type, created_by, created_at, updated_at, about, trust_tier, trust_review_note, current_city, current_state, assigned_to";

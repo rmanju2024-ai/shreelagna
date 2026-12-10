@@ -7,11 +7,11 @@ export function ChatAvatar({
 }: {
   name: string;
   src?: string | null;
-  size?: "xs" | "sm" | "md";
+  size?: "sm" | "md";
 }) {
-  const sizeClass = size === "sm" ? " is-sm" : size === "xs" ? " is-xs" : "";
+  const sizeClass = size === "sm" ? " is-sm" : "";
   return (
-    <span className={`wa-avatar${sizeClass}`} style={{ position: "relative" }}>
+    <span className={`wa-avatar${sizeClass}`}>
       {src ? (
         <Image src={src} alt="" fill sizes="64px" quality={60} style={{ objectFit: "cover" }} />
       ) : (

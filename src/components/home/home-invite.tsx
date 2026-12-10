@@ -8,7 +8,6 @@ import { ProposalScene } from "@/components/proposal-scene";
 import { getAuth } from "@/lib/auth/session";
 import { SITE_PROMISE } from "@/lib/brand";
 
-/** Guest hero — usable immediately (also the outer Suspense fallback). */
 export function GuestHomeInvite() {
   return (
     <div className="home-invite is-guest">
@@ -37,12 +36,10 @@ export function GuestHomeInvite() {
   );
 }
 
-/** Outer fallback while session resolves — keep the real guest CTA, not a dead “Loading…” line. */
 export function HomeInviteFallback() {
   return <GuestHomeInvite />;
 }
 
-/** Inner fallback while signed-in profile cards load. */
 export function HomeMemberFallback() {
   return (
     <div className="home-invite is-opening" aria-busy="true" role="status">

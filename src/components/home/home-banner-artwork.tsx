@@ -173,20 +173,3 @@ export function HomeBannerArtwork({
     </>
   );
 }
-
-/** Shared banner used on login / create. Same still-first path as Home. */
-export function KalyanBanner({
-  intensity = "hero",
-}: {
-  intensity?: "hero" | "wash";
-  presentation?: "cover" | "complete";
-  veil?: boolean;
-}) {
-  const wash = intensity === "wash";
-  return (
-    <HomeBannerArtwork
-      className={`lotus-lake${wash ? " is-wash" : " is-hero"}`}
-      corners={!wash}
-    />
-  );
-}

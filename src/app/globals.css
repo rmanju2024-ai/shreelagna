@@ -9323,6 +9323,7 @@ a.inbox-name.inbox-open:focus-visible {
 }
 
 .wa-avatar {
+  position: relative;
   width: 3.35rem;
   height: 3.35rem;
   overflow: hidden;
@@ -9336,6 +9337,13 @@ a.inbox-name.inbox-open:focus-visible {
   font-size: 1.25rem;
   font-weight: 700;
   box-shadow: 0 0 0 2px #fff8f0, 0 0 0 3px rgba(184, 137, 76, 0.45);
+}
+
+.wc-welcome-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .wa-avatar.is-sm {

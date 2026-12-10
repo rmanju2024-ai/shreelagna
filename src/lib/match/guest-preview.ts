@@ -93,73 +93,77 @@ function dobFloor(ageMax: number | null): string | null {
 /** Teaser cards for signed-out homepage search — first name only; contact stays locked. */
 export async function loadGuestPreviewCards(query: GuestPreviewQuery): Promise<GuestPreviewCard[]> {
   if (!guestPreviewActive(query) || !query.looking) return [];
-  const { createServiceClient } = await import("@/lib/supabase/server");
-  const db = createServiceClient();
-  if (!db) return [];
+  try {
+    const { createServiceClient } = await import("@/lib/supabase/server");
+    const db = createServiceClient();
+    if (!db) return [];
 
-  let request = db
-    .from("profiles")
-    .select(
-      "id, subject_full_name, profile_type, date_of_birth, current_city, current_state, native_state, hide_photo_until_accept, religions(name), communities(name), owner:app_users!profiles_created_by_fkey(role)",
-    )
-    .eq("status", "active")
-    .eq("is_complete", true)
-    .eq("profile_type", query.looking)
-    .order("created_at", { ascending: false })
-    .limit(40);
+    let request = db
+      .from("profiles")
+      .select(
+        "id, subject_full_name, profile_type, date_of_birth, current_city, current_state, native_state, hide_photo_until_accept, religions(name), communities(name), owner:app_users!profiles_created_by_fkey(role)",
+      )
+      .eq("status", "active")
+      .eq("is_complete", true)
+      .eq("profile_type", query.looking)
+      .order("created_at", { ascending: false })
+      .limit(40);
 
-  const maxDob = dobCeiling(query.ageMin);
-  const minDob = dobFloor(query.ageMax);
-  if (maxDob) request = request.lte("date_of_birth", maxDob);
-  if (minDob) request = request.gte("date_of_birth", minDob);
-  if (query.state) {
-    const state = query.state.replaceAll('"', "");
-    request = request.or(`current_state.eq."${state}",native_state.eq."${state}"`);
+    const maxDob = dobCeiling(query.ageMin);
+    const minDob = dobFloor(query.ageMax);
+    if (maxDob) request = request.lte("date_of_birth", maxDob);
+    if (minDob) request = request.gte("date_of_birth", minDob);
+    if (query.state) {
+      const state = query.state.replaceAll('"', "");
+      request = request.or(`current_state.eq."${state}",native_state.eq."${state}"`);
+    }
+    if (query.city) request = request.eq("current_city", query.city.replaceAll('"', ""));
+
+    const { data, error } = await request;
+    if (error || !data?.length) return [];
+
+    const religionNeedle = query.religion?.toLowerCase() ?? null;
+    const rows = data.filter((row) => {
+      const owner = Array.isArray(row.owner) ? row.owner[0] : row.owner;
+      if (owner && typeof owner === "object" && "role" in owner && owner.role === "admin") return false;
+      if (!religionNeedle) return true;
+      return (nestedName(row.religions) ?? "").toLowerCase() === religionNeedle;
+    }).slice(0, GUEST_PREVIEW_LIMIT);
+
+    if (!rows.length) return [];
+
+    const photoIds = rows
+      .filter((row) => row.hide_photo_until_accept === false)
+      .map((row) => String(row.id));
+    const photoMap = new Map<string, string>();
+    if (photoIds.length) {
+      const { data: media } = await db
+        .from("media")
+        .select("profile_id, storage_path, is_primary")
+        .eq("kind", "photo")
+        .eq("status", "approved")
+        .in("profile_id", photoIds);
+      for (const [id, path] of pickPrimaryPhotoMap(media ?? [])) photoMap.set(id, path);
+    }
+
+    return rows.map((row) => {
+      const id = String(row.id);
+      const showPhoto = row.hide_photo_until_accept === false;
+      const kind = row.profile_type === "vadhu" || row.profile_type === "vara" ? row.profile_type : null;
+      return {
+        id,
+        name: guestPreviewFirstName(text(row.subject_full_name)),
+        kindLabel: kind ? profileKindLabel(kind) : "Profile",
+        age: text(row.date_of_birth) ? yearsFromDob(String(row.date_of_birth)) : null,
+        city: text(row.current_city),
+        state: text(row.current_state) ?? text(row.native_state),
+        religion: nestedName(row.religions),
+        community: nestedName(row.communities),
+        photoUrl: showPhoto ? publicMediaUrl(photoMap.get(id)) : null,
+        photoHidden: !showPhoto || !photoMap.has(id),
+      };
+    });
+  } catch {
+    return [];
   }
-  if (query.city) request = request.eq("current_city", query.city.replaceAll('"', ""));
-
-  const { data, error } = await request;
-  if (error || !data?.length) return [];
-
-  const religionNeedle = query.religion?.toLowerCase() ?? null;
-  const rows = data.filter((row) => {
-    const owner = Array.isArray(row.owner) ? row.owner[0] : row.owner;
-    if (owner && typeof owner === "object" && "role" in owner && owner.role === "admin") return false;
-    if (!religionNeedle) return true;
-    return (nestedName(row.religions) ?? "").toLowerCase() === religionNeedle;
-  }).slice(0, GUEST_PREVIEW_LIMIT);
-
-  if (!rows.length) return [];
-
-  const photoIds = rows
-    .filter((row) => row.hide_photo_until_accept === false)
-    .map((row) => String(row.id));
-  const photoMap = new Map<string, string>();
-  if (photoIds.length) {
-    const { data: media } = await db
-      .from("media")
-      .select("profile_id, storage_path, is_primary")
-      .eq("kind", "photo")
-      .eq("status", "approved")
-      .in("profile_id", photoIds);
-    for (const [id, path] of pickPrimaryPhotoMap(media ?? [])) photoMap.set(id, path);
-  }
-
-  return rows.map((row) => {
-    const id = String(row.id);
-    const showPhoto = row.hide_photo_until_accept === false;
-    const kind = row.profile_type === "vadhu" || row.profile_type === "vara" ? row.profile_type : null;
-    return {
-      id,
-      name: guestPreviewFirstName(text(row.subject_full_name)),
-      kindLabel: kind ? profileKindLabel(kind) : "Profile",
-      age: text(row.date_of_birth) ? yearsFromDob(String(row.date_of_birth)) : null,
-      city: text(row.current_city),
-      state: text(row.current_state) ?? text(row.native_state),
-      religion: nestedName(row.religions),
-      community: nestedName(row.communities),
-      photoUrl: showPhoto ? publicMediaUrl(photoMap.get(id)) : null,
-      photoHidden: !showPhoto || !photoMap.has(id),
-    };
-  });
 }

@@ -5,10 +5,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MemberSupportRequest } from "@/lib/desk/tickets";
 import { SupportRequests } from "./support-requests";
 
-vi.mock("@/app/about/actions", () => ({ addMemberRequestNote: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+const addMemberRequestNote = vi.hoisted(() => vi.fn());
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("@/app/about/actions", () => ({ addMemberRequestNote }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  addMemberRequestNote.mockReset();
+  refresh.mockReset();
+});
 
 const request: MemberSupportRequest = {
   id: "request",
@@ -20,6 +26,13 @@ const request: MemberSupportRequest = {
     { id: "a", created_at: "2026-11-14T06:01:00Z", sender: "member", body: "I uploaded it again." },
     { id: "b", created_at: "2026-11-14T06:02:00Z", sender: "staff", body: "Your photo is approved." },
   ],
+};
+
+const openRequest: MemberSupportRequest = {
+  ...request,
+  id: "open",
+  status: "new",
+  replies: [],
 };
 
 describe("Your requests", () => {
@@ -52,5 +65,54 @@ describe("Your requests", () => {
     ]} />);
     expect(screen.getByRole("button", { name: /General help Resolved.*14 Nov 2026.*11:30 am IST/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /General help Paused.*15 Nov 2026.*1:31 am IST/ })).toBeTruthy();
+  });
+
+  it("sends an open-request reply and refreshes the list", async () => {
+    addMemberRequestNote.mockResolvedValueOnce(true);
+    render(<SupportRequests requests={[openRequest]} />);
+    fireEvent.click(screen.getByRole("button", { name: /General help/ }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByRole("textbox", { name: /Your reply/i }), {
+      target: { value: "Here is the updated photo note." },
+    });
+    fireEvent.click(dialog.getByRole("button", { name: /Send reply/i }));
+    expect(await dialog.findByText("Reply sent.")).toBeTruthy();
+    expect(addMemberRequestNote).toHaveBeenCalledTimes(1);
+    const payload = addMemberRequestNote.mock.calls[0][0] as FormData;
+    expect(payload.get("id")).toBe("open");
+    expect(payload.get("body")).toBe("Here is the updated photo note.");
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("keeps the composer open with a failure message when the reply cannot send", async () => {
+    addMemberRequestNote.mockResolvedValueOnce(false);
+    render(<SupportRequests requests={[openRequest]} />);
+    fireEvent.click(screen.getByRole("button", { name: /General help/ }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByRole("textbox", { name: /Your reply/i }), {
+      target: { value: "Still waiting." },
+    });
+    fireEvent.click(dialog.getByRole("button", { name: /Send reply/i }));
+    expect(await dialog.findByText(/Could not send your reply/i)).toBeTruthy();
+    expect(dialog.getByRole("textbox", { name: /Your reply/i })).toBeTruthy();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("recovers when the reply action throws", async () => {
+    addMemberRequestNote.mockRejectedValueOnce(new Error("network"));
+    render(<SupportRequests requests={[openRequest]} />);
+    fireEvent.click(screen.getByRole("button", { name: /General help/ }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.change(dialog.getByRole("textbox", { name: /Your reply/i }), {
+      target: { value: "Retry later." },
+    });
+    fireEvent.click(dialog.getByRole("button", { name: /Send reply/i }));
+    expect(await dialog.findByText(/Could not send your reply/i)).toBeTruthy();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("shows the empty state when there are no tracked requests", () => {
+    render(<SupportRequests requests={[]} />);
+    expect(screen.getByText(/Requests you send while signed in will appear here/i)).toBeTruthy();
   });
 });

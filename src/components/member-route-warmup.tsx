@@ -11,9 +11,6 @@ const WARM_ROUTES = [
   "/app/alerts",
 ] as const;
 
-/**
- * After login, quietly warm Discover + Inbox so the first tap skips a cold RSC wait.
- */
 export function MemberRouteWarmup({ enabled }: { enabled: boolean }) {
   const router = useRouter();
 
@@ -35,9 +32,9 @@ export function MemberRouteWarmup({ enabled }: { enabled: boolean }) {
     let idleId = 0;
     let timeoutId = 0;
     if (typeof window.requestIdleCallback === "function") {
-      idleId = window.requestIdleCallback(run, { timeout: 2500 });
+      idleId = window.requestIdleCallback(run, { timeout: 600 });
     } else {
-      timeoutId = window.setTimeout(run, 400);
+      timeoutId = window.setTimeout(run, 120);
     }
 
     return () => {

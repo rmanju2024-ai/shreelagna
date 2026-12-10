@@ -3,13 +3,14 @@ import { after } from "next/server";
 import { cache } from "react";
 import { ChatThreadList } from "@/app/app/chat/chat-thread-list";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { chatBodyLine, chatStamp, incomingUnread, pickFirstChat, previewText, unreadLabel } from "@/lib/match/chat-ui";
+import { chatBodyLine, chatStamp, incomingUnread, previewText, unreadLabel } from "@/lib/match/chat-ui";
 import { pickPrimaryPhotoMap, publicMediaUrl } from "@/lib/match/inbox-card";
 import { hasAcceptedInterest, pairCanChat } from "@/lib/match/interest-status";
 import { inboxPhotoVisible } from "@/lib/match/photo-privacy";
 import { displayFirstName } from "@/lib/profile/options";
 import { isMissingColumnError } from "@/lib/profile/db-errors";
 import { resolveWorkingProfile } from "@/lib/profile/working-profile";
+import { isNextNavigationError } from "@/lib/next/navigation-error";
 import { createServiceClient } from "@/lib/supabase/server";
 
 type ChatLoad = {
@@ -42,17 +43,9 @@ function emptyChatLoad(unavailable = true): ChatLoad {
   };
 }
 
-function isNextNavigationError(error: unknown) {
-  if (!error || typeof error !== "object") return false;
-  const digest = "digest" in error ? String((error as { digest?: unknown }).digest ?? "") : "";
-  return digest.startsWith("NEXT_");
-}
-
-/** One shared, per-request load of the chat list (sidebar and first-chat redirect reuse it). */
 const loadChatData = cache(async (): Promise<ChatLoad> => {
   try {
   const { supabase, user } = await getAuth();
-  // Layout already gates auth/profile; soft-empty here so Suspense never sees redirects.
   if (!supabase || !user) return emptyChatLoad();
   const me = await ensureAppUser(supabase, user);
   if (!me) return emptyChatLoad();
@@ -129,8 +122,6 @@ const loadChatData = cache(async (): Promise<ChatLoad> => {
     loadStaffBlockedProfileIds(media, ids),
   ]);
   const nameMap = new Map((namesResult.data ?? []).map((n) => [n.id, n]));
-  // A hidden/deleted match cannot be opened, so it must not remain as a
-  // conversation or produce an unread-message badge.
   const openThreads = acceptedThreads.filter((thread) => {
     const other = ids.includes(thread.profile_a) ? thread.profile_b : thread.profile_a;
     const profile = nameMap.get(other);
@@ -140,9 +131,6 @@ const loadChatData = cache(async (): Promise<ChatLoad> => {
   const closedChatHrefs = acceptedThreads
     .filter((thread) => !visibleThreadIds.has(thread.id))
     .map((thread) => `/app/chat/${thread.id}`);
-  // Retire the actual unread records as well. This prevents the global header
-  // badge from resurfacing if its independent badge query runs before this
-  // sidebar is rendered on a future request.
   if (!namesResult.error && closedChatHrefs.length) {
     after(async () => {
       await supabase
@@ -189,8 +177,6 @@ const loadChatData = cache(async (): Promise<ChatLoad> => {
     if (page.length < batchSize) break;
     afterId = String(page[page.length - 1].id);
   }
-  // Only legacy/failed message queries need notices as a fallback. A deleted
-  // or already-read message can still have an old unread notice.
   if (unreadQueryFailed) {
     const allowed = new Set(unreadThreadIds);
     for (const note of chatNotes ?? []) {
@@ -215,10 +201,8 @@ const loadChatData = cache(async (): Promise<ChatLoad> => {
   }
 });
 
-/** Left column of the chat screen: every accepted conversation, newest first. */
-export async function ChatSidebar({ activeId }: { activeId?: string; autoOpen?: boolean }) {
+export async function ChatSidebar() {
   const { ids, openThreads, nameMap, unreadMap, photoMap, blocked, staffBlocked, unavailable } = await loadChatData();
-  void activeId;
   const threads = openThreads.map((thread) => {
     const other = ids.includes(thread.profile_a) ? thread.profile_b : thread.profile_a;
     const row = nameMap.get(other);
@@ -267,7 +251,7 @@ export function ChatSidebarSkeleton() {
         </span>
       </header>
       <div className="wc-skel" role="status">
-        <p className="wc-skel-copy">Preparing your conversations…</p>
+        <p className="wc-skel-copy">Loading chats…</p>
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="wc-skel-row">
             <i className="wc-skel-avatar" />
@@ -282,13 +266,6 @@ export function ChatSidebarSkeleton() {
   );
 }
 
-/** Id of the newest open conversation whose other profile is active (null when none). */
-export async function firstChatId(): Promise<string | null> {
-  const { ids, openThreads, nameMap } = await loadChatData();
-  return pickFirstChat(openThreads, ids, nameMap)?.id ?? null;
-}
-
-/** Id of an open conversation with this other profile, if any. */
 export async function threadIdWith(otherId: string): Promise<string | null> {
   if (!otherId) return null;
   const { ids, openThreads } = await loadChatData();
@@ -300,7 +277,6 @@ export async function threadIdWith(otherId: string): Promise<string | null> {
   return hit?.id ?? null;
 }
 
-/** Number of conversations that can actually be opened by the member. */
 export async function openChatCount(): Promise<number> {
   return (await loadChatData()).openThreads.length;
 }

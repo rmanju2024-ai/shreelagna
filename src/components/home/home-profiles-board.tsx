@@ -20,6 +20,7 @@ import { NoteWatch } from "@/components/home/note-watch";
 import { formatIstDate } from "@/lib/time/ist";
 import { createServiceClient } from "@/lib/supabase/server";
 import { after } from "next/server";
+import { isNextNavigationError } from "@/lib/next/navigation-error";
 import { btnHero, btnHeroGhost, btnGhost, btnPrimary } from "@/lib/ui/classes";
 
 type HomePoint = {
@@ -65,7 +66,8 @@ function planLine(access: Membership) {
 export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
   try {
     return await HomeProfilesBoardInner({ pick });
-  } catch {
+  } catch (error) {
+    if (isNextNavigationError(error)) throw error;
     return (
       <div className="home-family">
         <p className="home-invite-line">Home could not open just now.</p>
@@ -81,12 +83,10 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
   const me = await ensureAppUser(supabase, user);
   if (!me) throw new Error("Could not load the Home account");
 
-  const house = isStaffRole(me.role);
-  if (house) {
+  if (isStaffRole(me.role)) {
     await parkHouseProfiles(supabase, me.id, me.role);
     return (
       <div className="home-family">
-        {/* Desk logins must not show a parked member listing name as if it were still live. */}
         <BannerGreeting holdName />
         <section className="house-hold" aria-label="Desk logins do not create a profile">
           <p className="house-hold-kicker">{isAdminRole(me.role) ? "Admin" : "Staff"}</p>
@@ -150,7 +150,6 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
   const holdPoints: HomePoint[] = [];
   const seenHold = new Set<string>();
   const laterNotices: (() => Promise<unknown>)[] = [];
-  // Member create used to mark Live before desk review. Pull those back into In review.
   const needsReview = listed.filter((row) => row.status === "active" && !approvedPhoto.has(row.id));
   if (needsReview.length) {
     laterNotices.push(async () => {
@@ -372,7 +371,7 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
                     {listingTitle(row.status)}
                   </span>
                 </div>
-                <Link href={house ? `/app/profiles/${row.id}?edit=1` : `/app/profiles/${row.id}`} className="home-family-name">
+                <Link href={`/app/profiles/${row.id}`} className="home-family-name">
                   {name}
                 </Link>
                 <p className="home-family-place">
@@ -399,15 +398,13 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
       </ul>
       {solo ? (
         <div className="home-invite-actions home-family-cta">
-          <Link href={house ? `/app/profiles/${listed[0].id}?edit=1` : `/app/profiles/${listed[0].id}`} className={btnHero}>
-            {house ? "Edit profile" : "Open profile"}
+          <Link href={`/app/profiles/${listed[0].id}`} className={btnHero}>
+            Open profile
           </Link>
-          {house ? null : (
           <Link href="/browse" className={btnHeroGhost}>
             Find a match
           </Link>
-          )}
-          {room && !house ? (
+          {room ? (
             <Link href="/app/profiles/new" className={btnGhost}>
               Add another
             </Link>
@@ -416,7 +413,7 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
       ) : null}
       <p className="home-family-cap">
         {listed.length} of {MAX_PROFILES_PER_ACCOUNT} profiles
-        {room && !house ? (
+        {room ? (
           <>
             {" · "}
             <Link href="/app/profiles/new">Add another</Link>

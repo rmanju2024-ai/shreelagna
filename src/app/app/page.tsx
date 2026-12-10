@@ -42,24 +42,27 @@ export default async function AppHome() {
   }
 
   return (
-    <PageShell><BackToAccount />
+    <PageShell>
+      <BackToAccount />
       <div className="sx-stage public-stage">
-      <PageHero
-        kicker="You’re signed in"
-        title="Ready to start your story?"
-        sub={`Create the profile connected to ${user.email}. You can save a draft and finish it anytime.`}
-        motto={false}
-      />
-      <div className={`${cardClass} gz-empty-state`}>
-        <span className="gz-empty-icon" aria-hidden>✨</span>
-        <div>
-        <h2>Create your first profile</h2>
-        <p>Register a bride or groom, then discover compatible families.</p>
-        <Link href="/app/profiles/new" className={`${btnPrimary} mt-4`}>
-          Create your profile
-        </Link>
+        <PageHero
+          kicker="You’re signed in"
+          title="Ready to start your story?"
+          sub={`Create the profile connected to ${user.email}. You can save a draft and finish it anytime.`}
+          motto={false}
+        />
+        <div className={`${cardClass} gz-empty-state`}>
+          <span className="gz-empty-icon" aria-hidden>
+            ✦
+          </span>
+          <div>
+            <h2>Create your first profile</h2>
+            <p>Register a bride or groom, then discover compatible families.</p>
+            <Link href="/app/profiles/new" className={`${btnPrimary} mt-4`}>
+              Create your profile
+            </Link>
+          </div>
         </div>
-      </div>
       </div>
     </PageShell>
   );

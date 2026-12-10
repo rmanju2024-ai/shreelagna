@@ -4,8 +4,8 @@ import { ChatIcon } from "@/components/chat-icon";
 import { openChatCount, threadIdWith } from "@/app/app/chat/chat-sidebar";
 import { LiveRefresh } from "@/components/live-refresh";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { listingLockAccessCopy, listingLockKind } from "@/lib/profile/visibility";
-import { requireWorkingProfile } from "@/lib/profile/working-profile";
+import { listingLockAccessCopy, listingLockKind, workingProfileStatus } from "@/lib/profile/visibility";
+import { resolveWorkingProfile } from "@/lib/profile/working-profile";
 import { btnPrimary } from "@/lib/ui/classes";
 
 export default async function ChatListPage({
@@ -19,14 +19,15 @@ export default async function ChatListPage({
     const match = await threadIdWith(withId);
     if (match) redirect(`/app/chat/${match}`);
   }
+
   const { supabase, user } = await getAuth();
   if (!supabase || !user) redirect("/login?next=/app/chat");
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
-  const working = await requireWorkingProfile(supabase, me);
-  const lockKind = listingLockKind(working.listed.find((row) => row.id === working.id)?.status);
+  const working = await resolveWorkingProfile(supabase, me);
+  const lockKind = working.ok ? listingLockKind(workingProfileStatus(working)) : null;
   const lockCopy = lockKind ? listingLockAccessCopy(lockKind) : null;
-  // Share the sidebar cache so this pane does not flash “pick a match” for 10s while chats load.
+
   const count = await openChatCount();
   if (lockCopy) {
     return (

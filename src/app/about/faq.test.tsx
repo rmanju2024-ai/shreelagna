@@ -88,4 +88,23 @@ describe("member FAQs", () => {
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: /What do you need/ }).value).toBe("profile");
     expect(screen.getByRole("link", { name: "Track a request" }).getAttribute("href")).toBe("/about?tab=requests");
   });
+
+  it("hides member request footer links for Desk logins on FAQs", () => {
+    window.history.replaceState({}, "", "/about?tab=faq");
+    render(<AboutHelpTabs user desk />);
+    expect(screen.getByRole("heading", { name: "FAQs" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Contact Help" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Your requests" })).toBeNull();
+  });
+
+  it("routes Desk Help into the tickets board instead of the member form", () => {
+    window.history.replaceState({}, "", "/about?tab=help");
+    render(<AboutHelpTabs user desk />);
+    expect(screen.getByRole("heading", { name: "How can we help?" })).toBeTruthy();
+    expect(screen.getByText(/respond to member tickets in Desk/i)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Desk tickets" }).getAttribute("href")).toBe(
+      "/desk/tickets?status=all",
+    );
+    expect(screen.queryByRole("combobox", { name: /What do you need/ })).toBeNull();
+  });
 });

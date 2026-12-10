@@ -1,8 +1,8 @@
 import { getAuth, ensureAppUser } from "@/lib/auth/session";
 import { houseRoleMark } from "@/lib/desk/access";
+import { isNextNavigationError } from "@/lib/next/navigation-error";
 import { BannerGreetingTagline } from "./banner-greeting-card";
 
-/** Server component — fetches member data, renders the time greeting */
 export async function BannerGreeting({ asMember = false, holdName = false }: { asMember?: boolean; holdName?: boolean } = {}) {
   try {
     const { user, supabase } = await getAuth();
@@ -12,7 +12,6 @@ export async function BannerGreeting({ asMember = false, holdName = false }: { a
     if (!me) return null;
 
     const mark = asMember ? "member" : houseRoleMark(me.role) ?? "member";
-    // Desk logins park any old listing — never greet with that parked profile name.
     if (holdName || (!asMember && (me.role === "admin" || me.role === "service"))) {
       const label = mark === "admin" ? "Admin" : mark === "staff" ? "Staff" : "there";
       return <BannerGreetingTagline name={label} mark={mark === "member" ? "member" : mark} holdName />;
@@ -41,7 +40,8 @@ export async function BannerGreeting({ asMember = false, holdName = false }: { a
     const firstName = fullName.split(/\s+/)[0];
 
     return <BannerGreetingTagline name={firstName} mark={mark} holdName={holdName} />;
-  } catch {
+  } catch (error) {
+    if (isNextNavigationError(error)) throw error;
     return null;
   }
 }
