@@ -65,7 +65,7 @@ export function profileUnavailableCopy(reason: ProfileUnavailableReason): { titl
   if (reason === "paused") {
     return {
       title: "Profile paused",
-      body: "This member has paused their profile for now. It is not deleted — they may come back later.",
+      body: "This member has paused their profile for now. They may return later.",
     };
   }
   if (reason === "married") {

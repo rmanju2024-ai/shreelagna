@@ -13,6 +13,7 @@ import { displayFirstName } from "@/lib/profile/options";
 import { profileOpenHref } from "@/lib/ui/dismiss";
 import { canSearchFamilies } from "@/lib/profile/visibility";
 import { loadBlockedProfileIds, loadStaffBlockedProfileIds } from "@/lib/safety/blocked";
+import { safetyChatFrozenBanner, safetyMatchHeldBanner } from "@/lib/safety/outcome-copy";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { markOpenChatSeen } from "@/lib/notices/unread-badge";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -146,8 +147,10 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
         readOnlyNote={held ? null : blocked.has(otherId) && !staffHold ? "This chat is read only." : undefined}
         frozen={Boolean(thread.frozen) || staffHold}
         closedNote={
-          held ? null : staffHold || thread.frozen ? (
-            <p className="salon-closed">This chat is paused. You can still read earlier messages. New messages wait until this chat opens again.</p>
+          held ? null : thread.frozen ? (
+            <p className="salon-closed">{safetyChatFrozenBanner()}</p>
+          ) : staffHold ? (
+            <p className="salon-closed">{safetyMatchHeldBanner()}</p>
           ) : readOnlyBlock ? (
             <p className="salon-closed">This chat is read only. One of you has blocked the other. You can still read it, or delete the whole chat.</p>
           ) : !chatLive ? (

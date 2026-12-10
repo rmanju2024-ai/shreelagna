@@ -80,6 +80,7 @@ export default async function SafetyPage({ searchParams }: { searchParams: Promi
             <li>Block and report anyone who pressures you, becomes abusive, asks for secrecy, or gives inconsistent profile information.</li>
           </ul>
           <p>Reports are confidential. We may restrict or remove accounts after review, but we do not investigate crimes or replace police support.</p>
+          <p>If staff pause a chat, hide a profile, or restrict a connection, both sides get a short Alerts update — without desk notes or who filed the report.</p>
         </section>
         <section className={`${cardClass} safety-reports min-w-0`}>
           <h2>Your confidential reports</h2>

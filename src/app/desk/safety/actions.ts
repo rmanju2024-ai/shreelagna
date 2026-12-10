@@ -11,6 +11,7 @@ import {
   type SafetySaveResult,
   type SafetySaveStep,
 } from "@/lib/desk/safety-actions";
+import { notifySafetyEnforceOutcomes } from "@/lib/safety/outcome-notify";
 import { createServiceClient } from "@/lib/supabase/server";
 import { refreshDesk } from "@/lib/desk/refresh";
 
@@ -142,6 +143,23 @@ export async function updateSafetyCase(formData: FormData): Promise<SafetySaveRe
       },
     });
   }
-  refreshDesk(["/desk/safety", "/desk/analytics", "/desk/profiles", "/desk/people", "/desk/audit", "/app/chat"]);
+  if (Object.keys(changes).length) {
+    await notifySafetyEnforceOutcomes(db, {
+      reporterProfileId: reporter,
+      reportedProfileId: reported,
+      changes,
+      failed,
+    }).catch(() => undefined);
+  }
+  refreshDesk([
+    "/desk/safety",
+    "/desk/analytics",
+    "/desk/profiles",
+    "/desk/people",
+    "/desk/audit",
+    "/app/chat",
+    "/app/alerts",
+    "/app/safety",
+  ]);
   return failed.length ? { kind: "partial", failed } : { kind: "saved" };
 }

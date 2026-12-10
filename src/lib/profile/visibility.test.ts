@@ -161,7 +161,7 @@ describe("visibility", () => {
     expect(profileUnavailableReason("banned")).toBe("gone");
     expect(profileUnavailableCopy("paused")).toEqual({
       title: "Profile paused",
-      body: "This member has paused their profile for now. It is not deleted — they may come back later.",
+      body: "This member has paused their profile for now. They may return later.",
     });
     expect(profileUnavailableCopy("married").title).toBe("Profile closed");
     expect(profileUnavailableCopy("gone").title).toBe("Profile not available");
