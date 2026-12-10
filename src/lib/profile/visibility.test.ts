@@ -6,6 +6,8 @@ import {
   isListedProfileStatus,
   isPublicProfileStatus,
   oppositeType,
+  profileUnavailableCopy,
+  profileUnavailableReason,
 } from "./visibility";
 
 describe("visibility", () => {
@@ -151,6 +153,19 @@ describe("visibility", () => {
         isStaff: false,
       }),
     ).toBe(true);
+  });
+
+  it("explains pause separately from deleted or married", () => {
+    expect(profileUnavailableReason("hidden")).toBe("paused");
+    expect(profileUnavailableReason("married")).toBe("married");
+    expect(profileUnavailableReason("banned")).toBe("gone");
+    expect(profileUnavailableCopy("paused")).toEqual({
+      title: "Profile paused",
+      body: "This member has paused their profile for now. It is not deleted — they may come back later.",
+    });
+    expect(profileUnavailableCopy("married").title).toBe("Profile closed");
+    expect(profileUnavailableCopy("gone").title).toBe("Profile not available");
+    expect(profileUnavailableCopy("gone").body).not.toMatch(/paused/i);
   });
 
   it("lets sent or received interest open a paused profile they already know", () => {

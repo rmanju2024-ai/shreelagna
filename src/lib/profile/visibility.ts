@@ -51,3 +51,31 @@ export function canViewProfile(args: {
   if (!args.viewerType) return false;
   return args.targetType === oppositeType(args.viewerType);
 }
+
+/** Why Search cannot open this profile — keep pause distinct from deleted/married. */
+export type ProfileUnavailableReason = "paused" | "married" | "gone";
+
+export function profileUnavailableReason(status: string | null | undefined): ProfileUnavailableReason {
+  if (status === "hidden") return "paused";
+  if (status === "married") return "married";
+  return "gone";
+}
+
+export function profileUnavailableCopy(reason: ProfileUnavailableReason): { title: string; body: string } {
+  if (reason === "paused") {
+    return {
+      title: "Profile paused",
+      body: "This member has paused their profile for now. It is not deleted — they may come back later.",
+    };
+  }
+  if (reason === "married") {
+    return {
+      title: "Profile closed",
+      body: "This member marked that they are married, so the profile is no longer open on Search.",
+    };
+  }
+  return {
+    title: "Profile not available",
+    body: "This profile cannot be opened. It may have been removed, blocked, or is no longer on Search.",
+  };
+}

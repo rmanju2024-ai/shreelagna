@@ -18,7 +18,15 @@ import {
   orderedProfilePair,
 } from "@/lib/match/interest-status";
 import { loadInterestQuota, loadWorkingMembership } from "@/lib/membership/load";
-import { canViewProfile, isListedProfileStatus, isPublicProfileStatus, type ProfileType } from "@/lib/profile/visibility";
+import {
+  canViewProfile,
+  isListedProfileStatus,
+  isPublicProfileStatus,
+  profileUnavailableCopy,
+  profileUnavailableReason,
+  type ProfileType,
+  type ProfileUnavailableReason,
+} from "@/lib/profile/visibility";
 import { recordAndDeliverNotice } from "@/lib/notify/house-notice";
 import { createServiceClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
@@ -56,7 +64,15 @@ function asProfileType(value: unknown): ProfileType | null {
   return value === "vadhu" || value === "vara" ? value : null;
 }
 
-function UnavailableBrowse({ from, resultsHref }: { from?: string; resultsHref: string | null }) {
+function UnavailableBrowse({
+  from,
+  resultsHref,
+  reason = "gone",
+}: {
+  from?: string;
+  resultsHref: string | null;
+  reason?: ProfileUnavailableReason;
+}) {
   const leave = profileLeaveTarget(from);
   const exitHref = resultsHref ?? leave.href;
   const label = resultsHref
@@ -64,14 +80,13 @@ function UnavailableBrowse({ from, resultsHref }: { from?: string; resultsHref: 
     : from === "discover" || !from
       ? "Back to Discover"
       : leave.label;
+  const copy = profileUnavailableCopy(reason);
   return (
     <div className="browse-profile-view">
       <div className="browse-profile-missing">
         <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent)]">Search</p>
-        <h1 className="mt-2 font-[family-name:var(--font-display)] text-4xl">Profile not available</h1>
-        <p className="mt-4 max-w-xl text-sm text-[var(--muted)]">
-          This profile cannot be opened. It may be paused, removed, blocked, or no longer on Search.
-        </p>
+        <h1 className="mt-2 font-[family-name:var(--font-display)] text-4xl">{copy.title}</h1>
+        <p className="mt-4 max-w-xl text-sm text-[var(--muted)]">{copy.body}</p>
         <HardNavLink className={`${btnGhost} mt-4`} href={exitHref}>
           {label}
         </HardNavLink>
@@ -431,7 +446,9 @@ export async function BrowseProfileView({
   const { id } = await params;
   const { sent, from, preview, returnTo } = await searchParams;
   const resultsHref = from === "discover" ? discoverResultsReturnHref(returnTo) : null;
-  const unavailable = () => <UnavailableBrowse from={from} resultsHref={resultsHref} />;
+  const unavailable = (reason: ProfileUnavailableReason = "gone") => (
+    <UnavailableBrowse from={from} resultsHref={resultsHref} reason={reason} />
+  );
   const { supabase, user } = await getAuth();
   if (!supabase || !user) {
     const next = resultsHref ? withDiscoverResultsReturn(profileOpenHref(id, "discover"), resultsHref) : `/browse/${id}`;
@@ -452,7 +469,16 @@ export async function BrowseProfileView({
     const plain = await reader.from("profiles").select("*").eq("id", id).maybeSingle();
     profile = plain.data;
   }
-  if (!profile) return unavailable();
+  if (!profile) {
+    // Member RLS hides paused/married rows. Peek status only so the message is honest.
+    if (!isStaff && db !== reader) {
+      const { data: peek } = await db.from("profiles").select("status").eq("id", id).maybeSingle();
+      if (peek) {
+        return unavailable(profileUnavailableReason(typeof peek.status === "string" ? peek.status : null));
+      }
+    }
+    return unavailable("gone");
+  }
 
   const own = me.id === profile.created_by;
   // Member JWT can SELECT the row via RLS; never surface contact numbers except to owner/staff.
@@ -689,7 +715,11 @@ export async function BrowseProfileView({
           viewerIsAdmin: me.role === "admin",
         }),
     );
-  if (!allowed) return unavailable();
+  if (!allowed) {
+    return unavailable(
+      profileUnavailableReason(typeof profile.status === "string" ? profile.status : null),
+    );
+  }
   if (!own && !isStaff && !isPublicProfileStatus(typeof profile.status === "string" ? profile.status : null)) {
     contact = undefined;
   }
