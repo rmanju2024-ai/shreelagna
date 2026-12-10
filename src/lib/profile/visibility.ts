@@ -99,12 +99,12 @@ export function profileUnavailableCopy(reason: ProfileUnavailableReason): { titl
   if (reason === "married") {
     return {
       title: "Marriage fixed",
-      body: "This member’s marriage is fixed, so the profile is no longer open on Search.",
+      body: "This profile is no longer open on Search.",
     };
   }
   return {
     title: "Profile not available",
-    body: "This profile cannot be opened. It may have been removed, blocked, or is no longer on Search.",
+    body: "This profile cannot be opened.",
   };
 }
 
@@ -141,37 +141,36 @@ export function listingLockAccessCopy(kind: ListingLockKind): Record<"title" | L
   if (kind === "closed") {
     return {
       title: "Closed",
-      home: "This profile is closed by the house. Matching tools stay closed. You can still use Account, open Help & support, and switch to another profile if you have one.",
-      discover: "This profile is closed, so Discover is closed.",
-      inbox: "This profile is closed, so new chat stays closed. You can still read earlier conversations.",
-      interests: "This profile is closed, so Interests stay closed.",
-      chatClosed: "This profile is closed. You can still read this chat; sending stays closed.",
-      chatWelcome: "This profile is closed. Earlier conversations stay here to read; new chat stays closed.",
-      shortlist: "This profile is closed, so Shortlist stays closed.",
-      safety: "This profile is closed, so Safety centre matching tools stay closed. Use Help & support if you need staff.",
-      verification: "This profile is closed, so Verification stays closed.",
-      blocked: "This profile is closed, so blocked-profile management stays closed.",
-      profile: "This profile is closed, so other member profiles stay closed.",
-      profileEdit: "This profile is closed, so the profile stays read only. You can still open it to view.",
-      settings: "This profile is closed, so privacy controls stay read only.",
+      home: "Staff closed this profile. Matching is off — use Help & support if you need us.",
+      discover: "Discover is closed for this profile.",
+      inbox: "New chat is closed. Earlier chats stay readable.",
+      interests: "Interests are closed for this profile.",
+      chatClosed: "You can read this chat. Sending is closed.",
+      chatWelcome: "Earlier chats stay readable. New chat is closed.",
+      shortlist: "Shortlist is closed for this profile.",
+      safety: "Safety tools are closed. Use Help & support if needed.",
+      verification: "Verification is closed for this profile.",
+      blocked: "Blocked list is closed for this profile.",
+      profile: "Other profiles are closed for this profile.",
+      profileEdit: "This profile is view only.",
+      settings: "Privacy settings are view only.",
     };
   }
   return {
     title: "Marriage fixed",
-    home: "Marriage is fixed for this profile. Matching tools stay closed. You can still use Account, open your own profile, and switch to another profile if you have one.",
-    discover: "Marriage is fixed for this profile, so Discover is closed.",
-    inbox: "Marriage is fixed for this profile, so new chat stays closed. You can still read earlier conversations.",
-    interests: "Marriage is fixed for this profile, so Interests stay closed.",
-    chatClosed: "Marriage is fixed for this profile. You can still read this chat; sending stays closed.",
-    chatWelcome:
-      "Marriage is fixed for this profile. Earlier conversations stay here to read; new chat stays closed.",
-    shortlist: "Marriage is fixed for this profile, so Shortlist stays closed.",
-    safety: "Marriage is fixed for this profile, so Safety centre matching tools stay closed. Use Help & support if you need staff.",
-    verification: "Marriage is fixed for this profile, so Verification stays closed.",
-    blocked: "Marriage is fixed for this profile, so blocked-profile management stays closed.",
-    profile: "Marriage is fixed for this profile, so other member profiles stay closed.",
-    profileEdit: "Marriage is fixed for this profile, so the profile stays read only. You can still open it to view.",
-    settings: "Marriage is fixed for this profile, so privacy controls stay read only.",
+    home: "Matching is closed for this profile. Account and your profile stay available.",
+    discover: "Discover is closed for this profile.",
+    inbox: "New chat is closed. Earlier chats stay readable.",
+    interests: "Interests are closed for this profile.",
+    chatClosed: "You can read this chat. Sending is closed.",
+    chatWelcome: "Earlier chats stay readable. New chat is closed.",
+    shortlist: "Shortlist is closed for this profile.",
+    safety: "Safety tools are closed. Use Help & support if needed.",
+    verification: "Verification is closed for this profile.",
+    blocked: "Blocked list is closed for this profile.",
+    profile: "Other profiles are closed for this profile.",
+    profileEdit: "This profile is view only.",
+    settings: "Privacy settings are view only.",
   };
 }
 

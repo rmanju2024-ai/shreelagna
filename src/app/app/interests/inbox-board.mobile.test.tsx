@@ -155,7 +155,7 @@ describe("Likes sections", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
     expect(screen.getByRole("dialog", { name: "Marriage fixed" })).toBeTruthy();
-    expect(screen.getByText(/Interests stay closed/i)).toBeTruthy();
+    expect(screen.getByText(/Interests are closed for this profile/i)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open profile" }).getAttribute("href")).toBe("/app/profiles/married");
     expect(respondInterest).not.toHaveBeenCalled();
   });

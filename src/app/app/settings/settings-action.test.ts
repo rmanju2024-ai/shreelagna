@@ -102,7 +102,7 @@ describe("Settings save action", () => {
       });
       await expect(saveProfileSettings(null, submission())).resolves.toMatchObject({
         kind: "error",
-        message: expect.stringMatching(/privacy controls stay read only/i),
+        message: expect.stringMatching(/Privacy settings are view only/i),
       });
       expect(writes).toEqual([]);
       expect(mocks.audit).not.toHaveBeenCalled();

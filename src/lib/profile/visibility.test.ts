@@ -170,7 +170,7 @@ describe("visibility", () => {
       body: "This member has paused their profile for now. They may return later.",
     });
     expect(profileUnavailableCopy("married").title).toBe("Marriage fixed");
-    expect(profileUnavailableCopy("married").body).toMatch(/marriage is fixed/i);
+    expect(profileUnavailableCopy("married").body).toMatch(/no longer open on Search/i);
     expect(profileUnavailableCopy("gone").title).toBe("Profile not available");
     expect(profileUnavailableCopy("gone").body).not.toMatch(/paused/i);
   });
@@ -181,19 +181,19 @@ describe("visibility", () => {
     expect(isMarriageFixed("hidden")).toBe(false);
     const copy = marriageFixedAccessCopy();
     expect(copy.title).toBe("Marriage fixed");
-    expect(copy.home).toMatch(/Matching tools stay closed/i);
-    expect(copy.discover).toMatch(/Discover is closed/i);
-    expect(copy.inbox).toMatch(/read earlier conversations/i);
-    expect(copy.interests).toMatch(/Interests stay closed/i);
-    expect(copy.shortlist).toMatch(/Shortlist stays closed/i);
-    expect(copy.safety).toMatch(/Safety centre/i);
-    expect(copy.verification).toMatch(/Verification stays closed/i);
-    expect(copy.blocked).toMatch(/blocked-profile management stays closed/i);
-    expect(copy.profile).toMatch(/other member profiles stay closed/i);
-    expect(copy.profileEdit).toMatch(/read only/i);
-    expect(copy.settings).toMatch(/privacy controls stay read only/i);
-    expect(copy.chatClosed).toMatch(/sending stays closed/i);
-    expect(copy.chatWelcome).toMatch(/Earlier conversations stay here/i);
+    expect(copy.home).toMatch(/Matching is closed/i);
+    expect(copy.discover).toBe("Discover is closed for this profile.");
+    expect(copy.inbox).toMatch(/Earlier chats stay readable/i);
+    expect(copy.interests).toBe("Interests are closed for this profile.");
+    expect(copy.shortlist).toBe("Shortlist is closed for this profile.");
+    expect(copy.safety).toMatch(/Help & support/i);
+    expect(copy.verification).toBe("Verification is closed for this profile.");
+    expect(copy.blocked).toBe("Blocked list is closed for this profile.");
+    expect(copy.profile).toBe("Other profiles are closed for this profile.");
+    expect(copy.profileEdit).toBe("This profile is view only.");
+    expect(copy.settings).toBe("Privacy settings are view only.");
+    expect(copy.chatClosed).toMatch(/Sending is closed/i);
+    expect(copy.chatWelcome).toMatch(/New chat is closed/i);
   });
 
   it("locks Closed (banned) profiles like Marriage fixed, with house copy", () => {
@@ -204,9 +204,9 @@ describe("visibility", () => {
     expect(listingLockKind("banned")).toBe("closed");
     const copy = listingLockAccessCopy("closed");
     expect(copy.title).toBe("Closed");
-    expect(copy.home).toMatch(/closed by the house/i);
-    expect(copy.discover).toMatch(/Discover is closed/i);
-    expect(copy.settings).toMatch(/privacy controls stay read only/i);
+    expect(copy.home).toMatch(/Staff closed this profile/i);
+    expect(copy.discover).toBe("Discover is closed for this profile.");
+    expect(copy.settings).toBe("Privacy settings are view only.");
   });
 
   it("lets sent or received interest open a paused profile they already know", () => {

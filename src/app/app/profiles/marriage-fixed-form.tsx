@@ -12,7 +12,7 @@ export function MarriageFixedForm({ profileId, status }: { profileId: string; st
     return (
       <section className="settings-marriage">
         <h3>Marriage fixed</h3>
-        <p>This profile is closed and cannot be marked as marriage fixed.</p>
+        <p>This profile is closed, so Marriage fixed is not available.</p>
       </section>
     );
   }
