@@ -3,7 +3,6 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  BANNER_NARROW_MQ,
   BANNER_REDUCED_MOTION_MQ,
   BANNER_STILL_SRC,
   BANNER_VIDEO_ATTRS,
@@ -67,13 +66,27 @@ function HomeBannerVideo() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    el.defaultMuted = true;
     el.muted = true;
+    el.playsInline = true;
+    el.setAttribute("muted", "");
+    el.setAttribute("playsinline", "");
+    el.setAttribute("webkit-playsinline", "");
     const tryPlay = () => {
       void el.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
     };
     tryPlay();
+    el.addEventListener("loadeddata", tryPlay);
     el.addEventListener("canplay", tryPlay);
-    return () => el.removeEventListener("canplay", tryPlay);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") tryPlay();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      el.removeEventListener("loadeddata", tryPlay);
+      el.removeEventListener("canplay", tryPlay);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
   return (
     <video
@@ -86,6 +99,7 @@ function HomeBannerVideo() {
       playsInline={BANNER_VIDEO_ATTRS.playsInline}
       preload={BANNER_VIDEO_ATTRS.preload}
       controls={BANNER_VIDEO_ATTRS.controls}
+      disablePictureInPicture
       style={{ opacity: playing ? 1 : 0 }}
       onPlaying={() => setPlaying(true)}
       onError={() => setPlaying(false)}
@@ -108,7 +122,6 @@ export function HomeBannerArtwork({
   const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
-    const narrow = window.matchMedia(BANNER_NARROW_MQ).matches;
     const saveData = Boolean(
       (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData,
     );
@@ -116,7 +129,6 @@ export function HomeBannerArtwork({
       !bannerVideoMayLoad({
         enabled: video,
         prefersReducedMotion: !motion,
-        narrowViewport: narrow,
         saveData,
       })
     ) {

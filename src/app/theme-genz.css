@@ -2186,6 +2186,8 @@ table { max-width: 100%; }
   flex: none;
   flex-shrink: 0;
   align-self: center;
+  perspective: 480px;
+  transform-style: preserve-3d;
 }
 .brand-crest img,
 .brand-crest svg {
@@ -2194,6 +2196,35 @@ table { max-width: 100%; }
   max-width: none;
   display: block;
   object-fit: contain;
+}
+/* Slow jewelry-like tilt — keeps the header feeling live without a full spin. */
+.brand-mark .brand-crest svg,
+.site-head-brand .brand-crest svg,
+.site-topbar .brand-crest svg {
+  transform-origin: 50% 55%;
+  transform-style: preserve-3d;
+  will-change: transform;
+  animation: brand-crest-live 5.6s ease-in-out infinite;
+}
+.brand-mark:hover .brand-crest svg,
+.site-head-brand .brand-mark:hover .brand-crest svg {
+  animation-duration: 2.8s;
+}
+@keyframes brand-crest-live {
+  0%, 100% {
+    transform: perspective(480px) rotateY(-16deg) rotateX(7deg) rotateZ(-1.5deg);
+  }
+  50% {
+    transform: perspective(480px) rotateY(16deg) rotateX(4deg) rotateZ(1.5deg) translateY(-0.08rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-mark .brand-crest svg,
+  .site-head-brand .brand-crest svg,
+  .site-topbar .brand-crest svg {
+    animation: none;
+    transform: none;
+  }
 }
 .site-head-brand .brand-crest { width: 4.4rem; height: 4.4rem; }
 .site-footer-brand .brand-crest { width: 2.85rem; height: 2.85rem; }

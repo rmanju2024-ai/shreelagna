@@ -29,6 +29,10 @@ describe("banner video policy — happy path", () => {
       className: "lotus-lake-video",
     });
   });
+
+  it("allows phones and tablets — narrow width is not a stop gate", () => {
+    expect(bannerVideoMayLoad({ enabled: true, prefersReducedMotion: false, saveData: false })).toBe(true);
+  });
 });
 
 describe("banner video policy — unhappy path", () => {
@@ -40,22 +44,7 @@ describe("banner video policy — unhappy path", () => {
     expect(bannerVideoMayLoad({ prefersReducedMotion: true })).toBe(false);
   });
 
-  it("keeps the still on narrow viewports", () => {
-    expect(bannerVideoMayLoad({ narrowViewport: true })).toBe(false);
-  });
-
   it("keeps the still when Save-Data is on", () => {
     expect(bannerVideoMayLoad({ saveData: true })).toBe(false);
-  });
-
-  it("blocks when any unhappy gate is open", () => {
-    expect(
-      bannerVideoMayLoad({
-        enabled: true,
-        prefersReducedMotion: false,
-        narrowViewport: true,
-        saveData: false,
-      }),
-    ).toBe(false);
   });
 });

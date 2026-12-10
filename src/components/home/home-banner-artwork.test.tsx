@@ -101,19 +101,20 @@ it("unhappy path: reduced motion keeps still only, then plays when motion return
   expect(container.querySelector("video")).toBeNull();
 });
 
-it("unhappy path: narrow viewport keeps still only", async () => {
+it("happy path: narrow phone viewport still mounts the muted loop", async () => {
   vi.useFakeTimers();
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query.includes("max-width"),
+    matches: query.includes("max-width") ? true : query.includes("prefers-reduced-motion") ? false : false,
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   }));
   stubIdleAsTimeout();
+  HTMLMediaElement.prototype.play = vi.fn().mockResolvedValue(undefined);
   const { container } = render(<HomeBannerArtwork />);
   await act(async () => {
     vi.runAllTimers();
   });
-  expect(container.querySelector("video")).toBeNull();
+  expect(container.querySelector("video")?.getAttribute("src")).toBe(BANNER_VIDEO_SRC);
   expect(container.querySelector("img")).toBeTruthy();
 });
 
