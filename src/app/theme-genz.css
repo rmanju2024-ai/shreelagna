@@ -2659,8 +2659,8 @@ body > .nav-menu {
     max-height: none;
     overflow: visible;
   }
-  /* WhatsApp-style thread: lock the viewport so the composer stays above the dock.
-     Tabs + Finish banner keep their natural height; only the shell fills leftover space. */
+  /* WhatsApp-style open thread: hide Inbox tabs / Finish banner so the blue
+     head cannot climb over them. Chat fills the leftover viewport above the dock. */
   .page-scene:has(.wc-shell.has-thread) {
     height: 100dvh !important;
     max-height: 100dvh !important;
@@ -2689,7 +2689,8 @@ body > .nav-menu {
     height: auto !important;
     max-height: none !important;
     overflow: hidden !important;
-    padding-bottom: 0.35rem !important;
+    padding-top: 0 !important;
+    padding-bottom: 0.25rem !important;
     display: flex !important;
     flex-direction: column !important;
   }
@@ -2702,13 +2703,12 @@ body > .nav-menu {
     overflow: hidden !important;
     display: flex !important;
     flex-direction: column !important;
+    gap: 0 !important;
   }
   .inbox-unified:has(.wc-shell.has-thread) > .inbox-switcher-wrap,
   .inbox-unified:has(.wc-shell.has-thread) > .owner-gate,
   .inbox-unified:has(.wc-shell.has-thread) > .browse-flash {
-    flex: 0 0 auto !important;
-    position: relative !important;
-    z-index: 3 !important;
+    display: none !important;
   }
   .inbox-unified .wc-shell.has-thread {
     flex: 1 1 auto !important;
@@ -2720,6 +2720,26 @@ body > .nav-menu {
     flex-direction: column !important;
     position: relative !important;
     z-index: 1 !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+  }
+  .inbox-unified .wc-shell.has-thread .salon-chat.wa-app,
+  .inbox-unified .wc-shell.has-thread .wa-app.wc-pane {
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: none !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  .inbox-unified .wc-shell.has-thread .salon-head {
+    flex: 0 0 auto !important;
+    position: relative !important;
+    z-index: 2 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
   }
   .inbox-unified .wc-shell:not(.has-thread) .wc-side {
     display: flex;

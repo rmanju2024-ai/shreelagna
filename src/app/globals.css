@@ -8644,16 +8644,18 @@ a.browse-view {
   max-width: none;
   overflow: hidden;
 }
-.inbox-unified .wa-app {
+.inbox-unified .wa-app,
+.inbox-unified .salon-chat.wa-app {
   min-height: 0 !important;
   height: 100%;
+  max-height: none;
   overflow: hidden;
 }
 .inbox-unified .wc-pane .wa-composer,
 .inbox-unified .wc-pane .salon-composer {
   flex: none;
-  position: sticky;
-  bottom: 0;
+  position: relative;
+  bottom: auto;
   z-index: 8;
 }
 .inbox-switcher-wrap {
