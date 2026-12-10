@@ -11,8 +11,9 @@ import {
   planByCode,
   planThemeClass,
 } from "@/lib/membership/catalog";
+import { fetchMembershipHistory } from "@/lib/membership/history";
 import { fetchPendingPlanCode, fetchPlans, loadInterestQuota, loadMembership } from "@/lib/membership/load";
-import { formatIstDate } from "@/lib/time/ist";
+import { formatIstDate, formatIstDateTime } from "@/lib/time/ist";
 import { createServiceClient } from "@/lib/supabase/server";
 import { isStaffRole } from "@/lib/desk/access";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
@@ -42,6 +43,9 @@ export default async function PlansPage({
     fetchPlans(db),
     fetchPendingPlanCode(db, me.id, profileId, { throwOnError: true }).catch(() => undefined),
   ]);
+  const history = profile && !house
+    ? await fetchMembershipHistory(db, me.id, profile.id, plans)
+    : [];
   const quota = access.live && profileId ? await loadInterestQuota(db, me, access, [profileId], plans) : null;
   const { data: touchRows } = quota?.touchedIds.length
     ? await db.from("profiles").select("id, subject_full_name, member_code").in("id", quota.touchedIds)
@@ -137,6 +141,29 @@ export default async function PlansPage({
             {pending ? `${pending.name} requested.` : "Plan requested."} Our team will contact you.
             {" "}Requesting another plan or add-on replaces this pending request.
           </p>
+        ) : null}
+
+        {history.length ? (
+          <details className="plans-history" open={history.some((row) => row.outcome === "Waiting" || row.outcome === "Not approved" || row.outcome === "Cancelled")}>
+            <summary>Membership history</summary>
+            <p className="plans-history-lead">
+              Approvals, closed requests, extensions, and cancellations for this profile stay here.
+            </p>
+            <ol className="plans-history-list">
+              {history.map((row) => (
+                <li key={row.id}>
+                  <div>
+                    <b>{row.planName}</b>
+                    <span className={`plans-history-mark is-${row.outcome === "Live" ? "live" : row.outcome === "Waiting" ? "wait" : "done"}`}>
+                      {row.outcome}
+                    </span>
+                  </div>
+                  <p>{row.detail}</p>
+                  <time dateTime={row.when}>{formatIstDateTime(row.when)}</time>
+                </li>
+              ))}
+            </ol>
+          </details>
         ) : null}
 
         {showRenew && profile ? (

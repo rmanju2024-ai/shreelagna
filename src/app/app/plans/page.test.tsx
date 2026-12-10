@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   quota: vi.fn(),
   pending: vi.fn(),
   fetchPlans: vi.fn(),
+  history: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -28,6 +29,9 @@ vi.mock("@/lib/membership/load", () => ({
   loadInterestQuota: mocks.quota,
   fetchPendingPlanCode: mocks.pending,
   fetchPlans: mocks.fetchPlans,
+}));
+vi.mock("@/lib/membership/history", () => ({
+  fetchMembershipHistory: mocks.history,
 }));
 vi.mock("next/navigation", () => ({
   redirect: (href: string) => { throw new Error(href); },
@@ -51,6 +55,7 @@ beforeEach(() => {
   mocks.access.mockResolvedValue(expired);
   mocks.fetchPlans.mockResolvedValue(SALE_PLANS);
   mocks.pending.mockResolvedValue(null);
+  mocks.history.mockResolvedValue([]);
 });
 afterEach(cleanup);
 
@@ -68,7 +73,24 @@ describe("Plans page", () => {
     expect(screen.queryByText("Active")).toBeNull();
     expect(screen.queryByRole("button", { name: /Five more/ })).toBeNull();
     expect(mocks.quota).not.toHaveBeenCalled();
-    expect(mocks.db.from).not.toHaveBeenCalled();
+    expect(mocks.history).toHaveBeenCalled();
+  });
+
+  it("shows membership history outcomes for the working profile", async () => {
+    mocks.history.mockResolvedValue([
+      {
+        id: "h1",
+        planCode: "gold",
+        planName: "Gold",
+        outcome: "Not approved",
+        detail: "This request was closed without activating a cover.",
+        when: "2026-02-01T00:00:00Z",
+      },
+    ]);
+    render(await PlansPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByText("Membership history")).toBeTruthy();
+    expect(screen.getByText("Not approved")).toBeTruthy();
+    expect(screen.getByText("This request was closed without activating a cover.")).toBeTruthy();
   });
 
   it("shows renew pending in the Renew section without offering to resend", async () => {

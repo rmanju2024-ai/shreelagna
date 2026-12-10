@@ -6,7 +6,8 @@ import { requireDesk } from "@/lib/desk/access";
 import { writeAudit } from "@/lib/desk/audit";
 import { refreshDesk } from "@/lib/desk/refresh";
 import { isAddonPlan, isPlanCode, readPlanForm } from "@/lib/membership/catalog";
-import { notifyPlanActivated } from "@/lib/notify/dispatch";
+import { notifyMembershipOutcome } from "@/lib/membership/notify-member";
+import { createServiceClient } from "@/lib/supabase/server";
 
 const deskPath = "/desk/covers";
 const catalogPath = "/desk/plans";
@@ -98,6 +99,16 @@ async function writeMembership(
         : operation === "invoice_note" ? { note: fields.p_note }
           : operation === "extend" ? { months: fields.p_months, user: data.user_id }
             : { user: data.user_id, plan: data.plan_code };
+  let endsAt = data.notice_ends_at;
+  if (operation === "extend" && !endsAt) {
+    const db = createServiceClient() ?? desk.supabase;
+    const { data: live } = await db
+      .from("memberships")
+      .select("ends_at")
+      .eq("id", data.membership_id)
+      .maybeSingle();
+    endsAt = typeof live?.ends_at === "string" ? live.ends_at : null;
+  }
   await Promise.all([
     writeAudit({
       actorUserId: desk.me.id,
@@ -108,8 +119,17 @@ async function writeMembership(
       metadata,
     }),
     // Delivery is best effort. Never retry an already-applied membership to send an alert.
-    data.notice_ends_at && notifyPlanActivated(data.user_id, data.plan_name || data.plan_code, new Date(data.notice_ends_at))
-      .catch(() => undefined),
+    operation !== "invoice_note"
+      ? notifyMembershipOutcome({
+          userId: data.user_id,
+          profileId: data.profile_id,
+          operation,
+          planCode: data.plan_code,
+          planName: data.plan_name || data.plan_code,
+          endsAt,
+          months: fields.p_months,
+        }).catch(() => undefined)
+      : Promise.resolve(),
   ]);
   refreshMembership();
   const message = {

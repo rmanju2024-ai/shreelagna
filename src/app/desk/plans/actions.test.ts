@@ -13,7 +13,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/desk/access", () => ({ requireDesk: mocks.requireDesk }));
 vi.mock("@/lib/desk/audit", () => ({ writeAudit: mocks.audit }));
 vi.mock("@/lib/desk/refresh", () => ({ refreshDesk: mocks.refresh }));
-vi.mock("@/lib/notify/dispatch", () => ({ notifyPlanActivated: mocks.notify }));
+vi.mock("@/lib/membership/notify-member", () => ({ notifyMembershipOutcome: mocks.notify }));
+vi.mock("@/lib/supabase/server", () => ({ createServiceClient: () => null }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));
 
 const id = "00000000-0000-0000-0000-000000000001";
@@ -54,7 +55,15 @@ describe("Desk membership actions", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("write_desk_membership", {
       p_operation: "confirm", p_membership_id: id, p_expected_plan_code: "gold", p_expected_profile_id: profile,
     });
-    expect(mocks.notify).toHaveBeenCalledExactlyOnceWith("member", "Gold", new Date(saved.notice_ends_at));
+    expect(mocks.notify).toHaveBeenCalledExactlyOnceWith({
+      userId: "member",
+      profileId: profile,
+      operation: "confirm",
+      planCode: "gold",
+      planName: "Gold",
+      endsAt: saved.notice_ends_at,
+      months: undefined,
+    });
     expect(mocks.audit).toHaveBeenCalledTimes(1);
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });

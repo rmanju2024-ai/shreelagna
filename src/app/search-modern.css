@@ -1748,7 +1748,8 @@ a.sx-tab.is-3d.sx-tab-filter {
 .plans-meter { flex: none; width: 5rem; height: 5rem; border-radius: 50%; background: rgb(255 255 255 / 18%); border: 2px solid rgb(255 255 255 / 55%); display: grid; place-items: center; text-align: center; }
 .plans-meter b { font-size: 1.7rem; font-weight: 900; color: #fff8e7; }
 .plans-meter small { font-size: 0.7rem; font-weight: 800; color: #ffe9c7; }
-.plans-usage {
+.plans-usage,
+.plans-history {
   margin: 0 0.6rem 1rem;
   padding: 0.85rem 1.1rem;
   border-radius: 1.1rem;
@@ -1756,10 +1757,64 @@ a.sx-tab.is-3d.sx-tab-filter {
   border: 1px solid rgb(184 137 76 / 28%);
   color: #5b4a43;
 }
+.plans-history summary,
 .plans-usage summary {
   cursor: pointer;
   font-weight: 800;
   color: #7c2d12;
+}
+.plans-history-lead {
+  margin: 0.45rem 0 0.7rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.plans-history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+.plans-history-list li {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.9rem;
+  background: #fffdf8;
+  border: 1px solid rgb(184 137 76 / 22%);
+}
+.plans-history-list li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.plans-history-list b { color: #3f0e0d; }
+.plans-history-list p { margin: 0; font-size: 0.86rem; line-height: 1.4; }
+.plans-history-list time {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #9a3412;
+}
+.plans-history-mark {
+  display: inline-block;
+  padding: 0.18rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #3f0e0d;
+  background: #f3e6d2;
+}
+.plans-history-mark.is-live {
+  color: #14532d;
+  background: #bbf7d0;
+}
+.plans-history-mark.is-wait {
+  color: #9a3412;
+  background: #ffe9a8;
 }
 .plans-usage p { margin: 0.45rem 0 0; font-size: 0.88rem; line-height: 1.45; }
 .plans-usage-list { margin: 0.45rem 0 0; padding-left: 1.1rem; }
