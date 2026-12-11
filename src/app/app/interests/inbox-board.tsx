@@ -131,7 +131,6 @@ export function InboxBoard({
   }, [only]);
 
   const section = sectionMeta(active);
-  const count = notes[active].length;
 
   function sectionHref(id: SectionId) {
     if (deskBaseHref) {
@@ -154,14 +153,6 @@ export function InboxBoard({
         responseLocked={responseLocked}
         onLocked={() => setLockKind(marriageLocked ? "married" : "hold")}
       />
-    ),
-    accepted: (note) => note.profileInReview ? <p className="sx-note">Chat will be available when this profile is live again.</p> : (
-      <Link
-        href={note.profileId ? `/app/chat?with=${note.profileId}` : "/app/chat"}
-        className={`${btnPrimary} inbox-chat-btn`}
-      >
-        Open chat
-      </Link>
     ),
   };
 
@@ -195,7 +186,6 @@ export function InboxBoard({
                     <span className="sx-tab-glow" aria-hidden />
                     <span className="sx-tab-copy">
                       <b>{item.label}</b>
-                      <small className="sx-tab-hint">{item.meaning}</small>
                     </span>
                     <em>{tabCount}</em>
                   </button>
@@ -203,16 +193,6 @@ export function InboxBoard({
               })}
             </CategoryTabStrip>
           </div>
-          <header className={`sx-discover-context is-${active}`} data-tone={active}>
-            <div className="sx-discover-context-copy">
-              <h2 id={`interests-context-${active}`}>{section.label}</h2>
-              <p>
-                {section.meaning}
-                {" · "}
-                {count} {count === 1 ? "profile" : "profiles"}
-              </p>
-            </div>
-          </header>
         </div>
         <div
           className="sx-discover-panel"
@@ -225,6 +205,7 @@ export function InboxBoard({
               key={active}
               empty={section.empty}
               notes={notes[active]}
+              sectionId={active}
               actions={actions[active]}
               openFrom={openFrom}
               deskBaseHref={deskBaseHref}
@@ -354,11 +335,13 @@ function ResponseCancel({ onClick }: { onClick: () => void }) {
 function CardFace({
   note,
   actions,
+  sectionId,
   openFrom = "likes",
   deskBaseHref,
 }: {
   note: InboxNote;
   actions?: ReactNode;
+  sectionId?: SectionId;
   openFrom?: "likes" | "desk";
   deskBaseHref?: string;
 }) {
@@ -378,7 +361,10 @@ function CardFace({
   const shown = album[activeShot];
   const closed = isClosedHistory(note);
   const memberHistory = closed && openFrom === "likes" && !deskBaseHref;
-  const event = [memberHistory ? note.status : note.whenLabel, note.when].filter(Boolean).join(" · ");
+  // One status line only — tab already names the lane, so open cards show the time.
+  const event = memberHistory
+    ? [note.status, note.when].filter(Boolean).join(" · ")
+    : [sectionId === "history" ? note.whenLabel : null, note.when].filter(Boolean).join(" · ");
   const photo = (
     <>
       {album.length ? (
@@ -413,7 +399,6 @@ function CardFace({
       ) : (
         <span className="sx-initial" aria-hidden>{(note.name || "?").slice(0, 1)}</span>
       )}
-      {note.status && !closed ? <b className="sx-badge">{note.status}</b> : null}
       {album.length > 1 ? (
         <span className="sx-photo-dots" aria-hidden>
           {album.map((src, i) => (
@@ -462,12 +447,14 @@ function NoteList({
   notes,
   empty,
   actions,
+  sectionId,
   openFrom = "likes",
   deskBaseHref,
 }: {
   notes: InboxNote[];
   empty: string;
   actions?: (note: InboxNote) => ReactNode;
+  sectionId?: SectionId;
   openFrom?: "likes" | "desk";
   deskBaseHref?: string;
 }) {
@@ -499,7 +486,13 @@ function NoteList({
             className={`sx-card inbox-card inbox-profile${isClosedHistory(note) ? " is-closed" : ""}${href ? " is-openable" : ""}`}
             onClick={(event) => openProfile(event, href)}
           >
-            <CardFace note={note} actions={actions ? actions(note) : null} openFrom={openFrom} deskBaseHref={deskBaseHref} />
+            <CardFace
+              note={note}
+              actions={actions ? actions(note) : null}
+              sectionId={sectionId}
+              openFrom={openFrom}
+              deskBaseHref={deskBaseHref}
+            />
           </li>
           );
         })}

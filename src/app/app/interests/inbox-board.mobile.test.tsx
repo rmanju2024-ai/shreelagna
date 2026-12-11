@@ -43,7 +43,6 @@ describe("Likes sections", () => {
     }
     // Interest lane wins when it has data; Sent is first filled interest tab.
     expect(screen.getByRole("tab", { name: /sent/i }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("heading", { name: "Sent" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /name n0/i })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Show more interest categories" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Show previous interest categories" })).toBeTruthy();
@@ -52,7 +51,6 @@ describe("Likes sections", () => {
   it("opens on a notice tab first when received, sent, and accepted are empty", () => {
     render(<InboxBoard received={[]} sent={[]} accepted={[]} history={[]} visited={many(2)} viewed={[]} />);
     expect(screen.getByRole("tab", { name: /you viewed/i }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("heading", { name: "You viewed" })).toBeTruthy();
   });
 
   it("switches tabs on the Interests home page without leaving the board", () => {
@@ -60,7 +58,6 @@ describe("Likes sections", () => {
     expect(screen.getByRole("tab", { name: /received/i }).getAttribute("aria-selected")).toBe("true");
     fireEvent.click(screen.getByRole("tab", { name: /sent/i }));
     expect(screen.getByRole("tab", { name: /sent/i }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("heading", { name: "Sent" })).toBeTruthy();
     expect(replace).toHaveBeenCalledWith("/app/interests?s=sent", { scroll: false });
   });
 
@@ -68,9 +65,24 @@ describe("Likes sections", () => {
     render(<InboxBoard only="sent" received={many(2)} sent={many(7)} accepted={[]} history={[]} viewed={[]} visited={[]} />);
     expect(screen.getAllByRole("link", { name: /name n\d/i })).toHaveLength(7);
     expect(screen.getByRole("tab", { name: /sent/i }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("heading", { name: "Sent" })).toBeTruthy();
-    expect(screen.getByText(/Interests you have sent, awaiting a reply · 7 profiles/i)).toBeTruthy();
     expect(screen.getAllByText("Name n0").length).toBeGreaterThan(0);
+  });
+
+  it("keeps Accepted cards free of repeated status copy", () => {
+    render(
+      <InboxBoard
+        only="accepted"
+        received={[]}
+        sent={[]}
+        accepted={[{ ...note("match"), status: "Accepted", whenLabel: "Accepted", when: "30 Nov 2026 · 6:28 pm IST" }]}
+        history={[]}
+      />,
+    );
+    expect(screen.getByRole("tab", { name: /accepted/i }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByText(/Mutual interest, ready to talk/i)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Accepted" })).toBeNull();
+    expect(screen.getByText("30 Nov 2026 · 6:28 pm IST").classList.contains("sx-event")).toBe(true);
+    expect(document.querySelector(".sx-badge")).toBeNull();
   });
 
   it("keeps the person name in the card body", () => {
