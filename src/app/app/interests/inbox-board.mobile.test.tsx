@@ -79,10 +79,17 @@ describe("Likes sections", () => {
       />,
     );
     expect(screen.getByRole("tab", { name: /accepted/i }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.queryByText(/Mutual interest, ready to talk/i)).toBeNull();
+    expect(screen.getByText(/Mutual interest — you may continue the conversation in Chats/i)).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Accepted" })).toBeNull();
     expect(screen.getByText("30 Nov 2026 · 6:28 pm IST").classList.contains("sx-event")).toBe(true);
     expect(document.querySelector(".sx-badge")).toBeNull();
+  });
+
+  it("shows a premium empty state with section guidance", () => {
+    render(<InboxBoard only="accepted" received={[]} sent={[]} accepted={[]} history={[]} viewed={[]} visited={[]} />);
+    expect(screen.getByRole("status").textContent).toMatch(/No matches accepted yet/i);
+    expect(screen.getByText(/both families accept/i)).toBeTruthy();
+    expect(screen.getByText(/Mutual interest — you may continue the conversation in Chats/i)).toBeTruthy();
   });
 
   it("keeps the person name in the card body", () => {

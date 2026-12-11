@@ -1,10 +1,46 @@
 export const SECTIONS = [
-  { id: "received", label: "Received", meaning: "Families who showed interest in you", empty: "No pending interests right now" },
-  { id: "sent", label: "Sent", meaning: "Interests you have sent, awaiting a reply", empty: "No pending interests sent" },
-  { id: "accepted", label: "Accepted", meaning: "Mutual interest, ready to talk", empty: "No accepted interests yet" },
-  { id: "viewed", label: "Who viewed you", meaning: "Recent visitors to your profile", empty: "No one has viewed you yet" },
-  { id: "visited", label: "You viewed", meaning: "Profiles you recently opened", empty: "You have not viewed anyone yet" },
-  { id: "history", label: "History", meaning: "Why it closed: expired, declined, or removed", empty: "No profiles" },
+  {
+    id: "received",
+    label: "Received",
+    meaning: "New interest from families who would like to know you better.",
+    emptyTitle: "No interests waiting",
+    emptyLead: "When someone sends interest, it will arrive here for a calm accept or decline.",
+  },
+  {
+    id: "sent",
+    label: "Sent",
+    meaning: "Interest you have shared — waiting for their family’s reply.",
+    emptyTitle: "Nothing sent yet",
+    emptyLead: "When you send interest from Discover, those profiles will wait here for a reply.",
+  },
+  {
+    id: "accepted",
+    label: "Accepted",
+    meaning: "Mutual interest — you may continue the conversation in Chats.",
+    emptyTitle: "No matches accepted yet",
+    emptyLead: "Once both families accept, the connection will appear here, ready for chat.",
+  },
+  {
+    id: "viewed",
+    label: "Who viewed you",
+    meaning: "Families who recently opened your profile.",
+    emptyTitle: "No visitors yet",
+    emptyLead: "When someone views your profile, you will see them quietly listed here.",
+  },
+  {
+    id: "visited",
+    label: "You viewed",
+    meaning: "Profiles you have opened recently.",
+    emptyTitle: "No recent views",
+    emptyLead: "Profiles you open in Discover will collect here so you can return with ease.",
+  },
+  {
+    id: "history",
+    label: "History",
+    meaning: "Closed interest — declined, expired, or removed.",
+    emptyTitle: "History is clear",
+    emptyLead: "Declined, expired, or removed interests will keep a short record here.",
+  },
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]["id"];

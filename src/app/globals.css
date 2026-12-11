@@ -8851,10 +8851,6 @@ a.inbox-name.inbox-open:focus-visible {
   font-size: 0.72rem;
 }
 
-.inbox-empty {
-  color: var(--muted);
-}
-
 .inbox-card.inbox-profile {
   display: block;
 }

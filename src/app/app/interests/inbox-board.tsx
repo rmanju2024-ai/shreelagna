@@ -193,17 +193,22 @@ export function InboxBoard({
               })}
             </CategoryTabStrip>
           </div>
+          <p className={`inbox-lane-lead is-${active}`} data-tone={active} id={`interests-context-${active}`}>
+            {section.meaning}
+          </p>
         </div>
         <div
           className="sx-discover-panel"
           role="tabpanel"
           id={`interests-panel-${active}`}
           aria-labelledby={`interests-tab-${active}`}
+          aria-describedby={`interests-context-${active}`}
         >
           <article className="sx-board">
             <NoteList
               key={active}
-              empty={section.empty}
+              emptyTitle={section.emptyTitle}
+              emptyLead={section.emptyLead}
               notes={notes[active]}
               sectionId={active}
               actions={actions[active]}
@@ -445,14 +450,16 @@ function CardFace({
 
 function NoteList({
   notes,
-  empty,
+  emptyTitle,
+  emptyLead,
   actions,
   sectionId,
   openFrom = "likes",
   deskBaseHref,
 }: {
   notes: InboxNote[];
-  empty: string;
+  emptyTitle: string;
+  emptyLead: string;
   actions?: (note: InboxNote) => ReactNode;
   sectionId?: SectionId;
   openFrom?: "likes" | "desk";
@@ -465,7 +472,17 @@ function NoteList({
   useEffect(() => {
     if (current !== page) setPage(current);
   }, [current, page]);
-  if (!notes.length) return <p className="inbox-empty">{empty}</p>;
+  if (!notes.length) {
+    return (
+      <div className="sx-empty inbox-lane-empty" role="status">
+        <span aria-hidden>✦</span>
+        <div>
+          <h3>{emptyTitle}</h3>
+          <p>{emptyLead}</p>
+        </div>
+      </div>
+    );
+  }
   const shown = pageItems(notes, current);
 
   function openProfile(event: MouseEvent, href?: string) {
