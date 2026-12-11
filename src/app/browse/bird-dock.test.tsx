@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sendInterest } from "@/app/app/profiles/actions";
 import { BirdDock } from "./bird-dock";
 
 vi.mock("@/app/app/profiles/actions", () => ({
@@ -9,6 +10,7 @@ vi.mock("@/app/app/profiles/actions", () => ({
 }));
 vi.mock("@/app/app/match/actions", () => ({
   markPeekRead: vi.fn(async () => ({})),
+  respondInterest: vi.fn(async () => ({})),
   sendPeekChat: vi.fn(async () => ({})),
 }));
 vi.mock("@/lib/supabase/client", () => ({
@@ -24,6 +26,8 @@ vi.mock("@/lib/supabase/client", () => ({
     removeChannel: vi.fn(),
   }),
 }));
+
+const sendInterestMock = vi.mocked(sendInterest);
 
 const props = {
   profileId: "them",
@@ -79,5 +83,72 @@ describe("BirdDock chat chrome", () => {
     fireEvent.click(screen.getByRole("button", { name: /open chat/i }));
     fireEvent.click(screen.getByRole("button", { name: /dismiss chat backdrop/i }));
     expect(screen.getByLabelText("Chat")).toBeTruthy();
+  });
+});
+
+describe("BirdDock send request", () => {
+  beforeEach(() => {
+    sendInterestMock.mockReset();
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      value: (query: string) => ({
+        matches: true,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }),
+    });
+  });
+  afterEach(cleanup);
+
+  it("sends interest from the premium request CTA", async () => {
+    sendInterestMock.mockResolvedValue({ ok: true });
+    render(
+      <BirdDock
+        {...props}
+        thread="none"
+        canSend
+        interestId={null}
+        chat={undefined}
+      />,
+    );
+    expect(screen.getByText(/a careful request to their family/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /send request/i }));
+    await waitFor(() => expect(sendInterestMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole("button", { name: /request sent/i })).toBeTruthy());
+    expect(screen.getByRole("status").textContent).toMatch(/their family will see it/i);
+  });
+
+  it("shows an error and keeps the CTA ready when send fails", async () => {
+    sendInterestMock.mockResolvedValue({ ok: false, error: "could_not_send" });
+    render(
+      <BirdDock
+        {...props}
+        thread="none"
+        canSend
+        interestId={null}
+        chat={undefined}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /send request/i }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toMatch(/could not be sent/i));
+    expect(screen.getByRole("button", { name: /send request/i })).toBeTruthy();
+  });
+
+  it("routes incomplete profiles to finish instead of a dead button", () => {
+    render(
+      <BirdDock
+        {...props}
+        thread="none"
+        canSend={false}
+        needMobile
+        holdTip="Verify your mobile number first."
+        finishHref="/app/profiles/me"
+        interestId={null}
+        chat={undefined}
+      />,
+    );
+    const gate = screen.getByRole("link", { name: /verify mobile/i });
+    expect(gate.getAttribute("href")).toBe("/app/profiles/me");
   });
 });

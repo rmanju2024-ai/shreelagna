@@ -195,6 +195,8 @@ export function BirdDock({
   const [line, setLine] = useState(0);
   const [draft, setDraft] = useState("");
   const [extra, setExtra] = useState<PeekChatNote[]>([]);
+  const [sending, setSending] = useState(false);
+  const [flash, setFlash] = useState<string | null>(null);
   const [localThread, setLocalThread] = useState(thread);
   useEffect(() => {
     setLocalThread(thread);
@@ -375,62 +377,75 @@ export function BirdDock({
     acted.current = true;
   }
 
-  function playThen(next: Phase, after: () => void) {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
-      after();
-      return;
-    }
-    setPhase(next);
-    window.setTimeout(() => {
-      setPhase("idle");
-      after();
-    }, 1000);
+  function sparkErrorCopy(code: string | undefined) {
+    if (code === "incomplete") return "Finish your profile first, then send the request.";
+    if (code === "mobile") return "Verify your mobile number first.";
+    if (code === "plan") return planLapsed ? "Renew your licence to send a request." : "A live plan is needed to send a request.";
+    if (code === "unavailable") return "This profile is not open for requests right now.";
+    if (code === "self" || code === "need_profile") return "Choose your working profile, then try again.";
+    if (code === "could_not_send") return "The request could not be sent just now. Please try again.";
+    return "The request could not be sent. Please try again.";
   }
 
   function onSpark(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sending) return;
     markActed();
-    setLocalThread("sent");
-    const data = new FormData(event.currentTarget);
-    const rect = event.currentTarget.getBoundingClientRect();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const rect = form.getBoundingClientRect();
+    setSending(true);
+    setFlash(null);
+    setPhase("send");
     for (let i = 0; i < 3; i += 1) {
       const fly = document.createElement("span");
       fly.className = "pv-butterfly";
-      fly.textContent = "🦋";
+      fly.setAttribute("aria-hidden", "true");
       fly.style.left = `${rect.left + rect.width / 2 + (i - 1) * 22}px`;
       fly.style.top = `${rect.top}px`;
       fly.style.animationDelay = `${i * 0.12}s`;
       document.body.appendChild(fly);
       window.setTimeout(() => fly.remove(), 1800);
     }
-    playThen("send", () => {
-      void sendInterest(data).then((res) => {
+    void sendInterest(data)
+      .then((res) => {
         if (res.ok) {
           setLocalThread("sent");
-        } else {
-          setLocalThread("none");
-          if (res.error === "daily" || res.error === "quota") {
-            emitQuotaSoft(
-              buildQuotaSoftNotice(
-                { kind: accessKind, live: true, daysLeft },
-                {
-                  limit: quotaLimit,
-                  used: quotaUsed,
-                  left: res.error === "quota" ? 0 : quotaLeft,
-                  canSend: false,
-                  touchedIds: [],
-                  dailyLimit: DAILY_NEW_FAMILY_CAP,
-                  dailyUsed: DAILY_NEW_FAMILY_CAP,
-                  dailyLeft: res.error === "daily" ? 0 : dailyLeft,
-                },
-                res.error,
-              ),
-            );
-          }
+          setFlash("Request sent. Their family will see it in Interests.");
+          window.setTimeout(() => setPhase("idle"), 900);
+          return;
         }
+        setLocalThread(thread === "closed" ? "closed" : "none");
+        setPhase("idle");
+        if (res.error === "daily" || res.error === "quota") {
+          emitQuotaSoft(
+            buildQuotaSoftNotice(
+              { kind: accessKind, live: true, daysLeft },
+              {
+                limit: quotaLimit,
+                used: quotaUsed,
+                left: res.error === "quota" ? 0 : quotaLeft,
+                canSend: false,
+                touchedIds: [],
+                dailyLimit: DAILY_NEW_FAMILY_CAP,
+                dailyUsed: DAILY_NEW_FAMILY_CAP,
+                dailyLeft: res.error === "daily" ? 0 : dailyLeft,
+              },
+              res.error,
+            ),
+          );
+          return;
+        }
+        setFlash(sparkErrorCopy(res.error));
+      })
+      .catch(() => {
+        setLocalThread(thread === "closed" ? "closed" : "none");
+        setPhase("idle");
+        setFlash(sparkErrorCopy("could_not_send"));
+      })
+      .finally(() => {
+        setSending(false);
       });
-    });
   }
 
   function openChat(event?: SyntheticEvent) {
@@ -476,12 +491,12 @@ export function BirdDock({
   }
 
   const perchLabel =
-    phase === "send"
-      ? "Interest sent"
+    sending || phase === "send"
+      ? "Sending request…"
       : localThread === "sent"
-        ? "Interest sent"
+        ? "Request sent"
         : localThread === "accepted"
-          ? "Interest sent"
+          ? "Connected"
           : localThread === "received"
             ? "Reply now"
             : needPlan
@@ -495,9 +510,9 @@ export function BirdDock({
                 : needMobile
                   ? "Verify mobile"
                 : canSend
-                  ? localThread === "closed" && outcome === "declined"
-                  ? "Send again"
-                  : "Send request"
+                  ? localThread === "closed"
+                    ? "Send again"
+                    : "Send request"
                   : awaitingReview
                     ? "Awaiting review"
                     : "Finish profile";
@@ -620,18 +635,21 @@ export function BirdDock({
             <GoldBird carry={phase === "send" ? "heart" : phase === "deliver" ? "mail" : null} />
           </span>
 
-          {localThread === "none" && canSend ? (
-            <form onSubmit={onSpark}>
-              <input type="hidden" name="to_profile_id" value={profileId} />
-              <button type="submit" className="bird-dock-cta">
-                {perchLabel}
-                {quotaLeft !== null && phase !== "send" ? ` · ${quotaLeft}` : ""}
-              </button>
-            </form>
+          {(localThread === "none" || localThread === "closed") && canSend ? (
+            <div className="bird-dock-rite">
+              <p className="bird-dock-rite-lead">A careful request to their family</p>
+              <form onSubmit={onSpark}>
+                <input type="hidden" name="to_profile_id" value={profileId} />
+                <button type="submit" className="bird-dock-cta is-rite" disabled={sending}>
+                  {perchLabel}
+                  {quotaLeft !== null && !sending ? ` · ${quotaLeft}` : ""}
+                </button>
+              </form>
+            </div>
           ) : null}
 
           {localThread === "none" && needPlan ? (
-            <Link href="/app/plans" className="bird-dock-cta">
+            <Link href="/app/plans" className="bird-dock-cta is-rite">
               {perchLabel}
             </Link>
           ) : null}
@@ -644,7 +662,9 @@ export function BirdDock({
 
           {localThread === "none" && holdTip && !needPlan ? (
             <span className="bird-dock-tip" data-tip={holdTip}>
-              <button type="button" className="bird-dock-cta">Send request</button>
+              <Link href={finishHref} className="bird-dock-cta is-gate">
+                {needMobile ? "Verify mobile" : "Finish profile"}
+              </Link>
             </span>
           ) : null}
 
@@ -660,19 +680,16 @@ export function BirdDock({
             </span>
           ) : null}
 
-          {localThread === "closed" && canSend ? (
-            <form onSubmit={onSpark}>
-              <input type="hidden" name="to_profile_id" value={profileId} />
-              <button type="submit" className="bird-dock-cta">
-                {perchLabel}
-              </button>
-            </form>
+          {localThread === "sent" ? (
+            <button type="button" className="bird-dock-cta is-sent is-rite" disabled>
+              Request sent
+            </button>
           ) : null}
 
-          {localThread === "sent" ? (
-            <button type="button" className="bird-dock-cta is-sent" disabled>
-              Interest sent
-            </button>
+          {flash ? (
+            <p className="bird-dock-flash" role="status">
+              {flash}
+            </p>
           ) : null}
 
           {localThread === "received" && interestId ? (

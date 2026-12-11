@@ -1857,8 +1857,25 @@ table { max-width: 100%; }
 .album-lock { position: relative; font-size: 2.2rem; animation: pv-pulse-s 1.8s ease-in-out infinite; }
 @keyframes pv-pulse-s { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 
-/* Butterflies that fly up when interest is sent */
-.pv-butterfly { position: fixed; z-index: 200; font-size: 1.6rem; pointer-events: none; animation: pv-flyup 1.6s ease-out forwards; }
+/* Gold sparks that rise when a request is sent */
+.pv-butterfly {
+  position: fixed;
+  z-index: 200;
+  width: 0.85rem;
+  height: 0.85rem;
+  pointer-events: none;
+  animation: pv-flyup 1.6s ease-out forwards;
+}
+.pv-butterfly::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: radial-gradient(circle at 30% 28%, #fff8e7, #e8b84a 55%, #9a3412);
+  box-shadow: 0 0 12px rgba(232, 184, 74, 0.55);
+}
 @keyframes pv-flyup {
   0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
   15% { opacity: 1; }
