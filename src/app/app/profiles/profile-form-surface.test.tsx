@@ -152,7 +152,10 @@ describe("profile form surface — create / edit look the same", () => {
   it("happy: HopePicker change on partner section reveals Done submit", async () => {
     const listsWithHopes = {
       ...lists,
-      marital: ["Never married", "Divorced"],
+      marital: [
+        { value: "Never married", label: "Never married" },
+        { value: "Divorced", label: "Divorced" },
+      ],
       tongues: ["Kannada", "Tamil"],
     };
     render(

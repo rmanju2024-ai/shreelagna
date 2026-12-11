@@ -1891,26 +1891,33 @@ table { max-width: 100%; }
     border-bottom: 1px solid rgb(184 137 76 / 32%);
     background: linear-gradient(180deg, #fffaf2, #f6ead6);
   }
-  /* Stick under the logo; Switch stays on the right of this strip. */
+  /* Acting as must stay under the logo — never sticky on mobile.
+     display:contents hoists these into .page-scene flex; sticky + late Suspense
+     insert parked Switch mid-viewport over an empty Inbox (Chats/Interests/Alerts).
+     Explicit order keeps brand → Acting as → body → footer even if DOM streams late. */
+  .page-scene > .site-topbar-brand,
+  .site-topbar > .site-topbar-brand {
+    order: 0;
+    flex: 0 0 auto;
+  }
   .site-topbar > .acting-as-bar,
   .page-scene > .acting-as-bar {
-    position: sticky;
-    top: calc(4rem + env(safe-area-inset-top));
-    z-index: 60;
+    position: relative !important;
+    top: auto !important;
+    z-index: 40;
+    order: 1;
+    flex: 0 0 auto;
     width: 100%;
     overflow: visible;
     border-top: 0;
     border-bottom: 1px solid rgb(184 137 76 / 28%);
     box-shadow: 0 8px 18px -16px rgb(63 14 13 / 35%);
   }
-  /* Inbox (Chats / Interests / Alerts): keep Acting as in normal flow.
-     Sticky top:4rem under-shoots the brand (~6rem) and leaves Switch floating
-     mid-screen over the section tabs — same cancel already used for open chat. */
-  .page-scene:has(.inbox-unified) > .acting-as-bar,
-  .page-scene:has(.inbox-unified) .site-topbar > .acting-as-bar {
-    position: relative;
-    top: auto;
-    z-index: 40;
+  .page-scene > .page-scene-body {
+    order: 2;
+  }
+  .page-scene > .site-footer {
+    order: 3;
   }
   .site-topbar.is-overlay > .site-topbar-brand {
     position: absolute;

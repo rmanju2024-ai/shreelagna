@@ -63,11 +63,12 @@ describe("shared mobile CSS contract", () => {
     expect(css).toMatch(
       /\.page-scene:has\(\.wc-shell\.has-thread\)[\s\S]*\.acting-as-bar[^}]*position: relative !important/,
     );
-    // Interests / Alerts / Chats list: same mid-screen float cancel without open-thread.
-    // Both selectors matter: display:contents hoists Acting as under .site-topbar.
+    // Mobile Acting as: never sticky; flex order pins it under the brand on Inbox/etc.
     expect(css).toMatch(
-      /\.page-scene:has\(\.inbox-unified\) > \.acting-as-bar,\s*\n\s*\.page-scene:has\(\.inbox-unified\) \.site-topbar > \.acting-as-bar \{[^}]*position:\s*relative/,
+      /\.site-topbar > \.acting-as-bar,\s*\n\s*\.page-scene > \.acting-as-bar \{[^}]*position:\s*relative !important[^}]*order:\s*1/,
     );
+    expect(css).toMatch(/\.page-scene > \.page-scene-body \{\s*order:\s*2/);
+    expect(css).toMatch(/\.page-scene > \.site-footer \{\s*order:\s*3/);
   });
 
   it("styles the current Desk queue view and delegates audit table scrolling to its wrapper", () => {
