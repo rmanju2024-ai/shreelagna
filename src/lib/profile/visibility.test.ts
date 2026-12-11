@@ -11,6 +11,7 @@ import {
   canViewProfile,
   isListedProfileStatus,
   isPublicProfileStatus,
+  listedPeerOpenFallback,
   oppositeType,
   profileUnavailableCopy,
   profileUnavailableReason,
@@ -102,6 +103,14 @@ describe("visibility", () => {
     expect(isListedProfileStatus("active")).toBe(true);
     expect(isListedProfileStatus("draft")).toBe(false);
     expect(isPublicProfileStatus("pending_review")).toBe(false);
+  });
+
+  it("opens listed in-review peers via service fallback instead of Profile not available", () => {
+    expect(listedPeerOpenFallback("pending_review")).toBe("service-open");
+    expect(listedPeerOpenFallback("active")).toBe("service-open");
+    expect(listedPeerOpenFallback("hidden")).toBe("unavailable");
+    expect(listedPeerOpenFallback("married")).toBe("unavailable");
+    expect(listedPeerOpenFallback(null)).toBe("gone");
   });
 
   it("lets members open a profile awaiting review with restricted details", () => {

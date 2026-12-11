@@ -23,6 +23,7 @@ import {
   canViewProfile,
   isListedProfileStatus,
   isPublicProfileStatus,
+  listedPeerOpenFallback,
   profileUnavailableCopy,
   profileUnavailableReason,
   type ProfileType,
@@ -461,27 +462,35 @@ export async function BrowseProfileView({
   if (!me) redirect("/login?error=account");
   const isStaff = me.role === "service" || me.role === "admin";
   const db = createServiceClient() ?? supabase;
-  const reader = isStaff ? db : supabase;
+  let reader = isStaff ? db : supabase;
 
-  const [profileJoin, media] = await Promise.all([
-    reader.from("profiles").select("*, religions(name), communities(name)").eq("id", id).maybeSingle(),
-    reader.from("media").select("id, kind, storage_path, status, is_primary").eq("profile_id", id).order("created_at"),
-  ]);
-  let profile = profileJoin.data;
-  if (!profile) {
-    const plain = await reader.from("profiles").select("*").eq("id", id).maybeSingle();
-    profile = plain.data;
-  }
-  if (!profile) {
-    // Member RLS hides paused/married rows. Peek status only so the message is honest.
-    if (!isStaff && db !== reader) {
-      const { data: peek } = await db.from("profiles").select("status").eq("id", id).maybeSingle();
-      if (peek) {
-        return unavailable(profileUnavailableReason(typeof peek.status === "string" ? peek.status : null));
-      }
+  const loadProfileBundle = async (client: typeof reader) => {
+    const [profileJoin, mediaRes] = await Promise.all([
+      client.from("profiles").select("*, religions(name), communities(name)").eq("id", id).maybeSingle(),
+      client.from("media").select("id, kind, storage_path, status, is_primary").eq("profile_id", id).order("created_at"),
+    ]);
+    let row = profileJoin.data;
+    if (!row) {
+      const plain = await client.from("profiles").select("*").eq("id", id).maybeSingle();
+      row = plain.data;
     }
-    return unavailable("gone");
+    return { profile: row, media: mediaRes };
+  };
+
+  let { profile, media } = await loadProfileBundle(reader);
+  if (!profile && !isStaff && db !== supabase) {
+    // Member RLS can still hide listed in-review rows on some DBs; Discover already shows them.
+    const { data: peek } = await db.from("profiles").select("status").eq("id", id).maybeSingle();
+    const peekStatus = typeof peek?.status === "string" ? peek.status : null;
+    const fallback = listedPeerOpenFallback(peekStatus);
+    if (fallback === "service-open") {
+      reader = db;
+      ({ profile, media } = await loadProfileBundle(reader));
+    } else if (fallback === "unavailable") {
+      return unavailable(profileUnavailableReason(peekStatus));
+    }
   }
+  if (!profile) return unavailable("gone");
 
   const own = me.id === profile.created_by;
   // Member JWT can SELECT the row via RLS; never surface contact numbers except to owner/staff.

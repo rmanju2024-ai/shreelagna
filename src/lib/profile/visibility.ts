@@ -91,6 +91,18 @@ export function profileUnavailableReason(status: string | null | undefined): Pro
   return "gone";
 }
 
+/**
+ * When member RLS returns no row, decide whether to open via service read or show unavailable.
+ * Listed in-review peers must stay openable (Discover already lists them).
+ */
+export function listedPeerOpenFallback(
+  peekStatus: string | null | undefined,
+): "service-open" | "unavailable" | "gone" {
+  if (isListedProfileStatus(peekStatus)) return "service-open";
+  if (peekStatus) return "unavailable";
+  return "gone";
+}
+
 export function profileUnavailableCopy(reason: ProfileUnavailableReason): { title: string; body: string } {
   if (reason === "paused") {
     return {
