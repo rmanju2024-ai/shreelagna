@@ -29,6 +29,7 @@ export function ThreadView({
   closedNote,
   readOnly = false,
   readOnlyNote,
+  sendLockBanner = null,
   backHref = "/app/chat",
   canDeleteThread = !readOnly,
   messagesUnavailable = false,
@@ -48,6 +49,8 @@ export function ThreadView({
   closedNote?: ReactNode;
   readOnly?: boolean;
   readOnlyNote?: ReactNode | null;
+  /** Strong highlight when the owner cannot send (staff review, hold, …). */
+  sendLockBanner?: { kind: string; title: string; body: string } | null;
   backHref?: string;
   canDeleteThread?: boolean;
   messagesUnavailable?: boolean;
@@ -300,6 +303,13 @@ export function ThreadView({
     </>
   );
 
+  const lockBanner = sendLockBanner ? (
+    <aside className={`salon-send-lock is-${sendLockBanner.kind}`} role="status" aria-live="polite">
+      <strong>{sendLockBanner.title}</strong>
+      <p>{sendLockBanner.body}</p>
+    </aside>
+  ) : null;
+
   return (
     <article className="salon-chat wa-app wc-pane">
       <header className="salon-head">
@@ -382,6 +392,7 @@ export function ThreadView({
           ) : null}
         </div>
       </header>
+      {lockBanner}
       {confirmDelete && canDeleteThread
         ? createPortal(
             <div className="salon-delete-layer" role="presentation" onClick={() => {
@@ -531,7 +542,7 @@ export function ThreadView({
         <div ref={endRef} className="salon-stage-end" aria-hidden />
       </div>
       {/* Prefer closedNote when both would say the same thing (Marriage locked / Closed). */}
-      {readOnly && !closedNote ? (
+      {readOnly && !closedNote && !sendLockBanner ? (
         <p className="salon-readonly">{readOnlyNote || "This chat is read only."}</p>
       ) : null}
       {messagesUnavailable ? (
@@ -612,7 +623,15 @@ export function ThreadView({
             rows={1}
             disabled={!canSend}
             readOnly={submitting}
-            placeholder={!canSend ? "A live plan is needed to write" : editingId ? "Edit your note" : "Write a message…"}
+            placeholder={
+              !canSend
+                ? needPlan
+                  ? "A live plan is needed to write"
+                  : "Sending is closed for now"
+                : editingId
+                  ? "Edit your note"
+                  : "Write a message…"
+            }
             aria-label={editingId ? "Edit your note" : "Write a message…"}
           />
           <button
@@ -629,7 +648,17 @@ export function ThreadView({
         </form>
       )}
       {/* When typing is locked, always show why — never leave an empty bottom. */}
-      {lockComposer ? closedNote : needPlan ? null : closedNote}
+      {lockComposer
+        ? closedNote ??
+          (sendLockBanner ? (
+            <div className={`salon-closed is-${sendLockBanner.kind}`} role="status">
+              <strong>{sendLockBanner.title}</strong>
+              <p>{sendLockBanner.body}</p>
+            </div>
+          ) : null)
+        : needPlan
+          ? null
+          : closedNote}
     </article>
   );
 }

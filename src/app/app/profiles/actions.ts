@@ -576,6 +576,10 @@ export async function saveProfile(formData: FormData) {
   }
 
   revalidatePath(`/app/profiles/${profileId}`);
+  // Chat must pick up pending_review / draft locks immediately (no stale composer).
+  revalidatePath("/app/chat");
+  revalidatePath("/app/chat", "layout");
+  revalidatePath("/browse");
   if (houseEdit) {
     refreshDesk(["/desk/profiles", "/desk/people", "/desk/audit", `/app/profiles/${profileId}`]);
   } else {
@@ -1305,6 +1309,8 @@ export async function refreshProfileCompleteness(profileId: string) {
   });
   revalidatePath("/app");
   revalidatePath(`/app/profiles/${profileId}`);
+  revalidatePath("/app/chat");
+  revalidatePath("/app/chat", "layout");
   revalidatePath("/desk/profiles");
 }
 
@@ -1333,6 +1339,9 @@ export async function syncOwnDraftReviewStatus(profileId: string): Promise<{
     .maybeSingle();
   revalidatePath("/app");
   revalidatePath(`/app/profiles/${profileId}`);
+  revalidatePath("/app/chat");
+  revalidatePath("/app/chat", "layout");
+  revalidatePath("/browse");
   revalidatePath("/");
   revalidatePath("/desk/profiles");
   return again

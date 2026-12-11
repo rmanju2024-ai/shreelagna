@@ -215,17 +215,19 @@ export function BirdDock({
   const chatOpenable = !holdTip && (localThread === "sent" || localThread === "received" || localThread === "accepted");
   const chatTip = holdTip
     ? holdTip
-    : localThread === "sent" || localThread === "accepted"
-      ? "Interest is already sent. Open chat when it is allowed."
-      : localThread === "received"
-        ? "Accept or decline this interest first."
-        : localThread === "closed"
-          ? outcome === "declined"
-            ? "They declined this request."
-            : outcome === "expired"
-              ? "This interest expired. You can send the request again."
-              : "This chat is closed."
-          : "Send a request first. Chat opens once the interest is sent.";
+    : awaitingReview && chatOpenable
+      ? "Your profile is in staff review. You can read this chat; sending opens after it goes live."
+      : localThread === "sent" || localThread === "accepted"
+        ? "Interest is already sent. Open chat when it is allowed."
+        : localThread === "received"
+          ? "Accept or decline this interest first."
+          : localThread === "closed"
+            ? outcome === "declined"
+              ? "They declined this request."
+              : outcome === "expired"
+                ? "This interest expired. You can send the request again."
+                : "This chat is closed."
+            : "Send a request first. Chat opens once the interest is sent.";
   const pool = phase === "peck" ? CHIRPS.peck : chirpPool(localThread, needPlan, planLapsed, needQuota, needDaily, canSend, awaitingReview, outcome);
   const chirp = pool[line % pool.length];
   const name = chat?.name ?? "Match";
@@ -471,7 +473,9 @@ export function BirdDock({
     const data = new FormData();
     if (chat?.threadId) data.set("thread_id", chat.threadId);
     data.set("to_profile_id", profileId);
-    void markPeekRead(data);
+    void markPeekRead(data).then(() => {
+      router.refresh();
+    });
   }
 
   function closeChat(force = false) {
@@ -598,7 +602,11 @@ export function BirdDock({
               )}
             </ul>
           </div>
-          {chat?.live === false ? (
+          {awaitingReview ? (
+            <p className="bird-wa-lock is-review" role="status">
+              Your profile is in staff review. You can read this chat; new messages send again after it goes live.
+            </p>
+          ) : chat?.live === false ? (
             <p className="bird-wa-lock">
               {planLapsed
                 ? "Your licence has ended. Renew to send a message. "

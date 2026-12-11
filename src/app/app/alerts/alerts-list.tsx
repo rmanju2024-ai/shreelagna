@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { AlertKindIcon } from "@/components/alert-kind-icon";
@@ -125,6 +125,7 @@ function AlertCard({
 export function AlertsList({
   profileId, alerts, loadFailed = false,
 }: { profileId: string; alerts: AlertRow[]; loadFailed?: boolean }) {
+  const router = useRouter();
   const search = useSearchParams();
   const mounted = useIsClient();
   const list = useRef<HTMLUListElement>(null);
@@ -146,6 +147,7 @@ export function AlertsList({
     lastAttempt.current = attempt;
     visitStarted.current = true;
     startAcknowledgement(async () => {
+      let savedAny = false;
       for (let from = 0; from < Math.max(1, unread.length); from += 1000) {
         const saved = await acknowledgeAlerts({
           profileId, rows: unread.slice(from, from + 1000), firstView: firstView && from === 0,
@@ -155,9 +157,12 @@ export function AlertsList({
           setReadError(true);
           break;
         }
+        savedAny = true;
       }
+      // Drop header / Inbox counts immediately — don't wait for ChromeSync's throttle.
+      if (savedAny) router.refresh();
     });
-  }, [profileId, unread, retry, acknowledging, readError, loadFailed]);
+  }, [profileId, unread, retry, acknowledging, readError, loadFailed, router]);
 
   const pages = pageCount(alerts.length);
   const rawPage = search.get("page") ?? "";

@@ -22,6 +22,7 @@ import { loadBlockedProfileIds, loadStaffBlockedProfileIds } from "@/lib/safety/
 import { safetyChatFrozenBanner, safetyMatchHeldBanner } from "@/lib/safety/outcome-copy";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { chatThreadLoadFate } from "@/lib/match/chat-thread-load";
+import { ownerChatSendLock } from "@/lib/match/chat-send-lock";
 import { markOpenChatSeen } from "@/lib/notices/unread-badge";
 import { createServiceClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
@@ -56,6 +57,7 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
   const mine = mineRows?.find((row) => row.id === working.id) ?? null;
   const held = mine?.status === "on_hold";
   const inReview = mine?.status === "pending_review";
+  const sendLock = ownerChatSendLock(mine?.status);
   const lockKind = listingLockKind(mine?.status);
   const matchingLocked = matchingToolsLocked(mine?.status);
   // In-review owners may still read earlier chats; outbound send stays locked via canSearchFamilies.
@@ -179,25 +181,25 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
         messagesUnavailable={Boolean(messageResult.error)}
         canDeleteThread
         readOnly={readOnlyBlock}
+        sendLockBanner={sendLock}
         readOnlyNote={
           lockCopy
             ? lockCopy.chatClosed
-            : held
-              ? "Your profile is on hold. Messaging opens again after staff review."
-              : inReview
-                ? "Your profile is in review. New messages open again after staff mark it live."
-                : blocked.has(otherId) && !staffHold
-                  ? "This chat is read only."
-                  : undefined
+            : sendLock
+              ? `${sendLock.title}. ${sendLock.body}`
+              : blocked.has(otherId) && !staffHold
+                ? "This chat is read only."
+                : undefined
         }
         frozen={Boolean(thread.frozen) || staffHold}
         closedNote={
           lockCopy ? (
             <p className="salon-closed">{lockCopy.chatClosed}</p>
-          ) : held ? (
-            <p className="salon-closed">Your profile is on hold. You can still read this chat; sending opens again after staff review.</p>
-          ) : inReview ? (
-            <p className="salon-closed">Your profile is in review. You can still read this chat; sending opens again after staff mark it live.</p>
+          ) : sendLock ? (
+            <div className={`salon-closed is-${sendLock.kind}`} role="status">
+              <strong>{sendLock.title}</strong>
+              <p>{sendLock.body}</p>
+            </div>
           ) : thread.frozen ? (
             <p className="salon-closed">{safetyChatFrozenBanner()}</p>
           ) : staffHold ? (

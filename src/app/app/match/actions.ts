@@ -9,6 +9,7 @@ import { settingsPauseChange, settingsPayloadFromForm, type SettingsSaveResult }
 import { loadSettingsProfile } from "@/lib/match/settings-profile";
 import { orderedProfilePair, pairCanChat, hasAcceptedInterest, isStalePending, trimDeclineReason } from "@/lib/match/interest-status";
 import { revalidateBrowsePeer } from "@/lib/match/revalidate-browse-peer";
+import { revalidateInboxBadges } from "@/lib/notices/revalidate-inbox-badges";
 import { loadMembership } from "@/lib/membership/load";
 import {
   canSearchFamilies,
@@ -316,7 +317,7 @@ export async function markPeekRead(formData: FormData) {
     .eq("kind", "chat")
     .eq("href", `/app/chat/${threadId}`)
     .is("read_at", null);
-  revalidatePath("/app/alerts");
+  revalidateInboxBadges();
   return { ok: true };
 }
 

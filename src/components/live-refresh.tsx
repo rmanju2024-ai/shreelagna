@@ -26,8 +26,11 @@ export function LiveRefresh({
   const watch = names.join(",");
   useEffect(() => {
     // The persistent Inbox controls may have rendered before the thread's
-    // receipt was saved. Reconcile them once after a successful read.
-    if (refreshAfterRead) router.refresh();
+    // receipt was saved. Reconcile them once after a successful read —
+    // after paint so layout chrome picks up the cleared badges.
+    if (!refreshAfterRead) return;
+    const timer = window.setTimeout(() => router.refresh(), 0);
+    return () => window.clearTimeout(timer);
   }, [router, refreshAfterRead]);
   useEffect(() => {
     let cleanup = () => {};

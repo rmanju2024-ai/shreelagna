@@ -116,6 +116,41 @@ describe("ThreadView message options", () => {
     expect(screen.getByText(/this chat is read only/i)).toBeTruthy();
   });
 
+  it("highlights staff review so sending is clearly closed", () => {
+    render(
+      <ThreadView
+        threadId="t1"
+        myProfileId="me"
+        canSend={false}
+        readOnly
+        sendLockBanner={{
+          kind: "review",
+          title: "Profile in staff review",
+          body: "You can still read earlier chats. New messages send again after staff mark this profile live.",
+        }}
+        closedNote={
+          <div className="salon-closed is-review" role="status">
+            <strong>Profile in staff review</strong>
+            <p>You can still read earlier chats.</p>
+          </div>
+        }
+        peerName="Priya"
+        presence=""
+        online={false}
+        messages={[
+          {
+            id: "1",
+            sender_profile_id: "me",
+            body: "Huu",
+            created_at: "2026-09-28T10:00:00Z",
+          },
+        ]}
+      />,
+    );
+    expect(screen.getAllByText(/Profile in staff review/i).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
   it("shows only one Sending is closed notice when locked (not readonly + closedNote)", () => {
     render(
       <ThreadView

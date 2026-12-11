@@ -2613,9 +2613,12 @@ a.sx-tab.is-3d.sx-tab-filter {
   min-height: 2.75rem;
   padding: 0.55rem 2.1rem 0.55rem 1rem;
 }
+.pv-shell .pv-hero.is-own .pv-scores {
+  grid-row: 4;
+}
 .pv-shell .pv-hero.is-own .pv-verify-block {
   grid-column: 1 / -1;
-  grid-row: 4;
+  grid-row: 5;
   margin: 0.35rem 0 0;
 }
 @media (max-width: 720px) {
@@ -2635,8 +2638,12 @@ a.sx-tab.is-3d.sx-tab-filter {
     gap: 0.45rem;
   }
   .pv-shell .pv-hero.is-own .pv-listing { grid-row: 4; }
-  .pv-shell .pv-hero.is-own .pv-verify-block { grid-row: 5; }
-  .pv-shell .pv-hero.is-own :is(.pv-meta, .pv-scores) {
+  .pv-shell .pv-hero.is-own .pv-scores {
+    grid-column: 1 / -1;
+    grid-row: 5;
+  }
+  .pv-shell .pv-hero.is-own .pv-verify-block { grid-row: 6; }
+  .pv-shell .pv-hero.is-own .pv-meta {
     grid-column: 1 / -1;
     overflow-wrap: anywhere;
   }
@@ -3421,8 +3428,10 @@ a.sx-tab.is-3d.sx-tab-filter {
 }
 .pv-shell .pv-live { margin: 0; color: #15803d; font-size: 0.72rem; font-weight: 700; }
 .pv-shell .pv-match-chip {
-  display: inline-block;
-  margin: 0.28rem 0 0;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  margin: 0;
   padding: 0.14rem 0.5rem;
   border-radius: 999px;
   background: linear-gradient(180deg, #fff, #fde68a);
@@ -3431,13 +3440,22 @@ a.sx-tab.is-3d.sx-tab-filter {
   font-weight: 800;
   color: #7c2d12;
   box-shadow: 0 2px 0 rgb(124 45 18 / 12%);
+  white-space: nowrap;
 }
 .pv-shell .pv-scores {
+  grid-column: 1 / -1;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 0.35rem;
   margin: 0.28rem 0 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
+.pv-shell .pv-scores::-webkit-scrollbar { display: none; }
 .pv-shell .pv-scores .pv-match-chip { margin: 0; }
 .pv-shell .pv-match-chip-lock {
   display: inline-flex;
@@ -3450,6 +3468,7 @@ a.sx-tab.is-3d.sx-tab-filter {
   color: #14532d;
 }
 .pv-shell .pv-verify-block {
+  grid-column: 1 / -1;
   display: grid;
   gap: 0.35rem;
   margin: 0.4rem 0 0;

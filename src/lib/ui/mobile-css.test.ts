@@ -85,13 +85,14 @@ describe("shared mobile CSS contract", () => {
     expect(css).toMatch(/a\.account-hub-owner \{ min-height: 44px;/);
   });
 
-  it("keeps My Profile actions, listing status, and verification on separate phone rows", () => {
+  it("keeps My Profile actions, listing status, scores, and verification on separate phone rows", () => {
     const ownHeader = ".pv-shell .pv-hero.is-own";
     const mobile = searchCss.match(/@media \(max-width: 720px\) \{[\s\S]*?\n\}/g)
       ?.find((block) => block.includes(`${ownHeader} .pv-top-actions.is-own-tools`)) ?? "";
     expect(mobile).toMatch(/\.pv-top-actions\.is-own-tools \{[^}]*grid-row: 3;[^}]*justify-self: stretch;/);
     expect(mobile).toContain(`${ownHeader} .pv-listing { grid-row: 4; }`);
-    expect(mobile).toContain(`${ownHeader} .pv-verify-block { grid-row: 5; }`);
+    expect(mobile).toMatch(/\.pv-scores \{[^}]*grid-row: 5;/);
+    expect(mobile).toContain(`${ownHeader} .pv-verify-block { grid-row: 6; }`);
     expect(mobile).toMatch(/\.pv-privacy \{[^}]*min-height: 2\.75rem;/);
     // At equal specificity the phone placements must come after the desktop rows.
     const mobileStart = searchCss.indexOf(mobile);
@@ -100,6 +101,15 @@ describe("shared mobile CSS contract", () => {
       expect(searchCss.indexOf(rule)).toBeLessThan(mobileStart);
       expect(searchCss.lastIndexOf(rule)).toBe(mobileStart + mobile.indexOf(rule));
     }
+  });
+
+  it("keeps Kundali and Profile fit chips on one line on phones and laptops", () => {
+    const scores = searchCss.match(/\.pv-shell \.pv-scores \{[^}]+\}/)?.[0] ?? "";
+    const chip = searchCss.match(/\.pv-shell \.pv-match-chip \{[^}]+\}/)?.[0] ?? "";
+    expect(scores).toContain("grid-column: 1 / -1");
+    expect(scores).toContain("flex-wrap: nowrap");
+    expect(chip).toContain("white-space: nowrap");
+    expect(chip).toContain("flex: 0 0 auto");
   });
 
   it("fits Help tabs on phones and keeps the request dialog above the dock", () => {

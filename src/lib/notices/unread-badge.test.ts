@@ -1,9 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { markOpenChatSeen, unreadNoticeBadge } from "./unread-badge";
 
-const mocks = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn(), getAuth: vi.fn(), headers: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  from: vi.fn(),
+  rpc: vi.fn(),
+  getAuth: vi.fn(),
+  headers: vi.fn(),
+  after: vi.fn((fn: () => void) => fn()),
+  revalidateInboxBadges: vi.fn(),
+}));
 vi.mock("@/lib/auth/session", () => ({ getAuth: mocks.getAuth }));
 vi.mock("next/headers", () => ({ headers: mocks.headers }));
+vi.mock("next/server", () => ({ after: mocks.after }));
+vi.mock("@/lib/notices/revalidate-inbox-badges", () => ({ revalidateInboxBadges: mocks.revalidateInboxBadges }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceClient: () => ({ from: mocks.from }) }));
 
 function updateChain(count: number, error: unknown = null) {
@@ -57,11 +66,13 @@ describe("Inbox activity", () => {
     expect(notices.eq).toHaveBeenCalledWith("user_id", "member");
     expect(notices.eq).toHaveBeenCalledWith("href", "/app/chat/chat-1");
     expect(notices.lte).toHaveBeenCalledWith("created_at", through);
+    expect(mocks.revalidateInboxBadges).toHaveBeenCalledTimes(1);
   });
 
   it("keeps notices unread if the message read receipt fails", async () => {
     mocks.from.mockReturnValue(updateChain(0, { code: "error" }));
     expect(await markOpenChatSeen("working", "member", "chat-1")).toBe(false);
     expect(mocks.from).toHaveBeenCalledExactlyOnceWith("messages");
+    expect(mocks.revalidateInboxBadges).not.toHaveBeenCalled();
   });
 });

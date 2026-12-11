@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   getAuth: vi.fn(),
   ensureAppUser: vi.fn(),
   refresh: vi.fn(),
+  revalidateInboxBadges: vi.fn(),
   from: vi.fn(),
   update: vi.fn(),
   eq: vi.fn(),
@@ -18,6 +19,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/auth/session", () => ({ getAuth: mocks.getAuth, ensureAppUser: mocks.ensureAppUser }));
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 vi.mock("next/server", () => ({ after: mocks.after }));
+vi.mock("@/lib/notices/revalidate-inbox-badges", () => ({ revalidateInboxBadges: mocks.revalidateInboxBadges }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceClient: () => null }));
 vi.mock("@/lib/profile/own-profile", () => ({ listOwnProfiles: mocks.listOwnProfiles }));
 vi.mock("@/lib/notify/house-notice", () => ({ syncProfileViewNotices: mocks.syncViews }));
@@ -51,6 +53,7 @@ describe("acknowledge Alerts", () => {
     expect(mocks.neq).toHaveBeenCalledExactlyOnceWith("kind", "chat");
     expect(mocks.is).toHaveBeenCalledExactlyOnceWith("read_at", null);
     expect(mocks.or).toHaveBeenCalledExactlyOnceWith(`and(id.eq.${row.id},created_at.eq.${row.createdAt})`);
+    expect(mocks.revalidateInboxBadges).toHaveBeenCalledTimes(1);
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -68,6 +71,7 @@ describe("acknowledge Alerts", () => {
     const rows = Array.from({ length: 41 }, (_, i) => ({ ...row, id: `00000000-0000-0000-0000-${String(i).padStart(12, "0")}` }));
     expect(await acknowledgeAlerts({ ...input, rows })).toBe(false);
     expect(mocks.or).toHaveBeenCalledTimes(2);
+    expect(mocks.revalidateInboxBadges).toHaveBeenCalledTimes(1);
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -76,6 +80,7 @@ describe("acknowledge Alerts", () => {
     expect(await acknowledgeAlerts({ profileId, firstView: true, rows: [] })).toBe(true);
     expect(mocks.syncViews).toHaveBeenCalledExactlyOnceWith(db, memberId, profileId);
     expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.revalidateInboxBadges).toHaveBeenCalledTimes(1);
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 });

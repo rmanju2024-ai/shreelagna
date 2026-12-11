@@ -856,65 +856,6 @@ export function ProfileRedesign(props: ProfileData) {
               <span className="pv-live">{props.lastSeen}</span>
             </p>
           ) : null}
-          {(props.kundali?.total != null || props.kundaliHeld || props.kundaliUnavailable || (props.fitScore && props.fitScore.total > 0)) && !gate ? (
-            <p className="pv-scores">
-              {props.kundali?.total != null ? (
-                <span className="pv-match-chip">
-                  Kundali {props.kundali.total}/{props.kundali.max ?? 36}
-                  {props.kundali.label ? ` · ${props.kundali.label}` : ""}
-                </span>
-              ) : props.kundaliHeld ? (
-                <span className="pv-match-chip pv-match-chip-lock">
-                  Kundali <HeldMark tip={holdTip} />
-                </span>
-              ) : props.kundaliUnavailable ? (
-                <span className="pv-match-chip" title="Date of birth alone is not enough. Kundali needs birth time, Rashi and Nakshatra on Faith & Kundali.">
-                  {props.kundaliUnavailableLabel || "Kundali needs birth time, Rashi & Nakshatra"}
-                </span>
-              ) : null}
-              {props.fitScore && props.fitScore.total > 0 ? (
-                <span className="pv-match-chip is-fit">
-                  Profile {props.fitScore.hit}/{props.fitScore.total}
-                  {` · ${Math.round((props.fitScore.hit / props.fitScore.total) * 100)}% fit`}
-                </span>
-              ) : null}
-            </p>
-          ) : null}
-          {(() => {
-            const shown = visibleVerificationMarks(props.verify ?? [], Boolean(props.own));
-            if (!shown.length) return null;
-            return (
-            <div className="pv-verify-block">
-            <ul className="pv-verify" aria-label="Verification">
-              {shown.map((item) => {
-                const optionalOff = Boolean(item.optional && !item.on);
-                const state = item.on ? "verified" : optionalOff ? "optional" : "unverified";
-                return (
-                item.id === "mobile" && !item.on && props.own ? (
-                  <li key={item.id} className="is-optional">
-                    <button type="button" className="pv-identity-btn" onClick={() => setMobileOpen(true)}>
-                      Mobile · verify
-                    </button>
-                  </li>
-                ) : optionalOff && props.own ? (
-                  <li key={item.id} className="is-optional">
-                    <Link href="/app/verification" className="pv-identity-btn">
-                      Identity · optional
-                    </Link>
-                  </li>
-                ) : (
-                <li key={item.id} className={item.on ? "is-on" : "is-off"} aria-label={`${item.label} ${state}`}>
-                  <span aria-hidden>{item.on ? "✓" : "✕"}</span>
-                  {item.label}
-                  <em>{state}</em>
-                </li>
-                )
-                );
-              })}
-            </ul>
-            </div>
-            );
-          })()}
         </div>
         {!props.preview && !props.own && props.user ? (
           <div className="pv-top-actions">
@@ -944,6 +885,65 @@ export function ProfileRedesign(props: ProfileData) {
             </Link>
           </div>
         ) : null}
+        {(props.kundali?.total != null || props.kundaliHeld || props.kundaliUnavailable || (props.fitScore && props.fitScore.total > 0)) && !gate ? (
+          <p className="pv-scores">
+            {props.kundali?.total != null ? (
+              <span className="pv-match-chip">
+                Kundali {props.kundali.total}/{props.kundali.max ?? 36}
+                {props.kundali.label ? ` · ${props.kundali.label}` : ""}
+              </span>
+            ) : props.kundaliHeld ? (
+              <span className="pv-match-chip pv-match-chip-lock">
+                Kundali <HeldMark tip={holdTip} />
+              </span>
+            ) : props.kundaliUnavailable ? (
+              <span className="pv-match-chip" title="Date of birth alone is not enough. Kundali needs birth time, Rashi and Nakshatra on Faith & Kundali.">
+                {props.kundaliUnavailableLabel || "Kundali needs birth time, Rashi & Nakshatra"}
+              </span>
+            ) : null}
+            {props.fitScore && props.fitScore.total > 0 ? (
+              <span className="pv-match-chip is-fit">
+                Profile {props.fitScore.hit}/{props.fitScore.total}
+                {` · ${Math.round((props.fitScore.hit / props.fitScore.total) * 100)}% fit`}
+              </span>
+            ) : null}
+          </p>
+        ) : null}
+        {(() => {
+          const shown = visibleVerificationMarks(props.verify ?? [], Boolean(props.own));
+          if (!shown.length) return null;
+          return (
+            <div className="pv-verify-block">
+              <ul className="pv-verify" aria-label="Verification">
+                {shown.map((item) => {
+                  const optionalOff = Boolean(item.optional && !item.on);
+                  const state = item.on ? "verified" : optionalOff ? "optional" : "unverified";
+                  return (
+                    item.id === "mobile" && !item.on && props.own ? (
+                      <li key={item.id} className="is-optional">
+                        <button type="button" className="pv-identity-btn" onClick={() => setMobileOpen(true)}>
+                          Mobile · verify
+                        </button>
+                      </li>
+                    ) : optionalOff && props.own ? (
+                      <li key={item.id} className="is-optional">
+                        <Link href="/app/verification" className="pv-identity-btn">
+                          Identity · optional
+                        </Link>
+                      </li>
+                    ) : (
+                      <li key={item.id} className={item.on ? "is-on" : "is-off"} aria-label={`${item.label} ${state}`}>
+                        <span aria-hidden>{item.on ? "✓" : "✕"}</span>
+                        {item.label}
+                        <em>{state}</em>
+                      </li>
+                    )
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })()}
       </header>
 
       {gate ? (

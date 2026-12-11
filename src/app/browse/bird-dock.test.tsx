@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { markPeekRead } from "@/app/app/match/actions";
 import { sendInterest } from "@/app/app/profiles/actions";
 import { rememberPeerThread } from "@/lib/match/peer-live";
 import { BirdDock } from "./bird-dock";
@@ -14,7 +15,7 @@ vi.mock("@/app/app/profiles/actions", () => ({
   sendInterest: vi.fn(),
 }));
 vi.mock("@/app/app/match/actions", () => ({
-  markPeekRead: vi.fn(async () => ({})),
+  markPeekRead: vi.fn(async () => ({ ok: true })),
   respondInterest: vi.fn(async () => ({})),
   sendPeekChat: vi.fn(async () => ({})),
 }));
@@ -57,6 +58,8 @@ const props = {
 
 describe("BirdDock chat chrome", () => {
   beforeEach(() => {
+    vi.mocked(markPeekRead).mockClear();
+    refresh.mockReset();
     Object.defineProperty(window, "matchMedia", {
       writable: true,
       value: (query: string) => ({
@@ -69,7 +72,7 @@ describe("BirdDock chat chrome", () => {
   });
   afterEach(cleanup);
 
-  it("opens chat maximized and closes with the close button only", () => {
+  it("opens chat maximized and closes with the close button only", async () => {
     render(<BirdDock {...props} />);
     expect(screen.queryByLabelText("Chat")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /open chat/i }));
@@ -78,6 +81,8 @@ describe("BirdDock chat chrome", () => {
     expect(panel.className).toContain("is-max");
     expect(screen.queryByRole("button", { name: /maximize/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /restore/i })).toBeNull();
+    await waitFor(() => expect(markPeekRead).toHaveBeenCalled());
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
     fireEvent.click(screen.getByRole("button", { name: /^close$/i }));
     expect(screen.queryByLabelText("Chat")).toBeNull();
     expect(screen.getByRole("button", { name: /open chat/i })).toBeTruthy();

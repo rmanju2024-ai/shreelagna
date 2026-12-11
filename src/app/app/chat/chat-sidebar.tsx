@@ -5,10 +5,12 @@ import { ChatThreadList } from "@/app/app/chat/chat-thread-list";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { chatBodyLine, chatStamp, incomingUnread, previewText, unreadLabel } from "@/lib/match/chat-ui";
 import { pickPrimaryPhotoMap, publicMediaUrl } from "@/lib/match/inbox-card";
+import { ownerChatSendLock } from "@/lib/match/chat-send-lock";
 import { hasAcceptedInterest, pairCanChat } from "@/lib/match/interest-status";
 import { inboxPhotoVisible } from "@/lib/match/photo-privacy";
 import { displayFirstName } from "@/lib/profile/options";
 import { isMissingColumnError } from "@/lib/profile/db-errors";
+import { workingProfileStatus } from "@/lib/profile/visibility";
 import { resolveWorkingProfile } from "@/lib/profile/working-profile";
 import { isNextNavigationError } from "@/lib/next/navigation-error";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -28,6 +30,7 @@ type ChatLoad = {
   blocked: Set<string>;
   staffBlocked: Set<string>;
   unavailable: boolean;
+  ownerStatus: string | null;
 };
 
 function emptyChatLoad(unavailable = true): ChatLoad {
@@ -40,6 +43,7 @@ function emptyChatLoad(unavailable = true): ChatLoad {
     blocked: new Set(),
     staffBlocked: new Set(),
     unavailable,
+    ownerStatus: null,
   };
 }
 
@@ -193,7 +197,17 @@ const loadChatData = cache(async (): Promise<ChatLoad> => {
     });
   }));
   const unavailable = Boolean(threadResult.error || interestResult.error || namesResult.error);
-  return { ids, openThreads, nameMap, unreadMap, photoMap, blocked, staffBlocked, unavailable };
+  return {
+    ids,
+    openThreads,
+    nameMap,
+    unreadMap,
+    photoMap,
+    blocked,
+    staffBlocked,
+    unavailable,
+    ownerStatus: workingProfileStatus(working),
+  };
   } catch (error) {
     if (isNextNavigationError(error)) throw error;
     console.error("[inbox] chat list failed", error);
@@ -202,19 +216,25 @@ const loadChatData = cache(async (): Promise<ChatLoad> => {
 });
 
 export async function ChatSidebar() {
-  const { ids, openThreads, nameMap, unreadMap, photoMap, blocked, staffBlocked, unavailable } = await loadChatData();
+  const { ids, openThreads, nameMap, unreadMap, photoMap, blocked, staffBlocked, unavailable, ownerStatus } =
+    await loadChatData();
+  const sendLock = ownerChatSendLock(ownerStatus);
   const threads = openThreads.map((thread) => {
     const other = ids.includes(thread.profile_a) ? thread.profile_b : thread.profile_a;
     const row = nameMap.get(other);
     const name = displayFirstName(row?.subject_full_name ?? "Match");
     const last = thread.messages[0];
-    const readOnly = blocked.has(other) && !staffBlocked.has(other);
+    const readOnly = (blocked.has(other) && !staffBlocked.has(other)) || Boolean(sendLock);
     return {
       id: thread.id,
       name,
       photo: publicMediaUrl(photoMap.get(other)),
       stamp: chatStamp(last?.created_at || thread.created_at),
-      preview: previewText(last && chatBodyLine(last.body, last.deleted_at)),
+      preview: sendLock
+        ? sendLock.kind === "review"
+          ? "Sending closed · in review"
+          : "Sending closed · on hold"
+        : previewText(last && chatBodyLine(last.body, last.deleted_at)),
       unread: readOnly ? "" : unreadLabel(unreadMap.get(thread.id) ?? 0),
       readOnly,
     };
@@ -228,6 +248,12 @@ export async function ChatSidebar() {
           {openThreads.length} {openThreads.length === 1 ? "match" : "matches"}
         </p>
       </header>
+      {sendLock ? (
+        <aside className={`salon-send-lock is-${sendLock.kind} is-side`} role="status">
+          <strong>{sendLock.title}</strong>
+          <p>{sendLock.body}</p>
+        </aside>
+      ) : null}
       {threads.length ? <ChatThreadList threads={threads} /> : (
         <p className="wa-empty" role={unavailable ? "status" : undefined}>
           {unavailable ? "Couldn’t load your chats. Try refreshing." : "No accepted chats yet."}

@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { isStaffRole } from "@/lib/desk/access";
+import { revalidateInboxBadges } from "@/lib/notices/revalidate-inbox-badges";
 import { recordStaffReviewNotice, syncProfileViewNotices } from "@/lib/notify/house-notice";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -33,7 +34,10 @@ export async function acknowledgeAlerts(input: z.input<typeof seenInput>): Promi
       .update({ read_at: readAt }).eq("user_id", me.id).neq("kind", "chat").is("read_at", null)
       .or(versions.join(","));
     if (error) {
-      if (i > 0) refresh();
+      if (i > 0) {
+        revalidateInboxBadges();
+        refresh();
+      }
       return false;
     }
   }
@@ -56,6 +60,10 @@ export async function acknowledgeAlerts(input: z.input<typeof seenInput>): Promi
       });
     }
   }
-  if (rows.length || backfilled) refresh();
+  if (rows.length || backfilled) {
+    // Clear header / Inbox badges as soon as the read sticks.
+    revalidateInboxBadges();
+    refresh();
+  }
   return true;
 }

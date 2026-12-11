@@ -1,9 +1,11 @@
 import { cache } from "react";
+import { after } from "next/server";
 import { headers } from "next/headers";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { isListedProfileStatus } from "@/lib/profile/visibility";
 import { collapseNotices, noticesForActiveProfiles, noticesForWorkingProfile } from "@/lib/match/collapse-notices";
 import { getAuth } from "@/lib/auth/session";
+import { revalidateInboxBadges } from "@/lib/notices/revalidate-inbox-badges";
 import { workingProfileId } from "@/lib/profile/working-profile";
 import { createServiceClient } from "@/lib/supabase/server";
 
@@ -30,7 +32,14 @@ export const markOpenChatSeen = cache(async function markOpenChatSeen(
   if (messages.error) return false;
   const notices = await db.from("notices").update({ read_at: seenAt }, { count: "exact" })
     .eq("user_id", userId).eq("kind", "chat").eq("href", `/app/chat/${openId}`).is("read_at", null).lte("created_at", through);
-  return Boolean(messages.count || notices.count);
+  const cleared = Boolean(messages.count || notices.count);
+  if (cleared) {
+    // Layout may have already rendered stale badges in this request; bust for the client refresh.
+    after(() => {
+      revalidateInboxBadges();
+    });
+  }
+  return cleared;
 });
 
 /** Header badge counts. Deduped per request so Inbox and the dock share one fetch. */

@@ -5,11 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AlertsList, type AlertRow } from "./alerts-list";
 
 const acknowledge = vi.hoisted(() => vi.fn());
+const refresh = vi.hoisted(() => vi.fn());
 vi.mock("@/app/app/alerts/seen-actions", () => ({ acknowledgeAlerts: acknowledge }));
 vi.mock("@/components/live-refresh", () => ({ LiveRefresh: () => null }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
-  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }));
 
 const row = (n: number, patch: Partial<AlertRow> = {}): AlertRow => ({
@@ -28,6 +29,7 @@ const row = (n: number, patch: Partial<AlertRow> = {}): AlertRow => ({
 beforeEach(() => {
   window.history.replaceState(null, "", "/app/alerts");
   acknowledge.mockReset().mockResolvedValue(true);
+  refresh.mockReset();
 });
 afterEach(cleanup);
 
@@ -42,6 +44,7 @@ describe("member Alerts", () => {
     expect(acknowledge).toHaveBeenCalledExactlyOnceWith({
       profileId: "mine", firstView: true, rows: [{ id: "alert-1", createdAt: alerts[0].createdAt }],
     });
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
 
     rerender(<AlertsList profileId="mine" alerts={[row(1), row(2)]} />);
     expect(screen.queryByRole("img", { name: "Unread" })).toBeNull();
