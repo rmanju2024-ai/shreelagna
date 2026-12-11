@@ -1,11 +1,14 @@
-import { isListedProfileStatus } from "@/lib/profile/visibility";
+import { noticeProfileListed } from "@/lib/notify/house-notice";
 
-/** Whether the shortlisted profile's owner should receive an alert. */
+/**
+ * Alert the shortlisted member's own account (their profile), for any house
+ * status — live, under review, draft, hold, paused — unless banned/deleted or blocked.
+ */
 export function shouldNotifyShortlistOwner(input: {
   ownerUserId: string | null | undefined;
   targetStatus: string | null | undefined;
   blocked: boolean;
 }): boolean {
   if (!input.ownerUserId || input.blocked) return false;
-  return isListedProfileStatus(input.targetStatus);
+  return noticeProfileListed(input.targetStatus);
 }
