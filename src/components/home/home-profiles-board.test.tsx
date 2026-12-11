@@ -58,8 +58,8 @@ describe("signed-in Home", () => {
   it("binds the renewal notice ID and expert-note snapshot to their own dismiss buttons", async () => {
     render(await HomeProfilesBoard({}));
     const notices = within(screen.getByRole("region", { name: "Important notice" }));
-    const renewal = new FormData(notices.getByRole("button", { name: "Dismiss renewal reminder" }).closest("form")!);
-    const expert = new FormData(notices.getByRole("button", { name: "Dismiss expert note" }).closest("form")!);
+    const renewal = new FormData(notices.getByRole("button", { name: "Okay renewal reminder" }).closest("form")!);
+    const expert = new FormData(notices.getByRole("button", { name: "Okay expert note" }).closest("form")!);
     expect([renewal.get("kind"), renewal.get("id"), renewal.get("note")]).toEqual(["renewal", noticeId, null]);
     expect([expert.get("kind"), expert.get("id"), expert.get("note")]).toEqual(["expert", profileId, expertNote]);
     expect(notices.queryByRole("link", { name: "Finish now" })).toBeNull();
@@ -80,8 +80,11 @@ describe("signed-in Home", () => {
     ]);
     render(await HomeProfilesBoard({}));
     const notices = within(screen.getByRole("region", { name: "Important notice" }));
-    expect(notices.getByText("Test")).toBeTruthy();
-    expect(notices.getByText("TM1")).toBeTruthy();
+    expect(
+      notices.getByText((_, node) =>
+        Boolean(node?.classList.contains("home-important-who") && node.textContent?.includes("TM1")),
+      ).textContent,
+    ).toMatch(/Test\s+[—-]\s+TM1/);
     expect(notices.getByText("Marriage fixed")).toBeTruthy();
     expect(notices.getByText(/Matching is closed/i)).toBeTruthy();
     expect(notices.queryByRole("link", { name: "Open profile" })).toBeNull();
@@ -95,8 +98,11 @@ describe("signed-in Home", () => {
     ]);
     render(await HomeProfilesBoard({}));
     const notices = within(screen.getByRole("region", { name: "Important notice" }));
-    expect(notices.getByText("Test")).toBeTruthy();
-    expect(notices.getByText("TM1")).toBeTruthy();
+    expect(
+      notices.getByText((_, node) =>
+        Boolean(node?.classList.contains("home-important-who") && node.textContent?.includes("TM1")),
+      ).textContent,
+    ).toMatch(/Test\s+[—-]\s+TM1/);
     expect(notices.getByText("Closed")).toBeTruthy();
     expect(notices.getByText(/Staff closed this profile/i)).toBeTruthy();
     expect(notices.getByRole("link", { name: "Help & support" }).getAttribute("href")).toBe("/about?tab=help");

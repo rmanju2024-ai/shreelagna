@@ -14,8 +14,8 @@ export function DismissHomeNotice({ target }: { target: HomeNoticeTarget }) {
       <input type="hidden" name="kind" value={target.kind} />
       <input type="hidden" name="id" value={target.id} />
       {target.kind === "expert" ? <input type="hidden" name="note" value={target.note} /> : null}
-      <button type="submit" disabled={pending} aria-label={target.kind === "renewal" ? "Dismiss renewal reminder" : "Dismiss expert note"}>
-        {pending ? "Saving…" : "Dismiss"}
+      <button type="submit" disabled={pending} aria-label={target.kind === "renewal" ? "Okay renewal reminder" : "Okay expert note"}>
+        {pending ? "Saving…" : "Okay"}
       </button>
       {state?.error ? <span className="home-notice-status" role="status">{state.error}</span> : null}
     </form>

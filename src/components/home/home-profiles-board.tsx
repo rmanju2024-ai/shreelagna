@@ -308,8 +308,14 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
             {importantGroups.map((group) => (
               <div key={group.profileId} className="home-important-group">
                 <p className="home-important-who">
-                  <strong>{group.name}</strong>
-                  <span className="member-code">{group.code}</span>
+                  <strong>
+                    {group.name}
+                    <span className="home-important-who-sep" aria-hidden="true">
+                      {" "}
+                      —{" "}
+                    </span>
+                    <span className="home-important-who-id">{group.code}</span>
+                  </strong>
                 </p>
                 <ul>
                   {group.points.map((point) => (
