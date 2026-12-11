@@ -1,7 +1,7 @@
 "use server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ensureAppUser } from "@/lib/auth/session";
+import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { findOwnProfile, listOwnProfiles } from "@/lib/profile/own-profile";
 import { canAddProfile } from "@/lib/profile/caps";
 import { isUniqueViolation, missingPayloadColumn, saveErrorMessage } from "@/lib/profile/db-errors";
@@ -601,9 +601,16 @@ export async function saveProfile(formData: FormData) {
 }
 
 export async function setActiveProfile(formData: FormData) {
-  const { supabase, me } = await requireMember();
+  // Fast path: JWT claims (no getUser round trip) + one layout revalidate.
+  const { supabase, user } = await getAuth();
+  if (!supabase || !user) redirect("/login?next=/app");
+  const me = await ensureAppUser(supabase, user);
+  if (!me) redirect("/login?error=account");
+  if (isStaffRole(me.role)) redirect("/");
   const id = String(formData.get("id") ?? "");
   if (!id) redirect("/app");
+  const dest = profileSwitchReturnPath(String(formData.get("next") ?? "").trim(), "/browse");
+  if (me.active_profile_id === id) redirect(dest);
   const { data } = await supabase
     .from("profiles")
     .select("id")
@@ -611,16 +618,11 @@ export async function setActiveProfile(formData: FormData) {
     .eq("created_by", me.id)
     .maybeSingle();
   if (!data) redirect("/app");
-  await supabase.from("app_users").update({ active_profile_id: id }).eq("id", me.id);
-  // Layout hosts the Acting as chip — page-only revalidate left the old name stuck.
+  const { error } = await supabase.from("app_users").update({ active_profile_id: id }).eq("id", me.id);
+  if (error) redirect("/app");
+  // Root layout owns Acting as — one bust refreshes /app and /browse trees.
   revalidatePath("/", "layout");
-  revalidatePath("/app", "layout");
-  revalidatePath("/browse", "layout");
-  revalidatePath("/app/interests");
-  revalidatePath("/app/chat");
-  revalidatePath("/app/shortlist");
-  revalidatePath("/app/alerts");
-  redirect(profileSwitchReturnPath(String(formData.get("next") ?? "").trim(), "/browse"));
+  redirect(dest);
 }
 
 export async function deleteOwnProfile(

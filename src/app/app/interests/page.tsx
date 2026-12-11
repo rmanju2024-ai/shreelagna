@@ -15,7 +15,7 @@ import {
   isHistoryStatus,
   type InterestStatus,
 } from "@/lib/match/interest-status";
-import { publicMediaUrl, type PrimaryPhotoRow } from "@/lib/match/inbox-card";
+import { publicMediaUrl } from "@/lib/match/inbox-card";
 import { yearsFromDob } from "@/lib/profile/completeness";
 import { formatHeightImperial } from "@/lib/profile/match-compare";
 import { displayFirstName } from "@/lib/profile/options";
@@ -129,6 +129,32 @@ export async function InterestsView({ only, feedback }: {
   only?: SectionId;
   feedback?: ReturnType<typeof interestFeedback>;
 } = {}) {
+  // Hero paints immediately; working-profile + board stream underneath.
+  return (
+    <div className="sx-stage">
+      <header className="sx-hero is-inbox is-house">
+        <div className="sx-hero-copy">
+          <p className="sx-eyebrow">Inbox</p>
+          <h1>Interests</h1>
+        </div>
+      </header>
+      <Suspense fallback={null}>
+        <ProfileFinishBanner />
+      </Suspense>
+      <Suspense fallback={<InterestsBoardSkeleton />}>
+        <InterestsReady only={only} feedback={feedback} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function InterestsReady({
+  only,
+  feedback,
+}: {
+  only?: SectionId;
+  feedback?: ReturnType<typeof interestFeedback>;
+}) {
   const { supabase, user } = await getAuth();
   if (!supabase || !user) {
     const next = only ? `/app/interests?s=${only}` : "/app/interests";
@@ -149,16 +175,7 @@ export async function InterestsView({ only, feedback }: {
   }
 
   return (
-    <div className="sx-stage">
-      <header className="sx-hero is-inbox is-house">
-        <div className="sx-hero-copy">
-          <p className="sx-eyebrow">Inbox</p>
-          <h1>Interests</h1>
-        </div>
-      </header>
-      <Suspense fallback={null}>
-        <ProfileFinishBanner />
-      </Suspense>
+    <>
       {feedback ? (
         <p className={`browse-flash${feedback.warn ? " is-warn" : ""}`} role={feedback.warn ? "alert" : "status"}>
           {feedback.message}{" "}
@@ -166,16 +183,15 @@ export async function InterestsView({ only, feedback }: {
         </p>
       ) : null}
       <LikesSeen />
-      <Suspense fallback={<InterestsBoardSkeleton />}>
-        <InterestsBoardSection
-          only={only}
-          meId={me.id}
-          myId={myId}
-          holdLocked={holdLocked}
-          marriageLocked={false}
-        />
-      </Suspense>
-    </div>
+      <InterestsBoardSection
+        only={only}
+        meId={me.id}
+        myId={myId}
+        db={supabase}
+        holdLocked={holdLocked}
+        marriageLocked={false}
+      />
+    </>
   );
 }
 
@@ -191,18 +207,17 @@ async function InterestsBoardSection({
   only,
   meId,
   myId,
+  db,
   holdLocked,
   marriageLocked,
 }: {
   only?: SectionId;
   meId: string;
   myId: string;
+  db: NonNullable<Awaited<ReturnType<typeof getAuth>>["supabase"]>;
   holdLocked: boolean;
   marriageLocked: boolean;
 }) {
-  const { supabase, user } = await getAuth();
-  if (!supabase || !user) redirect("/login?next=/app/interests");
-  const db = supabase;
   const mediaClient = createServiceClient() ?? db;
 
   const loadInterests = (direction: "to_profile_id" | "from_profile_id") =>
@@ -214,7 +229,7 @@ async function InterestsBoardSection({
       return rich.error && isMissingColumnError(rich.error, "decline_reason") ? read(base) : rich;
     }, 40, 60);
 
-  // Load every section so Discover-like tabs always have live counts.
+  // All list queries in one wave so tabs are not gated on a waterfall.
   const [rec, sen, archivedQuery, viewsResult, visitsResult, blocks] = await Promise.all([
     loadInterests("to_profile_id"),
     loadInterests("from_profile_id"),
@@ -242,7 +257,9 @@ async function InterestsBoardSection({
     ...views.map((v) => v.viewer_profile_id),
     ...visits.map((v) => v.viewed_profile_id),
   ])];
-  const profiles = await collectInterestBatches<ProfileSnap>(otherIds, async (batch) => {
+
+  // Profiles + photos in parallel; privacy filters photos when building cards.
+  const loadProfiles = () => collectInterestBatches<ProfileSnap>(otherIds, async (batch) => {
     const rich = await db.from("profiles")
       .select("id, subject_full_name, status, date_of_birth, current_city, current_state, native_state, hide_photo_until_accept, height_cm, qualification, occupation, religions(name), communities(name)")
       .in("id", batch);
@@ -251,6 +268,20 @@ async function InterestsBoardSection({
     if (!basic.error) return basic;
     return db.from("profiles").select("id, subject_full_name, status").in("id", batch);
   });
+  const loadPhotos = () => collectInterestBatches(otherIds, async (batch) => {
+    const read = <Columns extends string,>(columns: Columns, primaryOnly: boolean) => {
+      const query = mediaClient.from("media").select(columns).eq("kind", "photo").eq("status", "approved")
+        .in("profile_id", batch).order("created_at").order("id").limit(batch.length * 3);
+      return primaryOnly ? query.eq("is_primary", true) : query;
+    };
+    const rich = await read("profile_id, storage_path, is_primary", true);
+    if (rich.error && isMissingColumnError(rich.error, "is_primary")) {
+      return read("profile_id, storage_path", false);
+    }
+    if (!rich.error && (rich.data?.length ?? 0) > 0) return rich;
+    return read("profile_id, storage_path, is_primary", false);
+  });
+  const [profiles, photos] = await Promise.all([loadProfiles(), loadPhotos()]);
   const profileMap = new Map(profiles.data.map((profile) => [profile.id, profile]));
 
   function otherId(row: InterestRow) {
@@ -269,20 +300,6 @@ async function InterestsBoardSection({
     live.filter((row) => rowStatus(row) === "accepted").map(otherId),
   );
   const photoPrivacy = (id: string) => interestPhotoVisibility(profileMap.get(id), acceptedPartnerIds.has(id));
-  const photoIds = otherIds.filter((id) => photoPrivacy(id).visible);
-  const photos = await collectInterestBatches(photoIds, async (batch) => {
-    const read = <Columns extends string,>(columns: Columns, primaryOnly: boolean) => {
-      const query = mediaClient.from("media").select(columns).eq("kind", "photo").eq("status", "approved")
-        .in("profile_id", batch).order("created_at").order("id").limit(batch.length * 3);
-      return primaryOnly ? query.eq("is_primary", true) : query;
-    };
-    const rich = await read("profile_id, storage_path, is_primary", true);
-    if (rich.error && isMissingColumnError(rich.error, "is_primary")) {
-      return read("profile_id, storage_path", false);
-    }
-    if (!rich.error && (rich.data?.length ?? 0) > 0) return rich;
-    return read("profile_id, storage_path, is_primary", false);
-  });
   const photoLists = interestPhotoAlbums(photos.data);
 
   function cardFor(

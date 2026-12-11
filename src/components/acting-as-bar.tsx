@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal, useFormStatus } from "react-dom";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { setActiveProfile } from "@/app/app/profiles/actions";
 import {
   actingAsBarVisible,
@@ -34,8 +34,11 @@ export function ActingAsBarClient({
 }) {
   const pathname = usePathname();
   const search = useSearchParams();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [switchingTo, setSwitchingTo] = useState<string | null>(null);
+  const [shownActive, setShownActive] = useState(active);
+  const [shownOthers, setShownOthers] = useState(others);
   const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
   const [menuBox, setMenuBox] = useState<{ top: number; right: number; width: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -57,14 +60,26 @@ export function ActingAsBarClient({
   }, []);
 
   useEffect(() => {
+    setShownActive(active);
+    setShownOthers(others);
     setSwitchingTo(null);
     setOpen(false);
     endNavProgress();
-  }, [active.id]);
+  }, [active, others]);
 
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
+
+  // Warm the post-switch destination while the menu is open.
+  useEffect(() => {
+    if (!open && !busy) return;
+    try {
+      router.prefetch(next);
+    } catch {
+      /* ignore */
+    }
+  }, [open, busy, next, router]);
 
   useLayoutEffect(() => {
     if (!open) {
@@ -120,8 +135,17 @@ export function ActingAsBarClient({
 
   if (!visible) return null;
 
-  const who = [active.name, active.kind, active.code].filter(Boolean).join(" · ");
-  const canSwitch = others.length > 0;
+  const who = [shownActive.name, shownActive.kind, shownActive.code].filter(Boolean).join(" · ");
+  const canSwitch = shownOthers.length > 0;
+
+  function beginSwitch(profile: ActingAsProfile) {
+    // Optimistic chip swap — no full-screen veil. Page data catches up via revalidate.
+    setShownActive(profile);
+    setShownOthers([shownActive, ...shownOthers.filter((row) => row.id !== profile.id)]);
+    setSwitchingTo(profile.name);
+    startNavProgress();
+    setOpen(false);
+  }
 
   const menu =
     open && !busy && portalHost && menuBox ? (
@@ -168,16 +192,9 @@ export function ActingAsBarClient({
       </div>
     ) : null;
 
-  const veil =
-    busy && portalHost ? (
-      <div className="acting-as-bar-veil" role="status" aria-live="polite">
-        <span>Switching to {switchingTo}…</span>
-      </div>
-    ) : null;
-
   return (
     <div className={`acting-as-bar${busy ? " is-switching" : ""}`} ref={rootRef}>
-      {/* Forms stay mounted here so closing the menu cannot cancel Switch. */}
+      {/* Forms use server `others` so submit targets stay mounted during optimistic swap. */}
       <div className="acting-as-bar-forms" hidden aria-hidden>
         {others.map((profile) => {
           const formId = `${menuId}-${profile.id}`;
@@ -187,11 +204,7 @@ export function ActingAsBarClient({
               id={formId}
               action={setActiveProfile}
               data-nav-progress=""
-              onSubmit={() => {
-                setSwitchingTo(profile.name);
-                startNavProgress();
-                setOpen(false);
-              }}
+              onSubmit={() => beginSwitch(profile)}
             >
               <input type="hidden" name="id" value={profile.id} />
               <input type="hidden" name="next" value={next} />
@@ -203,11 +216,7 @@ export function ActingAsBarClient({
       <div className="acting-as-bar-inner">
         <div className="acting-as-bar-copy">
           <span className="acting-as-bar-kicker">Acting as</span>
-          {busy ? (
-            <span className="acting-as-bar-who" role="status" aria-live="polite">
-              Switching to {switchingTo}…
-            </span>
-          ) : canSwitch ? (
+          {canSwitch ? (
             <button
               type="button"
               className="acting-as-bar-who-btn"
@@ -216,25 +225,30 @@ export function ActingAsBarClient({
               title={`${who}. Tap to switch profile`}
               onClick={() => setOpen((value) => !value)}
             >
-              <span className="acting-as-bar-who">
-                {active.name}
+              <span className="acting-as-bar-who" aria-live="polite">
+                {shownActive.name}
                 <span className="acting-as-bar-meta">
                   {" "}
-                  · {active.kind}
-                  {active.code ? ` · ${active.code}` : ""}
+                  · {shownActive.kind}
+                  {shownActive.code ? ` · ${shownActive.code}` : ""}
                 </span>
               </span>
             </button>
           ) : (
             <span className="acting-as-bar-who" title={who}>
-              {active.name}
+              {shownActive.name}
               <span className="acting-as-bar-meta">
                 {" "}
-                · {active.kind}
-                {active.code ? ` · ${active.code}` : ""}
+                · {shownActive.kind}
+                {shownActive.code ? ` · ${shownActive.code}` : ""}
               </span>
             </span>
           )}
+          {busy && switchingTo ? (
+            <span className="acting-as-bar-switch-status" aria-live="polite">
+              Switching to {switchingTo}
+            </span>
+          ) : null}
         </div>
         {canSwitch ? (
           <div className="acting-as-bar-switch">
@@ -253,7 +267,6 @@ export function ActingAsBarClient({
         ) : null}
       </div>
       {menu && portalHost ? createPortal(menu, portalHost) : null}
-      {veil && portalHost ? createPortal(veil, portalHost) : null}
     </div>
   );
 }
