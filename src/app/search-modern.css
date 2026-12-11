@@ -1,5 +1,7 @@
 /* Search — ultra modern (sx) */
 .sx-stage { width: 100%; max-width: 86rem; margin-inline: auto; padding: 0.75rem 0 3rem; display: grid; gap: 1.1rem; }
+/* Inbox tabs already sit above — don't double the cream strip under Chats/Interests/Alerts. */
+.inbox-unified > .sx-stage { padding-top: 0; }
 
 /*
  * Discover is an app surface: one scrollport between header and dock.

@@ -88,14 +88,15 @@ export default function InterestsPage({ searchParams }: { searchParams: Promise<
       <Suspense fallback={null}>
         <InterestsHouseGate />
       </Suspense>
+      {/* Same inbox-unified stack as Chats/Alerts so tab→content spacing matches. */}
       <div className="inbox-unified">
         <Suspense fallback={<InboxSwitcherNav active="likes" />}>
           <InboxSwitcher active="likes" />
         </Suspense>
+        <Suspense fallback={<InterestsOpeningFallback />}>
+          <InterestsBody searchParams={searchParams} />
+        </Suspense>
       </div>
-      <Suspense fallback={<InterestsOpeningFallback />}>
-        <InterestsBody searchParams={searchParams} />
-      </Suspense>
     </PageShell>
   );
 }
