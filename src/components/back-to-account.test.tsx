@@ -12,10 +12,11 @@ afterEach(cleanup);
 
 describe("Account and profile Close controls", () => {
   it("labels the Account hub exit as Close", () => {
-    render(<BackToAccount />);
+    const { container } = render(<BackToAccount />);
     const link = screen.getByRole("link", { name: /^Close$/ });
     expect(link.getAttribute("href")).toBe("/app/account");
     expect(screen.getByLabelText("Close")).toBeTruthy();
+    expect(container.querySelector(".back-to-account")).toBeTruthy();
   });
 
   it("labels the amend-profile exit as Close", () => {
