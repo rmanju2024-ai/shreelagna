@@ -520,6 +520,16 @@
     linear-gradient(165deg, #fff8e7 0%, #efd19a 52%, #d9b06a 100%);
   color: #5a1413;
 }
+/* Laptop/desktop: tabs scroll without side arrows. Mobile keeps the chevrons. */
+@media (min-width: 821px) {
+  .sx-category-tabs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .sx-category-tab-arrow {
+    display: none;
+  }
+}
 @media (max-width: 640px) {
   .sx-category-tabs {
     grid-template-columns: 1.9rem minmax(0, 1fr) 1.9rem;
