@@ -1,15 +1,12 @@
 "use server";
 
-import { ensureAppUser, getAuth } from "@/lib/auth/session";
+import { requireMemberGate } from "@/lib/auth/member-gate";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 export async function removeShortlistedProfile(ownerId: string, targetId: string) {
-  const { supabase, user } = await getAuth();
-  if (!supabase || !user) redirect("/login?next=/app/shortlist");
-  const me = await ensureAppUser(supabase, user);
-  if (!me) redirect("/login?error=account");
+  const { supabase, me } = await requireMemberGate("/app/shortlist");
   const { id } = await requireWorkingProfile(supabase, me);
   if (id !== ownerId || !targetId) redirect("/app/shortlist?safety=shortlist_error");
 

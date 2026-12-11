@@ -23,7 +23,13 @@ const baseNotice = {
   for_profile_id: "active",
 };
 
-function fakeNotices({ legacy = false, accepted = false, size = 0, failed = false } = {}) {
+function fakeNotices({
+  legacy = false,
+  accepted = false,
+  declined = false,
+  size = 0,
+  failed = false,
+} = {}) {
   const rows = size ? Array.from({ length: size }, (_, i) => ({ ...baseNotice, id: `alert-${i}` })) : [
     { ...baseNotice, id: "working" },
     { ...baseNotice, id: "other", for_profile_id: "other-profile" },
@@ -72,11 +78,21 @@ function fakeNotices({ legacy = false, accepted = false, size = 0, failed = fals
         order: async () => ({ data: [{ profile_id: "visitor", storage_path: "visitor/portrait.jpg" }] }),
       }) }) }) }),
     };
-    if (table === "interests") return {
-      select: () => ({ eq: () => ({
-        or: async () => ({ data: accepted ? [{ from_profile_id: "visitor", to_profile_id: "active" }] : [] }),
-      }) }),
-    };
+    if (table === "interests") {
+      const interestRows = [
+        ...(accepted
+          ? [{ from_profile_id: "visitor", to_profile_id: "active", status: "accepted", created_at: "2026-12-01T00:00:00Z" }]
+          : []),
+        ...(declined
+          ? [{ from_profile_id: "active", to_profile_id: "visitor", status: "declined", created_at: "2026-12-01T00:00:00Z" }]
+          : []),
+      ];
+      return {
+        select: () => ({
+          or: async () => ({ data: interestRows }),
+        }),
+      };
+    }
     throw new Error(`Unexpected query: ${table}`);
   });
   return queries;
@@ -120,6 +136,12 @@ describe("Alerts feed scope", () => {
     fakeNotices({ accepted: true });
     const accepted = (await AlertsFeed()).props.alerts as AlertRow[];
     expect(accepted[0].photo).toBe("https://example.test/storage/v1/object/public/profile-media/visitor/portrait.jpg");
+  });
+
+  it("removes Open profile after that person declined the interest", async () => {
+    fakeNotices({ declined: true });
+    const alerts = (await AlertsFeed()).props.alerts as AlertRow[];
+    expect(alerts[0]).toMatchObject({ id: "working", href: null, name: "New" });
   });
 
   it("pages notice history in capped batches so alerts stay bounded", async () => {

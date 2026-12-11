@@ -1,6 +1,6 @@
 "use client";
 
-import { logMemberMediaChange, refreshProfileCompleteness } from "@/app/app/profiles/actions";
+import { logMemberMediaChange, refreshProfileCompleteness, removeOwnMedia } from "@/app/app/profiles/actions";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -8,7 +8,6 @@ import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
 import { SITE_BRAND } from "@/lib/brand";
 import { stampPhotoFile } from "@/lib/media/stamp-photo";
-import { removeStaleMedia } from "@/lib/media/discard-stale";
 import { canAddPhoto, MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 import { cardClass } from "@/lib/ui/classes";
 import { MediaBusy, yieldToPaint } from "@/components/media-busy";
@@ -41,14 +40,18 @@ export function AlbumViewer({
   const [lit, setLit] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [album, setAlbum] = useState(photos.slice(0, MAX_PHOTOS_PER_PROFILE));
   const supabase = createClient();
   const publicBase = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/profile-media/`;
-  const album = photos.slice(0, MAX_PHOTOS_PER_PROFILE);
   const total = album.length;
   const safeIndex = total ? Math.min(index, total - 1) : 0;
   const current = album[safeIndex];
   const extraGated = Boolean(gateExtras && safeIndex > 0);
   const slots = Array.from({ length: MAX_PHOTOS_PER_PROFILE }, (_, slot) => album[slot] ?? null);
+
+  useEffect(() => {
+    setAlbum(photos.slice(0, MAX_PHOTOS_PER_PROFILE));
+  }, [photos]);
 
   function go(delta: number) {
     if (!total) return;
@@ -123,7 +126,12 @@ export function AlbumViewer({
           break;
         }
         if (replace) {
-          await removeStaleMedia(supabase, [replace]);
+          setNote("Removing the previous photo…");
+          const cleared = await removeOwnMedia(profileId, replace.id);
+          if (!cleared.ok) {
+            setError(cleared.error || "The new photo saved, but the old one could not be cleared.");
+            break;
+          }
           await logMemberMediaChange(profileId, "photo", "replaced");
         } else {
           await logMemberMediaChange(profileId, "photo", "added");
@@ -139,15 +147,24 @@ export function AlbumViewer({
   }
 
   async function removePhoto(photo: Photo) {
-    if (!editable) return;
+    if (!editable || busy) return;
     setBusy(true);
     setError(null);
-    await removeStaleMedia(supabase, [photo]);
-    await logMemberMediaChange(profileId, "photo", "removed");
-    setIndex(0);
-    setBusy(false);
-    await refreshProfileCompleteness(profileId);
-    router.refresh();
+    setNote("Removing photo…");
+    try {
+      const result = await removeOwnMedia(profileId, photo.id);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setAlbum((rows) => rows.filter((row) => row.id !== photo.id));
+      setIndex(0);
+      setLit(false);
+      router.refresh();
+    } finally {
+      setBusy(false);
+      setNote(null);
+    }
   }
 
   if (editable) {
@@ -188,10 +205,22 @@ export function AlbumViewer({
                         accept="image/jpeg,image/png,image/webp"
                         className="sr-only"
                         disabled={busy}
+                        onClick={(e) => {
+                          (e.currentTarget as HTMLInputElement).value = "";
+                        }}
                         onChange={(e) => void uploadFiles(e.target.files, photo)}
                       />
                     </label>
-                    <button type="button" className="album-tool" disabled={busy} onClick={() => void removePhoto(photo)}>
+                    <button
+                      type="button"
+                      className="album-tool"
+                      disabled={busy}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        void removePhoto(photo);
+                      }}
+                    >
                       Remove
                     </button>
                   </div>

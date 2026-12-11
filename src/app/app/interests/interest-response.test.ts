@@ -9,9 +9,18 @@ const mocks = vi.hoisted(() => ({
   audit: vi.fn(),
   revalidate: vi.fn(),
 }));
-vi.mock("@/lib/auth/session", () => ({ ensureAppUser: () => ({ id: "owner", role: "member" }) }));
+vi.mock("@/lib/auth/member-gate", () => ({
+  requireMemberGate: async () => ({
+    supabase: await mocks.createClient(),
+    me: { id: "owner", role: "member", active_profile_id: "mine" },
+  }),
+  loadMemberGate: async () => ({
+    ok: true as const,
+    supabase: await mocks.createClient(),
+    me: { id: "owner", role: "member", active_profile_id: "mine" },
+  }),
+}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient, createServiceClient: () => null }));
-vi.mock("@/lib/supabase/user-rest", () => ({ readSessionFromCookies: () => null }));
 vi.mock("./interest-data", () => ({ loadInterestBlocks: mocks.loadInterestBlocks }));
 vi.mock("@/lib/profile/house-ready", () => ({ loadHouseReady: mocks.loadHouseReady, viewerEmailVerified: () => true }));
 vi.mock("@/lib/notify/house-notice", () => ({ recordAndDeliverNotice: mocks.notice }));
@@ -35,7 +44,6 @@ function setup({
   const updates: { patch: Record<string, unknown>; filters: [string, string][] }[] = [];
   const threads = vi.fn();
   const db = {
-    auth: { getUser: () => ({ data: { user: { id: "owner" } } }) },
     from(table: string) {
       const filters: [string, string][] = [];
       let updated = false;

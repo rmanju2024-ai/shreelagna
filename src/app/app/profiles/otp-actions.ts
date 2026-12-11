@@ -1,14 +1,12 @@
 "use server";
 
-import { ensureAppUser } from "@/lib/auth/session";
+import { loadMemberGate } from "@/lib/auth/member-gate";
 import { digitsCode, hashOtp, makeOtpCode, OTP_RESEND_MS, OTP_TTL_MS, otpExpired, otpMatches } from "@/lib/notify/otp";
 import { toArattaiMobile } from "@/lib/notify/arattai";
 import { channelOperatorHint, notifyConfigured, sendChannelOtp } from "@/lib/notify/channel";
 import { isUniqueViolation, missingPayloadColumn } from "@/lib/profile/db-errors";
 import { findProfileUsingMobile, MOBILE_IN_USE } from "@/lib/profile/mobile-unique";
 import { writeAudit } from "@/lib/desk/audit";
-import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { readSessionFromCookies } from "@/lib/supabase/user-rest";
 import { revalidatePath } from "next/cache";
 
 export type OtpActionResult = { ok: true; preview?: string } | { ok: false; error: string };
@@ -16,16 +14,9 @@ export type OtpActionResult = { ok: true; preview?: string } | { ok: false; erro
 const PENDING_PURPOSE = "verify_mobile_ok";
 
 async function memberDb() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "Sign in again." };
-  const cookieSession = await readSessionFromCookies();
-  if (cookieSession) await supabase.auth.setSession(cookieSession);
-  const me = await ensureAppUser(supabase, user);
-  if (!me) return { error: "Sign in again." };
-  return { db: createServiceClient() ?? supabase, me };
+  const gate = await loadMemberGate();
+  if (!gate.ok) return { error: "Sign in again." };
+  return { db: gate.supabase, me: gate.me };
 }
 
 async function ownProfile(db: { from: (table: string) => any }, meId: string, profileId: string | null) {

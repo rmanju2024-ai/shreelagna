@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PROFILE_SETTINGS_COLUMNS, readProfileSettings, type SettingsSaveResult } from "@/lib/match/profile-settings";
 import { SettingsForm } from "./settings-form";
@@ -125,7 +125,9 @@ describe("Settings form", () => {
     expect(await screen.findByText("Settings saved.")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(mocks.save.mock.calls[1][1].get("contact_release_mode")).toBe("never");
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save settings" }).disabled).toBe(true);
+    await waitFor(() => {
+      expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save settings" }).disabled).toBe(true);
+    });
   });
 
   it("does not show fields the underlying schema cannot save", () => {

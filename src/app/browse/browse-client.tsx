@@ -572,7 +572,6 @@ export function BrowseClient({
                           aria-selected={selected}
                           aria-controls={`discover-panel-${item.id}`}
                           aria-label={`${item.label}${countLabel}. ${item.hint}`}
-                          title={item.hint}
                           tabIndex={selected ? 0 : -1}
                           className={`sx-tab is-3d is-${item.id}${selected ? " is-on" : ""}`}
                           data-tone={item.id}
@@ -594,7 +593,6 @@ export function BrowseClient({
                       aria-selected={filterSelected}
                       aria-controls="discover-panel-filter"
                       aria-label={`Advanced filter. ${viewMeta("custom").hint}`}
-                      title={viewMeta("custom").hint}
                       tabIndex={filterSelected ? 0 : -1}
                       className={`sx-tab is-3d sx-tab-filter is-filter${filterSelected ? " is-on" : ""}`}
                       data-tone="filter"

@@ -80,7 +80,6 @@ export function SafetyProfileControl({
             className={`safety-btn${icons ? " is-icon" : ""}`}
             onClick={() => setConfirming(true)}
             aria-label="Block"
-            title="Block"
             data-tip="Block"
             disabled={Boolean(flash)}
           >
@@ -90,7 +89,6 @@ export function SafetyProfileControl({
             className={`safety-btn${icons ? " is-icon" : ""}`}
             href={`/browse/${profileId}/report`}
             aria-label="Report"
-            title="Report"
             data-tip="Report"
           >
             {icons ? "⚑" : "⚑ Report"}

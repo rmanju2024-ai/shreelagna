@@ -1,6 +1,8 @@
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { alertHeadline, alertWhen } from "@/lib/match/alert-copy";
+import { alertOpenHref } from "@/lib/match/alert-open";
+import { effectiveInterestStatus } from "@/lib/match/interest-status";
 import { inboxPhotoVisible } from "@/lib/match/photo-privacy";
 import { displayFirstName } from "@/lib/profile/options";
 import { noticeProfileListed } from "@/lib/notify/house-notice";
@@ -95,12 +97,14 @@ export async function AlertsFeed() {
       return (data ?? []).map((row) => ({ ...row, hide_photo_until_accept: null }));
     }))).flat();
   };
-  const [visibleProfiles, { data: acceptedPairs }, blocked] = await Promise.all([
+  const [visibleProfiles, { data: interestPairs }, blocked] = await Promise.all([
     loadProfiles(),
     profileIds.length
-      ? supabase.from("interests").select("from_profile_id, to_profile_id").eq("status", "accepted")
+      ? supabase.from("interests").select("from_profile_id, to_profile_id, status, created_at")
         .or(`from_profile_id.eq.${working.id},to_profile_id.eq.${working.id}`)
-      : Promise.resolve({ data: [] as { from_profile_id: string; to_profile_id: string }[] }),
+      : Promise.resolve({
+          data: [] as { from_profile_id: string; to_profile_id: string; status: string; created_at: string }[],
+        }),
     loadBlockedProfileIds(media, [working.id]),
   ]);
   const allowed = new Set(
@@ -113,9 +117,16 @@ export async function AlertsFeed() {
     visibleProfiles.map((row) => [String(row.id), String(row.subject_full_name ?? "")]),
   );
   const owned = new Set(working.listed.map(({ id }) => id));
-  const accepted = new Set((acceptedPairs ?? []).map((row) =>
-    row.from_profile_id === working.id ? row.to_profile_id : row.from_profile_id
-  ));
+  const accepted = new Set<string>();
+  const closedPeers = new Set<string>();
+  for (const row of interestPairs ?? []) {
+    const peer = row.from_profile_id === working.id ? row.to_profile_id : row.from_profile_id;
+    if (!peer || peer === working.id) continue;
+    const status = effectiveInterestStatus(row.status, row.created_at);
+    if (status === "accepted") accepted.add(peer);
+    // Declined / deleted: keep the alert history, but do not reopen that profile from Alerts.
+    if (status === "declined" || status === "deleted") closedPeers.add(peer);
+  }
   const photoAllowed = new Set(visibleProfiles.filter((row) => inboxPhotoVisible({
     status: row.status,
     own: owned.has(row.id),
@@ -146,6 +157,11 @@ export async function AlertsFeed() {
           : note.match_profile_id
             ? profileOpenHref(note.match_profile_id, "alerts")
             : null;
+        const gatedHref = alertOpenHref({
+          href: rawHref,
+          matchProfileId: note.match_profile_id,
+          closedPeerIds: closedPeers,
+        });
         return {
           id: note.id,
           unread: !note.read_at,
@@ -154,7 +170,7 @@ export async function AlertsFeed() {
           when: alertWhen(note.created_at),
           createdAt: note.created_at,
           photo: publicMediaUrl(photoMap.get(note.match_profile_id ?? "")),
-          href: matchingLocked ? alertHrefWhenMatchingLocked(rawHref) : rawHref,
+          href: matchingLocked ? alertHrefWhenMatchingLocked(gatedHref) : gatedHref,
           kind: note.kind,
         };
       })}

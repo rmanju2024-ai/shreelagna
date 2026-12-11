@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { isBrowseProfilePath } from "@/lib/nav/scroll-policy";
 import { btnGhost } from "@/lib/ui/classes";
+import { isAuthDeadEndPath } from "@/lib/ui/dismiss";
 import { useIsClient } from "@/lib/ui/use-is-client";
 import {
   freezeDiscoverPort,
@@ -43,9 +44,12 @@ export function ProfilePeek({ children }: { children: ReactNode }) {
 
     window.setTimeout(() => {
       unfreezeDiscoverPort(y);
-      if (!isBrowseProfilePath(window.location.pathname)) return;
-      router.replace(fallback, { scroll: false });
-      unfreezeDiscoverPort(y);
+      const now = `${window.location.pathname}${window.location.search}`;
+      // Still on the profile, or bounced onto /login from OAuth history — leave safely.
+      if (isBrowseProfilePath(window.location.pathname) || isAuthDeadEndPath(now)) {
+        router.replace(fallback || "/browse", { scroll: false });
+        unfreezeDiscoverPort(y);
+      }
     }, 260);
   };
 

@@ -932,6 +932,17 @@ a.sx-tab.is-3d.sx-tab-filter {
   background: linear-gradient(180deg, #7a2a2a, #5c1818);
   color: #fff7f2;
 }
+.inbox-event-box {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.35rem 0 0;
+  min-width: 0;
+}
+.inbox-event-box .sx-event,
+.inbox-event-box .sx-interest-tip,
+.inbox-event-box .inbox-reason {
+  margin: 0;
+}
 .sx-event {
   margin: 0.35rem 0 0;
   padding: 0.32rem 0.5rem;
@@ -2474,22 +2485,26 @@ a.sx-tab.is-3d.sx-tab-filter {
 }
 .sx-interest-tip,
 .pv-interest-tip {
-  display: none;
   margin: 0.35rem 0 0;
-  padding: 0.35rem 0.5rem;
+  padding: 0.4rem 0.55rem;
   border-radius: 0.55rem;
-  background: #fef3c7;
-  color: #713f12;
+  border: 1px solid rgb(184 137 76 / 35%);
+  background: linear-gradient(180deg, #fff8e7, #f6e4c0);
+  color: #6f1d1b;
   font-size: 0.78rem;
   font-weight: 700;
   line-height: 1.35;
+  text-align: center;
 }
-.sx-card:hover .sx-interest-tip,
-.sx-card:focus-within .sx-interest-tip,
-.inbox-profile:hover .sx-interest-tip,
-.inbox-profile:focus-within .sx-interest-tip,
-.pv-shell .pv-hero:hover .pv-interest-tip,
-.pv-shell .pv-hero:focus-within .pv-interest-tip {
+/* Interests cards: expiry stays in the card box — never a hover tooltip. */
+.inbox-card .sx-interest-tip,
+.inbox-card-face .sx-interest-tip,
+.inbox-profile .sx-interest-tip {
+  display: block;
+}
+/* Discover/profile hero can keep a quieter idle state, still not a native tooltip. */
+.sx-card:not(.inbox-card):not(.inbox-profile) .sx-interest-tip,
+.pv-interest-tip {
   display: block;
 }
 .pv-shell .pv-hero {

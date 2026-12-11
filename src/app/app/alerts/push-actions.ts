@@ -1,9 +1,8 @@
 "use server";
 
-import { ensureAppUser } from "@/lib/auth/session";
+import { loadMemberGate } from "@/lib/auth/member-gate";
 import { vapidConfigured, vapidPublicKey } from "@/lib/notify/web-push";
-import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { readSessionFromCookies } from "@/lib/supabase/user-rest";
+import { createServiceClient } from "@/lib/supabase/server";
 
 export async function getPushClientConfig(): Promise<{ publicKey: string }> {
   return { publicKey: vapidConfigured() ? vapidPublicKey() : "" };
@@ -14,16 +13,9 @@ export type PushActionResult = { ok: true } | { ok: false; error: string };
 type PushKeys = { endpoint: string; p256dh: string; auth: string; userAgent?: string };
 
 async function memberDb() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "Sign in again." };
-  const cookieSession = await readSessionFromCookies();
-  if (cookieSession) await supabase.auth.setSession(cookieSession);
-  const me = await ensureAppUser(supabase, user);
-  if (!me) return { error: "Sign in again." };
-  return { db: supabase, me };
+  const gate = await loadMemberGate();
+  if (!gate.ok) return { error: "Sign in again." };
+  return { db: gate.supabase, me: gate.me };
 }
 
 export async function getPushSubscriptionStatus(endpoint: string): Promise<

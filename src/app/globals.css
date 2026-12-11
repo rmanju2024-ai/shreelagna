@@ -4839,25 +4839,40 @@ a.card-premium:hover,
 .album-slot-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
+  gap: 0.35rem;
   justify-content: center;
 }
 
 .album-slot-actions .album-tool {
-  min-height: 1.7rem;
-  padding: 0.2rem 0.45rem;
-  font-size: 0.68rem;
+  min-height: 2rem;
+  min-width: 4.25rem;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.72rem;
+  touch-action: manipulation;
 }
 
 @media (max-width: 720px) {
   .album-slots {
-    grid-template-columns: repeat(2, minmax(0, 5.75rem));
-    max-width: 13rem;
+    grid-template-columns: repeat(2, minmax(0, 7.25rem));
+    max-width: 16rem;
     margin-inline: 0;
+    gap: 0.75rem;
   }
 
   .album-slot-stage.album-stage {
-    max-width: 5.75rem !important;
+    max-width: 7.25rem !important;
+  }
+
+  .album-slot-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .album-slot-actions .album-tool {
+    width: 100%;
+    justify-content: center;
+    min-height: 2.35rem;
+    font-size: 0.78rem;
   }
 }
 

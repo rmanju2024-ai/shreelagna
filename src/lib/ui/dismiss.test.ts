@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { discoverResultsReturnHref, dismissTo, profileLeaveTarget, profileOpenHref, withDiscoverResultsReturn, withProfileFrom } from "./dismiss";
+import { discoverResultsReturnHref, dismissTo, isAuthDeadEndPath, profileLeaveTarget, profileOpenHref, withDiscoverResultsReturn, withProfileFrom } from "./dismiss";
 
 describe("dismissTo", () => {
   it("goes back immediately when there is history", () => {
@@ -29,6 +29,32 @@ describe("dismissTo", () => {
     expect(router.back).toHaveBeenCalled();
     expect(router.replace).toHaveBeenCalledWith("/browse", { scroll: false });
     vi.unstubAllGlobals();
+  });
+
+  it("replaces with the fallback when back lands on login after OAuth", () => {
+    const location = { pathname: "/browse/abc", search: "" };
+    vi.stubGlobal("window", {
+      history: { length: 4 },
+      location,
+      setTimeout: (fn: () => void) => {
+        location.pathname = "/login";
+        location.search = "?next=%2Fbrowse%2Fabc";
+        fn();
+        return 0;
+      },
+    });
+    const router = { back: vi.fn(), replace: vi.fn() };
+    dismissTo(router as never, "/browse");
+    expect(router.back).toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith("/browse", { scroll: false });
+    vi.unstubAllGlobals();
+  });
+
+  it("treats login and auth callback paths as dead ends", () => {
+    expect(isAuthDeadEndPath("/login")).toBe(true);
+    expect(isAuthDeadEndPath("/login?next=%2Fbrowse")).toBe(true);
+    expect(isAuthDeadEndPath("/auth/callback")).toBe(true);
+    expect(isAuthDeadEndPath("/browse/abc")).toBe(false);
   });
 
   it("replaces with the fallback when there is no history", () => {

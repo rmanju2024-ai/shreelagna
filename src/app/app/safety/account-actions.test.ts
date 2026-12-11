@@ -5,9 +5,16 @@ const mocks = vi.hoisted(() => ({
   audit: vi.fn(),
   revalidate: vi.fn(),
 }));
-vi.mock("@/lib/auth/session", () => ({
-  getAuth: async () => ({ supabase: mocks.db, user: { id: "owner" } }),
-  ensureAppUser: async () => ({ id: "owner", active_profile_id: null, role: "member" }),
+vi.mock("@/lib/auth/member-gate", () => ({
+  requireMemberGate: async () => ({
+    supabase: mocks.db,
+    me: { id: "owner", active_profile_id: null, role: "member" },
+  }),
+  loadMemberGate: async () => ({
+    ok: true as const,
+    supabase: mocks.db,
+    me: { id: "owner", active_profile_id: null, role: "member" },
+  }),
 }));
 vi.mock("@/lib/profile/working-profile", () => ({
   requireWorkingProfile: async () => ({ id: "mine", listed: [{ id: "mine", status: "active" }] }),

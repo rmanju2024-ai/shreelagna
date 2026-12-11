@@ -12,7 +12,8 @@ const mocks = vi.hoisted(() => {
   };
   return {
     query,
-    client: { auth: { getUser: vi.fn() }, from: vi.fn(() => query) },
+    client: { from: vi.fn(() => query) },
+    requireMemberGate: vi.fn(),
     access: vi.fn(),
     plan: vi.fn(),
     audit: vi.fn(),
@@ -20,19 +21,22 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("@/lib/auth/session", () => ({ ensureAppUser: async () => ({ id: "owner", role: "member" }) }));
+vi.mock("@/lib/auth/member-gate", () => ({ requireMemberGate: mocks.requireMemberGate }));
 vi.mock("@/lib/desk/audit", () => ({ writeAudit: mocks.audit }));
 vi.mock("@/lib/membership/load", () => ({ fetchPlanByCode: mocks.plan, loadMembership: mocks.access }));
 vi.mock("@/lib/profile/working-profile", () => ({
   requireWorkingProfile: async () => ({ id: "working", listed: [{ id: "working" }] }),
 }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => mocks.client, createServiceClient: () => null }));
+vi.mock("@/lib/supabase/server", () => ({ createServiceClient: () => null }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));
 vi.mock("next/navigation", () => ({ redirect: (href: string) => { throw new Error(href); } }));
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.client.auth.getUser.mockResolvedValue({ data: { user: { id: "owner" } } });
+  mocks.requireMemberGate.mockResolvedValue({
+    supabase: mocks.client,
+    me: { id: "owner", role: "member" },
+  });
   mocks.plan.mockImplementation((_db, code) => SALE_PLANS.find((plan) => plan.code === code));
   mocks.access.mockResolvedValue({ live: false, planCode: "gold" });
 });

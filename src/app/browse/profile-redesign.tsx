@@ -916,7 +916,6 @@ export function ProfileRedesign(props: ProfileData) {
               type="button"
               className={`pv-ico-btn pv-short${listed ? " is-on" : ""}`}
               aria-label={listed ? "Shortlisted" : "Shortlist"}
-              title={listed ? "Shortlisted" : "Shortlist"}
               data-tip={listed ? "Shortlisted" : "Shortlist"}
               onClick={onShortlistClick}
             >

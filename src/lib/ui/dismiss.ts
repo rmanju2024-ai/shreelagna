@@ -1,5 +1,11 @@
 import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 
+/** Login/auth pages left in history after OAuth must not trap Close. */
+export function isAuthDeadEndPath(pathWithSearch: string) {
+  const path = pathWithSearch.split("?")[0] || "/";
+  return path === "/login" || path.startsWith("/auth/");
+}
+
 /** Close a popup or overlay immediately: prefer history back, then the fallback page. */
 export function dismissTo(router: AppRouterInstance, fallback: string) {
   if (typeof window === "undefined") {
@@ -10,7 +16,9 @@ export function dismissTo(router: AppRouterInstance, fallback: string) {
   if (window.history.length > 1) {
     router.back();
     window.setTimeout(() => {
-      if (`${window.location.pathname}${window.location.search}` === here) {
+      const now = `${window.location.pathname}${window.location.search}`;
+      // After re-login, back() often lands on /login?next=… — treat as failure.
+      if (now === here || isAuthDeadEndPath(now)) {
         router.replace(fallback, { scroll: false });
       }
     }, 120);

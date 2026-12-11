@@ -3,9 +3,18 @@ import { savePrivacy, saveProfileSettings } from "@/app/app/match/actions";
 import { PROFILE_SETTINGS_COLUMNS } from "@/lib/match/profile-settings";
 
 const mocks = vi.hoisted(() => ({ createClient: vi.fn(), audit: vi.fn(), revalidate: vi.fn() }));
-vi.mock("@/lib/auth/session", () => ({ ensureAppUser: () => ({ id: "owner", role: "member" }) }));
+vi.mock("@/lib/auth/member-gate", () => ({
+  requireMemberGate: async () => ({
+    supabase: await mocks.createClient(),
+    me: { id: "owner", role: "member", active_profile_id: "mine" },
+  }),
+  loadMemberGate: async () => ({
+    ok: true as const,
+    supabase: await mocks.createClient(),
+    me: { id: "owner", role: "member", active_profile_id: "mine" },
+  }),
+}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient, createServiceClient: () => null }));
-vi.mock("@/lib/supabase/user-rest", () => ({ readSessionFromCookies: () => null }));
 vi.mock("@/lib/desk/audit", () => ({ writeAudit: mocks.audit }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));
 vi.mock("next/navigation", () => ({ redirect: (href: string) => { throw new Error(href); } }));
@@ -24,7 +33,6 @@ function setup({
   const reads: string[][] = [];
   const writes: { payload: Record<string, unknown>; filters: [string, string][] }[] = [];
   mocks.createClient.mockResolvedValue({
-    auth: { getUser: () => ({ data: { user: { id: "auth-owner" } } }) },
     from(table: string) {
       expect(table).toBe("profiles");
       const filters: [string, string][] = [];

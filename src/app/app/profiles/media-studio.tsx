@@ -3,12 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
-import { logMemberMediaChange, refreshProfileCompleteness, saveIntroChoice } from "@/app/app/profiles/actions";
+import { logMemberMediaChange, refreshProfileCompleteness, removeOwnMedia, saveIntroChoice } from "@/app/app/profiles/actions";
 import { MAX_INTRO_SECONDS } from "@/lib/profile/caps";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 import { MediaMark } from "@/app/app/profiles/media-mark";
 import { SITE_BRAND } from "@/lib/brand";
-import { removeStaleMedia } from "@/lib/media/discard-stale";
 import { stampVideoFile } from "@/lib/media/stamp-video";
 import { MediaBusy, yieldToPaint } from "@/components/media-busy";
 
@@ -477,9 +476,24 @@ export function IntroStudio({
         .eq("profile_id", profileId)
         .eq("kind", kind)
         .neq("id", ins.data.id);
-      await removeStaleMedia(supabase, leftovers ?? []);
-      if (previous?.id && previous.id !== "local" && previous.storage_path && previous.id !== ins.data.id) {
-        await removeStaleMedia(supabase, [previous]);
+      for (const leftover of leftovers ?? []) {
+        if (!leftover?.id) continue;
+        const cleared = await removeOwnMedia(profileId, leftover.id);
+        if (!cleared.ok) {
+          setError(cleared.error || "The new file saved, but an older one could not be cleared.");
+        }
+      }
+      if (
+        previous?.id
+        && previous.id !== "local"
+        && previous.storage_path
+        && previous.id !== ins.data.id
+        && !(leftovers ?? []).some((row) => row.id === previous.id)
+      ) {
+        const cleared = await removeOwnMedia(profileId, previous.id);
+        if (!cleared.ok) {
+          setError(cleared.error || "The new file saved, but the previous one could not be cleared.");
+        }
       }
       if (kind === "video") setClipVideo(ins.data);
       else setClipAudio(ins.data);
@@ -583,8 +597,17 @@ export function IntroStudio({
   }, [recording, elapsed]);
 
   async function remove(item: Clip) {
-    if (!editable) return;
+    if (!editable || busy) return;
     setBusy(true);
+    setError(null);
+    if (item.id !== "local" && item.storage_path) {
+      const result = await removeOwnMedia(profileId, item.id);
+      if (!result.ok) {
+        setError(result.error);
+        setBusy(false);
+        return;
+      }
+    }
     if (item.kind === "audio" || offer === "audio") setClipAudio(null);
     else setClipVideo(null);
     setPreview((prev) => {
@@ -593,10 +616,6 @@ export function IntroStudio({
     });
     onCleared?.();
     void refreshProfileCompleteness(profileId);
-    if (item.id !== "local" && item.storage_path) {
-      await removeStaleMedia(supabase, [item]);
-      await logMemberMediaChange(profileId, item.kind === "audio" ? "audio" : "video", "removed");
-    }
     setBusy(false);
   }
 

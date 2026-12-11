@@ -1,12 +1,10 @@
+import { getAuth } from "@/lib/auth/session";
 import { isStalePending } from "@/lib/match/interest-status";
-import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 
 /** House cleanup for stale pending interests. Requires a signed-in member session. */
 export async function expireStaleInterestsForMember(profileId?: string) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user } = await getAuth();
   if (!user) return;
 
   const db = createServiceClient();

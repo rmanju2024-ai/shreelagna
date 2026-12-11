@@ -2,6 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
+import { loadMemberGate, requireMemberGate } from "@/lib/auth/member-gate";
 import { findOwnProfile, listOwnProfiles } from "@/lib/profile/own-profile";
 import { canAddProfile } from "@/lib/profile/caps";
 import { isUniqueViolation, missingPayloadColumn, saveErrorMessage } from "@/lib/profile/db-errors";
@@ -41,7 +42,7 @@ import { digitsOnly } from "@/lib/notify/phone";
 import { complimentaryPaidProfileAccess, pairPlanLive } from "@/lib/membership/access";
 import { loadInterestQuota, loadMembership, loadMembershipForProfile } from "@/lib/membership/load";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { readSessionFromCookies, restInsertProfile } from "@/lib/supabase/user-rest";
+import { restInsertProfile } from "@/lib/supabase/user-rest";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
@@ -63,21 +64,13 @@ function deskPeopleEditReturn(formData: FormData, profileId: string, extra: Reco
 }
 
 async function requireMember() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=/app");
-  const cookieSession = await readSessionFromCookies();
-  if (cookieSession) {
-    await supabase.auth.setSession(cookieSession);
-  }
-  const me = await ensureAppUser(supabase, user);
-  if (!me) redirect("/login?error=account");
-  const accessToken =
-    cookieSession?.access_token ?? (await supabase.auth.getSession()).data.session?.access_token;
-  const admin = createServiceClient();
-  return { supabase: admin ?? supabase, user, me, accessToken, usingService: Boolean(admin) };
+  return requireMemberGate("/app");
+}
+
+/** Soft auth for interactive client actions — never bounce the browser to /login. */
+async function requireMemberSoft() {
+  const gate = await loadMemberGate();
+  return gate.ok ? gate : null;
 }
 
 async function loadEditableProfile(
@@ -750,7 +743,9 @@ export async function sendInterest(formData: FormData): Promise<{
   limit?: number | null;
   dailyLeft?: number | null;
 }> {
-  const { supabase, me } = await requireMember();
+  const gate = await requireMemberSoft();
+  if (!gate) return { ok: false, error: "auth" };
+  const { supabase, me } = gate;
   const toId = String(formData.get("to_profile_id") ?? "");
   if (!toId || !me.active_profile_id) return { ok: false, error: "need_profile" };
 
@@ -1191,14 +1186,16 @@ export async function setIntroShown(profileId: string, shown: "about" | "video" 
 }
 
 export async function logMemberMediaChange(profileId: string, kind: "photo" | "video" | "audio", what: "added" | "replaced" | "removed") {
-  const { supabase, me } = await requireMember();
-  const mine = await loadEditableProfile(supabase, me, profileId);
+  // Soft gate — never bounce the album editor to /login mid-upload.
+  const gate = await loadMemberGate();
+  if (!gate.ok) return;
+  const mine = await loadEditableProfile(gate.supabase, gate.me, profileId);
   if (!mine) return;
   const field = kind === "photo" ? "Photo" : kind === "video" ? "Video" : "Voice";
-  const by = isStaffRole(me.role) ? "staff" : "member";
+  const by = isStaffRole(gate.me.role) ? "staff" : "member";
   await writeAudit({
-    actorUserId: me.id,
-    actorRole: me.role,
+    actorUserId: gate.me.id,
+    actorRole: gate.me.role,
     action: "profile.change",
     entityType: "profile",
     entityId: profileId,
@@ -1210,14 +1207,93 @@ export async function logMemberMediaChange(profileId: string, kind: "photo" | "v
   if (by === "staff") refreshDesk(["/desk/people", "/desk/profiles", "/desk/audit", `/app/profiles/${profileId}`]);
 }
 
+/**
+ * Reliable Remove for album photos / intro clips.
+ * Runs on the server (service client when available) so browser storage RLS
+ * and silent zero-row deletes cannot leave the old file on screen.
+ */
+export async function removeOwnMedia(
+  profileId: string,
+  mediaId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const gate = await loadMemberGate();
+  if (!gate.ok) return { ok: false, error: "Sign in again to change this media." };
+  if (!profileId || !mediaId || mediaId === "local") {
+    return { ok: false, error: "That file could not be found." };
+  }
+  const mine = await loadEditableProfile(gate.supabase, gate.me, profileId);
+  if (!mine) return { ok: false, error: "You cannot edit this profile right now." };
+
+  const { data: row, error: readError } = await gate.supabase
+    .from("media")
+    .select("id, storage_path, kind, is_primary")
+    .eq("id", mediaId)
+    .eq("profile_id", profileId)
+    .maybeSingle();
+  if (readError) return { ok: false, error: "This file could not be checked just now. Please try again." };
+  if (!row) return { ok: false, error: "That file was already removed." };
+
+  const { data: deleted, error: deleteError } = await gate.supabase
+    .from("media")
+    .delete()
+    .eq("id", mediaId)
+    .eq("profile_id", profileId)
+    .select("id");
+  if (deleteError || !deleted?.length) {
+    return { ok: false, error: "This file could not be removed. Please try again." };
+  }
+
+  if (row.kind === "photo" && row.is_primary) {
+    const { data: next } = await gate.supabase
+      .from("media")
+      .select("id")
+      .eq("profile_id", profileId)
+      .eq("kind", "photo")
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (next?.id) {
+      await gate.supabase.from("media").update({ is_primary: true }).eq("id", next.id).eq("profile_id", profileId);
+    }
+  }
+
+  if (row.storage_path) {
+    const storage = createServiceClient() ?? gate.supabase;
+    await storage.storage.from("profile-media").remove([String(row.storage_path)]);
+  }
+
+  const field = row.kind === "photo" ? "Photo" : row.kind === "video" ? "Video" : "Voice";
+  const by = isStaffRole(gate.me.role) ? "staff" : "member";
+  await writeAudit({
+    actorUserId: gate.me.id,
+    actorRole: gate.me.role,
+    action: "profile.change",
+    entityType: "profile",
+    entityId: profileId,
+    metadata: { by, changes: [{ field, from: "—", to: "Removed" }] },
+  });
+  if (by === "staff") refreshDesk(["/desk/people", "/desk/profiles", "/desk/audit", `/app/profiles/${profileId}`]);
+
+  await writeCompleteness(gate.supabase, profileId, Boolean(gate.me.email_otp_verified_at), {
+    contentChanged: !isStaffRole(gate.me.role),
+    actorUserId: gate.me.id,
+    actorRole: gate.me.role,
+  });
+  revalidatePath("/app");
+  revalidatePath(`/app/profiles/${profileId}`);
+  revalidatePath("/desk/profiles");
+  return { ok: true };
+}
+
 export async function refreshProfileCompleteness(profileId: string) {
-  const { supabase, me } = await requireMember();
-  const data = await loadEditableProfile(supabase, me, profileId);
+  const gate = await loadMemberGate();
+  if (!gate.ok) return;
+  const data = await loadEditableProfile(gate.supabase, gate.me, profileId);
   if (!data) return;
-  await writeCompleteness(supabase, profileId, Boolean(me.email_otp_verified_at), {
-    contentChanged: !isStaffRole(me.role),
-    actorUserId: me.id,
-    actorRole: me.role,
+  await writeCompleteness(gate.supabase, profileId, Boolean(gate.me.email_otp_verified_at), {
+    contentChanged: !isStaffRole(gate.me.role),
+    actorUserId: gate.me.id,
+    actorRole: gate.me.role,
   });
   revalidatePath("/app");
   revalidatePath(`/app/profiles/${profileId}`);

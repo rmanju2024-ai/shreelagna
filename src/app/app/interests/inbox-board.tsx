@@ -178,7 +178,6 @@ export function InboxBoard({
                     aria-selected={selected}
                     aria-controls={`interests-panel-${id}`}
                     aria-label={`${item.label}${countLabel}. ${item.meaning}`}
-                    title={item.meaning}
                     tabIndex={selected ? 0 : -1}
                     className={`sx-tab is-3d is-${id}${selected ? " is-on" : ""}`}
                     data-tone={id}
@@ -441,11 +440,17 @@ function CardFace({
             {[note.status, note.when, note.reason].filter(Boolean).join(" · ")}
           </p>
         ) : null}
-        {event ? <p className={`sx-event${note.status?.toLowerCase() === "expired" ? " is-expired" : ""}`}>{event}</p> : null}
-        {note.reason && (!closed || memberHistory) ? (
-          <p className={note.status?.toLowerCase() === "expired" || closed ? "inbox-reason" : "sx-interest-tip"}>
-            {note.reason}
-          </p>
+        {event || (note.reason && (!closed || memberHistory)) ? (
+          <div className="inbox-event-box">
+            {event ? (
+              <p className={`sx-event${note.status?.toLowerCase() === "expired" ? " is-expired" : ""}`}>{event}</p>
+            ) : null}
+            {note.reason && (!closed || memberHistory) ? (
+              <p className={note.status?.toLowerCase() === "expired" || closed ? "inbox-reason" : "sx-interest-tip"}>
+                {note.reason}
+              </p>
+            ) : null}
+          </div>
         ) : null}
         {actions ? <div className="inbox-actions sx-actions">{actions}</div> : null}
       </div>

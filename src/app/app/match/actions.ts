@@ -1,6 +1,6 @@
 "use server";
 
-import { ensureAppUser } from "@/lib/auth/session";
+import { loadMemberGate, requireMemberGate } from "@/lib/auth/member-gate";
 import { writeAudit } from "@/lib/desk/audit";
 import { recordAndDeliverNotice } from "@/lib/notify/house-notice";
 import { missingPayloadColumn, isMissingColumnError } from "@/lib/profile/db-errors";
@@ -18,25 +18,20 @@ import { previewText } from "@/lib/match/chat-ui";
 import { loadInterestBlocks } from "@/app/app/interests/interest-data";
 import { interestResponseHref } from "@/app/app/interests/interest-feedback";
 import { safeNextPath } from "@/lib/auth/safe-next";
-import { createClient, createServiceClient } from "@/lib/supabase/server";
-import { readSessionFromCookies } from "@/lib/supabase/user-rest";
+import { createServiceClient } from "@/lib/supabase/server";
 import { profileOpenHref } from "@/lib/ui/dismiss";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 
 async function requireMember() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=/app");
-  const cookieSession = await readSessionFromCookies();
-  if (cookieSession) await supabase.auth.setSession(cookieSession);
-  const me = await ensureAppUser(supabase, user);
-  if (!me) redirect("/login?error=account");
-  const admin = createServiceClient();
-  return { supabase: admin ?? supabase, me };
+  return requireMemberGate("/app");
+}
+
+/** Soft auth for client peek/settings — never bounce the browser to /login. */
+async function requireMemberSoft() {
+  const gate = await loadMemberGate();
+  return gate.ok ? gate : null;
 }
 
 function orderedPair(a: string, b: string): [string, string] {
@@ -214,7 +209,9 @@ export async function saveProfileSettings(
 }
 
 async function updateProfileSettings(formData: FormData, privacyOnly = false): Promise<SettingsSaveResult> {
-  const { supabase, me } = await requireMember();
+  const gate = await requireMemberSoft();
+  if (!gate) return { kind: "error", message: "Sign in again to save settings." };
+  const { supabase, me } = gate;
   const profileId = formData.get("profile_id");
   const saveError = { kind: "error", message: "Settings could not be saved. Please try again." } as const;
   const conflict = { kind: "error", message: "This profile’s listing status changed. Reload Settings and try again." } as const;
@@ -281,7 +278,9 @@ export async function sendPeekChat(formData: FormData) {
 }
 
 export async function markPeekRead(formData: FormData) {
-  const { supabase, me } = await requireMember();
+  const gate = await requireMemberSoft();
+  if (!gate) return { ok: false };
+  const { supabase, me } = gate;
   const threadId = String(formData.get("thread_id") ?? "");
   const toId = String(formData.get("to_profile_id") ?? "");
   if (!threadId || !me.active_profile_id) return { ok: false };
@@ -315,12 +314,14 @@ export async function markPeekRead(formData: FormData) {
 }
 
 async function postChatMessage(formData: FormData) {
-  const { supabase, me } = await requireMember();
   const next = String(formData.get("next") ?? "").trim();
   const toId = String(formData.get("to_profile_id") ?? "");
   const body = String(formData.get("body") ?? "").trim();
   let threadId = String(formData.get("thread_id") ?? "");
   const bounce = safeNextPath(next, toId ? `/browse/${toId}` : "/app/chat");
+  const gate = await requireMemberSoft();
+  if (!gate) return { ok: false as const, bounce, threadId: threadId || null, error: "auth" as const };
+  const { supabase, me } = gate;
   if (body.length < 1) return { ok: false as const, bounce, threadId: threadId || null };
   const { id: workingId } = await requireWorkingProfile(supabase, me);
   if (!threadId && toId) {

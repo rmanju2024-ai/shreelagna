@@ -68,6 +68,28 @@ describe("Likes sections", () => {
     expect(screen.getAllByText("Name n0").length).toBeGreaterThan(0);
   });
 
+  it("shows expiry in the card box without needing hover", () => {
+    render(
+      <InboxBoard
+        only="received"
+        received={[
+          {
+            ...note("jay"),
+            when: "11 Dec 2026 · 4:00 pm IST",
+            reason: "Expires in 50 days if there is no reply.",
+          },
+        ]}
+        sent={[]}
+        accepted={[]}
+        history={[]}
+      />,
+    );
+    const tip = screen.getByText(/Expires in 50 days if there is no reply/i);
+    expect(tip.classList.contains("sx-interest-tip")).toBe(true);
+    expect(tip.closest(".inbox-event-box")).toBeTruthy();
+    expect(screen.getByText(/11 Dec 2026 · 4:00 pm IST/i).closest(".inbox-event-box")).toBeTruthy();
+  });
+
   it("keeps Accepted cards free of repeated status copy", () => {
     render(
       <InboxBoard

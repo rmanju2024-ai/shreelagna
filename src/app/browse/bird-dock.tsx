@@ -378,6 +378,7 @@ export function BirdDock({
   }
 
   function sparkErrorCopy(code: string | undefined) {
+    if (code === "auth") return "Your session timed out. Sign in again, then send the request.";
     if (code === "incomplete") return "Finish your profile first, then send the request.";
     if (code === "mobile") return "Verify your mobile number first.";
     if (code === "plan") return planLapsed ? "Renew your licence to send a request." : "A live plan is needed to send a request.";

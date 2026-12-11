@@ -14,13 +14,18 @@ const mocks = vi.hoisted(() => ({
   displayFirstName: vi.fn(),
   revalidate: vi.fn(),
   after: vi.fn(),
-  ensureAppUser: vi.fn(),
-  readSession: vi.fn(),
+  loadMemberGate: vi.fn(),
 }));
 
-vi.mock("@/lib/auth/session", () => ({ ensureAppUser: mocks.ensureAppUser }));
+vi.mock("@/lib/auth/member-gate", () => ({
+  loadMemberGate: mocks.loadMemberGate,
+  requireMemberGate: async () => {
+    const gate = await mocks.loadMemberGate();
+    if (!gate?.ok) throw new Error("/login?next=%2Fapp");
+    return gate;
+  },
+}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient, createServiceClient: mocks.createServiceClient }));
-vi.mock("@/lib/supabase/user-rest", () => ({ readSessionFromCookies: mocks.readSession }));
 vi.mock("@/lib/profile/working-profile", () => ({ requireWorkingProfile: mocks.requireWorkingProfile }));
 vi.mock("@/lib/membership/load", () => ({ loadMembership: mocks.loadMembership }));
 vi.mock("@/lib/profile/house-ready", () => ({ loadHouseReady: mocks.loadHouseReady, viewerEmailVerified: mocks.viewerEmailVerified }));
@@ -45,9 +50,6 @@ function buildSupabaseStub(args: {
 }) {
   const { threadId, mineId, otherId, frozen = false } = args;
   return {
-    auth: {
-      getUser: async () => ({ data: { user: { id: "owner" } } }),
-    },
     from(table: string) {
       if (table === "threads") {
         return {
@@ -153,10 +155,14 @@ describe("Chat corner cache refresh (revalidatePath on happy/unhappy)", () => {
     mocks.chatReceivedCopy.mockReturnValue({ kind: "chat", title: "Chat", body: "Body" });
     mocks.previewText.mockReturnValue("Preview");
     mocks.displayFirstName.mockImplementation((s: string) => s);
-    mocks.ensureAppUser.mockResolvedValue({ id: "owner", role: "member" });
-    mocks.readSession.mockResolvedValue(null);
     mocks.after.mockImplementation((fn: () => Promise<void>) => void fn());
-    mocks.createClient.mockResolvedValue(buildSupabaseStub({ threadId, mineId, otherId }));
+    const supabase = buildSupabaseStub({ threadId, mineId, otherId });
+    mocks.createClient.mockResolvedValue(supabase);
+    mocks.loadMemberGate.mockResolvedValue({
+      ok: true,
+      supabase,
+      me: { id: "owner", role: "member", active_profile_id: mineId },
+    });
 
     mocks.revalidate.mockClear();
     const res = await sendPeekChat(
@@ -184,11 +190,15 @@ describe("Chat corner cache refresh (revalidatePath on happy/unhappy)", () => {
     mocks.chatReceivedCopy.mockReturnValue({ kind: "chat", title: "Chat", body: "Body" });
     mocks.previewText.mockReturnValue("Preview");
     mocks.displayFirstName.mockImplementation((s: string) => s);
-    mocks.ensureAppUser.mockResolvedValue({ id: "owner", role: "member" });
-    mocks.readSession.mockResolvedValue(null);
     mocks.after.mockImplementation((fn: () => Promise<void>) => void fn());
 
-    mocks.createClient.mockResolvedValue(buildSupabaseStub({ threadId: "t1", mineId: "m1", otherId: "o1" }));
+    const supabase = buildSupabaseStub({ threadId: "t1", mineId: "m1", otherId: "o1" });
+    mocks.createClient.mockResolvedValue(supabase);
+    mocks.loadMemberGate.mockResolvedValue({
+      ok: true,
+      supabase,
+      me: { id: "owner", role: "member", active_profile_id: "m1" },
+    });
 
     mocks.revalidate.mockClear();
     const res = await sendPeekChat(
@@ -214,13 +224,20 @@ describe("Chat corner cache refresh (revalidatePath on happy/unhappy)", () => {
     mocks.chatReceivedCopy.mockReturnValue({ kind: "chat", title: "Chat", body: "Body" });
     mocks.previewText.mockReturnValue("Preview");
     mocks.displayFirstName.mockImplementation((s: string) => s);
-    mocks.ensureAppUser.mockResolvedValue({ id: "owner", role: "member" });
-    mocks.readSession.mockResolvedValue(null);
     mocks.after.mockImplementation((fn: () => Promise<void>) => void fn());
 
-    mocks.createClient.mockResolvedValue(
-      buildSupabaseStub({ threadId: "t-frozen", mineId: "m-frozen", otherId: "o-frozen", frozen: true }),
-    );
+    const supabase = buildSupabaseStub({
+      threadId: "t-frozen",
+      mineId: "m-frozen",
+      otherId: "o-frozen",
+      frozen: true,
+    });
+    mocks.createClient.mockResolvedValue(supabase);
+    mocks.loadMemberGate.mockResolvedValue({
+      ok: true,
+      supabase,
+      me: { id: "owner", role: "member", active_profile_id: "m-frozen" },
+    });
 
     mocks.revalidate.mockClear();
     const res = await sendPeekChat(

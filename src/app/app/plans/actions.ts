@@ -1,11 +1,11 @@
 "use server";
 
-import { ensureAppUser } from "@/lib/auth/session";
+import { requireMemberGate } from "@/lib/auth/member-gate";
 import { writeAudit } from "@/lib/desk/audit";
 import { isPlanCode } from "@/lib/membership/catalog";
 import { fetchPlanByCode, loadMembership } from "@/lib/membership/load";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
-import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -15,13 +15,7 @@ function refresh() {
 }
 
 export async function requestPlan(formData: FormData) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=/app/plans");
-  const me = await ensureAppUser(supabase, user);
-  if (!me) redirect("/login?error=account");
+  const { supabase, me } = await requireMemberGate("/app/plans");
   if (me.role === "admin" || me.role === "service") redirect("/app/plans");
 
   const code = String(formData.get("plan") ?? "");

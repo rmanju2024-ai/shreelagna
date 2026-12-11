@@ -1,12 +1,11 @@
 "use client";
 
-import { logMemberMediaChange, refreshProfileCompleteness } from "@/app/app/profiles/actions";
+import { logMemberMediaChange, refreshProfileCompleteness, removeOwnMedia } from "@/app/app/profiles/actions";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { SITE_BRAND } from "@/lib/brand";
 import { stampPhotoFile } from "@/lib/media/stamp-photo";
-import { removeStaleMedia } from "@/lib/media/discard-stale";
 import { canAddPhoto, MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 import { btnGhost, cardClass } from "@/lib/ui/classes";
 import { MediaBusy, yieldToPaint } from "@/components/media-busy";
@@ -31,12 +30,17 @@ export function PhotoManager({
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dropOver, setDropOver] = useState(false);
+  const [album, setAlbum] = useState(photos);
   const supabase = createClient();
   const publicBase = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/profile-media/`;
 
+  useEffect(() => {
+    setAlbum(photos);
+  }, [photos]);
+
   async function onFiles(files: FileList | null) {
     if (!files?.length) return;
-    if (!canAddPhoto(photos.length)) {
+    if (!canAddPhoto(album.length)) {
       setError(`Maximum ${MAX_PHOTOS_PER_PROFILE} photos.`);
       return;
     }
@@ -45,7 +49,7 @@ export function PhotoManager({
     setNote("Preparing your photograph…");
     await yieldToPaint();
     try {
-      const remaining = MAX_PHOTOS_PER_PROFILE - photos.length;
+      const remaining = MAX_PHOTOS_PER_PROFILE - album.length;
       const picked = [...files].slice(0, remaining);
       for (const file of picked) {
         if (!file.type.startsWith("image/")) {
@@ -71,7 +75,7 @@ export function PhotoManager({
           kind: "photo",
           status: "pending",
           storage_path: path,
-          is_primary: photos.length === 0,
+          is_primary: album.length === 0,
           byte_size: stamped.size,
         });
         if (ins.error) {
@@ -118,7 +122,7 @@ export function PhotoManager({
         kind: "photo",
         status: "pending",
         storage_path: path,
-        is_primary: photos[0]?.id === photo.id,
+        is_primary: album[0]?.id === photo.id,
         byte_size: stamped.size,
       });
       if (ins.error) {
@@ -126,7 +130,12 @@ export function PhotoManager({
         setError(ins.error.message);
         return;
       }
-      await removeStaleMedia(supabase, [photo]);
+      setNote("Removing the previous photograph…");
+      const cleared = await removeOwnMedia(profileId, photo.id);
+      if (!cleared.ok) {
+        setError(cleared.error || "The new photo saved, but the old one could not be cleared.");
+        return;
+      }
       await logMemberMediaChange(profileId, "photo", "replaced");
       router.refresh();
       await refreshProfileCompleteness(profileId);
@@ -138,11 +147,20 @@ export function PhotoManager({
 
   async function remove(photo: Photo) {
     setBusy(true);
-    await removeStaleMedia(supabase, [photo]);
-    await logMemberMediaChange(profileId, "photo", "removed");
-    setBusy(false);
-    await refreshProfileCompleteness(profileId);
-    router.refresh();
+    setError(null);
+    setNote("Removing photograph…");
+    try {
+      const result = await removeOwnMedia(profileId, photo.id);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setAlbum((rows) => rows.filter((row) => row.id !== photo.id));
+      router.refresh();
+    } finally {
+      setBusy(false);
+      setNote(null);
+    }
   }
 
   return (
@@ -157,7 +175,7 @@ export function PhotoManager({
         </>
       )}
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
-        {photos.map((p) => (
+        {album.map((p) => (
           <figure key={p.id} className={`${cardClass} overflow-hidden !p-0`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -166,7 +184,16 @@ export function PhotoManager({
               className="aspect-[3/4] w-full object-cover"
             />
             {p.status === "rejected" ? <p className="px-3 pt-3 text-sm font-medium text-[#6f1d1b]">Not accepted. Replace this photo.</p> : null}
-            <button type="button" className={`${btnGhost} m-3 w-[calc(100%-1.5rem)]`} disabled={busy} onClick={() => remove(p)}>
+            <button
+              type="button"
+              className={`${btnGhost} m-3 w-[calc(100%-1.5rem)]`}
+              disabled={busy}
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                void remove(p);
+              }}
+            >
               Remove
             </button>
             <label className={`${btnGhost} mx-3 mb-3 w-[calc(100%-1.5rem)] text-center`}>
@@ -176,12 +203,15 @@ export function PhotoManager({
                 accept="image/jpeg,image/png,image/webp"
                 className="sr-only"
                 disabled={busy}
+                onClick={(e) => {
+                  (e.currentTarget as HTMLInputElement).value = "";
+                }}
                 onChange={(e) => void replace(p, e.target.files)}
               />
             </label>
           </figure>
         ))}
-        {canAddPhoto(photos.length) ? (
+        {canAddPhoto(album.length) ? (
           <label
             className={`${cardClass} photo-drop ${dropOver ? "is-over" : ""} flex min-h-[16rem] cursor-pointer flex-col items-center justify-center px-4 text-center`}
             onDragOver={(e) => {
