@@ -34,12 +34,16 @@ export function interestStatusLabel(status: InterestStatus): string {
   return "Pending";
 }
 
-/** Plain-language why a closed interest appears under History. */
+/** Plain-language why a closed interest appears under History (or as an expiry tip). */
 export function interestHistoryReason(
   status: InterestStatus,
   opts: { sentByMe: boolean; declineReason?: string | null },
 ): string | null {
-  if (status === "expired") return `No reply within ${INTEREST_EXPIRE_DAYS} days.`;
+  if (status === "expired") {
+    return opts.sentByMe
+      ? `No reply within ${INTEREST_EXPIRE_DAYS} days. You can send interest again.`
+      : `No reply within ${INTEREST_EXPIRE_DAYS} days. You can send a request if this still feels right.`;
+  }
   if (status === "deleted") return "This interest was closed.";
   if (status !== "declined") return null;
   const note = trimDeclineReason(opts.declineReason);
@@ -47,8 +51,56 @@ export function interestHistoryReason(
   return note ? `You declined: ${note}` : "You declined this interest.";
 }
 
+/** Declined / removed stay in History. Expired stays in Received or Sent so families can reconnect. */
 export function isHistoryStatus(status: InterestStatus): boolean {
-  return status === "declined" || status === "expired" || status === "deleted";
+  return status === "declined" || status === "deleted";
+}
+
+export function interestExpireAt(createdAt: string | Date): Date | null {
+  const at = createdAt instanceof Date ? createdAt : new Date(createdAt);
+  if (Number.isNaN(at.getTime())) return null;
+  return new Date(at.getTime() + INTEREST_EXPIRE_DAYS * 24 * 60 * 60 * 1000);
+}
+
+/** Days left before a pending interest expires (0 when already due). */
+export function interestExpireDaysLeft(createdAt: string | Date, now = Date.now()): number | null {
+  const end = interestExpireAt(createdAt);
+  if (!end) return null;
+  const ms = end.getTime() - now;
+  if (ms <= 0) return 0;
+  return Math.ceil(ms / (24 * 60 * 60 * 1000));
+}
+
+/** Short cue for open Received / Sent cards. */
+export function interestExpireHint(createdAt: string | Date, now = Date.now()): string | null {
+  const days = interestExpireDaysLeft(createdAt, now);
+  if (days == null) return null;
+  if (days <= 0) return `Expires today · no reply within ${INTEREST_EXPIRE_DAYS} days.`;
+  if (days === 1) return "Expires tomorrow if there is no reply.";
+  return `Expires in ${days} days if there is no reply.`;
+}
+
+/** Highlight on a profile when a prior interest expired and send is open again. */
+export function interestExpiredOutcomeNote(opts: {
+  sentByMe: boolean;
+  createdAt: string | Date;
+  expiredAt?: string | Date | null;
+}): string {
+  const created = formatInboxWhen(opts.createdAt);
+  const end = opts.expiredAt
+    ? formatInboxWhen(opts.expiredAt)
+    : (() => {
+        const at = interestExpireAt(opts.createdAt);
+        return at ? formatInboxWhen(at) : null;
+      })();
+  if (opts.sentByMe) {
+    return end
+      ? `You sent interest on ${created}. It expired on ${end} with no reply. You can send the request again.`
+      : `You sent interest on ${created}. It expired with no reply. You can send the request again.`;
+  }
+  return end
+    ? `Interest was received on ${created}. It expired on ${end} with no reply. You can send a request if this still feels right.`
+    : `Interest was received on ${created}. It expired with no reply. You can send a request if this still feels right.`;
 }
 
 export type InterestThread = "none" | "sent" | "received" | "accepted" | "closed";

@@ -80,9 +80,12 @@ describe("signed-in Home", () => {
     ]);
     render(await HomeProfilesBoard({}));
     const notices = within(screen.getByRole("region", { name: "Important notice" }));
+    expect(notices.getByText("Test")).toBeTruthy();
+    expect(notices.getByText("TM1")).toBeTruthy();
     expect(notices.getByText("Marriage fixed")).toBeTruthy();
     expect(notices.getByText(/Matching is closed/i)).toBeTruthy();
-    expect(notices.getByRole("link", { name: "Open profile" }).getAttribute("href")).toBe(`/app/profiles/${profileId}`);
+    expect(notices.queryByRole("link", { name: "Open profile" })).toBeNull();
+    expect(notices.queryByRole("link", { name: "Switch profile" })).toBeNull();
     expect(notices.queryByRole("link", { name: "Finish now" })).toBeNull();
   });
 
@@ -92,9 +95,12 @@ describe("signed-in Home", () => {
     ]);
     render(await HomeProfilesBoard({}));
     const notices = within(screen.getByRole("region", { name: "Important notice" }));
+    expect(notices.getByText("Test")).toBeTruthy();
+    expect(notices.getByText("TM1")).toBeTruthy();
     expect(notices.getByText("Closed")).toBeTruthy();
     expect(notices.getByText(/Staff closed this profile/i)).toBeTruthy();
     expect(notices.getByRole("link", { name: "Help & support" }).getAttribute("href")).toBe("/about?tab=help");
+    expect(notices.queryByRole("link", { name: "Open profile" })).toBeNull();
     expect(notices.queryByRole("link", { name: "Finish now" })).toBeNull();
   });
 

@@ -14,6 +14,7 @@ import { lastOnlineLine } from "@/lib/profile/last-seen";
 import {
   effectiveInterestStatus,
   hasAcceptedInterest,
+  interestExpiredOutcomeNote,
   interestThreadState,
   orderedProfilePair,
 } from "@/lib/match/interest-status";
@@ -506,6 +507,9 @@ export async function BrowseProfileView({
   let interestStatus: ReturnType<typeof effectiveInterestStatus> | null = null;
   let declineReason = "";
   let sentByMe = false;
+  let interestFromMe = false;
+  let interestCreatedAt: string | null = null;
+  let interestExpiredAt: string | null = null;
   let accepted = false;
   let photoAccepted = false;
   let interestId: string | null = null;
@@ -545,7 +549,7 @@ export async function BrowseProfileView({
     const [interestRes, quota, blockRes, viewedRes, shortRes, mineMediaRes] = await Promise.all([
       db
         .from("interests")
-        .select("id, from_profile_id, to_profile_id, status, created_at, decline_reason")
+        .select("id, from_profile_id, to_profile_id, status, created_at, responded_at, decline_reason")
         .or(`and(from_profile_id.eq.${id},to_profile_id.in.(${myIds.join(",")})),and(to_profile_id.eq.${id},from_profile_id.in.(${myIds.join(",")}))`),
       loadInterestQuota(db, me, access, [String(mine.id)]),
       db
@@ -592,14 +596,18 @@ export async function BrowseProfileView({
     );
     interestStatus = link ? effectiveInterestStatus(link.status, link.created_at) : null;
     declineReason = typeof link?.decline_reason === "string" ? link.decline_reason.trim() : "";
+    interestFromMe = Boolean(link && myIds.includes(link.from_profile_id));
     sentByMe = Boolean(
       link &&
-        myIds.includes(link.from_profile_id) &&
+        interestFromMe &&
         (interestStatus === "pending" || interestStatus === "accepted"),
     );
     accepted = interestStatus === "accepted";
     photoAccepted = !interestRes.error && hasAcceptedInterest(interestRes.data ?? [], String(mine.id), id);
     interestId = typeof link?.id === "string" ? link.id : null;
+    interestCreatedAt = typeof link?.created_at === "string" ? link.created_at : null;
+    interestExpiredAt =
+      interestStatus === "expired" && typeof link?.responded_at === "string" ? link.responded_at : null;
     const counted = quota.touchedIds.includes(id) || sentByMe;
     const dailyBlocked = quota.dailyLeft === 0 && quota.left !== 0;
     needQuota = complete && !counted && !quota.canSend && !dailyBlocked;
@@ -1213,13 +1221,19 @@ export async function BrowseProfileView({
     outcomeNote: staffPreview
       ? null
       : interestStatus === "declined"
-        ? sentByMe
+        ? interestFromMe
           ? declineReason
             ? `Declined your request. ${declineReason}`
             : "Declined your request."
           : "You declined this request."
-        : interestStatus === "expired"
-          ? "This request expired."
+        : interestStatus === "expired" && interestCreatedAt
+          ? interestExpiredOutcomeNote({
+              sentByMe: interestFromMe,
+              createdAt: interestCreatedAt,
+              expiredAt: interestExpiredAt,
+            })
+          : interestStatus === "expired"
+            ? "This interest expired with no reply. You can send the request again."
           : interestStatus === "deleted"
             ? "This request is closed."
             : null,

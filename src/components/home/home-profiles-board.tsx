@@ -241,9 +241,7 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
       text: reminder.body,
       mark: "Renewal reminder",
       dismiss: { kind: "renewal", id: reminder.id },
-      actions: [profileId === working
-        ? { href: "/app/plans", label: "View plans" }
-        : { href: `/app/profiles/${profileId}`, label: "Open profile" }],
+      actions: profileId === working ? [{ href: "/app/plans", label: "View plans" }] : [],
     });
   }
   const phoneMissing = Boolean(working && workingRow && !workingRow.phone_otp_verified_at);
@@ -262,11 +260,7 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
       id: `lock-${row.id}`,
       text: lockCopy.home,
       mark: lockCopy.title,
-      actions: [
-        { href: `/app/profiles/${row.id}`, label: "Open profile" },
-        ...(lockKind === "closed" ? [{ href: "/about?tab=help", label: "Help & support" }] : []),
-        ...(listed.length > 1 && row.id === working ? [{ href: "/?pick=1", label: "Switch profile" }] : []),
-      ],
+      actions: lockKind === "closed" ? [{ href: "/about?tab=help", label: "Help & support" }] : [],
     });
   }
   if (working && finishText && !matchingToolsLocked(listed.find((row) => row.id === working)?.status)) {
@@ -277,13 +271,14 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
       actions: [{ href: `/app/profiles/${working}`, label: "Finish now" }],
     });
   }
-  const importantGroups: { profileId: string; code: string; points: HomePoint[] }[] = [];
+  const importantGroups: { profileId: string; name: string; code: string; points: HomePoint[] }[] = [];
   for (const note of notes) {
     let group = importantGroups.find((item) => item.profileId === note.profileId);
     if (!group) {
       const row = listed.find((profile) => profile.id === note.profileId);
-      const code = row?.member_code || displayFirstName(row?.subject_full_name ?? "") || "Profile";
-      group = { profileId: note.profileId, code, points: [] };
+      const name = displayFirstName(row?.subject_full_name ?? "") || "Profile";
+      const code = row?.member_code?.trim() || "ID pending";
+      group = { profileId: note.profileId, name, code, points: [] };
       importantGroups.push(group);
     }
     group.points.push(note);
@@ -312,7 +307,10 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
             <p>Important notice</p>
             {importantGroups.map((group) => (
               <div key={group.profileId} className="home-important-group">
-                {solo ? null : <span className="member-code">{group.code}</span>}
+                <p className="home-important-who">
+                  <strong>{group.name}</strong>
+                  <span className="member-code">{group.code}</span>
+                </p>
                 <ul>
                   {group.points.map((point) => (
                     <li key={point.id}>

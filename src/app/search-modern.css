@@ -966,6 +966,10 @@ a.sx-tab.is-3d.sx-tab-filter {
 }
 .sx-foot { display: flex; justify-content: flex-end; align-items: flex-end; gap: 0.5rem; margin-top: auto; padding-top: 0.5rem; border-top: 1px dashed rgb(184 137 76 / 35%); font-size: 0.74rem; color: var(--muted); }
 .sx-foot em { font-style: normal; font-weight: 700; color: var(--accent); }
+.sx-event.is-expired {
+  background: linear-gradient(180deg, #7a2a2a, #5c1818);
+  color: #fff7f2;
+}
 .sx-event {
   margin: 0.35rem 0 0;
   padding: 0.32rem 0.5rem;

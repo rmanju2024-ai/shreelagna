@@ -81,7 +81,7 @@ describe("Likes sections", () => {
     expect(screen.getByRole("tab", { name: /accepted/i }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByText(/Mutual interest — you may continue the conversation in Chats/i)).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Accepted" })).toBeNull();
-    expect(screen.getByText("30 Nov 2026 · 6:28 pm IST").classList.contains("sx-event")).toBe(true);
+    expect(screen.getByText(/30 Nov 2026 · 6:28 pm IST/i).classList.contains("sx-event")).toBe(true);
     expect(document.querySelector(".sx-badge")).toBeNull();
   });
 
@@ -202,13 +202,33 @@ describe("Likes sections", () => {
   });
 
   it.each([
-    ["Expired", "No reply within 50 days."],
     ["Deleted", "This interest was closed."],
     ["Declined", "You declined this interest."],
   ] as const)("keeps the %s History reason readable on the card", (status, reason) => {
     render(<InboxBoard only="history" received={[]} sent={[]} accepted={[]} history={[{ ...note(status), status, reason }]} />);
     expect(screen.getByText(status + " · today").classList.contains("sx-event")).toBe(true);
     expect(screen.getByText(reason).classList.contains("inbox-reason")).toBe(true);
+  });
+
+  it("keeps expired interests open in Sent with a resend cue", () => {
+    render(
+      <InboxBoard
+        only="sent"
+        received={[]}
+        sent={[{
+          ...note("tanvi"),
+          status: "Expired",
+          when: "29 Nov 2026 · 5:35 pm IST",
+          reason: "No reply within 50 days. You can send interest again.",
+          href: "/browse/tanvi",
+        }]}
+        accepted={[]}
+        history={[]}
+      />,
+    );
+    expect(screen.getByText(/Expired · 29 Nov 2026/i).classList.contains("is-expired")).toBe(true);
+    expect(screen.getByText(/send interest again/i)).toBeTruthy();
+    expect(screen.getByRole("link", { name: /name tanvi/i })).toBeTruthy();
   });
 
   it("does not render a held photo even if the card has photo URLs", () => {

@@ -37,9 +37,9 @@ export const SECTIONS = [
   {
     id: "history",
     label: "History",
-    meaning: "Closed interest — declined, expired, or removed.",
+    meaning: "Closed interest — declined or removed.",
     emptyTitle: "History is clear",
-    emptyLead: "Declined, expired, or removed interests will keep a short record here.",
+    emptyLead: "Declined or removed interests will keep a short record here. Expired stays in Received or Sent.",
   },
 ] as const;
 

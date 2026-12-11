@@ -31,7 +31,8 @@ function deskHref(base: string, extra: Record<string, string | undefined>) {
 
 function isClosedHistory(note: { status?: string }) {
   const status = (note.status ?? "").toLowerCase();
-  return status === "deleted" || status === "declined" || status === "expired";
+  // Expired stays open so families can reopen the profile and send again.
+  return status === "deleted" || status === "declined";
 }
 
 function profileHref(
@@ -366,10 +367,10 @@ function CardFace({
   const shown = album[activeShot];
   const closed = isClosedHistory(note);
   const memberHistory = closed && openFrom === "likes" && !deskBaseHref;
-  // One status line only — tab already names the lane, so open cards show the time.
+  // One status line — expired keeps its label so families see the clock ran out.
   const event = memberHistory
     ? [note.status, note.when].filter(Boolean).join(" · ")
-    : [sectionId === "history" ? note.whenLabel : null, note.when].filter(Boolean).join(" · ");
+    : [note.status || (sectionId === "history" ? note.whenLabel : null), note.when].filter(Boolean).join(" · ");
   const photo = (
     <>
       {album.length ? (
@@ -440,8 +441,12 @@ function CardFace({
             {[note.status, note.when, note.reason].filter(Boolean).join(" · ")}
           </p>
         ) : null}
-        {event ? <p className="sx-event">{event}</p> : null}
-        {note.reason && (!closed || memberHistory) ? <p className="inbox-reason">{note.reason}</p> : null}
+        {event ? <p className={`sx-event${note.status?.toLowerCase() === "expired" ? " is-expired" : ""}`}>{event}</p> : null}
+        {note.reason && (!closed || memberHistory) ? (
+          <p className={note.status?.toLowerCase() === "expired" || closed ? "inbox-reason" : "sx-interest-tip"}>
+            {note.reason}
+          </p>
+        ) : null}
         {actions ? <div className="inbox-actions sx-actions">{actions}</div> : null}
       </div>
     </div>

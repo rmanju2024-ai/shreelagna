@@ -40,7 +40,7 @@ const CHIRPS: Record<string, string[]> = {
   ],
   closed: ["You can send a fresh request if this still feels right."],
   declined: ["They declined this request. You can send a new one if this still feels right."],
-  expired: ["This request expired with no reply. You can send a fresh one if this still feels right."],
+  expired: ["This interest expired with no reply. You can send the request again."],
   plan: ["A live plan unlocks sending a request on this profile."],
   lapsed: ["Your licence has ended. The details are locked. Renew to read them, send interest, or write a message."],
   quota: ["These profiles are used on this plan. Five more adds five extra profiles."],
@@ -215,7 +215,9 @@ export function BirdDock({
         : localThread === "closed"
           ? outcome === "declined"
             ? "They declined this request."
-            : "This chat is closed."
+            : outcome === "expired"
+              ? "This interest expired. You can send the request again."
+              : "This chat is closed."
           : "Send a request first. Chat opens once the interest is sent.";
   const pool = phase === "peck" ? CHIRPS.peck : chirpPool(localThread, needPlan, planLapsed, needQuota, needDaily, canSend, awaitingReview, outcome);
   const chirp = pool[line % pool.length];

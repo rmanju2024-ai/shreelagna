@@ -3,6 +3,8 @@ import {
   effectiveInterestStatus,
   formatInboxWhen,
   INTEREST_EXPIRE_DAYS,
+  interestExpireHint,
+  interestExpiredOutcomeNote,
   interestHistoryReason,
   interestStatusLabel,
   interestThreadState,
@@ -22,7 +24,7 @@ describe("interest status", () => {
     const old = new Date(now - (INTEREST_EXPIRE_DAYS + 1) * 86400000).toISOString();
     expect(isStalePending(old, now)).toBe(true);
     expect(effectiveInterestStatus("pending", old, now)).toBe("expired");
-    expect(isHistoryStatus("expired")).toBe(true);
+    expect(isHistoryStatus("expired")).toBe(false);
   });
 
   it("keeps recent pending and accepted notes", () => {
@@ -32,13 +34,29 @@ describe("interest status", () => {
     expect(isHistoryStatus("declined")).toBe(true);
     expect(isHistoryStatus("deleted")).toBe(true);
     expect(isHistoryStatus("pending")).toBe(false);
+    expect(isHistoryStatus("expired")).toBe(false);
     expect(interestStatusLabel("expired")).toBe("Expired");
     expect(interestStatusLabel("deleted")).toBe("Deleted");
   });
 
-  it("explains why a note moved to History", () => {
-    expect(interestHistoryReason("expired", { sentByMe: true })).toBe(`No reply within ${INTEREST_EXPIRE_DAYS} days.`);
-    expect(interestHistoryReason("expired", { sentByMe: false })).toBe(`No reply within ${INTEREST_EXPIRE_DAYS} days.`);
+  it("explains expired interest without moving it to History", () => {
+    expect(interestHistoryReason("expired", { sentByMe: true })).toMatch(/send interest again/i);
+    expect(interestHistoryReason("expired", { sentByMe: false })).toMatch(/send a request/i);
+    expect(interestExpireHint(new Date(now - 10 * 86400000).toISOString(), now)).toMatch(/Expires in 40 days/i);
+    expect(
+      interestExpiredOutcomeNote({
+        sentByMe: true,
+        createdAt: "2026-01-01T10:00:00+05:30",
+        expiredAt: "2026-02-20T10:00:00+05:30",
+      }),
+    ).toMatch(/You sent interest.*expired.*send the request again/i);
+    expect(
+      interestExpiredOutcomeNote({
+        sentByMe: false,
+        createdAt: "2026-01-01T10:00:00+05:30",
+        expiredAt: "2026-02-20T10:00:00+05:30",
+      }),
+    ).toMatch(/Interest was received.*expired.*send a request/i);
     expect(interestHistoryReason("declined", { sentByMe: true })).toBe("They declined your interest.");
     expect(interestHistoryReason("declined", { sentByMe: true, declineReason: "Not a match" })).toBe("They declined: Not a match");
     expect(interestHistoryReason("declined", { sentByMe: false, declineReason: "Too far" })).toBe("You declined: Too far");

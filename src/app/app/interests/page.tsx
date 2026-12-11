@@ -9,6 +9,7 @@ import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import {
   effectiveInterestStatus,
   formatInboxWhen,
+  interestExpireHint,
   interestHistoryReason,
   interestStatusLabel,
   isHistoryStatus,
@@ -292,6 +293,7 @@ async function InterestsBoardSection({
       whenLabel?: string;
       status?: string;
       reason?: string | null;
+      openable?: boolean;
     },
   ) {
     const profile = profileMap.get(profileId);
@@ -302,14 +304,15 @@ async function InterestsBoardSection({
       : [];
     const age = other?.date_of_birth ? yearsFromDob(other.date_of_birth) : null;
     const height = typeof other?.height_cm === "number" ? formatHeightImperial(other.height_cm) : null;
+    const open = Boolean(other && (!extra.status || extra.openable));
     return {
       id: extra.id,
       name: displayFirstName(profile?.subject_full_name ?? "Removed profile"),
       when: extra.when,
       whenLabel: extra.whenLabel,
-      profileId: other && !extra.status ? profileId : undefined,
+      profileId: open ? profileId : undefined,
       profileInReview: other?.status === "pending_review",
-      href: other && !extra.status ? profileOpenHref(profileId, "likes") : undefined,
+      href: open ? profileOpenHref(profileId, "likes") : undefined,
       status: extra.status,
       photoUrl: photoUrls[0] ?? null,
       photoUrls,
@@ -326,8 +329,14 @@ async function InterestsBoardSection({
     };
   }
 
-  const inbox = received.filter((row) => rowStatus(row) === "pending");
-  const sentOpen = sent.filter((row) => rowStatus(row) === "pending");
+  const inbox = received.filter((row) => {
+    const status = rowStatus(row);
+    return status === "pending" || status === "expired";
+  });
+  const sentOpen = sent.filter((row) => {
+    const status = rowStatus(row);
+    return status === "pending" || status === "expired";
+  });
   const accepted = live
     .filter((row) => rowStatus(row) === "accepted")
     .map((row) => ({ row, id: row.id, at: row.responded_at ?? row.created_at }))
@@ -389,20 +398,36 @@ async function InterestsBoardSection({
         marriageLocked={marriageLocked}
         holdProfileHref={`/app/profiles/${myId}`}
         only={only}
-        received={inbox.map((i) =>
-          cardFor(i.from_profile_id, {
+        received={inbox.map((i) => {
+          const status = rowStatus(i);
+          const expired = status === "expired";
+          const at = expired ? (i.responded_at ?? i.created_at) : i.created_at;
+          return cardFor(i.from_profile_id, {
             id: i.id,
-            when: formatInboxWhen(i.created_at),
-            whenLabel: "Received",
-          }),
-        )}
-        sent={sentOpen.map((i) =>
-          cardFor(otherId(i), {
+            when: formatInboxWhen(at),
+            whenLabel: expired ? "Expired" : "Received",
+            status: expired ? interestStatusLabel("expired") : undefined,
+            reason: expired
+              ? interestHistoryReason("expired", { sentByMe: false })
+              : interestExpireHint(i.created_at),
+            openable: true,
+          });
+        })}
+        sent={sentOpen.map((i) => {
+          const status = rowStatus(i);
+          const expired = status === "expired";
+          const at = expired ? (i.responded_at ?? i.created_at) : i.created_at;
+          return cardFor(otherId(i), {
             id: i.id,
-            when: formatInboxWhen(i.created_at),
-            whenLabel: "Sent",
-          }),
-        )}
+            when: formatInboxWhen(at),
+            whenLabel: expired ? "Expired" : "Sent",
+            status: expired ? interestStatusLabel("expired") : undefined,
+            reason: expired
+              ? interestHistoryReason("expired", { sentByMe: true })
+              : interestExpireHint(i.created_at),
+            openable: true,
+          });
+        })}
         accepted={accepted.map(({ row, at }) =>
           cardFor(otherId(row), {
             id: row.id,
