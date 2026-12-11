@@ -95,12 +95,21 @@ export async function AlertsFeed() {
       if (!isMissingColumnError(rich.error, "hide_photo_until_accept") && !isMissingColumnError(rich.error, "member_code")) {
         return rich.data ?? [];
       }
-      const cols = isMissingColumnError(rich.error, "member_code")
-        ? "id, status, subject_full_name, hide_photo_until_accept"
-        : `${base}, hide_photo_until_accept`;
-      const retry = await media.from("profiles").select(cols).in("id", ids);
+      type AlertProfileRow = {
+        id: string;
+        status: string | null;
+        subject_full_name: string | null;
+        hide_photo_until_accept?: boolean | null;
+        member_code?: string | null;
+      };
+      const retry = isMissingColumnError(rich.error, "member_code")
+        ? await media.from("profiles").select("id, status, subject_full_name, hide_photo_until_accept").in("id", ids)
+        : await media.from("profiles").select("id, status, subject_full_name, member_code, hide_photo_until_accept").in("id", ids);
       if (!isMissingColumnError(retry.error, "hide_photo_until_accept")) {
-        return (retry.data ?? []).map((row) => ({ ...row, member_code: (row as { member_code?: string }).member_code ?? null }));
+        return ((retry.data ?? []) as unknown as AlertProfileRow[]).map((row) => ({
+          ...row,
+          member_code: row.member_code ?? null,
+        }));
       }
       const { data } = await media.from("profiles").select("id, status, subject_full_name").in("id", ids);
       return (data ?? []).map((row) => ({ ...row, hide_photo_until_accept: null, member_code: null }));
