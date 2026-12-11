@@ -1,16 +1,23 @@
+import { HouseCrest } from "@/components/house-crest";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 
-/** Quiet wait — no “Opening Discover” popup. */
+/** Single premium wait panel — no “usually quick” filler line. */
 export function BrowseLoadingPanel() {
   return (
-    <div className="sx-stage" aria-busy="true" aria-live="polite">
-      <header className="sx-hero is-house is-thin">
-        <div className="sx-hero-copy">
-          <p className="sx-eyebrow">Search</p>
-          <h1>Discover</h1>
+    <div className="sx-stage discover-loading" aria-busy="true" aria-live="polite">
+      <section className="discover-loading-panel" role="status">
+        <span className="discover-loading-crest" aria-hidden>
+          <HouseCrest />
+        </span>
+        <div className="discover-loading-copy">
+          <p className="discover-loading-kicker">Discover</p>
+          <h2>Opening Discover</h2>
+          <p>Loading your matches.</p>
         </div>
-      </header>
-      <span className="sr-only">Loading matches</span>
+        <div className="discover-loading-bar" aria-hidden>
+          <i />
+        </div>
+      </section>
     </div>
   );
 }

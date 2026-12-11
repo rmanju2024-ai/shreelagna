@@ -7,7 +7,7 @@ const POINTS = [
   {
     mark: "II",
     title: "Staff reviewed",
-    text: "Completed profiles go In review before Live.",
+    text: "Completed profiles go in review before Live.",
   },
   {
     mark: "III",
@@ -21,7 +21,7 @@ const POINTS = [
   },
 ] as const;
 
-/** Shared parchment panel for Home (guest) and About. */
+/** Shared parchment panel for Home and About. */
 export function TrustPromisePanel() {
   return (
     <div className="trust-promise">

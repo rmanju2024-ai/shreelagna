@@ -43,10 +43,6 @@ export default async function HomePage({
         <HomeGuestSearchGate params={params} />
       </Suspense>
 
-      <Suspense fallback={null}>
-        <HomeTrustBand />
-      </Suspense>
-
       <section className="home-values relative w-full home-defer">
         <div className={`${pageInner} home-values-intro`}>
           <p>The house</p>
@@ -100,6 +96,8 @@ export default async function HomePage({
           </div>
         </div>
       </section>
+
+      <HomeTrustBand />
     </PageShell>
   );
 }
