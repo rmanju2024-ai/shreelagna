@@ -357,42 +357,23 @@ main { animation: gz-rise 0.35s ease both; }
   color: #4a2a22;
   letter-spacing: 0.01em;
 }
+/* Keep one calm banner chrome — section colour used to jump on every tab click. */
 .discover-lane-lead.is-smart,
-.inbox-lane-lead.is-received {
-  border-color: rgb(138 74 58 / 34%);
-  background:
-    radial-gradient(circle at 10% 18%, rgb(255 186 150 / 24%), transparent 44%),
-    linear-gradient(165deg, #fff7f2, #f8ebe4);
-}
 .discover-lane-lead.is-kundali,
-.inbox-lane-lead.is-accepted {
-  border-color: rgb(74 106 136 / 34%);
-  background:
-    radial-gradient(circle at 10% 18%, rgb(170 198 230 / 28%), transparent 44%),
-    linear-gradient(165deg, #f4f8ff, #e8eef8);
-}
 .discover-lane-lead.is-nearby,
-.inbox-lane-lead.is-sent {
-  border-color: rgb(74 122 98 / 34%);
-  background:
-    radial-gradient(circle at 10% 18%, rgb(170 220 190 / 26%), transparent 44%),
-    linear-gradient(165deg, #f4fff8, #e8f5ee);
-}
 .discover-lane-lead.is-community,
-.inbox-lane-lead.is-viewed,
-.inbox-lane-lead.is-visited {
-  border-color: rgb(138 90 50 / 34%);
-  background:
-    radial-gradient(circle at 10% 18%, rgb(232 198 140 / 28%), transparent 44%),
-    linear-gradient(165deg, #fff8ef, #f5ebdc);
-}
 .discover-lane-lead.is-filter,
 .discover-lane-lead.is-custom,
+.inbox-lane-lead.is-received,
+.inbox-lane-lead.is-accepted,
+.inbox-lane-lead.is-sent,
+.inbox-lane-lead.is-viewed,
+.inbox-lane-lead.is-visited,
 .inbox-lane-lead.is-history {
-  border-color: rgb(90 106 122 / 32%);
+  border-color: rgb(184 137 76 / 34%);
   background:
-    radial-gradient(circle at 10% 18%, rgb(190 200 214 / 28%), transparent 44%),
-    linear-gradient(165deg, #f5f7fa, #e8edf2);
+    radial-gradient(circle at 8% 20%, rgb(255 214 140 / 22%), transparent 42%),
+    linear-gradient(165deg, #fffdf8, #f6ead6);
 }
 .discover-lane-lead-row {
   display: flex;
