@@ -3,10 +3,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ensureCreateDraft, saveProfile } from "@/app/app/profiles/actions";
 import { AlbumViewer } from "@/app/app/profiles/album-viewer";
+import { watermarkLine } from "@/lib/brand";
 import { MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 import { BirthDatePicker, BirthTimePicker } from "@/app/app/profiles/birth-date-picker";
 import {
   creatorRolesForForm,
+  displayFirstName,
   HOPE_ANY,
   isIndiaNative,
   LIVING_ARRANGEMENTS,
@@ -314,7 +316,14 @@ export function ProfileForm({
         </p>
         {values?.id && userId ? (
           <div className="mt-4">
-            <AlbumViewer photos={photos} profileId={values.id} userId={userId} editable framed />
+            <AlbumViewer
+              photos={photos}
+              profileId={values.id}
+              userId={userId}
+              editable
+              framed
+              watermark={watermarkLine(displayFirstName(values.subject_full_name))}
+            />
           </div>
         ) : (
           <div className="album-slots mt-4" role="list" aria-label="Photo album">

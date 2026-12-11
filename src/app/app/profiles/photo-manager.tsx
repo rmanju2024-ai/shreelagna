@@ -4,6 +4,7 @@ import { logMemberMediaChange, refreshProfileCompleteness } from "@/app/app/prof
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { SITE_BRAND } from "@/lib/brand";
 import { stampPhotoFile } from "@/lib/media/stamp-photo";
 import { removeStaleMedia } from "@/lib/media/discard-stale";
 import { canAddPhoto, MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
@@ -51,7 +52,8 @@ export function PhotoManager({
           setError("Only images, please.");
           continue;
         }
-        const stamped = watermark ? await stampPhotoFile(file, watermark) : file;
+        setNote("Labelling your photograph…");
+        const stamped = await stampPhotoFile(file, (watermark ?? "").trim() || SITE_BRAND);
         setNote("Uploading your photograph…");
         const path = `${userId}/${profileId}/${crypto.randomUUID()}-${stamped.name.replace(/[^\w.-]+/g, "")}`;
         const up = await supabase.storage.from("profile-media").upload(path, stamped, {
@@ -99,7 +101,8 @@ export function PhotoManager({
     setNote("Preparing your photograph…");
     await yieldToPaint();
     try {
-      const stamped = watermark ? await stampPhotoFile(file, watermark) : file;
+      setNote("Labelling your photograph…");
+      const stamped = await stampPhotoFile(file, (watermark ?? "").trim() || SITE_BRAND);
       setNote("Uploading your photograph…");
       const path = `${userId}/${profileId}/${crypto.randomUUID()}-${stamped.name.replace(/[^\w.-]+/g, "")}`;
       const up = await supabase.storage.from("profile-media").upload(path, stamped, {

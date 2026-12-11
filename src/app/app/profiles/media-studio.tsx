@@ -7,7 +7,9 @@ import { logMemberMediaChange, refreshProfileCompleteness, saveIntroChoice } fro
 import { MAX_INTRO_SECONDS } from "@/lib/profile/caps";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 import { MediaMark } from "@/app/app/profiles/media-mark";
+import { SITE_BRAND } from "@/lib/brand";
 import { removeStaleMedia } from "@/lib/media/discard-stale";
+import { stampVideoFile } from "@/lib/media/stamp-video";
 import { MediaBusy, yieldToPaint } from "@/components/media-busy";
 
 type Clip = { id: string; storage_path: string; kind?: string };
@@ -412,10 +414,13 @@ export function IntroStudio({
     if (!editable || !userId) return;
     setBusy(true);
     setError(null);
-    setNote(kind === "audio" ? "Uploading your voice note…" : "Uploading your video…");
+    setNote(kind === "audio" ? "Uploading your voice note…" : "Labelling your video…");
     await yieldToPaint();
     const previous = kind === "audio" ? clipAudio : clipVideo;
-    const localUrl = URL.createObjectURL(file);
+    const stampLine = (watermark ?? "").trim() || SITE_BRAND;
+    const uploadFile =
+      kind === "video" ? await stampVideoFile(file, stampLine) : file;
+    const localUrl = URL.createObjectURL(uploadFile);
     setPreview((prev) => {
       if (prev?.url) URL.revokeObjectURL(prev.url);
       return { kind, url: localUrl };
@@ -423,14 +428,16 @@ export function IntroStudio({
     if (kind === "video") setClipVideo({ id: "local", storage_path: "", kind: "video" });
     else setClipAudio({ id: "local", storage_path: "", kind: "audio" });
     try {
-      const safeName = file.name.replace(/[^\w.-]+/g, "") || (kind === "audio" ? "voice.webm" : "clip.mp4");
+      setNote(kind === "audio" ? "Uploading your voice note…" : "Uploading your video…");
+      const safeName =
+        uploadFile.name.replace(/[^\w.-]+/g, "") || (kind === "audio" ? "voice.webm" : "clip.mp4");
       const path = `${userId}/${profileId}/${kind}-${crypto.randomUUID()}-${safeName}`;
       const [up, seconds] = await Promise.all([
-        supabase.storage.from("profile-media").upload(path, file, {
+        supabase.storage.from("profile-media").upload(path, uploadFile, {
           upsert: false,
-          contentType: file.type || (kind === "audio" ? "audio/webm" : "video/mp4"),
+          contentType: uploadFile.type || (kind === "audio" ? "audio/webm" : "video/mp4"),
         }),
-        readDuration(file, kind),
+        readDuration(uploadFile, kind),
       ]);
       if (seconds && seconds > MAX_INTRO_SECONDS) {
         await supabase.storage.from("profile-media").remove([path]);
@@ -453,7 +460,7 @@ export function IntroStudio({
           status: "pending",
           storage_path: path,
           is_primary: false,
-          byte_size: file.size,
+          byte_size: uploadFile.size,
           duration_seconds: seconds ?? null,
         })
         .select("id, storage_path, kind")

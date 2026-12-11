@@ -15,7 +15,9 @@ import { visibleVerificationMarks } from "@/lib/verification/marks";
 import { profileHoldReason } from "@/lib/profile/hold-reason";
 import { otherProfileLocked } from "@/lib/profile/view-gate";
 import { BackLink } from "@/components/back-link";
+import { MediaMark } from "@/app/app/profiles/media-mark";
 import { VideoPlayer, VoicePlayer } from "@/app/app/profiles/media-studio";
+import { watermarkLine } from "@/lib/brand";
 import type { CompletenessItem } from "@/lib/profile/completeness";
 import type { InterestThread } from "@/lib/match/interest-status";
 import { emitQuotaSoft } from "@/components/quota-soft-toast";
@@ -1196,8 +1198,9 @@ export function ProfileRedesign(props: ProfileData) {
       {mounted && videoOpen !== null && props.videoUrls?.[videoOpen]
         ? createPortal(
             <div className="pv-lightbox is-video" role="dialog" aria-modal="true" aria-label="Video" onClick={() => setVideoOpen(null)}>
-              <div className="pv-lightbox-video" onClick={(event) => event.stopPropagation()}>
+              <div className="pv-lightbox-video media-preview" onClick={(event) => event.stopPropagation()}>
                 <VideoPlayer src={props.videoUrls[videoOpen]} autoPlay />
+                <MediaMark line={watermarkLine(props.name)} />
               </div>
               <button type="button" className="pv-lightbox-close" onClick={() => setVideoOpen(null)}>
                 Close

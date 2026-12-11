@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
+import { SITE_BRAND } from "@/lib/brand";
 import { stampPhotoFile } from "@/lib/media/stamp-photo";
 import { removeStaleMedia } from "@/lib/media/discard-stale";
 import { canAddPhoto, MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
@@ -96,7 +97,8 @@ export function AlbumViewer({
           setError("Photos should be JPEG, PNG or WebP.");
           continue;
         }
-        const stamped = watermark ? await stampPhotoFile(file, watermark) : file;
+        setNote("Labelling your photo…");
+        const stamped = await stampPhotoFile(file, (watermark ?? "").trim() || SITE_BRAND);
         setNote("Uploading your photo…");
         const path = `${userId}/${profileId}/photo-${crypto.randomUUID()}-${stamped.name.replace(/[^\w.-]+/g, "")}`;
         const up = await supabase.storage.from("profile-media").upload(path, stamped, {

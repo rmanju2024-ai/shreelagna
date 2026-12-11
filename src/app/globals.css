@@ -4819,8 +4819,10 @@ a.card-premium:hover,
   font-size: clamp(0.82rem, 4.2cqi, 1.2rem);
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: rgba(255, 247, 234, 0.52);
-  text-shadow: 0 1px 6px rgba(20, 8, 6, 0.4);
+  color: rgba(255, 247, 234, 0.72);
+  text-shadow:
+    0 0 2px rgba(63, 14, 13, 0.55),
+    0 1px 6px rgba(20, 8, 6, 0.4);
 }
 
 .media-lightbox-frame {
