@@ -53,7 +53,8 @@ type ViewItem = {
   label: string;
   short: string;
   hint: string;
-  empty: string;
+  emptyTitle: string;
+  emptyLead: string;
 };
 
 const ALL_VIEWS: ViewItem[] = [
@@ -61,52 +62,86 @@ const ALL_VIEWS: ViewItem[] = [
     id: "smart",
     label: "Smart picks",
     short: "Smart",
-    hint: "Closest to what you asked for",
-    empty: "No matching profiles here yet",
+    hint: "Closest to the preferences on your profile.",
+    emptyTitle: "No smart picks yet",
+    emptyLead: "Try Nearby, Same community, or widen with Advanced filter.",
   },
   {
     id: "kundali",
     label: "Kundali match",
     short: "Kundali",
-    hint: "Charts that align · 18 of 36+",
-    empty: "No kundali matches here yet",
+    hint: "Charts that align — 18 of 36 gunas and above.",
+    emptyTitle: "No Kundali matches yet",
+    emptyLead: "A score of 18 or more is needed here. Try Smart picks or another category.",
   },
   {
     id: "nearby",
     label: "Nearby",
     short: "Nearby",
-    hint: "Close to where you live",
-    empty: "No nearby profiles yet",
+    hint: "Profiles close to where you live.",
+    emptyTitle: "No nearby profiles yet",
+    emptyLead: "Try Smart picks, or adjust city in Advanced filter.",
   },
   {
     id: "community",
     label: "Same community",
     short: "Community",
-    hint: "People from your community",
-    empty: "No one from your community yet",
+    hint: "People from your community and faith circle.",
+    emptyTitle: "No community matches yet",
+    emptyLead: "Try Smart picks, or refine community choices in Advanced filter.",
   },
   {
     id: "custom",
     label: "Advanced filter",
     short: "Filter",
-    hint: "Age, city, community and more",
-    empty: "No profiles match these choices",
+    hint: "Age, city, faith and more.",
+    emptyTitle: "No profiles match these choices",
+    emptyLead: "Widen age or city, or clear a few filters and try again.",
   },
 ];
 
 const PREVIEW_VIEWS = ALL_VIEWS.filter((item) => item.id !== "custom");
 
-function emptyLine(view: BrowseView, houseCount: number, filtered: boolean): string {
+function viewMeta(id: BrowseView): ViewItem {
+  return ALL_VIEWS.find((item) => item.id === id) ?? ALL_VIEWS[0];
+}
+
+function profilesLabel(count: number) {
+  return `${count} ${count === 1 ? "profile" : "profiles"}`;
+}
+
+function emptyCopy(view: BrowseView, houseCount: number, filtered: boolean): { title: string; lead: string } {
+  const item = viewMeta(view);
   if (view === "custom") {
     return filtered
-      ? "No one matches these filters. Widen the age or the city."
-      : "No eligible profiles right now. Blocks, past interests, or hide-from settings can shrink this list.";
+      ? {
+          title: "No one matches these filters",
+          lead: "Widen the age or the city, then Apply again.",
+        }
+      : {
+          title: "No eligible profiles right now",
+          lead: "Blocks, past interests, or hide-from settings can shrink this list.",
+        };
   }
-  if (houseCount === 0) return "No profiles to show in this category yet.";
-  if (view === "nearby") return "No nearby profiles here yet. Try Smart picks or change the location filter.";
-  if (view === "community") return "No profiles from your community here yet. Try Smart picks or Advanced filter.";
-  if (view === "kundali") return "No Kundali score of 18 or more here yet. Try another category.";
-  return "No close match in Smart picks. Try Nearby or Advanced filter.";
+  if (houseCount === 0) {
+    return {
+      title: "Nothing to show here yet",
+      lead: "Eligible profiles will appear in this category as the house grows.",
+    };
+  }
+  return { title: item.emptyTitle, lead: item.emptyLead };
+}
+
+function DiscoverLaneEmpty({ title, lead }: { title: string; lead: string }) {
+  return (
+    <div className="sx-empty discover-lane-empty" role="status">
+      <span aria-hidden>✦</span>
+      <div>
+        <h3>{title}</h3>
+        <p>{lead}</p>
+      </div>
+    </div>
+  );
 }
 
 function notesFor(catalog: Record<string, BrowseCardNote>, rows: BrowseScoreRow[] | undefined): BrowseCardNote[] {
@@ -116,10 +151,6 @@ function notesFor(catalog: Record<string, BrowseCardNote>, rows: BrowseScoreRow[
     if (card) out.push(card);
   }
   return out;
-}
-
-function profilesLabel(count: number) {
-  return `${count} ${count === 1 ? "profile" : "profiles"}`;
 }
 
 export function discoverResultsHref(view: BrowseView, filters: BrowseFilters = EMPTY_BROWSE_FILTERS) {
@@ -347,26 +378,17 @@ export function BrowseClient({
   const feedMore = feedHasMore(feedNotes, feedTotal, feedGate);
   const filterSelected = filterPage || filterOnFeed || (fullResults && currentView.id === "custom");
   const showFilterPanel = filterPage || filterOnFeed;
-  const panelLabel = filterSelected ? "Advanced filter" : fullResults ? activeResultsView.label : activeFeed.label;
-  const panelHint = showFilterPanel
-    ? "Age, city, faith and more"
-    : filterSelected && fullResults
-      ? null
-      : fullResults
-        ? activeResultsView.hint
-        : activeFeed.hint;
   const panelId = filterSelected ? "filter" : fullResults ? activeResultsView.id : activeFeed.id;
   const panelTone = filterSelected ? "filter" : panelId;
-  const panelMeta = (() => {
-    if (showFilterPanel) return null;
+  const panelLead = (() => {
+    if (showFilterPanel) return viewMeta("custom").hint;
     if (fullResults && currentView.id === "custom") {
       return `${profilesLabel(resultCount)} · ${browseFilterSummary(initialFilters)}`;
     }
-    if (fullResults) return profilesLabel(resultCount);
-    if (feedBadge != null) return profilesLabel(feedBadge);
-    if (feedNotes.length) return profilesLabel(feedNotes.length);
-    return null;
+    if (fullResults) return activeResultsView.hint;
+    return activeFeed.hint;
   })();
+  const showEditFilters = fullResults && currentView.id === "custom" && !showFilterPanel;
 
   const router = useRouter();
   const [, startNav] = useTransition();
@@ -494,7 +516,6 @@ export function BrowseClient({
                           <span className="sx-tab-glow" aria-hidden />
                           <span className="sx-tab-copy">
                             <b>{item.short}</b>
-                            <small className="sx-tab-hint">{item.hint}</small>
                           </span>
                           {count != null ? <em>{count}</em> : null}
                         </button>
@@ -507,8 +528,8 @@ export function BrowseClient({
                       data-tab-id="discover-tab-filter"
                       aria-selected={filterSelected}
                       aria-controls="discover-panel-filter"
-                      aria-label="Advanced filter. Age, city, faith and more"
-                      title="Age, city, faith and more"
+                      aria-label={`Advanced filter. ${viewMeta("custom").hint}`}
+                      title={viewMeta("custom").hint}
                       tabIndex={filterSelected ? 0 : -1}
                       className={`sx-tab is-3d sx-tab-filter is-filter${filterSelected ? " is-on" : ""}`}
                       data-tone="filter"
@@ -517,26 +538,18 @@ export function BrowseClient({
                       <span className="sx-tab-glow" aria-hidden />
                       <span className="sx-tab-copy">
                         <b>Filter</b>
-                        <small className="sx-tab-hint">Age, city, faith and more</small>
                       </span>
                     </button>
                   </CategoryTabStrip>
                 </div>
-                <header className={`sx-discover-context is-${panelTone}`} data-tone={panelTone}>
-                  <div className="sx-discover-context-copy">
-                    <h2 id={`discover-context-${panelId}`}>{panelLabel}</h2>
-                    {panelHint || panelMeta ? (
-                      <p>
-                        {panelHint}
-                        {panelHint && panelMeta ? " · " : null}
-                        {panelMeta}
-                      </p>
-                    ) : null}
-                  </div>
-                  {fullResults && currentView.id === "custom" && !showFilterPanel ? (
+                <div className={`discover-lane-lead-row is-${panelTone}`} data-tone={panelTone}>
+                  <p className={`discover-lane-lead is-${panelTone}`} id={`discover-context-${panelId}`}>
+                    {panelLead}
+                  </p>
+                  {showEditFilters ? (
                     <HardNavLink className={btnGhost} href={filterHref(initialFilters)}>Edit filters</HardNavLink>
                   ) : null}
-                </header>
+                </div>
               </div>
 
               {showFilterPanel ? (
@@ -545,6 +558,7 @@ export function BrowseClient({
                   role="tabpanel"
                   id="discover-panel-filter"
                   aria-labelledby="discover-tab-filter"
+                  aria-describedby="discover-context-filter"
                 >
                   <BrowseFilterDesk
                     key={filterHref(initialFilters)}
@@ -563,6 +577,7 @@ export function BrowseClient({
                   role="tabpanel"
                   id={`discover-panel-${panelId}`}
                   aria-labelledby={`discover-tab-${panelId}`}
+                  aria-describedby={`discover-context-${panelId}`}
                   aria-live="polite"
                 >
                   {fullResults ? (
@@ -587,17 +602,16 @@ export function BrowseClient({
                             />
                           ))}
                         </ul>
+                      ) : viewNotes?.[activeResultsView.id] ? (
+                        <DiscoverLaneEmpty title="Nothing in this list" lead={viewNotes[activeResultsView.id]!} />
                       ) : (
-                        <div className="sx-empty">
-                          <h3>
-                            {viewNotes?.[activeResultsView.id]
-                              || emptyLine(
-                                activeResultsView.id,
-                                houseCount,
-                                activeResultsView.id === "custom" && browseFiltersActive(initialFilters),
-                              )}
-                          </h3>
-                        </div>
+                        <DiscoverLaneEmpty
+                          {...emptyCopy(
+                            activeResultsView.id,
+                            houseCount,
+                            activeResultsView.id === "custom" && browseFiltersActive(initialFilters),
+                          )}
+                        />
                       )}
                       {pages > 1 ? (
                         <nav className="sx-pager" aria-label="Search pages">
@@ -659,15 +673,15 @@ export function BrowseClient({
                             <BrowseCard key={`${activeFeed.id}-${note.id}`} note={note} priority={index < 3} />
                           ))}
                         </ul>
+                      ) : feedGate ? (
+                        <DiscoverLaneEmpty title="Nothing in this preview" lead={feedGate} />
+                      ) : feedMore ? (
+                        <DiscoverLaneEmpty
+                          title="Preview is empty"
+                          lead="Open View all to check the full list for this category."
+                        />
                       ) : (
-                        <div className="sx-empty">
-                          <h3>
-                            {feedGate
-                              || (feedMore
-                                ? "No profiles in this preview. View all to check the full list."
-                                : emptyLine(activeFeed.id, houseCount, false))}
-                          </h3>
-                        </div>
+                        <DiscoverLaneEmpty {...emptyCopy(activeFeed.id, houseCount, false)} />
                       )}
                     </>
                   )}

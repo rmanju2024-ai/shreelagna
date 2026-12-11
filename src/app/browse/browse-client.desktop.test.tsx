@@ -78,7 +78,8 @@ describe("laptop Discover browsing", () => {
   it("lists the active tab vertically and opens the full category list", () => {
     const { catalog, rows } = makeProfiles(6);
     show({ catalog, lists: { ...emptyLists(), smart: rows } });
-    expect(screen.getByRole("heading", { name: "Smart picks" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /smart picks/i }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByText(/Closest to the preferences on your profile/i)).toBeTruthy();
     expect(screen.getByRole("tab", { name: /kundali/i })).toBeTruthy();
     expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(6);
     expect(screen.queryByRole("link", { name: /view all/i })).toBeNull();
@@ -113,12 +114,12 @@ describe("laptop Discover browsing", () => {
     });
     expect(screen.getAllByRole("link", { name: /name 0/i })).toHaveLength(1);
     fireEvent.click(screen.getByRole("tab", { name: /kundali/i }));
-    expect(screen.getByRole("heading", { name: "Kundali match" })).toBeTruthy();
+    expect(screen.getByText(/Charts that align/i)).toBeTruthy();
     expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /nearby/i }));
-    expect(screen.getByRole("heading", { name: "Nearby" })).toBeTruthy();
+    expect(screen.getByText(/Profiles close to where you live/i)).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /same community/i }));
-    expect(screen.getByRole("heading", { name: "Same community" })).toBeTruthy();
+    expect(screen.getByText(/People from your community and faith circle/i)).toBeTruthy();
   });
 
   it("opens a tall results list with paging on a laptop", () => {
@@ -143,6 +144,6 @@ describe("laptop Discover browsing", () => {
     show({ user: false, notice: "Sign in and create a profile to search." });
     expect(screen.getByRole("link", { name: /sign in with google/i }).getAttribute("href")).toBe("/login?next=%2Fbrowse");
     expect(screen.queryByRole("navigation", { name: "Your Discover journey" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Smart picks" })).toBeNull();
+    expect(screen.queryByText(/Closest to the preferences on your profile/i)).toBeNull();
   });
 });

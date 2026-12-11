@@ -93,8 +93,8 @@ describe("Discover happy path", () => {
     const lists = { ...emptyLists(), smart: rows, nearby: rows.slice(0, 1) };
     show({ catalog, lists });
     fireEvent.click(screen.getByRole("tab", { name: /nearby/i }));
-    expect(screen.getByRole("heading", { name: "Nearby" })).toBeTruthy();
-    expect(document.querySelector(".sx-discover-context.is-nearby")?.textContent).toMatch(/Close to where you live/i);
+    expect(screen.getByRole("tab", { name: /nearby/i }).getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector(".discover-lane-lead.is-nearby")?.textContent).toMatch(/Profiles close to where you live/i);
     expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(1);
   });
 
@@ -171,7 +171,7 @@ describe("Discover happy path", () => {
     expect(screen.getByRole("button", { name: /^apply$/i })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /smart picks/i }).textContent).toMatch(/11/);
     expect(screen.getByRole("tab", { name: /nearby/i }).textContent).toMatch(/1/);
-    expect(screen.getByRole("tab", { name: /community/i }).textContent).toMatch(/3/);
+    expect(screen.getByRole("tab", { name: /same community/i }).textContent).toMatch(/3/);
     expect(screen.getByRole("tab", { name: /kundali/i }).textContent).toMatch(/0/);
   });
 

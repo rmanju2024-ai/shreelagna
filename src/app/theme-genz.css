@@ -340,7 +340,8 @@ main { animation: gz-rise 0.35s ease both; }
 
 /* Likes inbox uses the same cards as Discover */
 .inbox-modern { display: grid; gap: 1rem; margin-top: 0.7rem; }
-.inbox-lane-lead {
+.inbox-lane-lead,
+.discover-lane-lead {
   margin: 0.55rem 0 0;
   padding: 0 0.15rem;
   font-size: 0.86rem;
@@ -348,7 +349,21 @@ main { animation: gz-rise 0.35s ease both; }
   color: #6a5044;
   letter-spacing: 0.01em;
 }
-.inbox-lane-empty {
+.discover-lane-lead-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.75rem;
+  margin-top: 0.55rem;
+}
+.discover-lane-lead-row .discover-lane-lead {
+  margin: 0;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.inbox-lane-empty,
+.discover-lane-empty {
   display: flex;
   align-items: flex-start;
   gap: 0.95rem;
@@ -363,7 +378,8 @@ main { animation: gz-rise 0.35s ease both; }
     linear-gradient(165deg, #fffdf8, #f7ebda);
   box-shadow: 0 16px 34px -24px rgb(63 14 13 / 45%);
 }
-.inbox-lane-empty > span {
+.inbox-lane-empty > span,
+.discover-lane-empty > span {
   display: grid;
   place-items: center;
   flex: none;
@@ -375,14 +391,16 @@ main { animation: gz-rise 0.35s ease both; }
   font-size: 1.15rem;
   box-shadow: inset 0 1px 0 #fff, 0 8px 16px -12px rgb(63 14 13 / 40%);
 }
-.inbox-lane-empty h3 {
+.inbox-lane-empty h3,
+.discover-lane-empty h3 {
   margin: 0;
   font-family: var(--font-display), ui-serif, serif;
   font-size: 1.12rem;
   font-weight: 750;
   color: #3f0e0d;
 }
-.inbox-lane-empty p {
+.inbox-lane-empty p,
+.discover-lane-empty p {
   margin: 0.35rem 0 0;
   font-size: 0.9rem;
   line-height: 1.5;
