@@ -515,7 +515,7 @@ export function BrowseClient({
                         >
                           <span className="sx-tab-glow" aria-hidden />
                           <span className="sx-tab-copy">
-                            <b>{item.short}</b>
+                            <b>{item.label}</b>
                           </span>
                           {count != null ? <em>{count}</em> : null}
                         </button>
@@ -537,7 +537,7 @@ export function BrowseClient({
                     >
                       <span className="sx-tab-glow" aria-hidden />
                       <span className="sx-tab-copy">
-                        <b>Filter</b>
+                        <b>Advanced filter</b>
                       </span>
                     </button>
                   </CategoryTabStrip>

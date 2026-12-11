@@ -69,7 +69,7 @@ describe("laptop Discover browsing", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Find your Bride" })).toBeTruthy();
     expect(screen.getByRole("tablist", { name: "Match categories" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /advanced filter/i }).tagName).toBe("BUTTON");
-    expect(screen.getByText("Filter")).toBeTruthy();
+    expect(screen.getByText("Advanced filter")).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Your Discover journey" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /shortlist — saved to revisit/i })).toBeTruthy();
     expect(screen.getByRole("link", { name: /blocked — hidden from discover/i })).toBeTruthy();
