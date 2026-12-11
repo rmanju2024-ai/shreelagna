@@ -149,6 +149,41 @@ describe("profile form surface — create / edit look the same", () => {
     expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
   });
 
+  it("unhappy: no field change keeps Done as leave link (nothing to save)", () => {
+    render(
+      <ProfileForm
+        {...shared}
+        lists={{ ...lists, bloodGroups: ["A+", "B+"] }}
+        mode="edit"
+        section="personal"
+        cancelHref="/app/profiles/p1"
+      />,
+    );
+    expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^done$/i })).toBeNull();
+  });
+
+  it("edge: after saved=1, another Select3d change reveals Done submit again", () => {
+    const listsWithBlood = { ...lists, bloodGroups: ["A+", "B+", "O+"] };
+    const { container } = render(
+      <ProfileForm
+        {...shared}
+        lists={listsWithBlood}
+        mode="edit"
+        section="personal"
+        cancelHref="/app/profiles/p1"
+        saved
+      />,
+    );
+    expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
+
+    const blood = container.querySelector('select[name="blood_group"]')?.closest(".select-3d");
+    fireEvent.click(within(blood as HTMLElement).getByRole("button"));
+    fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: /^b\+$/i }));
+    expect(screen.getByRole("button", { name: /^done$/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^cancel$/i })).toBeTruthy();
+  });
+
   it("happy: HopePicker change on partner section reveals Done submit", async () => {
     const listsWithHopes = {
       ...lists,

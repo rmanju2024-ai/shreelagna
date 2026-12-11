@@ -58,6 +58,11 @@ export function AboutEditor({
           const start = el.selectionStart ?? text.length;
           const end = el.selectionEnd ?? text.length;
           clip(text.slice(0, start) + pasted + text.slice(end));
+          // Native paste was cancelled — bubble so parent forms (Introduction) mark dirty.
+          queueMicrotask(() => {
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+            el.dispatchEvent(new Event("change", { bubbles: true }));
+          });
         }}
       />
       <p className={`about-count${short ? " is-short" : ""}${full ? " is-full" : ""}`}>

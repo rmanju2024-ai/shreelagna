@@ -124,7 +124,11 @@ export function IntroductionEditor({
       return;
     }
     setSaving(false);
-    stayHere();
+    stayHere(
+      result.warning
+        ? `Saved. ${result.warning}`
+        : undefined,
+    );
   }
 
   async function saveMedia(shown: "video" | "audio") {
