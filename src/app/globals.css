@@ -8720,6 +8720,23 @@ a.browse-view {
   max-width: none;
   overflow: hidden;
 }
+/* Desktop: Chats + Alerts share Interests' centered column. */
+@media (min-width: 821px) {
+  .inbox-unified > .inbox-switcher-wrap,
+  .inbox-unified .inbox-switcher-wrap,
+  .inbox-unified > .sx-stage,
+  .inbox-unified > .inbox-alerts-panel,
+  .inbox-unified .wc-shell,
+  .inbox-unified:has(.wc-shell) .wc-shell {
+    width: 100%;
+    max-width: 86rem;
+    margin-inline: auto;
+  }
+  .inbox-unified > .inbox-alerts-panel {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
 .inbox-unified .wa-app,
 .inbox-unified .salon-chat.wa-app {
   min-height: 0 !important;

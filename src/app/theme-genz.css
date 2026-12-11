@@ -457,6 +457,14 @@ main { animation: gz-rise 0.35s ease both; }
   /* Tight under Acting as / Switch — matches Chats bleed rhythm. */
   padding: 0;
 }
+@media (min-width: 821px) {
+  /* Match Interests' centered stage so Chats/Alerts don't start elsewhere. */
+  .inbox-unified .inbox-switcher-wrap {
+    max-width: 86rem;
+    margin-inline: auto;
+    width: 100%;
+  }
+}
 /* Keep Interests/Alerts panels flush under the tabs (same as Chats shell). */
 .inbox-unified > .sx-stage {
   padding-top: 0;
