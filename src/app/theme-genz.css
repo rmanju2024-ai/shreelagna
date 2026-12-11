@@ -7914,6 +7914,26 @@ html[data-scene="rain"] .home-greeting-role {
   min-width: 0;
   max-width: 100%;
 }
+a.home-family-pic {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+a.home-family-pic:focus-visible {
+  outline: 3px solid rgb(184 137 76 / 55%);
+  outline-offset: 2px;
+}
+.home-family-code a.member-code {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.home-family-code a.member-code:hover,
+.home-family-code a.member-code:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
 .home-family-pic {
   box-sizing: border-box;
   width: 100% !important;

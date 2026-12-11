@@ -141,4 +141,34 @@ describe("signed-in Home", () => {
     await expect(HomeProfilesBoard({})).rejects.toThrow(/NEXT_REDIRECT/);
     expect(screen.queryByText("Home could not open just now.")).toBeNull();
   });
+
+  it("happy: photo, name, and profile ID open that card’s My Profile (multi-profile)", async () => {
+    const secondId = "00000000-0000-0000-0000-000000000099";
+    mocks.listOwnProfiles.mockResolvedValueOnce([
+      {
+        id: profileId,
+        subject_full_name: "Jayesh Kumar",
+        status: "active",
+        member_code: "SL010003",
+        profile_type: "vara",
+      },
+      {
+        id: secondId,
+        subject_full_name: "Anita Devi",
+        status: "active",
+        member_code: "SL010004",
+        profile_type: "vadhu",
+      },
+    ]);
+    render(await HomeProfilesBoard({}));
+    const jayesh = screen.getByRole("link", { name: "Open Jayesh profile" });
+    expect(jayesh.getAttribute("href")).toBe(`/app/profiles/${profileId}`);
+    expect(screen.getByRole("link", { name: "Jayesh" }).getAttribute("href")).toBe(`/app/profiles/${profileId}`);
+    expect(screen.getByRole("link", { name: "SL010003" }).getAttribute("href")).toBe(`/app/profiles/${profileId}`);
+    expect(screen.getByRole("link", { name: "Open Anita profile" }).getAttribute("href")).toBe(
+      `/app/profiles/${secondId}`,
+    );
+    expect(screen.getByRole("link", { name: "Anita" }).getAttribute("href")).toBe(`/app/profiles/${secondId}`);
+    expect(screen.getByRole("link", { name: "SL010004" }).getAttribute("href")).toBe(`/app/profiles/${secondId}`);
+  });
 });

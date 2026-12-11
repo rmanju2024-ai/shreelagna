@@ -365,17 +365,18 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
               paid,
             }),
           );
+          const profileHref = `/app/profiles/${row.id}`;
           return (
             <li key={row.id} className={`home-family-card${on ? " is-on" : ""}${bride ? " is-bride" : " is-groom"}`}>
               <div className="home-family-photo-col">
-                <div className="home-family-pic">
+                <Link href={profileHref} className="home-family-pic" aria-label={`Open ${name} profile`}>
                   {photo ? (
-                    <img src={photo} alt={name} width={120} height={148} />
+                    <img src={photo} alt="" width={120} height={148} />
                   ) : (
                     <span aria-hidden>{name.slice(0, 1)}</span>
                   )}
                   {photoHeld.has(row.id) ? <p className="home-photo-held">Photo stays hidden</p> : null}
-                </div>
+                </Link>
               </div>
               <div className="home-family-meta">
                 <div className="home-family-badges">
@@ -386,14 +387,16 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
                     {listingTitle(row.status)}
                   </span>
                 </div>
-                <Link href={`/app/profiles/${row.id}`} className="home-family-name">
+                <Link href={profileHref} className="home-family-name">
                   {name}
                 </Link>
                 <p className="home-family-place">
                   {[row.current_city, row.current_state, row.current_country].map((part) => part?.trim()).filter(Boolean).join(" - ") || "Place not set"}
                 </p>
                 <p className="home-family-code">
-                  <span className="member-code">{row.member_code || "ID pending"}</span>
+                  <Link href={profileHref} className="member-code">
+                    {row.member_code || "ID pending"}
+                  </Link>
                 </p>
                 <p className="home-family-plan">
                   <b>{plan.name}</b>
