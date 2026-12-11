@@ -99,6 +99,14 @@ export default async function ProfilePage({
     await parkHouseProfiles(db, me.id, me.role);
     redirect("/");
   }
+  // Finished drafts can lag after mobile verify / media upload — promote into staff review on open.
+  if (own && !house && (profile.status === "draft" || !profile.status)) {
+    const { syncOwnDraftReviewStatus } = await import("@/app/app/profiles/actions");
+    const synced = await syncOwnDraftReviewStatus(String(profile.id));
+    if (synced?.status) {
+      profile = { ...profile, status: synced.status, is_complete: synced.is_complete };
+    }
+  }
   const ownerResult = own
     ? { data: { id: me.id, email: me.email, role: me.role }, error: null }
     : await db.from("app_users").select("id, email, role").eq("id", profile.created_by).maybeSingle();

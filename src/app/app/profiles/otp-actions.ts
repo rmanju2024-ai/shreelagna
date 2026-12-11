@@ -172,8 +172,12 @@ export async function verifyMobileOtp(
     metadata: { by: "member", changes: [{ field: "Mobile", from: "—", to: "Verified" }] },
   });
   await db.from("whatsapp_otps").delete().eq("user_id", me.id).eq("purpose", "verify_mobile");
+  // Promote draft → pending_review when mobile was the last must-have (dynamic import avoids a cycle with actions).
+  const { syncOwnDraftReviewStatus } = await import("@/app/app/profiles/actions");
+  await syncOwnDraftReviewStatus(profile.id);
   revalidatePath(`/app/profiles/${profile.id}`);
   revalidatePath("/app/settings");
+  revalidatePath("/");
   return { ok: true };
 }
 

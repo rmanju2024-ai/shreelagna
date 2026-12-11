@@ -171,18 +171,28 @@ describe("visibility", () => {
     ).toBe(true);
   });
 
-  it("explains pause separately from deleted or married", () => {
+  it("explains draft, review, hold, pause, closed, and marriage without a vague not-available line", () => {
+    expect(profileUnavailableReason("draft")).toBe("draft");
+    expect(profileUnavailableReason("pending_review")).toBe("review");
+    expect(profileUnavailableReason("on_hold")).toBe("on_hold");
     expect(profileUnavailableReason("hidden")).toBe("paused");
     expect(profileUnavailableReason("married")).toBe("married");
-    expect(profileUnavailableReason("banned")).toBe("gone");
+    expect(profileUnavailableReason("banned")).toBe("closed");
+    expect(profileUnavailableCopy("draft")).toEqual({
+      title: "Profile is still a draft",
+      body: "This member is still finishing their profile. It is not open on Search yet.",
+    });
+    expect(profileUnavailableCopy("review").title).toBe("Profile is in staff review");
+    expect(profileUnavailableCopy("on_hold").title).toBe("Profile is on hold");
     expect(profileUnavailableCopy("paused")).toEqual({
       title: "Profile paused",
       body: "This member has paused their profile for now. They may return later.",
     });
     expect(profileUnavailableCopy("married").title).toBe("Marriage fixed");
     expect(profileUnavailableCopy("married").body).toMatch(/no longer open on Search/i);
+    expect(profileUnavailableCopy("closed").title).toBe("Profile closed");
     expect(profileUnavailableCopy("gone").title).toBe("Profile not available");
-    expect(profileUnavailableCopy("gone").body).not.toMatch(/paused/i);
+    expect(profileUnavailableCopy("gone").body).toMatch(/no longer on MarriageConnect/i);
   });
 
   it("keeps marriage-fixed account access copy clear for Home, Discover, and Inbox", () => {

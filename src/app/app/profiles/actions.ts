@@ -1300,3 +1300,35 @@ export async function refreshProfileCompleteness(profileId: string) {
   revalidatePath(`/app/profiles/${profileId}`);
   revalidatePath("/desk/profiles");
 }
+
+/** Recompute must-haves and promote a finished draft into staff review. */
+export async function syncOwnDraftReviewStatus(profileId: string): Promise<{
+  status: string | null;
+  is_complete: boolean;
+} | null> {
+  const gate = await loadMemberGate();
+  if (!gate.ok) return null;
+  const data = await loadEditableProfile(gate.supabase, gate.me, profileId);
+  if (!data) return null;
+  const previous = typeof data.status === "string" ? data.status : null;
+  if (previous && previous !== "draft") {
+    return { status: previous, is_complete: Boolean(data.is_complete) };
+  }
+  await writeCompleteness(gate.supabase, profileId, Boolean(gate.me.email_otp_verified_at), {
+    contentChanged: !isStaffRole(gate.me.role),
+    actorUserId: gate.me.id,
+    actorRole: gate.me.role,
+  });
+  const { data: again } = await gate.supabase
+    .from("profiles")
+    .select("status, is_complete")
+    .eq("id", profileId)
+    .maybeSingle();
+  revalidatePath("/app");
+  revalidatePath(`/app/profiles/${profileId}`);
+  revalidatePath("/");
+  revalidatePath("/desk/profiles");
+  return again
+    ? { status: typeof again.status === "string" ? again.status : null, is_complete: Boolean(again.is_complete) }
+    : null;
+}

@@ -15,7 +15,11 @@ vi.mock("@/lib/auth/session", () => ({ getAuth: mocks.getAuth, ensureAppUser: mo
 vi.mock("@/lib/profile/own-profile", () => ({ listOwnProfiles: mocks.listOwnProfiles }));
 vi.mock("@/lib/profile/house-account", () => ({ parkHouseProfiles: mocks.parkHouseProfiles }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceClient: () => null }));
-vi.mock("@/app/app/profiles/actions", () => ({ setActiveProfile: vi.fn() }));
+vi.mock("@/app/app/profiles/actions", () => ({
+  setActiveProfile: vi.fn(),
+  syncOwnDraftReviewStatus: vi.fn(async () => null),
+  refreshProfileCompleteness: vi.fn(),
+}));
 vi.mock("@/components/home/note-watch", () => ({ NoteWatch: () => null }));
 vi.mock("@/components/home/banner-greeting", () => ({ BannerGreeting: () => null }));
 vi.mock("@/components/safety/member-safety-brief", () => ({ MemberSafetyBrief: () => null }));

@@ -82,12 +82,26 @@ export function canViewProfile(args: {
   return args.targetType === oppositeType(args.viewerType);
 }
 
-/** Why Search cannot open this profile — keep pause distinct from deleted/married. */
-export type ProfileUnavailableReason = "paused" | "married" | "gone";
+/**
+ * Why Search cannot open this profile.
+ * Draft / in-review / hold get honest status copy — reserve “gone” for removed or unknown rows.
+ */
+export type ProfileUnavailableReason =
+  | "draft"
+  | "review"
+  | "on_hold"
+  | "paused"
+  | "married"
+  | "closed"
+  | "gone";
 
 export function profileUnavailableReason(status: string | null | undefined): ProfileUnavailableReason {
+  if (status === "draft") return "draft";
+  if (status === "pending_review") return "review";
+  if (status === "on_hold") return "on_hold";
   if (status === "hidden") return "paused";
   if (status === "married") return "married";
+  if (status === "banned") return "closed";
   return "gone";
 }
 
@@ -104,6 +118,24 @@ export function listedPeerOpenFallback(
 }
 
 export function profileUnavailableCopy(reason: ProfileUnavailableReason): { title: string; body: string } {
+  if (reason === "draft") {
+    return {
+      title: "Profile is still a draft",
+      body: "This member is still finishing their profile. It is not open on Search yet.",
+    };
+  }
+  if (reason === "review") {
+    return {
+      title: "Profile is in staff review",
+      body: "Staff are checking this profile. It opens for families once it goes live.",
+    };
+  }
+  if (reason === "on_hold") {
+    return {
+      title: "Profile is on hold",
+      body: "Staff have put this profile on hold for now. It is not open on Search.",
+    };
+  }
   if (reason === "paused") {
     return {
       title: "Profile paused",
@@ -116,9 +148,15 @@ export function profileUnavailableCopy(reason: ProfileUnavailableReason): { titl
       body: "This profile is no longer open on Search.",
     };
   }
+  if (reason === "closed") {
+    return {
+      title: "Profile closed",
+      body: "Staff closed this profile. It is not open on Search.",
+    };
+  }
   return {
     title: "Profile not available",
-    body: "This profile cannot be opened.",
+    body: "This profile is no longer on MarriageConnect, or the link is not valid.",
   };
 }
 

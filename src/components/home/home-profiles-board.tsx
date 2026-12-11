@@ -163,6 +163,17 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
     });
     for (const row of needsReview) row.status = "pending_review";
   }
+  // Drafts can lag after mobile verify / media upload — recompute and promote into staff review.
+  const draftRows = listed.filter((row) => row.status === "draft" || !row.status);
+  if (draftRows.length) {
+    const { syncOwnDraftReviewStatus } = await import("@/app/app/profiles/actions");
+    await Promise.all(
+      draftRows.map(async (row) => {
+        const synced = await syncOwnDraftReviewStatus(row.id);
+        if (synced?.status) row.status = synced.status;
+      }),
+    );
+  }
   for (const item of rejectedMedia.data ?? []) {
     const profileId = String((item as { profile_id?: string }).profile_id ?? "");
     const reason =
