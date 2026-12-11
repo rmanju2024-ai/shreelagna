@@ -9,11 +9,13 @@ export function BackToAccount({ align = "wide" }: { align?: "wide" | "profile" }
   );
 }
 
-/** Close amend-profile and return to the public house view. */
+/** Close amend-profile and return to the house view (never walk section/save history). */
 export function BackToMyProfile({ href }: { href: string }) {
   return (
     <nav className="back-to-account is-profile" aria-label="Close">
-      <BackLink fallback={href}>Close</BackLink>
+      <BackLink fallback={href} preferFallback>
+        Close
+      </BackLink>
     </nav>
   );
 }

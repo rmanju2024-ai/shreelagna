@@ -1,7 +1,47 @@
 import { describe, expect, it, vi } from "vitest";
-import { discoverResultsReturnHref, dismissTo, isAuthDeadEndPath, profileLeaveTarget, profileOpenHref, withDiscoverResultsReturn, withProfileFrom } from "./dismiss";
+import {
+  discoverResultsReturnHref,
+  dismissTo,
+  isAuthDeadEndPath,
+  isProfileEditPath,
+  profileLeaveTarget,
+  profileOpenHref,
+  withDiscoverResultsReturn,
+  withProfileFrom,
+} from "./dismiss";
 
 describe("dismissTo", () => {
+  it("replaces immediately when preferFallback is set (section-edit Close)", () => {
+    vi.stubGlobal("window", {
+      history: { length: 6 },
+      location: { pathname: "/app/profiles/abc", search: "?edit=1&section=about" },
+      setTimeout: () => 0,
+    });
+    const router = { back: vi.fn(), replace: vi.fn() };
+    dismissTo(router as never, "/app/profiles/abc", { preferFallback: true });
+    expect(router.back).not.toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith("/app/profiles/abc", { scroll: false });
+    vi.unstubAllGlobals();
+  });
+
+  it("replaces when history.back lands on another edit section", () => {
+    const location = { pathname: "/app/profiles/abc", search: "?edit=1&section=about" };
+    vi.stubGlobal("window", {
+      history: { length: 5 },
+      location,
+      setTimeout: (fn: () => void) => {
+        location.search = "?edit=1&section=personal";
+        fn();
+        return 0;
+      },
+    });
+    const router = { back: vi.fn(), replace: vi.fn() };
+    dismissTo(router as never, "/app/profiles/abc");
+    expect(router.back).toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith("/app/profiles/abc", { scroll: false });
+    vi.unstubAllGlobals();
+  });
+
   it("goes back immediately when there is history", () => {
     vi.stubGlobal("window", {
       history: { length: 4 },
@@ -55,6 +95,13 @@ describe("dismissTo", () => {
     expect(isAuthDeadEndPath("/login?next=%2Fbrowse")).toBe(true);
     expect(isAuthDeadEndPath("/auth/callback")).toBe(true);
     expect(isAuthDeadEndPath("/browse/abc")).toBe(false);
+  });
+
+  it("detects amend-profile edit URLs that Close must exit in one step", () => {
+    expect(isProfileEditPath("/app/profiles/abc?edit=1&section=personal")).toBe(true);
+    expect(isProfileEditPath("/app/profiles/abc?edit=1&saved=1&section=about")).toBe(true);
+    expect(isProfileEditPath("/app/profiles/abc")).toBe(false);
+    expect(isProfileEditPath("/app/profiles/abc?tab=about")).toBe(false);
   });
 
   it("replaces with the fallback when there is no history", () => {

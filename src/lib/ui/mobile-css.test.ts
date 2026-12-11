@@ -63,6 +63,10 @@ describe("shared mobile CSS contract", () => {
     expect(css).toMatch(
       /\.page-scene:has\(\.wc-shell\.has-thread\)[\s\S]*\.acting-as-bar[^}]*position: relative !important/,
     );
+    // Interests / Alerts / Chats list: same mid-screen float cancel without open-thread.
+    expect(css).toMatch(
+      /\.page-scene:has\(\.inbox-unified\) > \.acting-as-bar[\s\S]*?position:\s*relative/,
+    );
   });
 
   it("styles the current Desk queue view and delegates audit table scrolling to its wrapper", () => {

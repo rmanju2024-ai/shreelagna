@@ -1903,6 +1903,15 @@ table { max-width: 100%; }
     border-bottom: 1px solid rgb(184 137 76 / 28%);
     box-shadow: 0 8px 18px -16px rgb(63 14 13 / 35%);
   }
+  /* Inbox (Chats / Interests / Alerts): keep Acting as in normal flow.
+     Sticky top:4rem under-shoots the brand (~6rem) and leaves Switch floating
+     mid-screen over the section tabs — same cancel already used for open chat. */
+  .page-scene:has(.inbox-unified) > .acting-as-bar,
+  .page-scene:has(.inbox-unified) .site-topbar > .acting-as-bar {
+    position: relative;
+    top: auto;
+    z-index: 40;
+  }
   .site-topbar.is-overlay > .site-topbar-brand {
     position: absolute;
     inset-inline: 0;

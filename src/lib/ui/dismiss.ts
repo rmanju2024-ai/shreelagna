@@ -7,8 +7,12 @@ export function isAuthDeadEndPath(pathWithSearch: string) {
 }
 
 /** Close a popup or overlay immediately: prefer history back, then the fallback page. */
-export function dismissTo(router: AppRouterInstance, fallback: string) {
-  if (typeof window === "undefined") {
+export function dismissTo(
+  router: AppRouterInstance,
+  fallback: string,
+  options?: { preferFallback?: boolean },
+) {
+  if (typeof window === "undefined" || options?.preferFallback) {
     router.replace(fallback, { scroll: false });
     return;
   }
@@ -18,13 +22,22 @@ export function dismissTo(router: AppRouterInstance, fallback: string) {
     window.setTimeout(() => {
       const now = `${window.location.pathname}${window.location.search}`;
       // After re-login, back() often lands on /login?next=… — treat as failure.
-      if (now === here || isAuthDeadEndPath(now)) {
+      // Section-edit saves also stack (?edit=1&section=…) — still mid-edit counts as failure.
+      if (now === here || isAuthDeadEndPath(now) || isProfileEditPath(now)) {
         router.replace(fallback, { scroll: false });
       }
     }, 120);
     return;
   }
   router.replace(fallback, { scroll: false });
+}
+
+/** Amend-profile URLs that Close must not treat as a successful leave. */
+export function isProfileEditPath(pathWithSearch: string) {
+  const [path, query = ""] = pathWithSearch.split("?");
+  if (!/^\/app\/profiles\/[^/]+$/.test(path || "")) return false;
+  const params = new URLSearchParams(query);
+  return params.get("edit") === "1" || params.has("section");
 }
 
 const PROFILE_LEAVE: Record<string, { href: string; label: string }> = {

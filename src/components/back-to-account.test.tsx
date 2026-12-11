@@ -1,14 +1,21 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BackToAccount, BackToMyProfile } from "./back-to-account";
 
+const replace = vi.fn();
+const back = vi.fn();
+
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ back: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ back, replace }),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  replace.mockClear();
+  back.mockClear();
+});
 
 describe("Account and profile Close controls", () => {
   it("labels the Account hub exit as Close", () => {
@@ -22,5 +29,18 @@ describe("Account and profile Close controls", () => {
   it("labels the amend-profile exit as Close", () => {
     render(<BackToMyProfile href="/app/profiles/abc" />);
     expect(screen.getByRole("link", { name: /^Close$/ }).getAttribute("href")).toBe("/app/profiles/abc");
+  });
+
+  it("happy: profile Close leaves straight to the house view, not prior edit tabs", () => {
+    vi.stubGlobal("window", {
+      history: { length: 8 },
+      location: { pathname: "/app/profiles/abc", search: "?edit=1&section=about" },
+      setTimeout: () => 0,
+    });
+    render(<BackToMyProfile href="/app/profiles/abc" />);
+    fireEvent.click(screen.getByRole("link", { name: /^Close$/ }));
+    expect(back).not.toHaveBeenCalled();
+    expect(replace).toHaveBeenCalledWith("/app/profiles/abc", { scroll: false });
+    vi.unstubAllGlobals();
   });
 });

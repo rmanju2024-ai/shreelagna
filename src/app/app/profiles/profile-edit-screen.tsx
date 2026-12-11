@@ -85,6 +85,7 @@ export async function ProfileEditScreen({
             <Link
               key={tab.id}
               href={tabHref(tab.id)}
+              replace
               className={`studio-jewel${current === tab.id ? " is-current" : ""}`}
               data-tab={tab.id}
               aria-current={current === tab.id ? "page" : undefined}
