@@ -88,6 +88,29 @@ describe("BirdDock chat chrome", () => {
     expect(screen.getByRole("button", { name: /open chat/i })).toBeTruthy();
   });
 
+  it("does not keep a red unread badge for messages that are already read", () => {
+    render(
+      <BirdDock
+        {...props}
+        chat={{
+          ...props.chat!,
+          notes: [
+            {
+              id: "m1",
+              sender_profile_id: "them",
+              body: "Hello",
+              created_at: "2026-12-11T10:00:00Z",
+              read_at: "2026-12-11T10:05:00Z",
+            },
+          ],
+        }}
+      />,
+    );
+    const chatBtn = screen.getByRole("button", { name: /open chat/i });
+    expect(chatBtn.className).not.toContain("has-mail");
+    expect(chatBtn.querySelector("i")).toBeNull();
+  });
+
   it("keeps chat open if the opening tap also hits the scrim", () => {
     render(<BirdDock {...props} />);
     fireEvent.click(screen.getByRole("button", { name: /open chat/i }));

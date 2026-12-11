@@ -300,8 +300,11 @@ export async function markPeekRead(formData: FormData) {
   if (!thread || (thread.profile_a !== me.active_profile_id && thread.profile_b !== me.active_profile_id)) {
     return { ok: false };
   }
+  // Service client: RLS messages_update_own only allows editing your own
+  // sent rows, so the member session cannot stamp read_at on peer messages.
+  const db = createServiceClient() ?? supabase;
   const now = new Date().toISOString();
-  const update = await supabase
+  const update = await db
     .from("messages")
     .update({ read_at: now })
     .eq("thread_id", threadId)
@@ -310,7 +313,7 @@ export async function markPeekRead(formData: FormData) {
   if (update.error && !isMissingColumnError(update.error, "read_at")) {
     return { ok: false };
   }
-  await supabase
+  await db
     .from("notices")
     .update({ read_at: now })
     .eq("user_id", me.id)

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { sendInterest } from "@/app/app/profiles/actions";
 import { markPeekRead, respondInterest, sendPeekChat } from "@/app/app/match/actions";
+import { peekChatUnreadCount } from "@/lib/match/peek-chat-unread";
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import type { InterestThread } from "@/lib/match/interest-status";
 import { mergePeerThread, rememberPeerThread, readPeerThread } from "@/lib/match/peer-live";
@@ -269,9 +270,18 @@ export function BirdDock({
             const row = payload.new as PeekChatNote;
             setLiveNotes((prev) => (prev.some((note) => note.id === row.id) ? prev : [...prev, row]));
             if (row.sender_profile_id !== myProfileId) {
-              if (!openRef.current) setBadge((n) => n + 1);
-              setPhase("deliver");
-              window.setTimeout(() => setPhase("idle"), 1000);
+              if (openRef.current) {
+                const seenAt = new Date().toISOString();
+                setLiveRead((prev) => ({ ...prev, [row.id]: seenAt }));
+                const data = new FormData();
+                data.set("thread_id", threadId);
+                data.set("to_profile_id", profileId);
+                void markPeekRead(data);
+              } else {
+                setBadge((n) => n + 1);
+                setPhase("deliver");
+                window.setTimeout(() => setPhase("idle"), 1000);
+              }
             }
           },
         )
@@ -304,17 +314,22 @@ export function BirdDock({
   }, []);
 
   useEffect(() => {
-    const theirs = (chat?.notes ?? []).filter((note) => note.sender_profile_id !== chat?.myProfileId).length;
-    if (theirs > inbound.current && inbound.current > 0) {
-      setBadge((n) => n + (theirs - inbound.current));
+    const unread = peekChatUnreadCount(notes, chat?.myProfileId);
+    if (open) {
+      setBadge(0);
+      inbound.current = unread;
+      return;
+    }
+    if (unread > inbound.current && inbound.current > 0) {
+      setBadge(unread);
       setPhase("deliver");
       const t = window.setTimeout(() => setPhase("idle"), 1000);
-      inbound.current = theirs;
+      inbound.current = unread;
       return () => window.clearTimeout(t);
     }
-    if (inbound.current === 0 && theirs && !open) setBadge(theirs);
-    inbound.current = theirs;
-  }, [chat?.notes, chat?.myProfileId, open]);
+    setBadge(unread);
+    inbound.current = unread;
+  }, [notes, chat?.myProfileId, open]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -470,11 +485,17 @@ export function BirdDock({
     openedAt.current = Date.now();
     setOpen(true);
     setBadge(0);
+    const seenAt = new Date().toISOString();
+    const patch: Record<string, string> = {};
+    for (const note of notes) {
+      if (note.sender_profile_id !== chat?.myProfileId && !note.read_at) patch[note.id] = seenAt;
+    }
+    if (Object.keys(patch).length) setLiveRead((prev) => ({ ...prev, ...patch }));
     const data = new FormData();
     if (chat?.threadId) data.set("thread_id", chat.threadId);
     data.set("to_profile_id", profileId);
-    void markPeekRead(data).then(() => {
-      router.refresh();
+    void markPeekRead(data).then((res) => {
+      if (res?.ok) router.refresh();
     });
   }
 
