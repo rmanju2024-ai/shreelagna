@@ -44,23 +44,25 @@ export default async function HomePage({
       </Suspense>
 
       <section className="home-values relative w-full home-defer">
-        <div className={`${pageInner} home-values-intro`}>
-          <p>The house</p>
-          <h2 className="font-[family-name:var(--font-display)]">What we keep.</h2>
+        <div className={pageInner}>
+          <div className="home-values-intro">
+            <p>The house</p>
+            <h2 className="font-[family-name:var(--font-display)]">What we keep.</h2>
+          </div>
+          <ul className="home-value-row">
+            {[
+              ["01", "Sanskar", "The warmth of a well-raised home.", "is-sanskar"],
+              ["02", "Vishwas", "Your story stays in kind hands.", "is-vishwas"],
+              ["03", "Sambandh", "A bond both families can bless.", "is-sambandh"],
+            ].map(([n, title, text, tone]) => (
+              <li key={title} className={`home-value-card ${tone}`}>
+                <span className="home-value-count">{n}</span>
+                <p className="font-[family-name:var(--font-display)] text-2xl">{title}</p>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">{text}</p>
+              </li>
+            ))}
+          </ul>
         </div>
-        <ul className={`${pageInner} home-value-row`}>
-          {[
-            ["01", "Sanskar", "The warmth of a well-raised home.", "is-sanskar"],
-            ["02", "Vishwas", "Your story stays in kind hands.", "is-vishwas"],
-            ["03", "Sambandh", "A bond both families can bless.", "is-sambandh"],
-          ].map(([n, title, text, tone]) => (
-            <li key={title} className={`home-value-card ${tone}`}>
-              <span className="home-value-count">{n}</span>
-              <p className="font-[family-name:var(--font-display)] text-2xl">{title}</p>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">{text}</p>
-            </li>
-          ))}
-        </ul>
       </section>
 
       <section className="home-steps home-defer">

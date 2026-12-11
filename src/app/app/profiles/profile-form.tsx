@@ -322,7 +322,7 @@ export function ProfileForm({
               userId={userId}
               editable
               framed
-              watermark={watermarkLine(displayFirstName(values.subject_full_name))}
+              watermark={watermarkLine(displayFirstName(values.subject_full_name ?? ""))}
             />
           </div>
         ) : (

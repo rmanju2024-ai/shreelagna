@@ -1,5 +1,10 @@
 "use client";
 
+type CaptureVideo = HTMLVideoElement & {
+  captureStream?: () => MediaStream;
+  mozCaptureStream?: () => MediaStream;
+};
+
 function pickRecorderMime(): string | undefined {
   if (typeof MediaRecorder === "undefined") return undefined;
   const options = [
@@ -40,6 +45,13 @@ function paintLabel(
   ctx.restore();
 }
 
+function videoCaptureStream(video: HTMLVideoElement): MediaStream | null {
+  const node = video as CaptureVideo;
+  if (typeof node.captureStream === "function") return node.captureStream();
+  if (typeof node.mozCaptureStream === "function") return node.mozCaptureStream();
+  return null;
+}
+
 /**
  * Burn a diagonal label into an intro video (client-side).
  * Falls back to the original file if the browser cannot re-encode.
@@ -73,16 +85,10 @@ export async function stampVideoFile(file: File, line: string): Promise<File> {
     canvas.height = height;
     const ctx = canvas.getContext("2d");
     if (!ctx || typeof canvas.captureStream !== "function") return file;
+    const draw = ctx;
 
     const canvasStream = canvas.captureStream(25);
-    const capture =
-      typeof video.captureStream === "function"
-        ? video.captureStream()
-        : typeof (
-              video as HTMLVideoElement & { mozCaptureStream?: () => MediaStream }
-            ).mozCaptureStream === "function"
-          ? (video as HTMLVideoElement & { mozCaptureStream: () => MediaStream }).mozCaptureStream()
-          : null;
+    const capture = videoCaptureStream(video);
     const combined = new MediaStream([
       ...canvasStream.getVideoTracks(),
       ...(capture?.getAudioTracks() ?? []),
@@ -106,8 +112,8 @@ export async function stampVideoFile(file: File, line: string): Promise<File> {
 
     function frame() {
       if (video.readyState >= 2) {
-        ctx.drawImage(video, 0, 0, width, height);
-        paintLabel(ctx, width, height, label);
+        draw.drawImage(video, 0, 0, width, height);
+        paintLabel(draw, width, height, label);
       }
     }
 
@@ -137,8 +143,8 @@ export async function stampVideoFile(file: File, line: string): Promise<File> {
     });
 
     if (recorder.state !== "inactive") recorder.stop();
-    canvasStream.getTracks().forEach((track) => track.stop());
-    capture?.getTracks().forEach((track) => track.stop());
+    canvasStream.getTracks().forEach((track: MediaStreamTrack) => track.stop());
+    capture?.getTracks().forEach((track: MediaStreamTrack) => track.stop());
 
     const blob = await finished;
     if (!blob.size) return file;
