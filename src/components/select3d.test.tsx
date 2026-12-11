@@ -151,4 +151,17 @@ describe("Select3d single (phone + laptop)", () => {
     expect(within(list).queryByRole("button", { name: /^All$/i })).toBeNull();
     expect(within(list).queryByRole("button", { name: /^done$/i })).toBeNull();
   });
+
+  it("happy: picking a value bubbles input/change so a parent form can mark dirty", () => {
+    const onFormSignal = vi.fn();
+    render(
+      <form onInput={onFormSignal} onChange={onFormSignal}>
+        <Select3d name="blood" defaultValue="" items={["A+", "B+", "O+"]} aria-label="Blood group" />
+      </form>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /blood group/i }));
+    fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: /^a\+$/i }));
+    expect(onFormSignal).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: /blood group/i }).textContent).toContain("A+");
+  });
 });

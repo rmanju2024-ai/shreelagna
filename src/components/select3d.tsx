@@ -112,6 +112,7 @@ export function Select3d({
   }, [items, children, multiple, prefer, keepOrder]);
   const reactId = useId();
   const listId = `${reactId}-list`;
+  const shellRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -212,17 +213,38 @@ export function Select3d({
     };
   }, [open, richMenu]);
 
+  /** Custom menu updates never fire native select change; bubble so parent forms can mark dirty. */
+  function bubbleFormSignal() {
+    const root = shellRef.current;
+    if (!root) return;
+    // React form onChange only tracks real form controls — not events from a plain div.
+    // Use an unnamed hidden probe so we never re-enter the native <select> onChange → emit loop.
+    let probe = root.querySelector<HTMLInputElement>('input[data-select3d-signal="1"]');
+    if (!probe) {
+      probe = document.createElement("input");
+      probe.type = "hidden";
+      probe.dataset.select3dSignal = "1";
+      root.appendChild(probe);
+    }
+    probe.value = String(Date.now());
+    probe.dispatchEvent(new Event("input", { bubbles: true }));
+    probe.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
   function emit(next: string) {
     setInner(next);
     onChange?.({
       target: { name: name ?? "", value: next },
       currentTarget: { name: name ?? "", value: next },
     } as ChangeEvent<HTMLSelectElement>);
+    bubbleFormSignal();
   }
 
   function emitList(next: string[]) {
     setInnerList(next);
     onValuesChange?.(next);
+    // Hidden inputs mount on the next paint; notify after so form onChange can see them.
+    queueMicrotask(() => bubbleFormSignal());
   }
 
   function closeMenu() {
@@ -290,7 +312,10 @@ export function Select3d({
         : `${selectedMany.length} chosen`;
 
   return (
-    <div className={`select-3d${disabled ? " is-disabled" : ""}${multiple ? " is-multi" : ""}${open ? " is-open" : ""}`}>
+    <div
+      ref={shellRef}
+      className={`select-3d${disabled ? " is-disabled" : ""}${multiple ? " is-multi" : ""}${open ? " is-open" : ""}`}
+    >
       {multiple
         ? picked.map((item) => <input key={item} type="hidden" name={name} value={item} />)
         : (

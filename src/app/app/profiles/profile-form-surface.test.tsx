@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyFormLists } from "@/lib/profile/form-lists";
 import { ProfileForm } from "./profile-form";
 
@@ -14,6 +14,18 @@ vi.mock("@/app/app/profiles/mobile-otp-field", () => ({
 }));
 
 afterEach(cleanup);
+
+beforeEach(() => {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  });
+});
 
 const lists = emptyFormLists();
 const shared = {
@@ -78,5 +90,31 @@ describe("profile form surface — create / edit look the same", () => {
     create.unmount();
     const edit = render(<ProfileForm {...shared} mode="edit" section="personal" />);
     expect(edit.container.querySelector(".place-same.form-span-all")).toBeTruthy();
+  });
+
+  it("happy: changing a Select3d field in section edit reveals Done submit (not a silent leave)", () => {
+    const listsWithBlood = {
+      ...lists,
+      bloodGroups: ["A+", "B+", "O+"],
+    };
+    const { container } = render(
+      <ProfileForm
+        {...shared}
+        lists={listsWithBlood}
+        mode="edit"
+        section="personal"
+        cancelHref="/app/profiles/p1"
+      />,
+    );
+    expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^done$/i })).toBeNull();
+
+    const blood = container.querySelector('select[name="blood_group"]')?.closest(".select-3d");
+    expect(blood).toBeTruthy();
+    fireEvent.click(within(blood as HTMLElement).getByRole("button"));
+    fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: /^a\+$/i }));
+
+    expect(screen.getByRole("link", { name: /^cancel$/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^done$/i })).toBeTruthy();
   });
 });

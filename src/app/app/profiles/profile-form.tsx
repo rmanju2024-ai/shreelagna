@@ -1488,7 +1488,10 @@ export function ProfileForm({
               Save draft
             </button>
           ) : null}
-          <SaveButton label={wizard ? "Save profile" : undefined} enabled={wizard || editDirty} />
+          <SaveButton
+            label={wizard ? "Save profile" : mode === "edit" ? "Done" : undefined}
+            enabled={wizard || editDirty}
+          />
         </div>
       ) : null}
     </form>
