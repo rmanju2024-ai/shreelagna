@@ -49,8 +49,8 @@ export async function recordCollapsibleNotice(
     }
   }
   if (existing?.id) {
-    // A later visit by this same person should show again, under this person's name.
-    if (input.kind === "profile_view") {
+    // Profile views and shortlists should resurface as unread when they happen again.
+    if (input.kind === "profile_view" || input.kind === "shortlist") {
       await client
         .from("notices")
         .update({

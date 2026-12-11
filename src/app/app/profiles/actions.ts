@@ -14,7 +14,7 @@ import { loadHouseReady, viewerEmailVerified } from "@/lib/profile/house-ready";
 import { formList } from "@/lib/profile/multi-values";
 import { loadFormLists } from "@/lib/profile/load-form-lists";
 import { ABOUT_MAX, ABOUT_MIN, FAMILY_NOTE_MAX, aboutPlainText } from "@/lib/profile/about-html";
-import { contactViewedCopy, interestReceivedCopy, interestSentCopy } from "@/lib/match/alert-copy";
+import { contactViewedCopy, interestReceivedCopy, interestSentCopy, profileShortlistedCopy } from "@/lib/match/alert-copy";
 import { contactMayRelease, parseContactReleaseMode } from "@/lib/match/profile-settings";
 import { isListedProfileStatus, matchingToolsLocked } from "@/lib/profile/visibility";
 import { profileSwitchReturnPath } from "@/lib/profile/switch-return";
@@ -38,6 +38,7 @@ import { writeAudit } from "@/lib/desk/audit";
 import { refreshDesk } from "@/lib/desk/refresh";
 import { profileFieldChanges } from "@/lib/profile/change-log";
 import { recordAndDeliverNotice } from "@/lib/notify/house-notice";
+import { revalidateInboxBadges } from "@/lib/notices/revalidate-inbox-badges";
 import { digitsOnly } from "@/lib/notify/phone";
 import { complimentaryPaidProfileAccess, pairPlanLive } from "@/lib/membership/access";
 import { loadInterestQuota, loadMembership, loadMembershipForProfile } from "@/lib/membership/load";
@@ -46,6 +47,7 @@ import { restInsertProfile } from "@/lib/supabase/user-rest";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { revalidateBrowsePeer } from "@/lib/match/revalidate-browse-peer";
+import { shouldNotifyShortlistOwner } from "@/lib/match/shortlist-notify";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
@@ -695,29 +697,35 @@ export async function saveShortlist(profileId: string, want: boolean): Promise<{
   revalidatePath("/app/shortlist");
   if (want) {
     const viewerId = me.active_profile_id;
-    after(async () => {
-      const [{ data: target }, { data: mine }, blocked] = await Promise.all([
-        db.from("profiles").select("id, status, created_by").eq("id", profileId).maybeSingle(),
-        db.from("profiles").select("subject_full_name").eq("id", viewerId).maybeSingle(),
-        loadBlockedProfileIds(db, [viewerId, profileId]),
-      ]);
-      const ownerId = typeof target?.created_by === "string" ? target.created_by : null;
-      if (!ownerId || target?.status !== "active" || blocked.has(profileId) || blocked.has(viewerId)) return;
+    // Write the alert in-request (not after()) so the shortlisted member actually gets it.
+    const [{ data: target }, { data: mine }, blocked] = await Promise.all([
+      db.from("profiles").select("id, status, created_by").eq("id", profileId).maybeSingle(),
+      db.from("profiles").select("subject_full_name").eq("id", viewerId).maybeSingle(),
+      loadBlockedProfileIds(db, [viewerId, profileId]),
+    ]);
+    const ownerId = typeof target?.created_by === "string" ? target.created_by : "";
+    if (
+      shouldNotifyShortlistOwner({
+        ownerUserId: ownerId,
+        targetStatus: typeof target?.status === "string" ? target.status : null,
+        blocked: blocked.has(profileId) || blocked.has(viewerId),
+      })
+    ) {
       const viewerName = displayFirstName(
         typeof mine?.subject_full_name === "string" ? mine.subject_full_name : "A member",
       );
+      const copy = profileShortlistedCopy(viewerName);
       await recordAndDeliverNotice(db, {
         userId: ownerId,
-        kind: "shortlist",
-        title: viewerName,
-        body: `${viewerName} shortlisted your profile.`,
+        kind: copy.kind,
+        title: copy.title,
+        body: copy.body,
         href: `/browse/${viewerId}`,
         matchProfileId: viewerId,
         forProfileId: profileId,
       });
-      // Revalidate after the notice row exists so Alerts / badges can pick it up.
-      revalidatePath("/app/alerts");
-    });
+      revalidateInboxBadges();
+    }
   }
   return { ok: true, on: want };
 }

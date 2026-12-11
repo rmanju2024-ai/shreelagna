@@ -12,6 +12,7 @@ describe("house notice", () => {
   it("inserts once, then updates the same topic instead of creating another", async () => {
     const inserted: Record<string, unknown>[] = [];
     let existing: { id: string } | null = null;
+    const updates: Record<string, unknown>[] = [];
     const db = {
       from() {
         return {
@@ -49,7 +50,8 @@ describe("house notice", () => {
             inserted.push(row);
             existing = { id: "n1" };
           },
-          update() {
+          update(row: Record<string, unknown>) {
+            updates.push(row);
             return { eq: () => ({ is: async () => ({}) }) };
           },
         };
@@ -66,6 +68,64 @@ describe("house notice", () => {
     expect(await recordCollapsibleNotice(db, payload)).toEqual({ created: true });
     expect(await recordCollapsibleNotice(db, payload)).toEqual({ created: true });
     expect(inserted).toHaveLength(1);
+  });
+
+  it("resurfaces a shortlist alert as unread when they shortlist again", async () => {
+    const updates: Record<string, unknown>[] = [];
+    const terminal = {
+      order() {
+        return {
+          limit() {
+            return {
+              async maybeSingle() {
+                return { data: { id: "short-1" } };
+              },
+            };
+          },
+        };
+      },
+    };
+    const chain = {
+      eq() {
+        return chain;
+      },
+      is() {
+        return chain;
+      },
+      ...terminal,
+    };
+    const db = {
+      from() {
+        return {
+          select() {
+            return chain;
+          },
+          update(row: Record<string, unknown>) {
+            updates.push(row);
+            return { eq: async () => ({}) };
+          },
+        };
+      },
+    };
+    expect(
+      await recordCollapsibleNotice(db, {
+        userId: "owner-1",
+        kind: "shortlist",
+        title: "Rohan",
+        body: "Rohan shortlisted your profile.",
+        href: "/browse/v1",
+        matchProfileId: "v1",
+        forProfileId: "bride-1",
+      }),
+    ).toEqual({ created: true });
+    expect(updates[0]).toEqual(
+      expect.objectContaining({
+        title: "Rohan",
+        body: "Rohan shortlisted your profile.",
+        read_at: null,
+        created_at: expect.any(String),
+      }),
+    );
   });
 
   it("fills a missing view alert and skips it when the switch is off", async () => {
