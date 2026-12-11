@@ -8232,9 +8232,9 @@ html[data-scene="rain"] .home-greeting-role {
   width: 1rem;
   height: 1rem;
 }
-.app-main .sx-hero.is-house.is-thin .sx-journey-tip {
+.sx-journey-tip.is-portal {
   font-size: 0.7rem;
-  max-width: min(12.5rem, calc(100vw - 2rem));
+  max-width: min(12.5rem, calc(100vw - 1.5rem));
 }
 .app-main .sx-hero.is-house.is-thin:not(:has(.house-head-seal))::before {
   top: 50%;

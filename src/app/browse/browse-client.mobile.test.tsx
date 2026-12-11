@@ -101,9 +101,14 @@ describe("discoverFeedHref", () => {
 describe("Discover feed", () => {
   it("keeps shortlist and blocked as explained icons", () => {
     show();
-    expect(screen.getByRole("link", { name: /shortlist — saved to revisit/i }).getAttribute("href")).toBe("/app/shortlist");
-    expect(screen.getByRole("link", { name: /blocklist — hidden from discover/i }).getAttribute("href")).toBe("/app/blocked");
+    const shortlist = screen.getByRole("link", { name: /shortlist — saved to revisit/i });
+    const blocklist = screen.getByRole("link", { name: /blocklist — hidden from discover/i });
+    expect(shortlist.getAttribute("href")).toBe("/app/shortlist");
+    expect(blocklist.getAttribute("href")).toBe("/app/blocked");
+    fireEvent.mouseEnter(shortlist);
     expect(screen.getByRole("tooltip", { name: /shortlist — saved to revisit/i })).toBeTruthy();
+    fireEvent.mouseLeave(shortlist);
+    fireEvent.mouseEnter(blocklist);
     expect(screen.getByRole("tooltip", { name: /blocklist — hidden from discover/i })).toBeTruthy();
   });
 

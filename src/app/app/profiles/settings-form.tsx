@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 import { saveProfileSettings } from "@/app/app/match/actions";
 import { SettingsListPicker } from "@/app/app/profiles/settings-list-picker";
 import { PushAlertsControl } from "@/components/push-alerts";
@@ -11,7 +11,35 @@ import {
   type ProfileSettingsColumn,
   type SettingsSaveResult,
 } from "@/lib/match/profile-settings";
-import { btnHero } from "@/lib/ui/classes";
+import { btnHero, btnHeroGhost } from "@/lib/ui/classes";
+
+function sameNames(a: string[], b: string[]) {
+  if (a.length !== b.length) return false;
+  const left = [...a].sort();
+  const right = [...b].sort();
+  return left.every((name, index) => name === right[index]);
+}
+
+function cloneSettings(values: ProfileSettings): ProfileSettings {
+  return {
+    ...values,
+    hideFromCommunities: [...new Set(values.hideFromCommunities)],
+    hideFromCities: [...new Set(values.hideFromCities)],
+  };
+}
+
+function settingsMatch(a: ProfileSettings, b: ProfileSettings) {
+  return (
+    a.hideLastSeen === b.hideLastSeen &&
+    a.hidePhotoUntilAccept === b.hidePhotoUntilAccept &&
+    a.hideDetailsUntilAccept === b.hideDetailsUntilAccept &&
+    a.contactReleaseMode === b.contactReleaseMode &&
+    a.notifyProfileViews === b.notifyProfileViews &&
+    a.paused === b.paused &&
+    sameNames(a.hideFromCommunities, b.hideFromCommunities) &&
+    sameNames(a.hideFromCities, b.hideFromCities)
+  );
+}
 
 function Toggle({
   name,
@@ -67,11 +95,8 @@ export function SettingsForm({
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const [result, action, pending] = useActionState(saveProfileSettings, null);
-  const [draft, setDraft] = useState({
-    ...values,
-    hideFromCommunities: [...new Set(values.hideFromCommunities)],
-    hideFromCities: [...new Set(values.hideFromCities)],
-  });
+  const [draft, setDraft] = useState(() => cloneSettings(values));
+  const [baseline, setBaseline] = useState(() => cloneSettings(values));
   const [dismissed, setDismissed] = useState<SettingsSaveResult | null>(null);
   const [pauseEdit, setPauseEdit] = useState<{
     checked: boolean;
@@ -83,6 +108,13 @@ export function SettingsForm({
   const canSave = available.length > 0 || pauseStatus !== null;
   const editedPause = result?.kind !== "saved" || result === pauseEdit?.before ? pauseEdit : null;
   const pauseBaseline = pauseStatus && (editedPause?.from ?? pauseStatus);
+  const pauseChecked = editedPause?.checked ?? baseline.paused;
+  const dirty = useMemo(
+    () => !settingsMatch({ ...draft, paused: pauseChecked }, baseline),
+    [baseline, draft, pauseChecked],
+  );
+
+  const savedResult = useRef<SettingsSaveResult | null>(null);
 
   useEffect(() => {
     const form = formRef.current;
@@ -94,6 +126,24 @@ export function SettingsForm({
     form?.addEventListener("reset", keepDraft);
     return () => form?.removeEventListener("reset", keepDraft);
   }, []);
+
+  useEffect(() => {
+    const next = cloneSettings(values);
+    setDraft(next);
+    setBaseline(next);
+    setPauseEdit(null);
+    setDismissed(null);
+    savedResult.current = null;
+  }, [profileId]); // eslint-disable-line react-hooks/exhaustive-deps -- reload only when the working profile changes
+
+  useEffect(() => {
+    if (!feedback || feedback.kind !== "saved" || savedResult.current === feedback) return;
+    savedResult.current = feedback;
+    const next = cloneSettings({ ...draft, paused: pauseChecked });
+    setBaseline(next);
+    setDraft(next);
+    setPauseEdit(null);
+  }, [feedback, draft, pauseChecked]);
 
   function change<K extends keyof ProfileSettings>(key: K, value: ProfileSettings[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -214,7 +264,7 @@ export function SettingsForm({
                 name="pause_profile"
                 title="Pause my profile"
                 hint="Hide this profile from Search. Inbox and chat stay with families you already know. You can still Search."
-                checked={editedPause?.checked ?? values.paused}
+                checked={pauseChecked}
                 onChange={(checked) => {
                   setPauseEdit({ checked, from: pauseBaseline, before: result });
                   setDismissed(result);
@@ -223,7 +273,7 @@ export function SettingsForm({
             ) : (
               <p className="set-note">Pause is available after this profile is live.</p>
             )}
-            {values.paused && <p className="set-note">Your profile is paused and hidden from Search.</p>}
+            {pauseChecked && <p className="set-note">Your profile is paused and hidden from Search.</p>}
           </section>
 
           <section>
@@ -242,7 +292,12 @@ export function SettingsForm({
           </section>
         </fieldset>
         {canSave && (
-          <button type="submit" className={`${btnHero} set-save min-h-11`} disabled={pending} aria-busy={pending}>
+          <button
+            type="submit"
+            className={`${dirty && !pending ? btnHero : btnHeroGhost} set-save min-h-11`}
+            disabled={pending || !dirty}
+            aria-busy={pending}
+          >
             {pending ? "Saving…" : "Save settings"}
           </button>
         )}

@@ -81,11 +81,22 @@ describe("Settings form", () => {
     expect(mocks.save).not.toHaveBeenCalled();
   });
 
+  it("keeps Save disabled until a setting changes", () => {
+    renderSettings();
+    const save = screen.getByRole<HTMLButtonElement>("button", { name: "Save settings" });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByRole("combobox", { name: "Contact release" }), { target: { value: "never" } });
+    expect(save.disabled).toBe(false);
+    fireEvent.change(screen.getByRole("combobox", { name: "Contact release" }), { target: { value: "sent_interest" } });
+    expect(save.disabled).toBe(true);
+  });
+
   it("uses a labelled native select and lets members uncheck a city no longer in the catalog", async () => {
     let finish!: (result: SettingsSaveResult) => void;
     mocks.save.mockImplementation(() => new Promise<SettingsSaveResult>((resolve) => { finish = resolve; }));
     renderSettings();
     const form = screen.getByRole<HTMLFormElement>("form", { name: "Profile settings" });
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save settings" }).disabled).toBe(true);
     const contact = screen.getByRole<HTMLSelectElement>("combobox", { name: "Contact release" });
     expect(contact.tagName).toBe("SELECT");
     fireEvent.change(contact, { target: { value: "never" } });
@@ -98,6 +109,7 @@ describe("Settings form", () => {
     expect(fireEvent.keyDown(citySearch, { key: "Enter" })).toBe(false);
     fireEvent.click(screen.getByRole("checkbox", { name: "Former city" }));
     expect(new FormData(form).getAll("hide_from_cities")).toEqual(["Delhi"]);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save settings" }).disabled).toBe(false);
 
     fireEvent.submit(form);
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Saving…" }).disabled).toBe(true);
@@ -113,6 +125,7 @@ describe("Settings form", () => {
     expect(await screen.findByText("Settings saved.")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(mocks.save.mock.calls[1][1].get("contact_release_mode")).toBe("never");
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save settings" }).disabled).toBe(true);
   });
 
   it("does not show fields the underlying schema cannot save", () => {

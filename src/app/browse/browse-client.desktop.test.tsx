@@ -71,9 +71,14 @@ describe("laptop Discover browsing", () => {
     expect(screen.getByRole("tab", { name: /advanced filter/i }).tagName).toBe("BUTTON");
     expect(screen.getByText("Advanced filter")).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Your Discover journey" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /shortlist — saved to revisit/i })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /blocklist — hidden from discover/i })).toBeTruthy();
+    const shortlist = screen.getByRole("link", { name: /shortlist — saved to revisit/i });
+    const blocklist = screen.getByRole("link", { name: /blocklist — hidden from discover/i });
+    expect(shortlist).toBeTruthy();
+    expect(blocklist).toBeTruthy();
+    fireEvent.mouseEnter(shortlist);
     expect(screen.getByRole("tooltip", { name: /shortlist — saved to revisit/i })).toBeTruthy();
+    fireEvent.mouseLeave(shortlist);
+    fireEvent.mouseEnter(blocklist);
     expect(screen.getByRole("tooltip", { name: /blocklist — hidden from discover/i })).toBeTruthy();
   });
 

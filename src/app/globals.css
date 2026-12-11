@@ -10254,6 +10254,16 @@ button.set-switch[aria-checked="true"]::after,
   margin-top: 1.2rem;
   margin-left: auto;
 }
+.set-save:disabled {
+  cursor: not-allowed;
+  opacity: 1;
+  color: #6f1d1b;
+  background: linear-gradient(180deg, #fffdf8, #f3e2c8);
+  border-color: #c9ae82;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 0 #c9ae82;
+  filter: none;
+  transform: none;
+}
 .set-panel form {
   display: flex;
   flex-direction: column;

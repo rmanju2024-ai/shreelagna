@@ -1239,15 +1239,13 @@ a.sx-tab.is-3d.sx-tab-filter {
   z-index: 40;
 }
 .sx-journey-ico svg { width: 1.25rem; height: 1.25rem; }
-.sx-journey-tip {
-  position: absolute;
-  right: 0;
-  left: auto;
-  bottom: calc(100% + 0.45rem);
-  top: auto;
+/* Portaled to body — Discover scrollport clips in-flow absolute tips. */
+.sx-journey-tip.is-portal {
+  position: fixed;
+  right: auto;
+  bottom: auto;
   width: max-content;
-  max-width: min(14rem, calc(100vw - 2rem));
-  transform: none;
+  max-width: min(14rem, calc(100vw - 1.5rem));
   padding: 0.42rem 0.65rem;
   border-radius: 0.7rem;
   background: #3f0e0d;
@@ -1257,14 +1255,20 @@ a.sx-tab.is-3d.sx-tab-filter {
   line-height: 1.35;
   white-space: normal;
   text-align: left;
-  opacity: 0;
-  visibility: hidden;
+  opacity: 1;
+  visibility: visible;
   pointer-events: none;
   box-shadow: 0 10px 20px -12px rgb(63 14 13 / 55%);
-  transition: opacity 0.15s ease, visibility 0.15s ease;
-  z-index: 50;
+  z-index: 10050;
+  transform: translateX(-100%);
 }
-.sx-journey-tip::after {
+.sx-journey-tip.is-portal.is-above {
+  transform: translate(-100%, -100%);
+}
+.sx-journey-tip.is-portal.is-below {
+  transform: translateX(-100%);
+}
+.sx-journey-tip.is-portal.is-above::after {
   content: "";
   position: absolute;
   right: 0.7rem;
@@ -1272,11 +1276,13 @@ a.sx-tab.is-3d.sx-tab-filter {
   border: 0.35rem solid transparent;
   border-top-color: #3f0e0d;
 }
-.sx-journey-ico:hover .sx-journey-tip,
-.sx-journey-ico:focus-visible .sx-journey-tip,
-.sx-journey-ico:focus .sx-journey-tip {
-  opacity: 1;
-  visibility: visible;
+.sx-journey-tip.is-portal.is-below::after {
+  content: "";
+  position: absolute;
+  right: 0.7rem;
+  bottom: 100%;
+  border: 0.35rem solid transparent;
+  border-bottom-color: #3f0e0d;
 }
 
 .sx-filter-link {
