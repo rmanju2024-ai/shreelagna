@@ -182,7 +182,10 @@ describe("visibility", () => {
       title: "Profile is still a draft",
       body: "This member is still finishing their profile. It is not open on Search yet.",
     });
-    expect(profileUnavailableCopy("review").title).toBe("Profile is in staff review");
+    expect(profileUnavailableCopy("review")).toEqual({
+      title: "Under review",
+      body: "Opens when live.",
+    });
     expect(profileUnavailableCopy("on_hold").title).toBe("Profile is on hold");
     expect(profileUnavailableCopy("paused")).toEqual({
       title: "Profile paused",

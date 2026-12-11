@@ -67,7 +67,7 @@ export function isFeaturedBrowseCard(note: BrowseCardNote): boolean {
 function chips(note: BrowseCardNote): string[] {
   const kind = note.profile_type === "vara" ? "Groom" : note.profile_type === "vadhu" ? "Bride" : "";
   if (note.reviewing) {
-    return [kind, [note.religion, note.community].filter(Boolean).join(" · "), "In staff review"].filter(Boolean);
+    return [kind, [note.religion, note.community].filter(Boolean).join(" · "), "Under review"].filter(Boolean);
   }
   return [
     kind,

@@ -262,7 +262,7 @@ function ContactPanel({
               : res.error === "quota"
                 ? "This plan’s profile limit is used. Request Five more on Plans."
                 : res.error === "review"
-                  ? "Staff review is still open on your profile. Contact waits until it is live."
+                  ? "Contact opens when live."
                 : res.error === "contact_private"
                   ? "Mobile and email are kept private on this profile."
                 : res.error === "need_interest"
@@ -354,9 +354,7 @@ function ContactPanel({
       ) : contact.needAccept ? (
         <p className="pv-contact-note">Mobile and email open only after this profile accepts your interest.</p>
       ) : contact.awaitingReview ? (
-        <p className="pv-contact-note">
-          Staff review is still open on your profile. Contact, interest and chat wait until it is live.
-        </p>
+        <p className="pv-contact-note">Under review. Contact opens when live.</p>
       ) : busy ? (
         <p className="pv-contact-note">Opening contact…</p>
       ) : contact.canReveal ? (
@@ -586,7 +584,7 @@ function ListingStatus({ status, needMobile }: { status?: string | null; needMob
   const key = status || "draft";
   const copy: Record<string, { title: string; line: string }> = {
     draft: { title: "Draft", line: "Still with you. Finish the must-haves and it goes to staff." },
-    pending_review: { title: "In review", line: "Staff are reviewing this." },
+    pending_review: { title: "Under review", line: "" },
     active: needMobile
       ? { title: "Live", line: "Mobile is not verified. View only. Interest and chat stay closed." }
       : { title: "Live profile", line: "" },
@@ -623,10 +621,9 @@ function ReadyBanner({
 }) {
   if (targetAwaitingReview && !needComplete && !needPlan) {
     return (
-      <aside className="pv-ready-banner" role="status">
-        <p className="pv-ready-kicker">Staff review</p>
-        <h2>Profile is open while staff finish a check.</h2>
-        <p>New photo or video stays hidden until approved. Earlier approved media and details stay available.</p>
+      <aside className="pv-ready-banner is-review" role="status">
+        <p className="pv-ready-kicker">Under review</p>
+        <p>New media awaits approval.</p>
       </aside>
     );
   }

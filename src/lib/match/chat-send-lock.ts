@@ -10,15 +10,15 @@ export function ownerChatSendLock(status: string | null | undefined): OwnerChatS
   if (status === "pending_review") {
     return {
       kind: "review",
-      title: "Profile in staff review",
-      body: "You can still read earlier chats. New messages send again after staff mark this profile live — same as sending a new interest.",
+      title: "Under review",
+      body: "Sending opens when live.",
     };
   }
   if (status === "on_hold") {
     return {
       kind: "hold",
-      title: "Profile on hold",
-      body: "You can still read earlier chats. Sending opens again after staff review.",
+      title: "On hold",
+      body: "Sending opens after review.",
     };
   }
   return null;

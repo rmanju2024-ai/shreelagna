@@ -48,7 +48,7 @@ const CHIRPS: Record<string, string[]> = {
   quota: ["These profiles are used on this plan. Five more adds five extra profiles."],
   daily: [DAILY_LIMIT_MESSAGE],
   finish: ["Complete your own profile first, then you can send a request."],
-  review: ["Your profile is in staff review. You can browse; new requests and chat open after it goes live."],
+  review: ["Under review. Requests open when live."],
   peck: ["Ready when you are."],
 };
 
@@ -216,7 +216,7 @@ export function BirdDock({
   const chatTip = holdTip
     ? holdTip
     : awaitingReview && chatOpenable
-      ? "Your profile is in staff review. You can read this chat; sending opens after it goes live."
+      ? "Under review. Sending opens when live."
       : localThread === "sent" || localThread === "accepted"
         ? "Interest is already sent. Open chat when it is allowed."
         : localThread === "received"
@@ -604,7 +604,7 @@ export function BirdDock({
           </div>
           {awaitingReview ? (
             <p className="bird-wa-lock is-review" role="status">
-              Your profile is in staff review. You can read this chat; new messages send again after it goes live.
+              Under review. Sending opens when live.
             </p>
           ) : chat?.live === false ? (
             <p className="bird-wa-lock">

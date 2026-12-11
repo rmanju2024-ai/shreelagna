@@ -126,8 +126,8 @@ export function profileUnavailableCopy(reason: ProfileUnavailableReason): { titl
   }
   if (reason === "review") {
     return {
-      title: "Profile is in staff review",
-      body: "Staff are checking this profile. It opens for families once it goes live.",
+      title: "Under review",
+      body: "Opens when live.",
     };
   }
   if (reason === "on_hold") {

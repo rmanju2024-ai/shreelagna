@@ -125,13 +125,13 @@ describe("ThreadView message options", () => {
         readOnly
         sendLockBanner={{
           kind: "review",
-          title: "Profile in staff review",
-          body: "You can still read earlier chats. New messages send again after staff mark this profile live.",
+          title: "Under review",
+          body: "Sending opens when live.",
         }}
         closedNote={
           <div className="salon-closed is-review" role="status">
-            <strong>Profile in staff review</strong>
-            <p>You can still read earlier chats.</p>
+            <strong>Under review</strong>
+            <p>Sending opens when live.</p>
           </div>
         }
         peerName="Priya"
@@ -147,7 +147,7 @@ describe("ThreadView message options", () => {
         ]}
       />,
     );
-    expect(screen.getAllByText(/Profile in staff review/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^Under review$/i).length).toBeGreaterThan(0);
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
