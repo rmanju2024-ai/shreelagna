@@ -95,6 +95,7 @@ export function alertActionLabel(kind: string, href: string | null | undefined):
   if (kind === "chat" || kind.startsWith("safety_chat") || href?.startsWith("/app/chat")) return "Open chat";
   if (kind === "interest_received" || kind === "interest_declined" || href === "/app/interests") return "Open inbox";
   if (kind === "interest_accepted") return "Open chat";
+  if (kind === "staff_review") return "Read note";
   if (kind.startsWith("safety_match") || href === "/app/safety") return "Open Safety";
   if (kind.startsWith("plan") || href === "/app/plans") return "Open plans";
   if (kind === "profile_view" || kind === "contact_view" || kind === "shortlist" || kind.startsWith("safety_profile")) {
@@ -117,6 +118,10 @@ export function alertHeadline(kind: string, title: string, body: string): { name
   if (kind === "shortlist") return { name, detail: "shortlisted your profile" };
   if (kind === "contact_view") return { name, detail: "viewed your mobile and email" };
   if (kind === "media_hold") return { name: title || "Your profile is on hold", detail: body };
+  if (kind === "staff_review") {
+    const note = body.trim() || "A review note is waiting for you.";
+    return { name: title || "Expert's note", detail: note };
+  }
   if (kind.startsWith("plan")) return { name: title || "Membership update", detail: body };
   if (kind.startsWith("safety_")) return { name: title || "Safety update", detail: body };
   if (kind === "match" || title === "New match") return { name: "New match", detail: "fits your preference" };

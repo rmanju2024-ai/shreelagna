@@ -45,9 +45,9 @@ describe("visibility", () => {
     ).toBe(false);
   });
 
-  it("lets draft, review and paused members search, but not banned ones", () => {
+  it("lets draft and paused members search; review browses but cannot start new chat", () => {
     expect(canSearchFamilies("draft")).toBe(true);
-    expect(canSearchFamilies("pending_review")).toBe(true);
+    expect(canSearchFamilies("pending_review")).toBe(false);
     expect(canSearchFamilies("active")).toBe(true);
     expect(canSearchFamilies("hidden")).toBe(true);
     expect(canSearchFamilies("on_hold")).toBe(false);
@@ -55,8 +55,9 @@ describe("visibility", () => {
     expect(canSearchFamilies("married")).toBe(false);
   });
 
-  it("lets on_hold browse Discover and open cards without unlocking chat", () => {
+  it("lets on_hold and in-review browse Discover and open cards without unlocking chat", () => {
     expect(canBrowseDiscover("on_hold")).toBe(true);
+    expect(canBrowseDiscover("pending_review")).toBe(true);
     expect(canBrowseDiscover("banned")).toBe(false);
     expect(
       canViewProfile({

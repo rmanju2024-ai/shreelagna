@@ -89,12 +89,21 @@ export async function AlertsFeed() {
   const profileIds = [...new Set(listed.map((row) => row.match_profile_id).filter(Boolean))] as string[];
   const batches = alertProfileBatches(profileIds);
   const loadProfiles = async () => {
-    const base = "id, status, subject_full_name";
+    const base = "id, status, subject_full_name, member_code";
     return (await Promise.all(batches.map(async (ids) => {
       const rich = await media.from("profiles").select(`${base}, hide_photo_until_accept`).in("id", ids);
-      if (!isMissingColumnError(rich.error, "hide_photo_until_accept")) return rich.data ?? [];
-      const { data } = await media.from("profiles").select(base).in("id", ids);
-      return (data ?? []).map((row) => ({ ...row, hide_photo_until_accept: null }));
+      if (!isMissingColumnError(rich.error, "hide_photo_until_accept") && !isMissingColumnError(rich.error, "member_code")) {
+        return rich.data ?? [];
+      }
+      const cols = isMissingColumnError(rich.error, "member_code")
+        ? "id, status, subject_full_name, hide_photo_until_accept"
+        : `${base}, hide_photo_until_accept`;
+      const retry = await media.from("profiles").select(cols).in("id", ids);
+      if (!isMissingColumnError(retry.error, "hide_photo_until_accept")) {
+        return (retry.data ?? []).map((row) => ({ ...row, member_code: (row as { member_code?: string }).member_code ?? null }));
+      }
+      const { data } = await media.from("profiles").select("id, status, subject_full_name").in("id", ids);
+      return (data ?? []).map((row) => ({ ...row, hide_photo_until_accept: null, member_code: null }));
     }))).flat();
   };
   const [visibleProfiles, { data: interestPairs }, blocked] = await Promise.all([
@@ -115,6 +124,12 @@ export async function AlertsFeed() {
   const alerts = listed.filter((row) => !row.match_profile_id || allowed.has(row.match_profile_id));
   const viewerName = new Map(
     visibleProfiles.map((row) => [String(row.id), String(row.subject_full_name ?? "")]),
+  );
+  const memberCodes = new Map(
+    visibleProfiles.map((row) => [
+      String(row.id),
+      String((row as { member_code?: string | null }).member_code ?? "").trim(),
+    ]),
   );
   const owned = new Set(working.listed.map(({ id }) => id));
   const accepted = new Set<string>();
@@ -162,6 +177,21 @@ export async function AlertsFeed() {
           matchProfileId: note.match_profile_id,
           closedPeerIds: closedPeers,
         });
+        const profileId = note.match_profile_id;
+        const profileLabel = profileId
+          ? displayFirstName(viewerName.get(profileId) || "") || "Your profile"
+          : "Your profile";
+        const memberCode = profileId ? memberCodes.get(profileId) || "" : "";
+        const expertPopup = note.kind === "staff_review"
+          ? {
+              note: String(note.body ?? "").trim() || detail,
+              profileName: profileLabel,
+              memberCode,
+              profileHref: matchingLocked
+                ? alertHrefWhenMatchingLocked(gatedHref ?? `/app/profiles/${profileId}`)
+                : (gatedHref ?? (profileId ? `/app/profiles/${profileId}` : null)),
+            }
+          : null;
         return {
           id: note.id,
           unread: !note.read_at,
@@ -170,8 +200,10 @@ export async function AlertsFeed() {
           when: alertWhen(note.created_at),
           createdAt: note.created_at,
           photo: publicMediaUrl(photoMap.get(note.match_profile_id ?? "")),
-          href: matchingLocked ? alertHrefWhenMatchingLocked(gatedHref) : gatedHref,
+          // Expert notes open a popup instead of navigating away.
+          href: expertPopup ? null : matchingLocked ? alertHrefWhenMatchingLocked(gatedHref) : gatedHref,
           kind: note.kind,
+          expertPopup,
         };
       })}
     />

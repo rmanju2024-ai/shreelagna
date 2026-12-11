@@ -318,7 +318,8 @@ async function InterestsBoardSection({
       when: extra.when,
       whenLabel: extra.whenLabel,
       profileId: open ? profileId : undefined,
-      profileInReview: other?.status === "pending_review",
+      // Under-review peers stay openable; only blocked/closed counterparts stay locked here.
+      profileInReview: false,
       href: open ? profileOpenHref(profileId, "likes") : undefined,
       status: extra.status,
       photoUrl: photoUrls[0] ?? null,

@@ -10015,6 +10015,15 @@ a.inbox-name.inbox-open:focus-visible {
   text-decoration: none;
 }
 
+button.alert-card.is-button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .alert-card:hover {
   background: rgba(184, 137, 76, 0.12);
 }
@@ -10056,6 +10065,81 @@ a.inbox-name.inbox-open:focus-visible {
   border-radius: 999px;
   background: #1877f2;
   box-shadow: 0 0 0 4px rgba(24, 119, 242, 0.16);
+}
+
+.expert-note-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 12060;
+  display: grid;
+  place-items: center;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1.2rem, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(circle at 18% 12%, rgb(232 184 74 / 28%), transparent 42%),
+    radial-gradient(circle at 82% 88%, rgb(194 65 90 / 22%), transparent 46%),
+    rgb(47 18 16 / 62%);
+  backdrop-filter: blur(4px);
+}
+
+.expert-note-dialog {
+  width: min(100%, 26rem);
+  padding: 1.35rem 1.3rem 1.2rem;
+  border-radius: 1.35rem;
+  border: 1px solid rgb(232 184 74 / 55%);
+  background:
+    linear-gradient(165deg, #fffaf1 0%, #fff4e4 48%, #f8e7cf 100%);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 70%) inset,
+    0 28px 48px -24px rgb(63 14 13 / 70%);
+  color: #3f0e0d;
+}
+
+.expert-note-kicker {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9a6b32;
+}
+
+.expert-note-dialog h2 {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-display), Georgia, "Times New Roman", serif;
+  font-size: clamp(1.45rem, 4vw, 1.75rem);
+  line-height: 1.15;
+  color: #7c2d12;
+}
+
+.expert-note-profile {
+  margin: 0.55rem 0 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #3f0e0d;
+}
+
+.expert-note-body {
+  margin: 1rem 0 0;
+  padding: 0.95rem 1rem;
+  border-radius: 1rem;
+  border-left: 3px solid #c2415a;
+  background: rgb(255 255 255 / 72%);
+  font-size: 1.02rem;
+  line-height: 1.55;
+  color: #3f0e0d;
+}
+
+.expert-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 1.15rem;
+}
+
+.expert-note-actions a,
+.expert-note-actions button {
+  min-height: 2.55rem;
 }
 
 .settings-page {

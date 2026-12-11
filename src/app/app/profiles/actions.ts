@@ -16,7 +16,7 @@ import { loadFormLists } from "@/lib/profile/load-form-lists";
 import { ABOUT_MAX, ABOUT_MIN, FAMILY_NOTE_MAX, aboutPlainText } from "@/lib/profile/about-html";
 import { contactViewedCopy, interestReceivedCopy, interestSentCopy } from "@/lib/match/alert-copy";
 import { contactMayRelease, parseContactReleaseMode } from "@/lib/match/profile-settings";
-import { matchingToolsLocked } from "@/lib/profile/visibility";
+import { isListedProfileStatus, matchingToolsLocked } from "@/lib/profile/visibility";
 import { profileSwitchReturnPath } from "@/lib/profile/switch-return";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
@@ -779,7 +779,8 @@ export async function sendInterest(formData: FormData): Promise<{
       .maybeSingle();
     target = retry.data as typeof target;
   }
-  if (!target || target.status !== "active") return { ok: false, error: "unavailable" };
+  // Peers may still send to a listed profile under staff review; owner outbound stays active-only above.
+  if (!target || !isListedProfileStatus(target.status)) return { ok: false, error: "unavailable" };
 
   const { data: existing } = await supabase
     .from("interests")
@@ -919,7 +920,7 @@ export async function revealContact(toId: string): Promise<{
   if (!mine.phoneVerified) return { ok: false, error: "mobile" };
   if (mine.status !== "active") return { ok: false, error: "review" };
   if (mine.id === toId) return { ok: false, error: "own" };
-  if (!target || target.status !== "active") return { ok: false, error: "unavailable" };
+  if (!target || !isListedProfileStatus(target.status)) return { ok: false, error: "unavailable" };
   const links = interestRes.data ?? [];
   const sentByMe = links.some(
     (row) =>

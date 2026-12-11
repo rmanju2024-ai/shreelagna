@@ -9,7 +9,13 @@ import { settingsPauseChange, settingsPayloadFromForm, type SettingsSaveResult }
 import { loadSettingsProfile } from "@/lib/match/settings-profile";
 import { orderedProfilePair, pairCanChat, hasAcceptedInterest, isStalePending, trimDeclineReason } from "@/lib/match/interest-status";
 import { loadMembership } from "@/lib/membership/load";
-import { canSearchFamilies, listingLockAccessCopy, listingLockKind, matchingToolsLocked } from "@/lib/profile/visibility";
+import {
+  canSearchFamilies,
+  isListedProfileStatus,
+  listingLockAccessCopy,
+  listingLockKind,
+  matchingToolsLocked,
+} from "@/lib/profile/visibility";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { loadHouseReady, viewerEmailVerified } from "@/lib/profile/house-ready";
 import { displayFirstName } from "@/lib/profile/options";
@@ -93,7 +99,7 @@ export async function respondInterest(formData: FormData) {
       .maybeSingle();
     other = retry.data as typeof other;
   }
-  if (!other || other.status !== "active") redirect(unavailable);
+  if (!other || !isListedProfileStatus(other.status)) redirect(unavailable);
 
   const reason = next === "declined" ? trimDeclineReason(formData.get("reason")) : null;
   const payload: Record<string, unknown> = { status: next, responded_at: new Date().toISOString() };
@@ -348,7 +354,7 @@ async function postChatMessage(formData: FormData) {
     .in("id", [thread.profile_a, thread.profile_b]);
   const mine = (pair ?? []).find((p) => p.id === workingId && p.created_by === me.id);
   const other = (pair ?? []).find((p) => p.created_by !== me.id);
-  if (!mine || !canSearchFamilies(mine.status) || !other || other.status !== "active") {
+  if (!mine || !canSearchFamilies(mine.status) || !other || !isListedProfileStatus(other.status)) {
     return { ok: false as const, bounce, threadId };
   }
   const [blocked, interestResult, myAccess, house] = await Promise.all([

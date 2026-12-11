@@ -11,7 +11,13 @@ import { hasAcceptedInterest, pairCanChat } from "@/lib/match/interest-status";
 import { loadMembership } from "@/lib/membership/load";
 import { displayFirstName } from "@/lib/profile/options";
 import { profileOpenHref } from "@/lib/ui/dismiss";
-import { canSearchFamilies, listingLockAccessCopy, listingLockKind, matchingToolsLocked } from "@/lib/profile/visibility";
+import {
+  canSearchFamilies,
+  isListedProfileStatus,
+  listingLockAccessCopy,
+  listingLockKind,
+  matchingToolsLocked,
+} from "@/lib/profile/visibility";
 import { loadBlockedProfileIds, loadStaffBlockedProfileIds } from "@/lib/safety/blocked";
 import { safetyChatFrozenBanner, safetyMatchHeldBanner } from "@/lib/safety/outcome-copy";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
@@ -49,9 +55,11 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
   if (mineError) retryChatLoad();
   const mine = mineRows?.find((row) => row.id === working.id) ?? null;
   const held = mine?.status === "on_hold";
+  const inReview = mine?.status === "pending_review";
   const lockKind = listingLockKind(mine?.status);
   const matchingLocked = matchingToolsLocked(mine?.status);
-  const mineOk = Boolean(mine && (canSearchFamilies(mine.status) || held || matchingLocked));
+  // In-review owners may still read earlier chats; outbound send stays locked via canSearchFamilies.
+  const mineOk = Boolean(mine && (canSearchFamilies(mine.status) || held || inReview || matchingLocked));
   if (!mine || !mineOk) redirect("/app/chat");
   const lockCopy = lockKind ? listingLockAccessCopy(lockKind) : null;
 
@@ -105,11 +113,14 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
   const interestRows = interestsResult.data;
   const other = otherResult.data;
   const staffHold = staffBlocked.has(otherId);
-  const readOnlyBlock = (blocked.has(otherId) && !staffHold) || Boolean(held) || matchingLocked;
+  const readOnlyBlock =
+    (blocked.has(otherId) && !staffHold) || Boolean(held) || Boolean(inReview) || matchingLocked;
   const canChat = pairCanChat(interestRows ?? [], mine.id, otherId);
   const acceptedPair = hasAcceptedInterest(interestRows ?? [], mine.id, otherId);
   const chatLive = myAccess.live || acceptedPair;
-  const otherOpen = Boolean(other && (other.status === "active" || readOnlyBlock));
+  const otherOpen = Boolean(
+    other && (isListedProfileStatus(other.status) || readOnlyBlock),
+  );
   const fate = chatThreadLoadFate({
     interestError: interestsResult.error,
     otherError: otherResult.error,
@@ -173,9 +184,11 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
             ? lockCopy.chatClosed
             : held
               ? "Your profile is on hold. Messaging opens again after staff review."
-              : blocked.has(otherId) && !staffHold
-                ? "This chat is read only."
-                : undefined
+              : inReview
+                ? "Your profile is in review. New messages open again after staff mark it live."
+                : blocked.has(otherId) && !staffHold
+                  ? "This chat is read only."
+                  : undefined
         }
         frozen={Boolean(thread.frozen) || staffHold}
         closedNote={
@@ -183,6 +196,8 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
             <p className="salon-closed">{lockCopy.chatClosed}</p>
           ) : held ? (
             <p className="salon-closed">Your profile is on hold. You can still read this chat; sending opens again after staff review.</p>
+          ) : inReview ? (
+            <p className="salon-closed">Your profile is in review. You can still read this chat; sending opens again after staff mark it live.</p>
           ) : thread.frozen ? (
             <p className="salon-closed">{safetyChatFrozenBanner()}</p>
           ) : staffHold ? (

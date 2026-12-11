@@ -13,7 +13,7 @@ export function profileHoldReason(input: {
   if (input.needComplete) return "Finish your must-have profile details to see this.";
   if (input.planLapsed) return "Renew the licence to see this.";
   if (input.needPlan) return "A live plan unlocks this.";
-  if (input.targetAwaitingReview) return "Opens when staff mark this profile live.";
+  // Target under review stays openable; pending photo/video are filtered separately.
   if (input.thread === "sent") return "Shown when they accept your interest.";
   if (input.thread === "received") return "Shown once you accept this interest.";
   if (input.thread === "accepted") return "Finish your must-have profile details to see this.";

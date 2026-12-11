@@ -623,8 +623,8 @@ function ReadyBanner({
     return (
       <aside className="pv-ready-banner" role="status">
         <p className="pv-ready-kicker">Staff review</p>
-        <h2>This profile is listed with limited details until staff mark it live.</h2>
-        <p>Name, photo and basics are open. Work, family, kundali, extra photos and contact wait for approval.</p>
+        <h2>Profile is open while staff finish a check.</h2>
+        <p>New photo or video stays hidden until approved. Earlier approved media and details stay available.</p>
       </aside>
     );
   }
@@ -691,7 +691,6 @@ export function ProfileRedesign(props: ProfileData) {
         own: props.own,
         needComplete: props.needComplete,
         needPlan: props.needPlan,
-        targetAwaitingReview: props.targetAwaitingReview,
       });
   const visiblePhotos = gate ? photos.slice(0, 1) : photos;
   const locked = gate;
@@ -699,26 +698,21 @@ export function ProfileRedesign(props: ProfileData) {
     needComplete: props.needComplete,
     needPlan: props.needPlan,
     planLapsed: props.planLapsed,
-    targetAwaitingReview: props.targetAwaitingReview,
     thread: props.thread,
   });
-  const lockHref = props.needComplete ? props.finishHref : props.targetAwaitingReview ? props.finishHref : "/app/plans";
+  const lockHref = props.needComplete ? props.finishHref : "/app/plans";
   const lockCta = props.needComplete
     ? "Complete my profile"
-    : props.targetAwaitingReview
-      ? "Awaiting review"
-      : props.planLapsed
-        ? "Renew licence"
-        : "See plans";
+    : props.planLapsed
+      ? "Renew licence"
+      : "See plans";
   const lockMessage = props.needComplete && props.needPlan
     ? "Finish your profile and renew your plan. Interest, chat and contact stay closed until both are done."
     : props.needComplete
     ? PROFILE_FINISH_LINE
-    : props.targetAwaitingReview
-      ? "Staff are still reviewing this profile. Full details open when it goes live."
-      : props.planLapsed
-        ? "Your licence has ended. This is a short view. Renew to send interest and open the full profile."
-        : "A live plan unlocks the full profile, extra photos, video and voice.";
+    : props.planLapsed
+      ? "Your licence has ended. This is a short view. Renew to send interest and open the full profile."
+      : "A live plan unlocks the full profile, extra photos, video and voice.";
   const personalDetails = (props.details ?? []).filter((group) => group.title === "Personal");
   const closedDetails = (props.details ?? []).filter((group) => group.title !== "Personal");
   const spark = !props.preview && !props.own && props.user ? (
@@ -944,7 +938,15 @@ export function ProfileRedesign(props: ProfileData) {
         <ReadyBanner
           needComplete={Boolean(props.needComplete)}
           needPlan={Boolean(props.needPlan)}
-          targetAwaitingReview={Boolean(props.targetAwaitingReview)}
+          pct={props.viewerReadyPct ?? 0}
+          pending={props.pendingEssentials ?? 0}
+          finishHref={props.finishHref}
+        />
+      ) : props.targetAwaitingReview ? (
+        <ReadyBanner
+          needComplete={false}
+          needPlan={false}
+          targetAwaitingReview
           pct={props.viewerReadyPct ?? 0}
           pending={props.pendingEssentials ?? 0}
           finishHref={props.finishHref}

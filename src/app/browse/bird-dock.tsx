@@ -46,7 +46,7 @@ const CHIRPS: Record<string, string[]> = {
   quota: ["These profiles are used on this plan. Five more adds five extra profiles."],
   daily: ["Five new profiles a day. Tomorrow IST midnight opens five more."],
   finish: ["Complete your own profile first, then you can send a request."],
-  review: ["Your profile is complete and waiting for review. Requests open after that."],
+  review: ["Your profile is in staff review. You can browse; new requests and chat open after it goes live."],
   peck: ["Ready when you are."],
 };
 

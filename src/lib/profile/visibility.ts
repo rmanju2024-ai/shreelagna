@@ -40,19 +40,21 @@ export function listingLockKind(status: string | null | undefined): ListingLockK
 }
 
 /**
- * Chat / interest-side activity: draft, review, live, or self-hidden.
+ * Outbound chat / interest activity: draft, live, or self-hidden.
+ * Profiles in house review (`pending_review`) stay browsable but cannot start new
+ * requests or send chat until staff mark them live again.
  * House hold (on_hold) is excluded so messaging stays locked until staff release.
  */
 export function canSearchFamilies(status: string | null | undefined): boolean {
-  if (!status || status === "draft" || status === "pending_review" || status === "active" || status === "hidden") {
+  if (!status || status === "draft" || status === "active" || status === "hidden") {
     return true;
   }
   return false;
 }
 
-/** Discover list + open opposite cards. Includes on_hold so the feed never shows unopenable cards. */
+/** Discover list + open opposite cards. Includes on_hold / in-review so the feed never shows unopenable cards. */
 export function canBrowseDiscover(status: string | null | undefined): boolean {
-  return canSearchFamilies(status) || status === "on_hold";
+  return canSearchFamilies(status) || status === "on_hold" || status === "pending_review";
 }
 
 export function canViewProfile(args: {

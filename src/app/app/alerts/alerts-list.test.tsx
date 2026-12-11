@@ -91,6 +91,36 @@ describe("member Alerts", () => {
     expect(screen.getByText("Member 1")).toBeTruthy();
   });
 
+  it("opens Expert's note in a premium popup with profile name and ID", async () => {
+    render(
+      <AlertsList
+        profileId="mine"
+        alerts={[
+          row(1, {
+            name: "Expert's note",
+            detail: "Your profile looks very good.",
+            href: null,
+            kind: "staff_review",
+            expertPopup: {
+              note: "Your profile looks very good.",
+              profileName: "Jayesh",
+              memberCode: "SL010003",
+              profileHref: "/app/profiles/mine",
+            },
+          }),
+        ]}
+      />,
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Expert's note/i }));
+    const dialog = await screen.findByRole("dialog", { name: /Expert's note/i });
+    expect(dialog.textContent).toMatch(/Jayesh · SL010003/);
+    expect(dialog.textContent).toMatch(/Your profile looks very good/);
+    expect(screen.getByRole("link", { name: "Open profile" }).getAttribute("href")).toBe("/app/profiles/mine");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("acknowledges long histories without dropping older unread alerts", async () => {
     const alerts = Array.from({ length: 1001 }, (_, index) => row(index + 1, { unread: true }));
     render(<AlertsList profileId="mine" alerts={alerts} />);

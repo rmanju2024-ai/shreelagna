@@ -18,8 +18,11 @@ describe("other profile view gate", () => {
     expect(otherProfileLocked({ own: false, needComplete: false, needPlan: false })).toBe(false);
   });
 
-  it("locks another family while that profile awaits house review", () => {
-    expect(otherProfileLocked({ own: false, targetAwaitingReview: true })).toBe(true);
+  it("keeps another family openable while that profile awaits house review", () => {
+    expect(otherProfileLocked({ own: false, targetAwaitingReview: true })).toBe(false);
+    expect(otherProfileLocked({ own: false, needComplete: false, needPlan: false, targetAwaitingReview: true })).toBe(
+      false,
+    );
     expect(otherProfileLocked({ own: true, targetAwaitingReview: true })).toBe(false);
   });
 });

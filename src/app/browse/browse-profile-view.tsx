@@ -730,6 +730,7 @@ export async function BrowseProfileView({
       profileUnavailableReason(typeof profile.status === "string" ? profile.status : null),
     );
   }
+  // Fresh contact edits wait for desk; peers still open the rest of the profile while status is pending_review.
   if (!own && !isStaff && !isPublicProfileStatus(typeof profile.status === "string" ? profile.status : null)) {
     contact = undefined;
   }
@@ -793,22 +794,20 @@ export async function BrowseProfileView({
   const sortedPhotos = mediaRows
     .filter((m) => m.kind === "photo")
     .sort((a, b) => Number(Boolean((b as { is_primary?: boolean }).is_primary)) - Number(Boolean((a as { is_primary?: boolean }).is_primary)));
-  const reviewingOther =
-    !own && !isStaff && typeof profile.status === "string" && profile.status === "pending_review";
-  const photos = showAlbum && !reviewingOther
-    ? sortedPhotos.filter((row) => mayReviewMedia ? row.status !== "rejected" : row.status === "approved")
+  // Peers may open under-review profiles; only approved photo/video show until desk clears pending media.
+  const photos = showAlbum
+    ? sortedPhotos.filter((row) => (mayReviewMedia ? row.status !== "rejected" : row.status === "approved"))
     : [];
-  const videos = showAlbum && !reviewingOther
+  const videos = showAlbum
     ? mediaRows.filter((row) => row.kind === "video" && (mayReviewMedia || row.status === "approved"))
     : [];
   const videoHeld =
     !own &&
     !isStaff &&
     !showAlbum &&
-    !reviewingOther &&
     mediaRows.some((row) => row.kind === "video" && row.status === "approved");
-  const voices = showAlbum && !reviewingOther
-    ? mediaRows.filter((m) => m.kind === "audio" && (mayReviewMedia || m.status === "approved" || m.status === "pending" || !m.status))
+  const voices = showAlbum
+    ? mediaRows.filter((m) => m.kind === "audio" && (mayReviewMedia ? m.status !== "rejected" : m.status === "approved" || !m.status))
     : [];
 
   const dobText = typeof profile.date_of_birth === "string" ? profile.date_of_birth : "";
@@ -1249,6 +1248,7 @@ export async function BrowseProfileView({
     daysLeft: access.daysLeft,
     accessKind: access.kind,
     awaitingReview,
+    // Soft notice only — does not lock the profile for peers (pending media is filtered above).
     targetAwaitingReview: !own && !isStaff && typeof profile.status === "string" && profile.status === "pending_review",
     needComplete,
     viewerReadyPct,

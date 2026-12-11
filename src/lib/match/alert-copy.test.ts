@@ -60,6 +60,14 @@ describe("alert copy", () => {
     });
   });
 
+  it("keeps Expert's note title and full review text for Alerts", () => {
+    expect(alertHeadline("staff_review", "Expert's note", "Your profile looks very good.")).toEqual({
+      name: "Expert's note",
+      detail: "Your profile looks very good.",
+    });
+    expect(alertActionLabel("staff_review", "/app/profiles/abc")).toBe("Read note");
+  });
+
   it("prints date and time together", () => {
     expect(alertWhen("2026-09-24T18:19:00+05:30")).toBe("24 Sep 2026 · 6:19 pm IST");
   });

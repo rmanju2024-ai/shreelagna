@@ -316,6 +316,31 @@ describe("Discover unhappy path", () => {
     ).toBe(true);
   });
 
+  it("in-review profiles stay openable to peers; owner cannot start new chat", () => {
+    expect(canBrowseDiscover("pending_review")).toBe(true);
+    expect(canSearchFamilies("pending_review")).toBe(false);
+    expect(
+      canViewProfile({
+        viewerType: "vara",
+        viewerStatus: "active",
+        targetType: "vadhu",
+        targetStatus: "pending_review",
+        isOwner: false,
+        isStaff: false,
+      }),
+    ).toBe(true);
+    expect(
+      canViewProfile({
+        viewerType: "vara",
+        viewerStatus: "pending_review",
+        targetType: "vadhu",
+        targetStatus: "active",
+        isOwner: false,
+        isStaff: false,
+      }),
+    ).toBe(true);
+  });
+
   it("banned / married cannot browse Discover", () => {
     expect(canBrowseDiscover("banned")).toBe(false);
     expect(canBrowseDiscover("married")).toBe(false);

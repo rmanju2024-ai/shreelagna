@@ -3,11 +3,20 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { AlertKindIcon } from "@/components/alert-kind-icon";
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import { acknowledgeAlerts } from "@/app/app/alerts/seen-actions";
 import { pageCount, pageItems, PROFILE_PAGE_SIZE } from "@/lib/match/inbox-card";
-import { btnGhost } from "@/lib/ui/classes";
+import { btnGhost, btnPrimary } from "@/lib/ui/classes";
+import { useIsClient } from "@/lib/ui/use-is-client";
+
+export type ExpertAlertPopup = {
+  note: string;
+  profileName: string;
+  memberCode: string;
+  profileHref: string | null;
+};
 
 export type AlertRow = {
   id: string;
@@ -19,11 +28,71 @@ export type AlertRow = {
   photo: string | null;
   href: string | null;
   kind: string;
+  expertPopup?: ExpertAlertPopup | null;
 };
 
-function AlertCard({ note, newOnEntry }: { note: AlertRow; newOnEntry: boolean }) {
+function ExpertNoteDialog({
+  note,
+  onClose,
+}: {
+  note: ExpertAlertPopup;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  const identity = [note.profileName, note.memberCode].filter(Boolean).join(" · ");
+
+  return (
+    <div className="expert-note-layer" role="presentation" onClick={onClose}>
+      <div
+        className="expert-note-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="expert-note-title"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <p className="expert-note-kicker">House review</p>
+        <h2 id="expert-note-title">Expert&apos;s note</h2>
+        {identity ? <p className="expert-note-profile">{identity}</p> : null}
+        <blockquote className="expert-note-body">{note.note}</blockquote>
+        <div className="expert-note-actions">
+          {note.profileHref ? (
+            <Link href={note.profileHref} className={btnPrimary} onClick={onClose}>
+              Open profile
+            </Link>
+          ) : null}
+          <button type="button" className={btnGhost} onClick={onClose}>
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AlertCard({
+  note,
+  newOnEntry,
+  onOpenExpert,
+}: {
+  note: AlertRow;
+  newOnEntry: boolean;
+  onOpenExpert: (popup: ExpertAlertPopup) => void;
+}) {
   const isNew = note.unread || newOnEntry;
   const className = `alert-card${isNew ? " is-new" : ""}`;
+  const openLabel = note.expertPopup ? "Read note →" : note.href ? "Open →" : null;
   const content = (
     <>
       <AlertKindIcon kind={note.kind} />
@@ -31,11 +100,24 @@ function AlertCard({ note, newOnEntry }: { note: AlertRow; newOnEntry: boolean }
       <span className="alert-copy">
         <time className="alert-when" dateTime={note.createdAt}>{note.when}</time>
         <span className="alert-line"><b>{note.name}</b> {note.detail}</span>
-        {note.href ? <span className="alerts-genz-meta"><span>Open →</span></span> : null}
+        {openLabel ? <span className="alerts-genz-meta"><span>{openLabel}</span></span> : null}
       </span>
       {isNew ? <span className="alert-dot" role="img" aria-label={note.unread ? "Unread" : "New on this visit"} /> : null}
     </>
   );
+
+  if (note.expertPopup) {
+    return (
+      <button
+        type="button"
+        className={`${className} is-button`}
+        onClick={() => onOpenExpert(note.expertPopup!)}
+      >
+        {content}
+      </button>
+    );
+  }
+
   return note.href ? <Link href={note.href} className={className}>{content}</Link> : <div className={className}>{content}</div>;
 }
 
@@ -43,11 +125,13 @@ export function AlertsList({
   profileId, alerts, loadFailed = false,
 }: { profileId: string; alerts: AlertRow[]; loadFailed?: boolean }) {
   const search = useSearchParams();
+  const mounted = useIsClient();
   const list = useRef<HTMLUListElement>(null);
   const visitStarted = useRef(false);
   const lastAttempt = useRef("");
   const [retry, setRetry] = useState(0);
   const [readError, setReadError] = useState(false);
+  const [expertNote, setExpertNote] = useState<ExpertAlertPopup | null>(null);
   const [acknowledging, startAcknowledgement] = useTransition();
   const [newOnEntry] = useState(() => new Map(alerts.filter((row) => row.unread).map(({ id, createdAt }) => [id, createdAt])));
   const unread = useMemo(() => alerts.filter((row) => row.unread).map(({ id, createdAt }) => ({ id, createdAt })), [alerts]);
@@ -110,7 +194,11 @@ export function AlertsList({
         <ul ref={list} tabIndex={-1} aria-label="Recent alerts" className="alert-list alerts-genz-list">
           {shown.map((note) => (
             <li key={note.id}>
-              <AlertCard note={note} newOnEntry={newOnEntry.get(note.id) === note.createdAt} />
+              <AlertCard
+                note={note}
+                newOnEntry={newOnEntry.get(note.id) === note.createdAt}
+                onOpenExpert={setExpertNote}
+              />
             </li>
           ))}
         </ul>
@@ -130,6 +218,9 @@ export function AlertsList({
           )}
         </nav>
       ) : null}
+      {mounted && expertNote
+        ? createPortal(<ExpertNoteDialog note={expertNote} onClose={() => setExpertNote(null)} />, document.body)
+        : null}
     </div>
   );
 }

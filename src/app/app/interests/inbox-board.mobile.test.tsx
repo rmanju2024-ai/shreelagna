@@ -152,11 +152,12 @@ describe("Likes sections", () => {
     expect(screen.getByRole("button", { name: "Decline" })).toBeTruthy();
   });
 
-  it("explains why an interest from a profile under review cannot be answered", () => {
-    render(<InboxBoard only="received" received={[{ ...note("review"), profileInReview: true }]}
+  it("lets members answer interest from a profile that is still in staff review", () => {
+    render(<InboxBoard only="received" received={[{ ...note("review"), profileInReview: false }]}
       sent={[]} accepted={[]} history={[]} />);
-    expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
-    expect(screen.getByText("You can respond once this profile is live again.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Accept" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Decline" })).toBeTruthy();
+    expect(screen.queryByText("You can respond once this profile is live again.")).toBeNull();
   });
 
   it("submits a decline with Received return context and prevents a repeat while pending", async () => {
