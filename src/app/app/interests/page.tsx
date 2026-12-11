@@ -84,11 +84,11 @@ type InterestSearch = Record<string, string | string[] | undefined>;
 /** Sync shell so dock hops show Interests chrome immediately (like Discover). */
 export default function InterestsPage({ searchParams }: { searchParams: Promise<InterestSearch> }) {
   return (
-    <PageShell>
+    <PageShell bleed>
       <Suspense fallback={null}>
         <InterestsHouseGate />
       </Suspense>
-      {/* Same inbox-unified stack as Chats/Alerts so tab→content spacing matches. */}
+      {/* Same bleed + inbox-unified stack as Chats so Switch→tabs spacing matches. */}
       <div className="inbox-unified">
         <Suspense fallback={<InboxSwitcherNav active="likes" />}>
           <InboxSwitcher active="likes" />
@@ -109,12 +109,7 @@ async function InterestsHouseGate() {
 function InterestsOpeningFallback() {
   return (
     <div className="sx-stage">
-      <header className="sx-hero is-inbox is-house">
-        <div className="sx-hero-copy">
-          <p className="sx-eyebrow">Inbox</p>
-          <h1>Interests</h1>
-        </div>
-      </header>
+      <h1 className="sr-only">Interests</h1>
       <InterestsBoardSkeleton />
     </div>
   );
@@ -130,15 +125,9 @@ export async function InterestsView({ only, feedback }: {
   only?: SectionId;
   feedback?: ReturnType<typeof interestFeedback>;
 } = {}) {
-  // Hero paints immediately; working-profile + board stream underneath.
   return (
     <div className="sx-stage">
-      <header className="sx-hero is-inbox is-house">
-        <div className="sx-hero-copy">
-          <p className="sx-eyebrow">Inbox</p>
-          <h1>Interests</h1>
-        </div>
-      </header>
+      <h1 className="sr-only">Interests</h1>
       <Suspense fallback={null}>
         <ProfileFinishBanner />
       </Suspense>

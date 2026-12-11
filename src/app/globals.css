@@ -8623,14 +8623,17 @@ a.browse-view {
   flex: none;
   margin: 0;
 }
-.app-main:has(.inbox-unified .wc-shell) {
+.app-main:has(.inbox-unified .wc-shell),
+.app-main:has(.inbox-unified) {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  overflow: hidden;
   padding-top: 0.35rem !important;
   padding-bottom: 0.35rem !important;
+}
+.app-main:has(.inbox-unified .wc-shell) {
+  overflow: hidden;
 }
 .inbox-unified:has(.wc-shell) .inbox-switcher-wrap,
 .inbox-unified:has(.wc-shell) > .inbox-switcher-wrap {

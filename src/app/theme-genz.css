@@ -454,8 +454,8 @@ main { animation: gz-rise 0.35s ease both; }
 .inbox-unified .inbox-switcher-wrap {
   max-width: none;
   justify-items: stretch;
-  /* No bottom pad — inbox-unified gap owns the space under the tabs. */
-  padding: 0.15rem 0 0;
+  /* Tight under Acting as / Switch — matches Chats bleed rhythm. */
+  padding: 0;
 }
 /* Keep Interests/Alerts panels flush under the tabs (same as Chats shell). */
 .inbox-unified > .sx-stage {
