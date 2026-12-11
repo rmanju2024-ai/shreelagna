@@ -72,7 +72,9 @@ describe("laptop Discover browsing", () => {
     expect(screen.getByText("Advanced filter")).toBeTruthy();
     expect(screen.getByRole("navigation", { name: "Your Discover journey" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /shortlist — saved to revisit/i })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /blocked — hidden from discover/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /blocklist — hidden from discover/i })).toBeTruthy();
+    expect(screen.getByRole("tooltip", { name: /shortlist — saved to revisit/i })).toBeTruthy();
+    expect(screen.getByRole("tooltip", { name: /blocklist — hidden from discover/i })).toBeTruthy();
   });
 
   it("lists the active tab vertically and opens the full category list", () => {

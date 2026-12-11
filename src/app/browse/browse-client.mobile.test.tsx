@@ -102,7 +102,9 @@ describe("Discover feed", () => {
   it("keeps shortlist and blocked as explained icons", () => {
     show();
     expect(screen.getByRole("link", { name: /shortlist — saved to revisit/i }).getAttribute("href")).toBe("/app/shortlist");
-    expect(screen.getByRole("link", { name: /blocked — hidden from discover/i }).getAttribute("href")).toBe("/app/blocked");
+    expect(screen.getByRole("link", { name: /blocklist — hidden from discover/i }).getAttribute("href")).toBe("/app/blocked");
+    expect(screen.getByRole("tooltip", { name: /shortlist — saved to revisit/i })).toBeTruthy();
+    expect(screen.getByRole("tooltip", { name: /blocklist — hidden from discover/i })).toBeTruthy();
   });
 
   it("shows categories as tabs and lists the active tab only", () => {

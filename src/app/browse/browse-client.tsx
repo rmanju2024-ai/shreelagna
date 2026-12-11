@@ -191,7 +191,7 @@ const JOURNEY_LINKS = [
   {
     href: "/app/blocked",
     icon: "block",
-    tip: "Blocked — hidden from Discover",
+    tip: "Blocklist — hidden from Discover",
   },
 ] as const;
 
@@ -199,9 +199,17 @@ function DiscoverJourney() {
   return (
     <nav className="sx-journey" aria-label="Your Discover journey">
       {JOURNEY_LINKS.map((item) => (
-        <Link key={item.href} href={item.href} className="sx-journey-ico" aria-label={item.tip}>
+        <Link
+          key={item.href}
+          href={item.href}
+          className="sx-journey-ico"
+          aria-label={item.tip}
+          title={item.tip}
+        >
           <NavGlyph name={item.icon} />
-          <span className="sx-journey-tip">{item.tip}</span>
+          <span className="sx-journey-tip" role="tooltip">
+            {item.tip}
+          </span>
         </Link>
       ))}
     </nav>
