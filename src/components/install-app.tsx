@@ -31,6 +31,8 @@ const CLOSE_MENUS = "sl-close-nav-menus";
 const FINISH_WAIT_MS = 8000;
 const DONE_TOAST_MS = 4200;
 const IOS_BANNER_MS = 500;
+/** Chrome often fires beforeinstallprompt a moment after the service worker is ready. */
+const PROMPT_FALLBACK_MS = 4500;
 
 function isIosDevice() {
   if (typeof navigator === "undefined") return false;
@@ -113,6 +115,8 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
   const [iosBanner, setIosBanner] = useState(false);
   const [installed, setInstalled] = useState(false);
   const [phase, setPhase] = useState<InstallPhase>("idle");
+  /** After this, offer manual Chrome how-to if the native install event never arrived. */
+  const [promptFallback, setPromptFallback] = useState(false);
 
   const clearFinishWait = useEffectEvent(() => {
     if (finishTimer.current != null) {
@@ -178,6 +182,15 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
   }, [mounted, ios, standalone, installed]);
 
   useEffect(() => {
+    if (!mounted || ios || standalone || installed || prompt) {
+      setPromptFallback(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setPromptFallback(true), PROMPT_FALLBACK_MS);
+    return () => window.clearTimeout(timer);
+  }, [mounted, ios, standalone, installed, prompt]);
+
+  useEffect(() => {
     if (phase !== "done" && phase !== "help") return;
     const timer = window.setTimeout(() => setPhase("idle"), DONE_TOAST_MS);
     return () => window.clearTimeout(timer);
@@ -185,8 +198,16 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
 
   const api = useMemo<InstallApi>(
     () => ({
-      // Always offer a path while browsing in Chrome — never a dead menu item.
-      canInstall: !standalone && !installed,
+      // Android: only when Chrome can install in one tap (or after fallback how-to).
+      // Avoids "click → how-to → click again" when beforeinstallprompt is still arriving.
+      canInstall:
+        !standalone
+        && !installed
+        && (ios
+          || Boolean(prompt)
+          || promptFallback
+          || phase === "prompting"
+          || phase === "finishing"),
       standalone,
       ios,
       busy: phase === "prompting" || phase === "finishing",
@@ -233,6 +254,7 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
             }, FINISH_WAIT_MS);
           } else {
             setPhase("idle");
+            // Declined once — keep a gentle how-to, don't force a second Install tap.
             if (!openGuide(guide)) setPhase("help");
           }
         } catch {
@@ -243,7 +265,7 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
         }
       },
     }),
-    [standalone, installed, ios, phase],
+    [standalone, installed, ios, phase, prompt, promptFallback],
   );
 
   function dismissBanner() {

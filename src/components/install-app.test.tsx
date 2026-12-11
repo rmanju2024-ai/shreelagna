@@ -105,12 +105,34 @@ describe("Install app — happy path", () => {
 });
 
 describe("Install app — unhappy path", () => {
-  it("opens Chrome how-to help when mobile Chrome has no native install event", async () => {
+  it("waits for Chrome’s install event so the first Install tap can open the native prompt", async () => {
     Object.defineProperty(navigator, "userAgent", {
       configurable: true,
       value: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36",
     });
     showMenu();
+    expect(screen.queryByRole("menuitem", { name: /install app/i })).toBeNull();
+    const prompt = vi.fn().mockResolvedValue(undefined);
+    await offerInstall(prompt, "accepted");
+    const item = screen.getByRole("menuitem", { name: /install app/i });
+    await act(async () => {
+      fireEvent.click(item);
+    });
+    expect(prompt).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("opens Chrome how-to help only after the native install event never arrives", async () => {
+    vi.useFakeTimers();
+    Object.defineProperty(navigator, "userAgent", {
+      configurable: true,
+      value: "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36",
+    });
+    showMenu();
+    expect(screen.queryByRole("menuitem", { name: /install app/i })).toBeNull();
+    await act(async () => {
+      vi.advanceTimersByTime(4500);
+    });
     expect(screen.getByRole("menuitem", { name: /install app/i })).toBeTruthy();
     await act(async () => {
       fireEvent.click(screen.getByRole("menuitem", { name: /install app/i }));
@@ -130,7 +152,7 @@ describe("Install app — unhappy path", () => {
     });
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByRole("dialog").textContent).toMatch(/Chrome/i);
-    fireEvent.click(screen.getByRole("menuitem", { name: /install app/i }));
+    // Native event is spent — do not keep a second Install tap that only opens how-to again.
     expect(prompt).toHaveBeenCalledTimes(1);
   });
 
