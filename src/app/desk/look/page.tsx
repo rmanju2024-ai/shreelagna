@@ -1,5 +1,5 @@
 import { DeskLookBoard } from "@/app/desk/look/desk-look-board";
-import { fetchAdminUserIds, ownerIsAdmin } from "@/lib/desk/admin-ids";
+import { fetchAdminUserIds, ownerIsAdmin, staffAdminFilterFailed } from "@/lib/desk/admin-ids";
 import { requireDesk } from "@/lib/desk/access";
 import { lookCardFromRow, LOOK_LIST_LIMIT, LOOK_STATUSES } from "@/lib/desk/look-cards";
 import { planByCode } from "@/lib/membership/catalog";
@@ -18,6 +18,10 @@ export default async function DeskLookPage() {
       loadFaithCatalog(),
       fetchPlans(db),
     ]);
+    if (staffAdminFilterFailed(adminIds, desk.admin)) {
+      return <p className="desk-empty" role="status">Could not load Filters. Refresh to try again.</p>;
+    }
+    const filterIds = adminIds instanceof Set ? adminIds : new Set<string>();
     const listQuery = async (cols: string) => {
       let query = db
         .from("profiles")
@@ -25,7 +29,7 @@ export default async function DeskLookPage() {
         .in("status", LOOK_STATUSES)
         .order("updated_at", { ascending: false })
         .order("id").limit(LOOK_LIST_LIMIT + 1);
-      if (adminIds.size) query = query.not("created_by", "in", `(${[...adminIds].join(",")})`);
+      if (filterIds.size) query = query.not("created_by", "in", `(${[...filterIds].join(",")})`);
       return await query as unknown as { data: Record<string, unknown>[] | null; error: { code?: string } | null };
     };
 
@@ -33,7 +37,7 @@ export default async function DeskLookPage() {
     if (listData.error?.code === "42703") listData = await listQuery(BROWSE_PROFILE_SELECT_STAR);
     if (listData.error) return <p className="desk-empty" role="status">Could not load Filters. Refresh to try again.</p>;
 
-    const resultRows = (listData.data ?? []).filter((row) => desk.admin || !ownerIsAdmin(row.created_by, adminIds));
+    const resultRows = (listData.data ?? []).filter((row) => desk.admin || !ownerIsAdmin(row.created_by, filterIds));
     const rows = resultRows.slice(0, LOOK_LIST_LIMIT);
     const ownerIds = [...new Set(rows.map((row) => String(row.created_by ?? "")).filter(Boolean))];
     const ids = rows.map((row) => String(row.id));

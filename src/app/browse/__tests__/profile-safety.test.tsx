@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const push = vi.fn();
 const back = vi.fn();
 const replace = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, back, replace }) }));
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, back, replace, refresh }) }));
 vi.mock("@/app/app/safety/actions", () => ({ blockProfile: vi.fn(), reportProfile: vi.fn() }));
 
 import { BackLink } from "@/components/back-link";
@@ -28,6 +29,7 @@ describe("profile safety and close behaviour", () => {
     push.mockClear();
     back.mockClear();
     replace.mockClear();
+    refresh.mockClear();
     sessionStorage.clear();
   });
 
@@ -91,8 +93,9 @@ describe("profile safety and close behaviour", () => {
     });
     expect(screen.queryByText(/Block Asha\?/)).toBeNull();
     expect(screen.getByRole("status").textContent).toMatch(/blocked/i);
+    expect(refresh).toHaveBeenCalled();
     act(() => {
-      vi.advanceTimersByTime(1200);
+      vi.advanceTimersByTime(450);
     });
     expect(assign).toHaveBeenCalledWith("/browse/results?view=smart&safety=blocked");
     vi.useRealTimers();
@@ -110,7 +113,7 @@ describe("profile safety and close behaviour", () => {
       fireEvent.submit(screen.getByText("Yes, block").closest("form")!);
     });
     act(() => {
-      vi.advanceTimersByTime(1200);
+      vi.advanceTimersByTime(450);
     });
     expect(assign).toHaveBeenCalledWith("/browse?safety=blocked");
     expect(window.location.reload).not.toHaveBeenCalled();

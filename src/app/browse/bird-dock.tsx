@@ -2,16 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
 import { sendInterest } from "@/app/app/profiles/actions";
 import { markPeekRead, respondInterest, sendPeekChat } from "@/app/app/match/actions";
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import type { InterestThread } from "@/lib/match/interest-status";
+import { mergePeerThread, rememberPeerThread, readPeerThread } from "@/lib/match/peer-live";
 import { formatIstTime } from "@/lib/time/ist";
 import Link from "next/link";
 import { ChatIcon } from "@/components/chat-icon";
 import { emitQuotaSoft } from "@/components/quota-soft-toast";
 import { buildQuotaSoftNotice } from "@/lib/membership/quota-notice";
-import { DAILY_NEW_FAMILY_CAP } from "@/lib/membership/quota";
+import { DAILY_LIMIT_CTA, DAILY_LIMIT_MESSAGE, DAILY_NEW_FAMILY_CAP } from "@/lib/membership/quota";
 import type { MembershipKind } from "@/lib/membership/access";
 
 export type PeekChatNote = {
@@ -44,7 +46,7 @@ const CHIRPS: Record<string, string[]> = {
   plan: ["A live plan unlocks sending a request on this profile."],
   lapsed: ["Your licence has ended. The details are locked. Renew to read them, send interest, or write a message."],
   quota: ["These profiles are used on this plan. Five more adds five extra profiles."],
-  daily: ["Five new profiles a day. Tomorrow IST midnight opens five more."],
+  daily: [DAILY_LIMIT_MESSAGE],
   finish: ["Complete your own profile first, then you can send a request."],
   review: ["Your profile is in staff review. You can browse; new requests and chat open after it goes live."],
   peck: ["Ready when you are."],
@@ -195,11 +197,14 @@ export function BirdDock({
   const [line, setLine] = useState(0);
   const [draft, setDraft] = useState("");
   const [extra, setExtra] = useState<PeekChatNote[]>([]);
+  const router = useRouter();
   const [sending, setSending] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
-  const [localThread, setLocalThread] = useState(thread);
+  const [localThread, setLocalThread] = useState(() => mergePeerThread(thread, readPeerThread(profileId)));
   useEffect(() => {
-    setLocalThread(thread);
+    const next = mergePeerThread(thread, readPeerThread(profileId));
+    setLocalThread(next);
+    if (thread !== "none") rememberPeerThread(profileId, thread);
   }, [profileId, thread]);
   const acted = useRef(false);
   const inbound = useRef(0);
@@ -411,12 +416,17 @@ export function BirdDock({
     void sendInterest(data)
       .then((res) => {
         if (res.ok) {
+          rememberPeerThread(profileId, "sent");
           setLocalThread("sent");
           setFlash("Request sent. Their family will see it in Interests.");
           window.setTimeout(() => setPhase("idle"), 900);
+          // Refresh RSC so reopen / chat thread id match the sent interest immediately.
+          router.refresh();
           return;
         }
-        setLocalThread(thread === "closed" ? "closed" : "none");
+        const fallback = thread === "closed" ? "closed" : "none";
+        rememberPeerThread(profileId, fallback);
+        setLocalThread(fallback);
         setPhase("idle");
         if (res.error === "daily" || res.error === "quota") {
           emitQuotaSoft(
@@ -440,7 +450,9 @@ export function BirdDock({
         setFlash(sparkErrorCopy(res.error));
       })
       .catch(() => {
-        setLocalThread(thread === "closed" ? "closed" : "none");
+        const fallback = thread === "closed" ? "closed" : "none";
+        rememberPeerThread(profileId, fallback);
+        setLocalThread(fallback);
         setPhase("idle");
         setFlash(sparkErrorCopy("could_not_send"));
       })
@@ -505,7 +517,7 @@ export function BirdDock({
                 ? "Renew licence"
                 : "Unlock & send"
               : needDaily
-                ? "Tomorrow"
+                ? DAILY_LIMIT_CTA
                 : needQuota
                 ? "Five more"
                 : needMobile
@@ -656,9 +668,9 @@ export function BirdDock({
           ) : null}
 
           {localThread === "none" && needDaily && !needPlan ? (
-            <Link href="/app/plans" className="bird-dock-cta">
+            <span className="bird-dock-cta is-sent" aria-disabled title={DAILY_LIMIT_MESSAGE}>
               {perchLabel}
-            </Link>
+            </span>
           ) : null}
 
           {localThread === "none" && holdTip && !needPlan ? (

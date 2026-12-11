@@ -104,11 +104,21 @@ export async function setProfileStatus(_message: string | null, formData: FormDa
     return "The profile changed or is no longer available to review. Refresh the queue.";
   }
 
+  let marriageColumnsFailed = false;
   if (status === "married") {
     const patch = deskMarriageFixedPatch(comment || null);
     const { error: marriageError } = await db.from("profiles").update(patch).eq("id", id);
     if (marriageError) {
+      marriageColumnsFailed = true;
       console.error("Desk marriage columns failed", marriageError);
+      await auditDeskDenied({
+        actorUserId: desk.me?.id,
+        actorRole: desk.me?.role,
+        entityId: id,
+        action: "profile.status",
+        reason: "marriage_columns",
+        metadata: { status, from: previousStatus || undefined },
+      });
     }
   }
 
@@ -160,10 +170,13 @@ export async function setProfileStatus(_message: string | null, formData: FormDa
       memberCode: profile.member_code ?? undefined,
       place: [profile.current_city, profile.current_state].filter(Boolean).join(", ") || undefined,
       ...(status === "married" ? { marriageSource: "desk" } : {}),
+      ...(marriageColumnsFailed ? { marriageColumnsFailed: true } : {}),
     },
   });
   refreshDesk(["/desk/profiles", "/desk/people", `/app/profiles/${id}`, `/browse/${id}`]);
-  return "Profile decision saved.";
+  return marriageColumnsFailed
+    ? "Marriage fixed was saved, but marriage details could not be recorded. Try again."
+    : "Profile decision saved.";
 }
 
 export async function setProfileTrustTier(formData: FormData): Promise<string> {

@@ -6,19 +6,28 @@ type Db = {
   };
 };
 
-/** Staff queues hide admin-owned rows. Never throw — an empty set is safer than a blank Desk. */
-export async function fetchAdminUserIds(db: Db): Promise<Set<string>> {
+/**
+ * Staff queues hide admin-owned rows.
+ * Returns null when the admin roster cannot be loaded — callers must fail closed
+ * (empty/error UI) instead of listing unfiltered admin-owned profiles.
+ */
+export async function fetchAdminUserIds(db: Db): Promise<Set<string> | null> {
   try {
     const { data, error } = await db.from("app_users").select("id").eq("role", "admin");
     if (error || !data) {
       console.error("Desk role filter failed", error?.message ?? "no rows");
-      return new Set();
+      return null;
     }
     return new Set(data.map((row) => row.id));
   } catch (error) {
     console.error("Desk role filter failed", error);
-    return new Set();
+    return null;
   }
+}
+
+/** True when staff cannot safely filter admin-owned rows. */
+export function staffAdminFilterFailed(adminIds: Set<string> | null, isAdmin: boolean): boolean {
+  return !isAdmin && adminIds == null;
 }
 
 export function ownerIsAdmin(createdBy: unknown, adminIds: Set<string>): boolean {

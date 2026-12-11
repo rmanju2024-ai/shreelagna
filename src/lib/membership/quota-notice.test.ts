@@ -37,6 +37,8 @@ describe("quota soft notice", () => {
     expect(note?.title).toBe("Welcome gift");
     expect(note?.who).toBe("Jayesh");
     expect(note?.points).toContain("8 of 20 profiles used");
-    expect(note?.points).toContain("Today's 5 new profiles are used");
+    expect(note?.points).toContain(
+      "Today's limit of 5 new profiles is used. More after midnight, India time.",
+    );
   });
 });

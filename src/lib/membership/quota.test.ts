@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  DAILY_LIMIT_CTA,
+  DAILY_LIMIT_MESSAGE,
   DAILY_NEW_FAMILY_CAP,
   interestLimitFor,
   newFamiliesOnDay,
@@ -72,5 +74,11 @@ describe("interest quota", () => {
       new Date("2026-01-01T00:00:00.000Z"),
     );
     expect(ids).toEqual(["new"]);
+  });
+
+  it("states the daily limit in plain member language", () => {
+    expect(DAILY_LIMIT_MESSAGE).toMatch(/today's 5 new profile requests/i);
+    expect(DAILY_LIMIT_MESSAGE).toMatch(/after midnight, India time/i);
+    expect(DAILY_LIMIT_CTA).toBe("Available tomorrow");
   });
 });

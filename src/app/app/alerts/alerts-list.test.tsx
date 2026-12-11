@@ -6,8 +6,10 @@ import { AlertsList, type AlertRow } from "./alerts-list";
 
 const acknowledge = vi.hoisted(() => vi.fn());
 vi.mock("@/app/app/alerts/seen-actions", () => ({ acknowledgeAlerts: acknowledge }));
+vi.mock("@/components/live-refresh", () => ({ LiveRefresh: () => null }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
 }));
 
 const row = (n: number, patch: Partial<AlertRow> = {}): AlertRow => ({

@@ -5,6 +5,7 @@ import { matchingToolsLocked, workingProfileStatus } from "@/lib/profile/visibil
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { writeAudit } from "@/lib/desk/audit";
 import { createServiceClient } from "@/lib/supabase/server";
+import { revalidateBrowsePeer } from "@/lib/match/revalidate-browse-peer";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { isLegacyMemberBlocks } from "./member-blocks";
@@ -53,12 +54,11 @@ export async function blockProfile(formData: FormData) {
     entityId: targetId,
     metadata: { from: id, to: targetId },
   });
-  revalidatePath("/browse");
+  revalidateBrowsePeer(targetId);
   revalidatePath("/app/interests");
   revalidatePath("/app/chat");
   revalidatePath("/app/blocked");
   revalidatePath("/app/shortlist");
-  revalidatePath(`/browse/${targetId}`);
   return { ok: true as const };
 }
 
@@ -117,8 +117,7 @@ export async function unblockProfile(ownerId: string, targetId: string) {
     });
   }
   revalidatePath("/app/blocked");
-  revalidatePath("/browse");
-  revalidatePath(`/browse/${targetId}`);
+  revalidateBrowsePeer(targetId);
   revalidatePath("/app/shortlist");
   revalidatePath("/app/interests");
   revalidatePath("/app/chat");

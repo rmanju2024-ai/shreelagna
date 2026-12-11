@@ -29,6 +29,11 @@ describe("Desk happy path gates", () => {
     expect(typeof patch.marriage_fixed_at).toBe("string");
   });
 
+  it("D-H3b: blank marriage notes clear the note column", () => {
+    expect(deskMarriageFixedPatch("   ")).toMatchObject({ marriage_source: "desk", marriage_note: null });
+    expect(deskMarriageFixedPatch(null).marriage_note).toBeNull();
+  });
+
   it("D-H4: active release is a valid status op", () => {
     expect(isDeskProfileStatusOp("active")).toBe(true);
     expect(deskProfileStatusLabel("on_hold")).toBe("On hold");

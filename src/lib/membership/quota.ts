@@ -5,6 +5,13 @@ import type { Membership } from "@/lib/membership/access";
 export const DAILY_NEW_FAMILY_CAP = 5;
 export const PERIOD_WARN_LEFT = 5;
 
+/** Clear member copy when today's new-profile pace is used. */
+export const DAILY_LIMIT_MESSAGE =
+  `You've used today's ${DAILY_NEW_FAMILY_CAP} new profile requests. You can send more after midnight, India time.`;
+export const DAILY_LIMIT_CTA = "Available tomorrow";
+export const DAILY_LIMIT_POINT =
+  `Today's limit of ${DAILY_NEW_FAMILY_CAP} new profiles is used. More after midnight, India time.`;
+
 export type InterestQuota = {
   limit: number | null;
   used: number;

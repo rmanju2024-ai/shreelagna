@@ -10,7 +10,9 @@ import { BirdDock, type PeekChatNote } from "@/app/browse/bird-dock";
 import { CompletenessMeter } from "@/app/app/profiles/completeness-meter";
 import { MobileOtpField } from "@/app/app/profiles/mobile-otp-field";
 import { KindMark } from "@/components/kind-mark";
+import { LiveRefresh } from "@/components/live-refresh";
 import { ownerGateLine, PROFILE_FINISH_LINE } from "@/components/owner-gate";
+import { isPeerBlocked, mergePeerThread, readPeerThread } from "@/lib/match/peer-live";
 import { visibleVerificationMarks } from "@/lib/verification/marks";
 import { profileHoldReason } from "@/lib/profile/hold-reason";
 import { otherProfileLocked } from "@/lib/profile/view-gate";
@@ -22,7 +24,7 @@ import type { CompletenessItem } from "@/lib/profile/completeness";
 import type { InterestThread } from "@/lib/match/interest-status";
 import { emitQuotaSoft } from "@/components/quota-soft-toast";
 import { buildQuotaSoftNotice } from "@/lib/membership/quota-notice";
-import { DAILY_NEW_FAMILY_CAP } from "@/lib/membership/quota";
+import { DAILY_LIMIT_MESSAGE, DAILY_NEW_FAMILY_CAP } from "@/lib/membership/quota";
 
 type KundaliMatch = {
   total: number;
@@ -256,7 +258,7 @@ function ContactPanel({
             : res.error === "incomplete"
             ? "Fill every required detail on your biodata first."
             : res.error === "daily"
-              ? "Five new profiles a day. Tomorrow IST midnight opens five more."
+              ? DAILY_LIMIT_MESSAGE
               : res.error === "quota"
                 ? "This plan’s profile limit is used. Request Five more on Plans."
                 : res.error === "review"
@@ -685,6 +687,8 @@ export function ProfileRedesign(props: ProfileData) {
   const [videoOpen, setVideoOpen] = useState<number | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const photos = props.photoUrls?.length ? props.photoUrls : props.photoUrl ? [props.photoUrl] : [];
+  const liveThread = mergePeerThread(props.thread, readPeerThread(props.id));
+  const peerBlocked = isPeerBlocked(props.id);
   const gate = props.preview
     ? false
     : otherProfileLocked({
@@ -698,7 +702,7 @@ export function ProfileRedesign(props: ProfileData) {
     needComplete: props.needComplete,
     needPlan: props.needPlan,
     planLapsed: props.planLapsed,
-    thread: props.thread,
+    thread: liveThread,
   });
   const lockHref = props.needComplete ? props.finishHref : "/app/plans";
   const lockCta = props.needComplete
@@ -715,12 +719,12 @@ export function ProfileRedesign(props: ProfileData) {
       : "A live plan unlocks the full profile, extra photos, video and voice.";
   const personalDetails = (props.details ?? []).filter((group) => group.title === "Personal");
   const closedDetails = (props.details ?? []).filter((group) => group.title !== "Personal");
-  const spark = !props.preview && !props.own && props.user ? (
+  const spark = !props.preview && !props.own && props.user && !peerBlocked ? (
     <BirdDock
       inline
       profileId={props.id}
       interestId={props.interestId}
-      thread={props.thread}
+      thread={liveThread}
       outcome={props.outcome}
       canSend={props.canSend}
       needPlan={props.needPlan}
@@ -801,6 +805,9 @@ export function ProfileRedesign(props: ProfileData) {
 
   return (
     <div className="pv-shell">
+      {!props.preview && !props.own ? (
+        <LiveRefresh tables={["interests", "member_blocks"]} debounceMs={80} />
+      ) : null}
       {shortlistMsg ? <div className="pv-toast">{shortlistMsg}</div> : null}
       <nav className="pv-close-bar" aria-label="Leave profile">
         <BackLink
@@ -810,6 +817,11 @@ export function ProfileRedesign(props: ProfileData) {
           {props.own ? "Close" : (props.closeLabel ?? "Close")}
         </BackLink>
       </nav>
+      {peerBlocked ? (
+        <p className="pv-staff-preview" role="status">
+          Profile blocked. You will not see each other any more.
+        </p>
+      ) : null}
       {props.preview ? (
         <p className="pv-staff-preview" role="status">
           Staff preview · view only. This does not send a request, start a chat, or change their account.

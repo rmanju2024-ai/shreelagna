@@ -6,7 +6,7 @@ import { MemberDossier } from "@/app/desk/people/member-dossier";
 import { ProfileChangeLog } from "@/app/desk/people/profile-change-log";
 import { StaffMemberEdit } from "@/app/desk/people/staff-edit";
 import { canReviewMemberProfile, requireDesk } from "@/lib/desk/access";
-import { fetchAdminUserIds } from "@/lib/desk/admin-ids";
+import { fetchAdminUserIds, staffAdminFilterFailed } from "@/lib/desk/admin-ids";
 import { deskPage, deskRange } from "@/lib/desk/pager";
 import { parsePeopleSort, peopleSortSpec } from "@/lib/desk/people-sort";
 import { PeopleToolbar } from "@/app/desk/people/people-toolbar";
@@ -97,37 +97,42 @@ export default async function DeskPeoplePage({
   let photoRows: PrimaryPhotoRow[] = [];
   try {
     const adminIds = desk.admin ? new Set<string>() : await fetchAdminUserIds(db as never);
-    let query = db
-      .from("profiles")
-      .select(HIT_COLS, { count: "exact" })
-      .order(spec.column, { ascending: spec.ascending, nullsFirst: false }).order("id");
-    if (!desk.admin && adminIds.size) {
-      query = query.not("created_by", "in", `(${[...adminIds].join(",")})`);
-    }
-    if (status) query = query.eq("status", status);
-    if (q && !UUID.test(q) && !isMemberCode(q)) {
-      query = query.ilike("subject_full_name", `%${q.replace(/[\\%_]/g, "\\$&")}%`);
-    } else if (q && isMemberCode(q)) {
-      query = query.eq("member_code", memberCodeLookup(q));
-    } else if (q && UUID.test(q)) {
-      query = query.eq("id", q);
-    }
-    const listed = await query.range(from, to);
-    hits = (listed.data ?? []) as PeopleHit[];
-    total = listed.count ?? hits.length;
-    listError = listed.error;
-    const hitIds = hits.map((row) => String(row.id));
-    if (hitIds.length) {
-      const photos = await db
-        .from("media")
-        .select("profile_id, storage_path, is_primary")
-        .eq("kind", "photo")
-        .eq("status", "approved")
-        .in("profile_id", hitIds)
-        .order("created_at");
-      photoRows = ((photos.data ?? []) as PrimaryPhotoRow[]).filter(
-        (row): row is PrimaryPhotoRow => Boolean(row.profile_id),
-      );
+    if (staffAdminFilterFailed(adminIds, desk.admin)) {
+      listError = { message: "role filter failed" };
+    } else {
+      const filterIds = adminIds instanceof Set ? adminIds : new Set<string>();
+      let query = db
+        .from("profiles")
+        .select(HIT_COLS, { count: "exact" })
+        .order(spec.column, { ascending: spec.ascending, nullsFirst: false }).order("id");
+      if (!desk.admin && filterIds.size) {
+        query = query.not("created_by", "in", `(${[...filterIds].join(",")})`);
+      }
+      if (status) query = query.eq("status", status);
+      if (q && !UUID.test(q) && !isMemberCode(q)) {
+        query = query.ilike("subject_full_name", `%${q.replace(/[\\%_]/g, "\\$&")}%`);
+      } else if (q && isMemberCode(q)) {
+        query = query.eq("member_code", memberCodeLookup(q));
+      } else if (q && UUID.test(q)) {
+        query = query.eq("id", q);
+      }
+      const listed = await query.range(from, to);
+      hits = (listed.data ?? []) as PeopleHit[];
+      total = listed.count ?? hits.length;
+      listError = listed.error;
+      const hitIds = hits.map((row) => String(row.id));
+      if (hitIds.length) {
+        const photos = await db
+          .from("media")
+          .select("profile_id, storage_path, is_primary")
+          .eq("kind", "photo")
+          .eq("status", "approved")
+          .in("profile_id", hitIds)
+          .order("created_at");
+        photoRows = ((photos.data ?? []) as PrimaryPhotoRow[]).filter(
+          (row): row is PrimaryPhotoRow => Boolean(row.profile_id),
+        );
+      }
     }
   } catch (error) {
     console.error("Desk members directory failed", error);

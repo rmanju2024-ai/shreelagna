@@ -1,6 +1,6 @@
 import { BreakdownCard, Stat } from "@/app/desk/analytics/breakdown-card";
 import { requireDesk } from "@/lib/desk/access";
-import { fetchAdminUserIds, profilesStaffCanList } from "@/lib/desk/admin-ids";
+import { fetchAdminUserIds, profilesStaffCanList, staffAdminFilterFailed } from "@/lib/desk/admin-ids";
 import { cachedPulseMedia, cachedPulseProfiles, cachedWeekPresence } from "@/lib/desk/cached";
 import { healthBreakdown, tallyWeekPresence } from "@/lib/desk/breakdown";
 import { fetchPulseMedia, fetchPulseProfiles, fetchWeekPresence } from "@/lib/desk/pulse-profiles";
@@ -21,7 +21,11 @@ export default async function AnalyticsHealthPage() {
         .catch(() => []),
     ]);
     const adminIds = desk.admin ? new Set<string>() : await fetchAdminUserIds(db as never);
-    const visible = profilesStaffCanList(profiles, adminIds, desk.admin);
+    if (staffAdminFilterFailed(adminIds, desk.admin)) {
+      return <p className="desk-empty" role="status">Could not load health insights. Refresh to try again.</p>;
+    }
+    const filterIds = adminIds instanceof Set ? adminIds : new Set<string>();
+    const visible = profilesStaffCanList(profiles, filterIds, desk.admin);
     const health = healthBreakdown(visible, media);
     const week = tallyWeekPresence(visits, 4);
 

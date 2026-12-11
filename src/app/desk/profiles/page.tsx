@@ -11,7 +11,7 @@ import { DeskPager } from "@/app/desk/desk-pager";
 import { MediaReviewControls, MediaReviewForm } from "@/app/desk/media/review-controls";
 import { loadMediaQueue } from "@/app/desk/media/queue";
 import { ProfileReviewBoard } from "@/app/desk/profiles/profile-review-board";
-import { fetchAdminUserIds } from "@/lib/desk/admin-ids";
+import { fetchAdminUserIds, staffAdminFilterFailed } from "@/lib/desk/admin-ids";
 import { cachedStaffRoster } from "@/lib/desk/cached";
 import {
   PROFILE_REVIEW_STATUSES,
@@ -217,11 +217,16 @@ async function renderDeskProfiles(
         ? db.from("profiles").select(SELECT).eq("id", open).maybeSingle()
         : Promise.resolve({ data: null as DeskProfileRow | null }),
     ]);
-    adminIds = nextAdminIds;
     roster = nextRoster;
     extraRaw = (extraResult.data ?? null) as DeskProfileRow | null;
 
-    if (q) {
+    if (staffAdminFilterFailed(nextAdminIds, desk.admin)) {
+      listFailed = true;
+    } else {
+      adminIds = nextAdminIds instanceof Set ? nextAdminIds : new Set();
+    }
+
+    if (!listFailed && q) {
       const code = q.toUpperCase().replace(/[^A-Z0-9-]/g, "");
       const compact = code.replace(/[^A-Z0-9]/g, "");
       const digits = compact.replace(/\D/g, "");
@@ -253,7 +258,7 @@ async function renderDeskProfiles(
       );
       total = result.count ?? shown.length;
       listFailed = Boolean(result.error);
-    } else {
+    } else if (!listFailed) {
       const result = await excludeAdmins(
         db
           .from("profiles")

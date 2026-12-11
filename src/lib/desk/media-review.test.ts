@@ -20,10 +20,20 @@ describe("member hold wording", () => {
       section: "album",
     });
     expect(memberHoldGuide("hold_intro", "video", true).section).toBe("about");
+    expect(memberHoldGuide("other", "audio", true)).toEqual({
+      text: "Your video or voice note was not accepted. The profile is on hold. Upload another, or write About.",
+      section: "about",
+    });
+    expect(memberHoldGuide("duplicate", "photo", false)).toEqual({
+      text: "Your photograph was not accepted because it repeats another photograph. Upload a new photograph.",
+      section: "album",
+    });
+    expect(memberHoldGuide("hold_intro", "photo", false).text).toMatch(/Upload another, or write About/i);
   });
 
   it("stays to one short line when the listing remains live", () => {
     expect(memberHoldSentence("blur", false)).toBe("Please add a clearer photograph.");
+    expect(memberHoldSentence("hold_intro", false)).toBe("Please replace the video or voice note.");
   });
 
   it("accepts only the house review reasons", () => {

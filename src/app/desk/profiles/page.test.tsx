@@ -18,6 +18,7 @@ vi.mock("@/lib/desk/access", () => ({
 
 vi.mock("@/lib/desk/admin-ids", () => ({
   fetchAdminUserIds,
+  staffAdminFilterFailed: (adminIds: Set<string> | null, isAdmin: boolean) => !isAdmin && adminIds == null,
 }));
 
 vi.mock("@/lib/desk/cached", () => ({
@@ -128,7 +129,7 @@ describe("Desk profiles page", () => {
   });
 
   it("unhappy: role-filter / list failures soft-fail instead of error boundary", async () => {
-    fetchAdminUserIds.mockRejectedValueOnce(new Error("role filter down"));
+    fetchAdminUserIds.mockResolvedValueOnce(null);
     requireDesk.mockResolvedValue({
       allowed: true,
       admin: false,
@@ -152,6 +153,14 @@ describe("Desk profiles page", () => {
     render(ui);
     expect(screen.getAllByRole("heading", { name: "Queue" }).length).toBeGreaterThan(0);
     expect(screen.getByText(/none in this status/i)).toBeTruthy();
+  });
+
+  it("unhappy: fail-closed admin roster does not list profiles", async () => {
+    fetchAdminUserIds.mockResolvedValueOnce(null);
+    const ui = await Page({ searchParams: Promise.resolve({}) });
+    render(ui);
+    expect(screen.getByRole("status").textContent).toMatch(/could not load the review queue/i);
+    expect(screen.queryByTestId("review-board")).toBeNull();
   });
 
   it("unhappy: uploads queue throw soft-fails instead of error boundary", async () => {

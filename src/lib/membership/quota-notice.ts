@@ -1,6 +1,11 @@
 import type { Membership } from "@/lib/membership/access";
 import { WELCOME_PLAN_NAME } from "@/lib/membership/catalog";
-import { DAILY_NEW_FAMILY_CAP, periodWarns, type InterestQuota } from "@/lib/membership/quota";
+import {
+  DAILY_LIMIT_POINT,
+  DAILY_NEW_FAMILY_CAP,
+  periodWarns,
+  type InterestQuota,
+} from "@/lib/membership/quota";
 import { formatIstDate } from "@/lib/time/ist";
 
 export type QuotaSoftKind = "status" | "warn" | "daily" | "capped";
@@ -69,7 +74,7 @@ export function buildQuotaSoftNotice(
       "daily",
       plan,
       member,
-      [expiryPoint(access), usagePoint(quota), `Today's ${DAILY_NEW_FAMILY_CAP} new profiles are used`],
+      [expiryPoint(access), usagePoint(quota), DAILY_LIMIT_POINT],
       7000,
     );
   }

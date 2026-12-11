@@ -142,6 +142,10 @@ describe("member interest responses", () => {
     expect(mocks.revalidate).toHaveBeenCalledWith("/app/alerts");
     // Chat sidebar + thread list also depends on /app/chat.
     expect(mocks.revalidate).toHaveBeenCalledWith("/app/chat");
+    expect(mocks.revalidate).toHaveBeenCalledWith("/browse");
+    expect(mocks.revalidate).toHaveBeenCalledWith("/browse", "layout");
+    expect(mocks.revalidate).toHaveBeenCalledWith("/browse/peer");
+    expect(mocks.revalidate).toHaveBeenCalledWith("/browse/mine");
     expect(mocks.notice).toHaveBeenCalledTimes(1);
   });
 
@@ -161,6 +165,7 @@ describe("member interest responses", () => {
     expect(threads).toHaveBeenCalledWith({ profile_a: "mine", profile_b: "peer" });
     expect(mocks.revalidate).toHaveBeenCalledWith("/app/alerts");
     expect(mocks.revalidate).toHaveBeenCalledWith("/app/chat");
+    expect(mocks.revalidate).toHaveBeenCalledWith("/browse/peer");
     await expect(respondInterest(response("accepted", null))).rejects.toThrow(/^\/browse\/peer\?from=likes&accepted=1$/);
   });
 });

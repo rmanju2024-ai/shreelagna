@@ -8,6 +8,7 @@ import { chatReceivedCopy, interestAcceptedCopy, interestAcceptedOwnCopy, intere
 import { settingsPauseChange, settingsPayloadFromForm, type SettingsSaveResult } from "@/lib/match/profile-settings";
 import { loadSettingsProfile } from "@/lib/match/settings-profile";
 import { orderedProfilePair, pairCanChat, hasAcceptedInterest, isStalePending, trimDeclineReason } from "@/lib/match/interest-status";
+import { revalidateBrowsePeer } from "@/lib/match/revalidate-browse-peer";
 import { loadMembership } from "@/lib/membership/load";
 import {
   canSearchFamilies,
@@ -28,7 +29,6 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { profileOpenHref } from "@/lib/ui/dismiss";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 
 async function requireMember() {
   return requireMemberGate("/app");
@@ -198,6 +198,7 @@ export async function respondInterest(formData: FormData) {
   revalidatePath("/app/interests");
   revalidatePath("/app/chat");
   revalidatePath("/app/alerts");
+  revalidateBrowsePeer(row.from_profile_id, row.to_profile_id);
   if (next === "declined") redirect(interestResponseHref(section, { result: "declined" }));
   redirect(acceptedProfileHref);
 }
@@ -408,12 +409,10 @@ async function postChatMessage(formData: FormData) {
     match_profile_id: mine.id,
     for_profile_id: other.id,
   };
-  after(async () => {
-    await notify.from("notices").insert(notice);
-    revalidatePath(`/app/chat/${threadId}`);
-    revalidatePath("/app/chat");
-    revalidatePath("/app/alerts");
-  });
+  await notify.from("notices").insert(notice);
+  revalidatePath(`/app/chat/${threadId}`);
+  revalidatePath("/app/chat");
+  revalidatePath("/app/alerts");
   return {
     ok: true as const,
     bounce,

@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { AlertKindIcon } from "@/components/alert-kind-icon";
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import { acknowledgeAlerts } from "@/app/app/alerts/seen-actions";
+import { LiveRefresh } from "@/components/live-refresh";
 import { pageCount, pageItems, PROFILE_PAGE_SIZE } from "@/lib/match/inbox-card";
 import { btnGhost, btnPrimary } from "@/lib/ui/classes";
 import { useIsClient } from "@/lib/ui/use-is-client";
@@ -172,6 +173,7 @@ export function AlertsList({
 
   return (
     <div className="alerts-genz inbox-alerts">
+      <LiveRefresh tables={["notices", "interests"]} debounceMs={80} />
       {loadFailed ? (
         <p className="alerts-genz-hint" role="status">
           Couldn’t load all your alerts. <a href="/app/alerts" className={btnGhost}>Try again</a>

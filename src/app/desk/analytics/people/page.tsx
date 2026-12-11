@@ -1,6 +1,6 @@
 import { BreakdownCard } from "@/app/desk/analytics/breakdown-card";
 import { requireDesk } from "@/lib/desk/access";
-import { fetchAdminUserIds, profilesStaffCanList } from "@/lib/desk/admin-ids";
+import { fetchAdminUserIds, profilesStaffCanList, staffAdminFilterFailed } from "@/lib/desk/admin-ids";
 import { cachedPulseProfiles } from "@/lib/desk/cached";
 import { peopleBreakdown } from "@/lib/desk/breakdown";
 import { fetchPulseProfiles } from "@/lib/desk/pulse-profiles";
@@ -15,7 +15,11 @@ export default async function AnalyticsPeoplePage() {
       .catch(() => fetchPulseProfiles(db))
       .catch(() => [] as Awaited<ReturnType<typeof fetchPulseProfiles>>);
     const adminIds = desk.admin ? new Set<string>() : await fetchAdminUserIds(db as never);
-    const people = peopleBreakdown(profilesStaffCanList(profiles, adminIds, desk.admin));
+    if (staffAdminFilterFailed(adminIds, desk.admin)) {
+      return <p className="desk-empty" role="status">Could not load people insights. Refresh to try again.</p>;
+    }
+    const filterIds = adminIds instanceof Set ? adminIds : new Set<string>();
+    const people = peopleBreakdown(profilesStaffCanList(profiles, filterIds, desk.admin));
 
     return (
       <div className="desk-break-grid">

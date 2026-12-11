@@ -45,6 +45,7 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { restInsertProfile } from "@/lib/supabase/user-rest";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
+import { revalidateBrowsePeer } from "@/lib/match/revalidate-browse-peer";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
@@ -710,6 +711,7 @@ export async function saveShortlist(profileId: string, want: boolean): Promise<{
         matchProfileId: viewerId,
         forProfileId: profileId,
       });
+      // Revalidate after the notice row exists so Alerts / badges can pick it up.
       revalidatePath("/app/alerts");
     });
   }
@@ -792,7 +794,10 @@ export async function sendInterest(formData: FormData): Promise<{
   const open = (existing ?? []).find((row) =>
     openInterestBlocksSend(effectiveInterestStatus(row.status, row.created_at)),
   );
-  if (open) return { ok: true, interestId: typeof open.id === "string" ? open.id : null };
+  if (open) {
+    revalidateBrowsePeer(toId);
+    return { ok: true, interestId: typeof open.id === "string" ? open.id : null };
+  }
   const closedIds = (existing ?? [])
     .filter((row) => !openInterestBlocksSend(effectiveInterestStatus(row.status, row.created_at)))
     .map((row) => row.id);
@@ -819,8 +824,9 @@ export async function sendInterest(formData: FormData): Promise<{
   const copy = interestReceivedCopy(viewerFirst, senderName);
   const ownerId = target.created_by;
   const mobile = typeof target.subject_mobile === "string" ? target.subject_mobile : null;
-  after(async () => {
-    await recordAndDeliverNotice(notices, {
+  // Write notices before revalidate so Alerts / badges refresh with the new rows.
+  await Promise.all([
+    recordAndDeliverNotice(notices, {
       userId: ownerId,
       kind: copy.kind,
       title: copy.title,
@@ -829,8 +835,8 @@ export async function sendInterest(formData: FormData): Promise<{
       matchProfileId: mine.id,
       forProfileId: toId,
       mobileHint: mobile,
-    });
-    await recordAndDeliverNotice(notices, {
+    }),
+    recordAndDeliverNotice(notices, {
       userId: me.id,
       kind: sent.kind,
       title: sent.title,
@@ -838,10 +844,12 @@ export async function sendInterest(formData: FormData): Promise<{
       href: "/app/interests",
       matchProfileId: toId,
       forProfileId: mine.id,
-    });
-    revalidatePath("/app/alerts");
-    revalidatePath("/app/interests");
-  });
+    }),
+  ]);
+  // Bust Discover peek cache now so reopen does not show "Send request" again.
+  revalidateBrowsePeer(toId);
+  revalidatePath("/app/alerts");
+  revalidatePath("/app/interests");
   await writeAudit({
     actorUserId: me.id,
     actorRole: me.role,
@@ -881,10 +889,9 @@ export async function cancelInterest(formData: FormData): Promise<{ ok: boolean 
     entityId: row.id,
     metadata: { from: row.from_profile_id, to: row.to_profile_id },
   });
-  after(() => {
-    revalidatePath("/app/interests");
-    revalidatePath("/app/alerts");
-  });
+  revalidateBrowsePeer(toId);
+  revalidatePath("/app/interests");
+  revalidatePath("/app/alerts");
   return { ok: true };
 }
 
@@ -978,7 +985,6 @@ export async function revealContact(toId: string): Promise<{
       const copy = contactViewedCopy(displayFirstName(mine.subject_full_name ?? "A member"));
       const ownerUserId = target.created_by;
       after(async () => {
-        revalidatePath("/app/alerts");
         await recordAndDeliverNotice(db, {
           userId: ownerUserId,
           kind: copy.kind,
@@ -988,6 +994,7 @@ export async function revealContact(toId: string): Promise<{
           matchProfileId: mine.id,
           forProfileId: toId,
         });
+        revalidatePath("/app/alerts");
       });
     }
   }

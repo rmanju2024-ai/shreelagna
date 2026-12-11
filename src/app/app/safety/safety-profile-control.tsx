@@ -2,11 +2,13 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
 import { blockProfile } from "@/app/app/safety/actions";
+import { rememberPeerBlocked } from "@/lib/match/peer-live";
 import { blockReturnHref, withSafetyFlash } from "@/lib/safety/block-return";
 
 const BLOCKED_COPY = "Profile blocked. You will not see each other any more.";
-const FLASH_MS = 1200;
+const FLASH_MS = 450;
 
 export function SafetyProfileControl({
   profileId,
@@ -19,6 +21,7 @@ export function SafetyProfileControl({
   name?: string;
   icons?: boolean;
 }) {
+  const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
@@ -32,11 +35,12 @@ export function SafetyProfileControl({
   useEffect(() => {
     if (!flash) return;
     const leave = withSafetyFlash(blockReturnHref(returnTo, profileId), "blocked");
+    router.refresh();
     const wait = window.setTimeout(() => {
       window.location.assign(leave);
     }, FLASH_MS);
     return () => window.clearTimeout(wait);
-  }, [flash, returnTo, profileId]);
+  }, [flash, returnTo, profileId, router]);
 
   async function onBlock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,6 +53,7 @@ export function SafetyProfileControl({
       setWarn(result.error);
       return;
     }
+    rememberPeerBlocked(profileId);
     setConfirming(false);
     setSaving(false);
     setFlash(BLOCKED_COPY);

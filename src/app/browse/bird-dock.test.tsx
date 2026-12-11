@@ -2,8 +2,13 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sendInterest } from "@/app/app/profiles/actions";
+import { rememberPeerThread } from "@/lib/match/peer-live";
 import { BirdDock } from "./bird-dock";
 
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh, push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+}));
 vi.mock("@/app/app/profiles/actions", () => ({
   cancelInterest: vi.fn(),
   sendInterest: vi.fn(),
@@ -89,6 +94,8 @@ describe("BirdDock chat chrome", () => {
 describe("BirdDock send request", () => {
   beforeEach(() => {
     sendInterestMock.mockReset();
+    refresh.mockReset();
+    rememberPeerThread("them", "none");
     Object.defineProperty(window, "matchMedia", {
       writable: true,
       value: (query: string) => ({
@@ -117,6 +124,34 @@ describe("BirdDock send request", () => {
     await waitFor(() => expect(sendInterestMock).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.getByRole("button", { name: /request sent/i })).toBeTruthy());
     expect(screen.getByRole("status").textContent).toMatch(/their family will see it/i);
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it("keeps Request sent after close/reopen when server props are still stale", async () => {
+    sendInterestMock.mockResolvedValue({ ok: true });
+    const { unmount } = render(
+      <BirdDock
+        {...props}
+        thread="none"
+        canSend
+        interestId={null}
+        chat={undefined}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /send request/i }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /request sent/i })).toBeTruthy());
+    unmount();
+    render(
+      <BirdDock
+        {...props}
+        thread="none"
+        canSend
+        interestId={null}
+        chat={undefined}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /request sent/i })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /send request/i })).toBeNull();
   });
 
   it("shows an error and keeps the CTA ready when send fails", async () => {

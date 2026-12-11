@@ -78,4 +78,43 @@ describe("Desk Media action", () => {
       title: "Photograph not accepted", body: "Please add a clearer photograph.",
     }));
   });
+
+  it("happy: approves a pending photograph without a member notice", async () => {
+    mocks.single.mockResolvedValue({ data: { ...applied, profile_held: false } });
+    expect(await reviewMediaItem(null, form("approved"))).toEqual({ message: "Media approved." });
+    expect(mocks.rpc).toHaveBeenCalledWith("review_desk_media", {
+      p_media_id: id, p_decision: "approved", p_reason: null,
+    });
+    expect(mocks.record).not.toHaveBeenCalled();
+    expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({
+      metadata: expect.objectContaining({ decision: "approved", reason: null, kind: "photo" }),
+    }));
+  });
+
+  it("happy: keeps intro media on hold without rejecting", async () => {
+    mocks.single.mockResolvedValue({ data: { ...applied, media_kind: "video", profile_held: false } });
+    expect(await reviewMediaItem(null, form("pending"))).toEqual({ message: "Media kept on hold." });
+    expect(mocks.record).not.toHaveBeenCalled();
+    expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({
+      metadata: expect.objectContaining({ decision: "pending", kind: "video" }),
+    }));
+  });
+
+  it("unhappy: rejects malformed media ids before the RPC", async () => {
+    const data = new FormData();
+    data.set("id", "not-a-uuid");
+    data.set("decision", "approved");
+    expect(await reviewMediaItem(null, data)).toEqual({ message: "Choose a valid media review action." });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("edge: still audits when the member notice cannot be confirmed", async () => {
+    mocks.single.mockResolvedValue({ data: applied });
+    mocks.record.mockRejectedValueOnce(new Error("notice down"));
+    expect(await reviewMediaItem(null, form("rejected"))).toEqual({
+      message: "Photo rejected and profile placed on hold. The member notice could not be confirmed.",
+    });
+    expect(mocks.audit).toHaveBeenCalled();
+    expect(mocks.refresh).toHaveBeenCalled();
+  });
 });
