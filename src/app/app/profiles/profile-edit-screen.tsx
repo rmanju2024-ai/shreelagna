@@ -126,11 +126,11 @@ export async function ProfileEditScreen({
             </div>
             <div className="form-3d-actions mt-6">
               {staffEdit ? null : (
-                <Link href={cancelHref} className={`${btnHeroGhost} form-3d-cancel`}>
+                <Link href={cancelHref} replace className={`${btnHeroGhost} form-3d-cancel`}>
                   Cancel
                 </Link>
               )}
-              <Link href={cancelHref} className={btnHero}>
+              <Link href={cancelHref} replace className={btnHero}>
                 Done
               </Link>
             </div>
@@ -169,6 +169,7 @@ export async function ProfileEditScreen({
             lists={lists}
             hasVideo={Boolean(video)}
             hasAudio={Boolean(audio)}
+            saved={saved}
           />
         ) : null}
       </div>

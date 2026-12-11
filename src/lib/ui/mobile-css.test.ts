@@ -64,8 +64,9 @@ describe("shared mobile CSS contract", () => {
       /\.page-scene:has\(\.wc-shell\.has-thread\)[\s\S]*\.acting-as-bar[^}]*position: relative !important/,
     );
     // Interests / Alerts / Chats list: same mid-screen float cancel without open-thread.
+    // Both selectors matter: display:contents hoists Acting as under .site-topbar.
     expect(css).toMatch(
-      /\.page-scene:has\(\.inbox-unified\) > \.acting-as-bar[\s\S]*?position:\s*relative/,
+      /\.page-scene:has\(\.inbox-unified\) > \.acting-as-bar,\s*\n\s*\.page-scene:has\(\.inbox-unified\) \.site-topbar > \.acting-as-bar \{[^}]*position:\s*relative/,
     );
   });
 

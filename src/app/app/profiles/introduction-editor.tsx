@@ -224,7 +224,7 @@ export function IntroductionEditor({
           {storedMessage ? <p className="mt-3 text-sm font-medium text-emerald-700">{storedMessage}</p> : null}
           <div className="form-3d-actions mt-6">
             {cancelHref ? (
-              <Link href={cancelHref} className={`${btnHeroGhost} form-3d-cancel`}>
+              <Link href={cancelHref} replace className={`${btnHeroGhost} form-3d-cancel`}>
                 {canSaveWords ? "Cancel" : "Done"}
               </Link>
             ) : null}
@@ -265,7 +265,7 @@ export function IntroductionEditor({
           </p>
           <div className="form-3d-actions mt-6">
             {cancelHref ? (
-              <Link href={cancelHref} className={`${btnHeroGhost} form-3d-cancel`}>
+              <Link href={cancelHref} replace className={`${btnHeroGhost} form-3d-cancel`}>
                 {canSaveVideo ? "Cancel" : "Done"}
               </Link>
             ) : null}
@@ -311,7 +311,7 @@ export function IntroductionEditor({
           </p>
           <div className="form-3d-actions mt-6">
             {cancelHref ? (
-              <Link href={cancelHref} className={`${btnHeroGhost} form-3d-cancel`}>
+              <Link href={cancelHref} replace className={`${btnHeroGhost} form-3d-cancel`}>
                 {canSaveVoice ? "Cancel" : "Done"}
               </Link>
             ) : null}
@@ -332,7 +332,7 @@ export function IntroductionEditor({
       {!kind ? (
         <div className="form-3d-actions mt-6">
           {cancelHref ? (
-            <Link href={cancelHref} className={`${btnHeroGhost} form-3d-cancel`}>
+            <Link href={cancelHref} replace className={`${btnHeroGhost} form-3d-cancel`}>
               Cancel
             </Link>
           ) : null}

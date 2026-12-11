@@ -75,6 +75,7 @@ export function ProfileForm({
   startStep = 1,
   userId,
   photos = [],
+  saved = false,
 }: {
   values?: ProfileFormValues;
   religions: { id: string; name: string }[];
@@ -94,6 +95,8 @@ export function ProfileForm({
   startStep?: number;
   userId?: string;
   photos?: { id: string; storage_path: string }[];
+  /** After a successful section save redirect (`saved=1`), clear dirty so Done leaves. */
+  saved?: boolean;
 }) {
   const d = PROFILE_FORM_DEFAULTS;
   const roles = creatorRolesForForm(values?.creator_relationship);
@@ -193,7 +196,7 @@ export function ProfileForm({
   }, [startStep]);
   useEffect(() => {
     setEditDirty(false);
-  }, [activeSection, values?.id]);
+  }, [activeSection, values?.id, saved]);
   const page = wizardStep;
   const panelClass = (step: number) =>
     `form-3d-panel${paged ? ` wizard-panel${page === step ? " is-current" : ""}` : ""}`;
@@ -1479,7 +1482,7 @@ export function ProfileForm({
             </p>
           ) : null}
           {cancelHref ? (
-            <Link href={cancelHref} className={`${btnHeroGhost} form-3d-cancel`}>
+            <Link href={cancelHref} replace className={`${btnHeroGhost} form-3d-cancel`}>
               {mode === "edit" && !editDirty ? "Done" : "Cancel"}
             </Link>
           ) : null}

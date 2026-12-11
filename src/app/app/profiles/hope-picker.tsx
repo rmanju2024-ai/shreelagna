@@ -93,10 +93,27 @@ export function HopePicker({
   });
   const anyOn = Boolean(anyValue && draftSet.has(anyValue));
 
+  /** Portaled checkboxes never bubble into the parent form; signal dirty like Select3d. */
+  function bubbleFormSignal() {
+    const root = rootRef.current;
+    if (!root) return;
+    let probe = root.querySelector<HTMLInputElement>('input[data-hope-signal="1"]');
+    if (!probe) {
+      probe = document.createElement("input");
+      probe.type = "hidden";
+      probe.dataset.hopeSignal = "1";
+      root.appendChild(probe);
+    }
+    probe.value = String(Date.now());
+    probe.dispatchEvent(new Event("input", { bubbles: true }));
+    probe.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
   function commit(next: string[]) {
     setDraft(next);
     setPicked(next);
     onChange?.(next);
+    queueMicrotask(() => bubbleFormSignal());
   }
 
   function openDialog() {

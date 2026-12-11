@@ -34,6 +34,8 @@ describe("amend profile tabs", () => {
     expect(screen).toContain("section={formSection}");
     // Section tabs replace history so Close is not a stack of Personal → About → …
     expect(screen).toMatch(/href=\{tabHref\(tab\.id\)\}\s*replace/);
+    expect(screen).toMatch(/href=\{cancelHref\}\s*replace/);
+    expect(screen).toContain("saved={saved}");
   });
 
   it("uses the same Edit profile head for member and staff", () => {

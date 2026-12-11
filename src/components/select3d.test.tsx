@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Select3d, selectLetterBand, selectLetterKey } from "./select3d";
 
@@ -163,5 +163,42 @@ describe("Select3d single (phone + laptop)", () => {
     fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: /^a\+$/i }));
     expect(onFormSignal).toHaveBeenCalled();
     expect(screen.getByRole("button", { name: /blood group/i }).textContent).toContain("A+");
+  });
+
+  it("unhappy: dirty probe has no name so it is never submitted with the form", () => {
+    const { container } = render(
+      <form>
+        <Select3d name="blood" defaultValue="" items={["A+", "B+"]} aria-label="Blood group" />
+      </form>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /blood group/i }));
+    fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: /^a\+$/i }));
+    const probe = container.querySelector('input[data-select3d-signal="1"]');
+    expect(probe).toBeTruthy();
+    expect(probe?.getAttribute("name")).toBeNull();
+    expect((container.querySelector('select[name="blood"]') as HTMLSelectElement).value).toBe("A+");
+  });
+});
+
+describe("Select3d multi dirty signal", () => {
+  it("happy: multi pick bubbles after microtask so parent forms mark dirty", async () => {
+    const onFormSignal = vi.fn();
+    render(
+      <form onInput={onFormSignal} onChange={onFormSignal}>
+        <Select3d
+          multiple
+          name="income"
+          values={[]}
+          items={["More than ₹5 lakh", "More than ₹10 lakh"]}
+          keepOrder
+          letters={false}
+          anyLabel="Any income"
+          onValuesChange={() => {}}
+        />
+      </form>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /any income/i }));
+    fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: /more than ₹10 lakh/i }));
+    await waitFor(() => expect(onFormSignal).toHaveBeenCalled());
   });
 });

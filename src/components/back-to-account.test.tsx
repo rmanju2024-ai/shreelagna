@@ -43,4 +43,17 @@ describe("Account and profile Close controls", () => {
     expect(replace).toHaveBeenCalledWith("/app/profiles/abc", { scroll: false });
     vi.unstubAllGlobals();
   });
+
+  it("happy: Account Close still prefers history.back when possible", () => {
+    vi.stubGlobal("window", {
+      history: { length: 4 },
+      location: { pathname: "/app/account/safety", search: "" },
+      setTimeout: () => 0,
+    });
+    render(<BackToAccount />);
+    fireEvent.click(screen.getByRole("link", { name: /^Close$/ }));
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(replace).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
 });

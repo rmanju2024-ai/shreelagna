@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyFormLists } from "@/lib/profile/form-lists";
 import { ProfileForm } from "./profile-form";
@@ -116,5 +116,63 @@ describe("profile form surface — create / edit look the same", () => {
 
     expect(screen.getByRole("link", { name: /^cancel$/i })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^done$/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^cancel$/i }).getAttribute("href")).toBe("/app/profiles/p1");
+  });
+
+  it("happy: saved=1 clears dirty so footer Done is a leave link again", () => {
+    const listsWithBlood = { ...lists, bloodGroups: ["A+", "B+", "O+"] };
+    const { container, rerender } = render(
+      <ProfileForm
+        {...shared}
+        lists={listsWithBlood}
+        mode="edit"
+        section="personal"
+        cancelHref="/app/profiles/p1"
+      />,
+    );
+    const blood = container.querySelector('select[name="blood_group"]')?.closest(".select-3d");
+    fireEvent.click(within(blood as HTMLElement).getByRole("button"));
+    fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: /^a\+$/i }));
+    expect(screen.getByRole("button", { name: /^done$/i })).toBeTruthy();
+
+    rerender(
+      <ProfileForm
+        {...shared}
+        lists={listsWithBlood}
+        mode="edit"
+        section="personal"
+        cancelHref="/app/profiles/p1"
+        saved
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /^done$/i })).toBeNull();
+    expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
+  });
+
+  it("happy: HopePicker change on partner section reveals Done submit", async () => {
+    const listsWithHopes = {
+      ...lists,
+      marital: ["Never married", "Divorced"],
+      tongues: ["Kannada", "Tamil"],
+    };
+    render(
+      <ProfileForm
+        {...shared}
+        lists={listsWithHopes}
+        mode="edit"
+        section="partner"
+        cancelHref="/app/profiles/p1"
+      />,
+    );
+    expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: /choose/i })[0]);
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByText(/^never married$/i));
+    await waitFor(() =>
+      expect(document.querySelector('form.form-3d button[type="submit"]')?.textContent).toMatch(/^Done$/),
+    );
+    fireEvent.click(within(dialog).getByRole("button", { name: /^done$/i }));
+    expect(screen.getByRole("button", { name: /^done$/i })).toHaveProperty("type", "submit");
+    expect(screen.getByRole("link", { name: /^cancel$/i })).toBeTruthy();
   });
 });
