@@ -440,12 +440,12 @@ export function BrowseClient({
   return (
     <DiscoverScrollport>
       <div className="sx-stage">
-        <header className="sx-hero is-house">
+        <header className="sx-hero is-house is-thin">
           <div className="sx-hero-copy">
             <p className="sx-eyebrow">Search</p>
             <h1>{lookingFor ? `Find your ${lookingFor}` : "Find your match"}</h1>
-            {user && !notice ? <DiscoverJourney /> : null}
           </div>
+          {user && !notice ? <DiscoverJourney /> : null}
         </header>
         <OwnerGate line={ownerGate} href={ownerHref} />
 
