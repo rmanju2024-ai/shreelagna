@@ -1424,22 +1424,17 @@ a.sx-tab.is-3d.sx-tab-filter {
 
 .back-to-account{
   display:flex;
-  justify-content:flex-start;
+  justify-content:flex-end;
   max-width:86rem;
   width:100%;
   margin:0 auto;
-  padding:.7rem 0 0;
+  padding:.7rem .5rem 0;
 }
 .app-main:has(.pv-shell) .back-to-account,
 .back-to-account.is-profile{max-width:72rem;padding:.7rem .5rem 0}
 .back-to-account a{display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .85rem;border-radius:999px;background:rgb(255 255 255 / 94%);color:#2b1a14;font-size:.85rem;font-weight:800;text-decoration:none;box-shadow:0 4px 14px rgb(20 6 5 / 22%)}
-.back-to-account a:hover{background:#fff;transform:translateX(-2px)}
-/* Laptop / desktop: Close sits on the right like a window control. Mobile stays left. */
-@media (min-width:641px){
-  .back-to-account{justify-content:flex-end;padding-inline:.5rem}
-  .back-to-account a:hover{transform:translateX(2px)}
-}
-@media (max-width:640px){.back-to-account{padding:.5rem 0 0}}
+.back-to-account a:hover{background:#fff;transform:translateX(2px)}
+@media (max-width:640px){.back-to-account{padding:.5rem .5rem 0}}
 
 /* Page headings sit on a solid panel so the photo scene never fights the text */
 .page-head-panel{padding:1rem 1.25rem;border-radius:1.1rem;background:rgb(255 255 255 / 94%);box-shadow:0 10px 30px rgb(20 6 5 / 22%);max-width:62rem}
