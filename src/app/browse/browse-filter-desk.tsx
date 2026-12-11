@@ -205,12 +205,8 @@ export function BrowseFilterDesk({
               placeholder="e.g. Priya or MC-KA-F-00001"
               value={draft.q}
               className={`${inputClass} sx-discover-find-input`}
-              aria-describedby="sx-discover-find-hint"
               onChange={(event) => setDraft((prev) => ({ ...prev, q: event.target.value }))}
             />
-            <small id="sx-discover-find-hint" className="sx-filter-hint">
-              One box for both. Results still respect blocks, hide-from settings, and Discover rules.
-            </small>
           </label>
         ) : null}
         <label>
