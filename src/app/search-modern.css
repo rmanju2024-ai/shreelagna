@@ -2435,12 +2435,18 @@ a.sx-tab.is-3d.sx-tab-filter {
 }
 /* Full-page profile after lock/unlock: keep Close where the soft-peek control was. */
 @media (max-width: 820px) {
+  html[data-native-app] .pv-shell {
+    padding-top: calc(2.75rem + env(safe-area-inset-top, 0px));
+  }
   .pv-shell .pv-close-bar {
     position: sticky;
-    top: calc(0.35rem + env(safe-area-inset-top));
+    top: calc(0.35rem + env(safe-area-inset-top, 0px));
     z-index: 30;
     margin: 0 0 0.55rem;
     padding: 0.15rem 0;
+  }
+  html[data-native-app] .pv-shell .pv-close-bar {
+    top: calc(2.75rem + env(safe-area-inset-top, 0px));
   }
   .pv-shell .pv-close {
     background: rgb(255 253 248 / 96%);
@@ -3148,7 +3154,7 @@ a.sx-tab.is-3d.sx-tab-filter {
   width: 100%;
   max-width: 52rem;
   justify-self: center;
-  overflow: hidden;
+  overflow: visible;
 }
 .pv-lightbox-video .media-mark span {
   font-size: clamp(0.95rem, 2.4vw, 1.45rem);
@@ -3161,10 +3167,14 @@ a.sx-tab.is-3d.sx-tab-filter {
   width: 100%;
 }
 .pv-lightbox.is-video .clip-video video {
-  width: 100% !important;
-  height: auto;
-  max-height: min(78vh, 42rem) !important;
-  object-fit: contain;
+  display: block;
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: 78vh !important;
+  margin-inline: auto;
+  object-fit: contain !important;
+  object-position: center center !important;
   background: #1c0d0a;
 }
 @media (max-width: 720px) {
@@ -3332,13 +3342,16 @@ a.sx-tab.is-3d.sx-tab-filter {
 .pv-lightbox-nav:last-of-type { right: max(0.55rem, env(safe-area-inset-right)); }
 .pv-lightbox-close {
   position: absolute;
-  top: max(0.7rem, env(safe-area-inset-top));
-  right: max(0.7rem, env(safe-area-inset-right));
+  top: max(0.7rem, env(safe-area-inset-top, 0px));
+  right: max(0.7rem, env(safe-area-inset-right, 0px));
   z-index: 1;
   padding: 0.45rem 0.95rem;
   border-radius: 999px;
   font-size: 0.82rem;
   box-shadow: 0 8px 18px -10px rgb(0 0 0 / 70%);
+}
+html[data-native-app] .pv-lightbox-close {
+  top: calc(2.75rem + env(safe-area-inset-top, 0px));
 }
 .pv-shell .pv-photo-stack {
   display: grid;

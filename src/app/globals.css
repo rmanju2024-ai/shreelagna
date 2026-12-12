@@ -5272,15 +5272,26 @@ a.card-premium:hover,
   background: #1a0c0a;
 }
 
+.media-preview .clip-video,
+.pv-lightbox-video.media-preview {
+  display: block;
+  min-height: 0;
+  height: auto;
+  overflow: visible;
+}
+
 .media-preview .clip-video video,
 .pv-lightbox-video .clip-video video {
-  position: static;
-  inset: auto;
-  width: 100%;
-  height: auto;
-  max-height: min(78vh, 42rem);
-  object-fit: contain;
-  object-position: center;
+  position: static !important;
+  inset: auto !important;
+  display: block;
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: 78vh !important;
+  margin-inline: auto;
+  object-fit: contain !important;
+  object-position: center center !important;
 }
 
 .media-preview-empty {
@@ -5449,8 +5460,12 @@ a.card-premium:hover,
 
 .clip-video video {
   display: block;
-  width: 100%;
-  max-height: 18rem;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 78vh;
+  margin-inline: auto;
+  object-fit: contain;
   background: #1c0d0a;
 }
 
