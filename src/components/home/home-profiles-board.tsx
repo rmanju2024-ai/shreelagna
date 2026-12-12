@@ -21,7 +21,7 @@ import { formatIstDate } from "@/lib/time/ist";
 import { createServiceClient } from "@/lib/supabase/server";
 import { after } from "next/server";
 import { isNextNavigationError } from "@/lib/next/navigation-error";
-import { btnHero, btnHeroGhost, btnGhost, btnPrimary } from "@/lib/ui/classes";
+import { btnGhost, btnPrimary } from "@/lib/ui/classes";
 
 type HomePoint = {
   profileId: string;
@@ -414,19 +414,11 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
           );
         })}
       </ul>
-      {solo ? (
+      {solo && room ? (
         <div className="home-invite-actions home-family-cta">
-          <Link href={`/app/profiles/${listed[0].id}`} className={btnHero}>
-            Open profile
+          <Link href="/app/profiles/new" className={btnGhost}>
+            Add another
           </Link>
-          <Link href="/browse" className={btnHeroGhost}>
-            Find a match
-          </Link>
-          {room ? (
-            <Link href="/app/profiles/new" className={btnGhost}>
-              Add another
-            </Link>
-          ) : null}
         </div>
       ) : null}
       <p className="home-family-cap">

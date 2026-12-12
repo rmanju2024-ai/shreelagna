@@ -1423,8 +1423,7 @@ a.sx-tab.is-3d.sx-tab-filter {
 }
 .app-main:has(.pv-shell) .back-to-account,
 .back-to-account.is-profile{max-width:72rem;padding:.7rem .5rem 0}
-.back-to-account a{display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .85rem;border-radius:999px;background:rgb(255 255 255 / 94%);color:#2b1a14;font-size:.85rem;font-weight:800;text-decoration:none;box-shadow:0 4px 14px rgb(20 6 5 / 22%)}
-.back-to-account a:hover{background:#fff;transform:translateX(2px)}
+.back-to-account a:hover{background:#fff}
 @media (max-width:640px){.back-to-account{padding:.5rem .5rem 0}}
 
 /* Page headings sit on a solid panel so the photo scene never fights the text */
@@ -2433,40 +2432,61 @@ a.sx-tab.is-3d.sx-tab-filter {
   justify-content: flex-end;
   margin: 0 0 0.45rem;
 }
-/* Full-page profile after lock/unlock: keep Close where the soft-peek control was. */
+/* One Close control: cream pill, top right, on every page and screen size. */
+.pv-shell .pv-close-bar,
+.back-to-account {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto 0.55rem;
+  padding: 0.55rem 0.75rem 0;
+}
+.pv-shell .pv-close,
+.back-to-account a,
+.ph-back,
+.ph-bar .ph-back,
+.report-back,
+.pv-lightbox-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.95rem;
+  border: 1px solid rgb(184 137 76 / 45%);
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #3f0e0d;
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+  text-decoration: none;
+  text-shadow: none;
+  text-transform: none;
+  box-shadow: 0 4px 14px rgb(20 6 5 / 16%);
+}
+.pv-lightbox-close {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  z-index: 4;
+}
 @media (max-width: 820px) {
-  html[data-native-app] .pv-shell,
-  html[data-native-app] .back-to-account {
-    padding-top: calc(2.75rem + env(safe-area-inset-top, 0px));
-  }
   .pv-shell .pv-close-bar,
   .back-to-account {
-    position: sticky;
-    top: calc(0.35rem + env(safe-area-inset-top, 0px));
-    z-index: 30;
-    justify-content: flex-end;
-    margin: 0 0 0.55rem;
-    padding: 0.15rem 0.5rem 0;
+    padding: 0.45rem 0.65rem 0;
   }
-  html[data-native-app] .pv-shell .pv-close-bar,
-  html[data-native-app] .back-to-account {
-    top: calc(2.75rem + env(safe-area-inset-top, 0px));
-  }
-  .pv-shell .pv-close,
-  .back-to-account a {
-    background: rgb(255 253 248 / 96%);
+  .pv-lightbox-close {
+    top: max(0.65rem, env(safe-area-inset-top, 0px));
+    right: 0.7rem;
   }
 }
-html[data-native-app] body::before {
-  content: "";
-  position: fixed;
-  top: 0;
-  right: 0;
-  left: 0;
-  z-index: 70;
-  height: calc(2.4rem + env(safe-area-inset-top, 0px));
-  background: #fffaf2;
-  pointer-events: none;
+html[data-native-app] .site-topbar {
+  padding-top: calc(1.85rem + env(safe-area-inset-top, 0px));
+}
+html[data-native-app] .pv-lightbox-close {
+  top: calc(3.35rem + env(safe-area-inset-top, 0px)) !important;
 }
 .pv-shell .pv-staff-preview {
   margin: 0 0 0.75rem;
@@ -2480,17 +2500,7 @@ html[data-native-app] body::before {
   line-height: 1.35;
 }
 .pv-shell .pv-close {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.2rem;
-  padding: 0.35rem 0.95rem;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 96%);
-  color: #3f0e0d;
-  font-size: 0.86rem;
-  font-weight: 800;
   text-decoration: none;
-  box-shadow: 0 6px 16px rgb(20 6 5 / 18%);
 }
 .pv-shell .pv-toast {
   position: fixed;
@@ -3358,13 +3368,15 @@ html[data-native-app] .pv-lightbox.is-video {
 }
 .pv-lightbox-stage .pv-lightbox-nav:first-of-type { left: 0.45rem; right: auto; }
 .pv-lightbox-stage .pv-lightbox-nav.is-next { left: auto; right: 0.45rem; }
-.pv-lightbox-nav,
-.pv-lightbox-close {
+.pv-lightbox-nav {
   border: 0;
   cursor: pointer;
   color: #fff8e7;
   font-weight: 800;
   background: rgb(63 14 13 / 70%);
+}
+.pv-lightbox-close {
+  cursor: pointer;
 }
 .pv-lightbox-nav {
   position: absolute;
@@ -3380,13 +3392,9 @@ html[data-native-app] .pv-lightbox.is-video {
 .pv-lightbox-nav:last-of-type { right: max(0.55rem, env(safe-area-inset-right)); }
 .pv-lightbox-close {
   position: absolute;
-  top: max(0.7rem, env(safe-area-inset-top, 0px));
-  right: max(0.7rem, env(safe-area-inset-right, 0px));
-  z-index: 1;
-  padding: 0.45rem 0.95rem;
-  border-radius: 999px;
-  font-size: 0.82rem;
-  box-shadow: 0 8px 18px -10px rgb(0 0 0 / 70%);
+  top: 0.85rem;
+  right: 0.85rem;
+  z-index: 4;
 }
 html[data-native-app] .pv-lightbox-close {
   top: calc(2.75rem + env(safe-area-inset-top, 0px));
