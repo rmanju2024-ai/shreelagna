@@ -173,12 +173,12 @@ export function VoicePlayer({ src }: { src: string }) {
   );
 }
 
-export function VideoPlayer({ src, autoPlay = false }: { src: string; autoPlay?: boolean }) {
+export function VideoPlayer({ src, autoPlay: _autoPlay = false }: { src: string; autoPlay?: boolean }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const probingRef = useRef(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [playing, setPlaying] = useState(autoPlay);
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     const el = videoRef.current;
@@ -194,7 +194,27 @@ export function VideoPlayer({ src, autoPlay = false }: { src: string; autoPlay?:
       return next;
     };
     const probeDuration = () => {
-      applyDuration();
+      if (applyDuration() > 0 || probingRef.current) return;
+      probingRef.current = true;
+      const finish = () => {
+        el.removeEventListener("seeked", finish);
+        applyDuration();
+        probingRef.current = false;
+        if (el.paused) {
+          try {
+            el.currentTime = 0;
+          } catch {
+            /* The playhead stays where the browser left it. */
+          }
+        }
+      };
+      el.addEventListener("seeked", finish);
+      try {
+        el.currentTime = 1e101;
+      } catch {
+        probingRef.current = false;
+        el.removeEventListener("seeked", finish);
+      }
     };
     let frame = 0;
     const tick = () => {
@@ -237,6 +257,8 @@ export function VideoPlayer({ src, autoPlay = false }: { src: string; autoPlay?:
   function toggle() {
     const el = videoRef.current;
     if (!el) return;
+    el.muted = false;
+    el.volume = 1;
     if (el.paused) void el.play();
     else el.pause();
   }
@@ -245,7 +267,7 @@ export function VideoPlayer({ src, autoPlay = false }: { src: string; autoPlay?:
 
   return (
     <div className="clip-video">
-      <video ref={videoRef} src={src} playsInline preload="auto" autoPlay={autoPlay} onClick={toggle} />
+      <video ref={videoRef} src={src} playsInline preload="metadata" autoPlay={false} onClick={toggle} />
       <button type="button" className="clip-video-play" aria-label={playing ? "Pause" : "Play"} onClick={toggle}>
         {playing ? "❚❚" : "▶"}
       </button>
