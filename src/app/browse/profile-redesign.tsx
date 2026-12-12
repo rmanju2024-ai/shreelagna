@@ -811,6 +811,24 @@ export function ProfileRedesign(props: ProfileData) {
   }
 
   useEffect(() => {
+    const open = lightbox !== null || videoOpen !== null;
+    if (!open) return;
+    const root = document.documentElement;
+    const previous = root.style.overflow;
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = previous || "";
+      document.body.style.overflow = "";
+      document.body.style.touchAction = "pan-y";
+      const scroller = document.querySelector(".discover-scrollport, .app-main");
+      if (scroller instanceof HTMLElement) {
+        scroller.style.overflowY = "auto";
+        scroller.style.touchAction = "pan-y";
+      }
+    };
+  }, [lightbox, videoOpen]);
+
+  useEffect(() => {
     if (lightbox === null) return;
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") setLightbox(null);

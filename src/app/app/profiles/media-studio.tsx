@@ -193,35 +193,14 @@ export function VideoPlayer({ src, autoPlay = false }: { src: string; autoPlay?:
       if (next > 0) setDuration(next);
       return next;
     };
-    const finishProbe = () => {
-      if (!probingRef.current) return;
-      const next = applyDuration();
-      if (next <= 0) return;
-      probingRef.current = false;
-      if (el.paused && el.currentTime > 0) el.currentTime = 0;
-    };
     const probeDuration = () => {
-      if (applyDuration() > 0 || probingRef.current) return;
-      probingRef.current = true;
-      el.addEventListener("durationchange", finishProbe);
-      el.addEventListener("seeked", finishProbe);
-      window.setTimeout(() => {
-        finishProbe();
-        probingRef.current = false;
-      }, 1500);
-      try {
-        el.currentTime = 1e101;
-      } catch {
-        probingRef.current = false;
-      }
+      applyDuration();
     };
     let frame = 0;
     const tick = () => {
       if (!alive) return;
-      if (!probingRef.current) {
-        setCurrent(el.currentTime || 0);
-        applyDuration();
-      }
+      setCurrent(el.currentTime || 0);
+      applyDuration();
       if (!el.paused && !el.ended) frame = window.requestAnimationFrame(tick);
     };
     const onPlay = () => {
@@ -245,6 +224,7 @@ export function VideoPlayer({ src, autoPlay = false }: { src: string; autoPlay?:
     if (el.readyState >= 1) probeDuration();
     return () => {
       alive = false;
+      el.pause();
       window.cancelAnimationFrame(frame);
       el.removeEventListener("loadedmetadata", probeDuration);
       el.removeEventListener("durationchange", applyDuration);
