@@ -2972,6 +2972,11 @@ a.sx-tab.is-3d.sx-tab-filter {
   object-fit: cover;
   pointer-events: none;
 }
+.pv-shell .pv-frame.is-video video {
+  object-fit: contain;
+  object-position: center;
+  background: #1c0d0a;
+}
 .pv-shell .pv-frame em,
 .pv-shell .pv-frame > span {
   position: absolute;

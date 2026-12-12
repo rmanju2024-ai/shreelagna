@@ -5272,6 +5272,17 @@ a.card-premium:hover,
   background: #1a0c0a;
 }
 
+.media-preview .clip-video video,
+.pv-lightbox-video .clip-video video {
+  position: static;
+  inset: auto;
+  width: 100%;
+  height: auto;
+  max-height: min(78vh, 42rem);
+  object-fit: contain;
+  object-position: center;
+}
+
 .media-preview-empty {
   display: grid;
   place-items: center;

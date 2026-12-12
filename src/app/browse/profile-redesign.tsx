@@ -20,6 +20,27 @@ import { BackLink } from "@/components/back-link";
 import { MediaMark } from "@/app/app/profiles/media-mark";
 import { VideoPlayer, VoicePlayer } from "@/app/app/profiles/media-studio";
 import { watermarkLine } from "@/lib/brand";
+
+function VideoThumb({ src }: { src: string }) {
+  return (
+    <video
+      src={src}
+      muted
+      playsInline
+      preload="metadata"
+      onLoadedData={(event) => {
+        const el = event.currentTarget;
+        if (el.currentTime > 0.05) return;
+        const mark = Number.isFinite(el.duration) && el.duration > 0 ? Math.min(0.8, el.duration * 0.2) : 0.4;
+        try {
+          el.currentTime = mark;
+        } catch {
+          /* The first frame stays if the browser refuses a seek. */
+        }
+      }}
+    />
+  );
+}
 import type { CompletenessItem } from "@/lib/profile/completeness";
 import type { InterestThread } from "@/lib/match/interest-status";
 import { emitQuotaSoft } from "@/components/quota-soft-toast";
@@ -1090,7 +1111,7 @@ export function ProfileRedesign(props: ProfileData) {
             ) : null}
             {props.videoUrls?.map((src, i) => (
               <button key={src} type="button" className="pv-frame is-video" onClick={() => setVideoOpen(i)} aria-label={`Play video ${i + 1}`}>
-                <video src={src} muted playsInline preload="metadata" />
+                <VideoThumb src={src} />
                 <span aria-hidden>▶</span>
               </button>
             ))}
