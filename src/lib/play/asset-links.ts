@@ -22,16 +22,27 @@ export function playSha256Fingerprints(): string[] {
     .filter(Boolean);
 }
 
+/** Debug key from the installed Capacitor APK. Play App Signing can be added via env. */
+const APP_DEBUG_SHA256 = "00:C6:9C:22:ED:5A:C8:5A:D2:F2:0C:98:B2:56:05:90:BE:2D:E7:9A:CF:4F:D0:D1:EB:27:3B:82:00:91:8D:1B";
+const TWA_SHA256 = "A9:D0:0D:28:69:2C:D6:C8:D4:BB:3F:C6:93:1A:7F:F8:45:6E:15:81:74:6A:2B:16:04:94:49:D3:1D:53:B6:AB";
+
 export function buildAssetLinks(): AssetLinkStatement[] {
-  const fingerprints = playSha256Fingerprints();
-  if (!fingerprints.length) return [];
+  const extra = playSha256Fingerprints().filter((value) => value !== APP_DEBUG_SHA256);
   return [
     {
       relation: ["delegate_permission/common.handle_all_urls"],
       target: {
         namespace: "android_app",
         package_name: playPackageName(),
-        sha256_cert_fingerprints: fingerprints,
+        sha256_cert_fingerprints: [APP_DEBUG_SHA256, ...extra],
+      },
+    },
+    {
+      relation: ["delegate_permission/common.handle_all_urls"],
+      target: {
+        namespace: "android_app",
+        package_name: "in.marriageconnect.www.twa",
+        sha256_cert_fingerprints: [TWA_SHA256],
       },
     },
   ];

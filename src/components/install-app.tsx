@@ -41,8 +41,13 @@ function isIosDevice() {
   return /iPad|iPhone|iPod|CriOS|FxiOS|EdgiOS/.test(ua) || touchMac;
 }
 
+function isNativeShell() {
+  const cap = (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return Boolean(cap?.isNativePlatform?.());
+}
+
 function isStandalone() {
-  return window.matchMedia(STANDALONE_QUERY).matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+  return isNativeShell() || window.matchMedia(STANDALONE_QUERY).matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
 }
 
 function subscribeToDisplayMode(onChange: () => void) {

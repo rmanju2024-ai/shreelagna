@@ -185,6 +185,15 @@ describe("Install app — unhappy path", () => {
     expect(screen.getByRole("menuitem", { name: /install app/i })).toBeTruthy();
   });
 
+  it("does not show an install control inside the Android app", () => {
+    (window as Window & { Capacitor?: { isNativePlatform: () => boolean } }).Capacitor = {
+      isNativePlatform: () => true,
+    };
+    showMenu();
+    expect(screen.queryByRole("menuitem", { name: /install app/i })).toBeNull();
+    delete (window as Window & { Capacitor?: unknown }).Capacitor;
+  });
+
   it("does not show an install control inside the installed iPhone app", () => {
     Object.defineProperty(navigator, "userAgent", { configurable: true, value: "Mozilla/5.0 (iPhone) Safari" });
     vi.mocked(window.matchMedia).mockImplementation(() => ({

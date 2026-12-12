@@ -6,11 +6,16 @@ afterEach(() => {
 });
 
 describe("Play Store asset links", () => {
-  it("builds an empty list until fingerprints are configured", () => {
+  it("includes the installed app fingerprint and the earlier TWA package", () => {
     vi.stubEnv("PLAY_PACKAGE_NAME", "in.marriageconnect.app");
     vi.stubEnv("PLAY_SHA256_CERT_FINGERPRINTS", "");
-    expect(buildAssetLinks()).toEqual([]);
     expect(playPackageName()).toBe("in.marriageconnect.app");
+    const links = buildAssetLinks();
+    expect(links[0]?.target.package_name).toBe("in.marriageconnect.app");
+    expect(links[0]?.target.sha256_cert_fingerprints[0]).toBe(
+      "00:C6:9C:22:ED:5A:C8:5A:D2:F2:0C:98:B2:56:05:90:BE:2D:E7:9A:CF:4F:D0:D1:EB:27:3B:82:00:91:8D:1B",
+    );
+    expect(links[1]?.target.package_name).toBe("in.marriageconnect.www.twa");
   });
 
   it("emits Digital Asset Links for the Play package", () => {
