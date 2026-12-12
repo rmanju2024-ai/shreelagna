@@ -99,7 +99,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var c=window.Capacitor;var native=c&&c.isNativePlatform&&c.isNativePlatform();if(native)document.documentElement.dataset.nativeApp='1';var s=native||matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(s&&sessionStorage.getItem('sl-opened')!=='1')document.documentElement.dataset.opening='1'}catch(e){}",
+              "try{var c=window.Capacitor;var native=/;\\s*wv\\)/.test(navigator.userAgent)||(c&&c.isNativePlatform&&c.isNativePlatform());if(native)document.documentElement.dataset.nativeApp='1';var s=native||matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(s&&sessionStorage.getItem('sl-opened')!=='1')document.documentElement.dataset.opening='1'}catch(e){}",
           }}
         />
         <OpeningSplash />

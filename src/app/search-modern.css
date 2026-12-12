@@ -2483,7 +2483,8 @@ a.sx-tab.is-3d.sx-tab-filter {
   }
 }
 html[data-native-app] .site-topbar {
-  padding-top: calc(1.85rem + env(safe-area-inset-top, 0px));
+  padding-top: calc(2.75rem + env(safe-area-inset-top, 0px));
+  background: #fffaf2;
 }
 html[data-native-app] .pv-lightbox-close {
   top: calc(3.35rem + env(safe-area-inset-top, 0px)) !important;
