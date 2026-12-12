@@ -126,10 +126,12 @@ export async function GET(request: NextRequest) {
   }
 
   const inAppWebView = /;\s*wv\)/i.test(request.headers.get("user-agent") ?? "");
-  if (googleStateRequestsApp(state) && !inAppWebView && !searchParams.has("web")) {
+  const openedByApp = searchParams.get("inapp") === "1";
+  if (googleStateRequestsApp(state) && !inAppWebView && !openedByApp && !searchParams.has("web")) {
     const resume = new URL("https://www.marriageconnect.in/auth/callback");
     resume.searchParams.set("code", code);
     resume.searchParams.set("state", state);
+    resume.searchParams.set("inapp", "1");
     const intent = `intent://www.marriageconnect.in${resume.pathname}${resume.search}#Intent;scheme=https;package=in.marriageconnect.app;end`;
     const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marriage Connect</title><p style="font-family:sans-serif">Returning to Marriage Connect…</p><script>location.replace(${JSON.stringify(intent)})</script><p><a href="${resume.pathname}${resume.search}&web=1">Continue in the browser</a></p>`;
     return new NextResponse(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
