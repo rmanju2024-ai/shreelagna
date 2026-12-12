@@ -64,9 +64,11 @@ export async function stampVideoFile(file: File, line: string): Promise<File> {
   const url = URL.createObjectURL(file);
   const video = document.createElement("video");
   video.src = url;
-  video.playsInline = true;
-  video.preload = "auto";
-  video.crossOrigin = "anonymous";
+    video.playsInline = true;
+    video.muted = false;
+    video.volume = 1;
+    video.preload = "auto";
+    video.crossOrigin = "anonymous";
 
   try {
     await new Promise<void>((resolve, reject) => {
@@ -88,10 +90,13 @@ export async function stampVideoFile(file: File, line: string): Promise<File> {
     const draw = ctx;
 
     const canvasStream = canvas.captureStream(25);
+    await video.play();
     const capture = videoCaptureStream(video);
+    const audioTracks = capture?.getAudioTracks() ?? [];
+    if (!audioTracks.length) return file;
     const combined = new MediaStream([
       ...canvasStream.getVideoTracks(),
-      ...(capture?.getAudioTracks() ?? []),
+      ...audioTracks,
     ]);
 
     const mime = pickRecorderMime();
@@ -118,7 +123,6 @@ export async function stampVideoFile(file: File, line: string): Promise<File> {
     }
 
     recorder.start(250);
-    await video.play();
 
     await new Promise<void>((resolve) => {
       let raf = 0;

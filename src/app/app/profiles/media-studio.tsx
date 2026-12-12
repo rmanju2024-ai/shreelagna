@@ -187,6 +187,9 @@ export function VideoPlayer({ src, autoPlay: _autoPlay = false }: { src: string;
     setCurrent(0);
     setDuration(0);
     probingRef.current = false;
+    el.muted = false;
+    el.defaultMuted = false;
+    el.volume = 1;
 
     const applyDuration = () => {
       const next = readableDuration(el.duration);
@@ -267,7 +270,7 @@ export function VideoPlayer({ src, autoPlay: _autoPlay = false }: { src: string;
 
   return (
     <div className="clip-video">
-      <video ref={videoRef} src={src} playsInline preload="metadata" autoPlay={false} onClick={toggle} />
+      <video ref={videoRef} src={src} playsInline preload="metadata" autoPlay={false} muted={false} onClick={toggle} />
       <button type="button" className="clip-video-play" aria-label={playing ? "Pause" : "Play"} onClick={toggle}>
         {playing ? "❚❚" : "▶"}
       </button>
