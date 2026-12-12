@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { safeNextPath } from "@/lib/auth/safe-next";
 
 function GmailMark() {
@@ -36,13 +39,19 @@ export function GoogleSignIn({
   mark?: "gmail" | "google";
 }) {
   const dest = safeNextPath(next);
+  const [fromApp, setFromApp] = useState(false);
+  useEffect(() => {
+    const cap = (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+    if (cap?.isNativePlatform?.()) setFromApp(true);
+  }, []);
+  const href = `/auth/google?next=${encodeURIComponent(dest)}${fromApp ? "&app=1" : ""}`;
   const className = [
     tone === "ivory" ? "btn-3d btn-3d-ivory" : "btn-3d btn-3d-maroon",
     size === "lg" ? "btn-3d-lg" : "",
   ].join(" ");
 
   return (
-    <a href={`/auth/google?next=${encodeURIComponent(dest)}`} className={className}>
+    <a href={href} className={className}>
       {mark === "google" ? <GoogleMark /> : <GmailMark />}
       {label}
     </a>

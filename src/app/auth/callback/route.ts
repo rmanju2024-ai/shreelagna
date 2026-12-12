@@ -1,4 +1,4 @@
-import { googleRedirectUri } from "@/app/auth/google/route";
+import { googleRedirectUri, googleStateRequestsApp } from "@/app/auth/google/route";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { requestSiteOrigin, supabaseApiOrigin } from "@/lib/site-url";
 import { trustSystemCa } from "@/lib/node/trust-system-ca";
@@ -123,6 +123,16 @@ export async function GET(request: NextRequest) {
 
   if (!code) {
     return NextResponse.redirect(`${origin}/login?error=missing_code`);
+  }
+
+  const inAppWebView = /;\s*wv\)/i.test(request.headers.get("user-agent") ?? "");
+  if (googleStateRequestsApp(state) && !inAppWebView && !searchParams.has("web")) {
+    const resume = new URL("https://www.marriageconnect.in/auth/callback");
+    resume.searchParams.set("code", code);
+    resume.searchParams.set("state", state);
+    const intent = `intent://www.marriageconnect.in${resume.pathname}${resume.search}#Intent;scheme=https;package=in.marriageconnect.app;end`;
+    const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marriage Connect</title><p style="font-family:sans-serif">Returning to Marriage Connect…</p><script>location.replace(${JSON.stringify(intent)})</script><p><a href="${resume.pathname}${resume.search}&web=1">Continue in the browser</a></p>`;
+    return new NextResponse(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
   }
 
   const url = supabaseApiOrigin();
