@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
 import { logMemberMediaChange, refreshProfileCompleteness, removeOwnMedia, saveIntroChoice } from "@/app/app/profiles/actions";
-import { MAX_INTRO_SECONDS } from "@/lib/profile/caps";
+import { MAX_INTRO_SECONDS, MAX_INTRO_VIDEO_BYTES, MAX_INTRO_VIDEO_SECONDS } from "@/lib/profile/caps";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 import { MediaMark } from "@/app/app/profiles/media-mark";
 import { SITE_BRAND } from "@/lib/brand";
@@ -390,15 +390,40 @@ export function IntroStudio({
       const url = URL.createObjectURL(file);
       const el = document.createElement(kind);
       el.preload = "metadata";
+      let settled = false;
       const finish = (value: number | null) => {
+        if (settled) return;
+        settled = true;
         URL.revokeObjectURL(url);
+        el.removeAttribute("src");
+        el.load();
         resolve(value);
       };
-      const timer = window.setTimeout(() => finish(null), 800);
-      el.onloadedmetadata = () => {
-        window.clearTimeout(timer);
+      const timer = window.setTimeout(() => finish(null), 5000);
+      const accept = () => {
         const d = el.duration;
-        finish(Number.isFinite(d) ? d : null);
+        if (Number.isFinite(d) && d > 0 && d < 1e5) {
+          window.clearTimeout(timer);
+          finish(d);
+          return true;
+        }
+        return false;
+      };
+      el.onloadedmetadata = () => {
+        if (accept()) return;
+        const onSeeked = () => {
+          el.removeEventListener("seeked", onSeeked);
+          window.clearTimeout(timer);
+          const d = el.duration;
+          finish(Number.isFinite(d) && d > 0 && d < 1e5 ? d : null);
+        };
+        el.addEventListener("seeked", onSeeked);
+        try {
+          el.currentTime = 1e101;
+        } catch {
+          window.clearTimeout(timer);
+          finish(null);
+        }
       };
       el.onerror = () => {
         window.clearTimeout(timer);
@@ -416,14 +441,30 @@ export function IntroStudio({
 
   async function saveFile(kind: "video" | "audio", file: File) {
     if (!editable || !userId) return;
+    if (kind === "video" && file.size > MAX_INTRO_VIDEO_BYTES) {
+      setError("Please choose a video under 100 MB and shorter than 90 seconds.");
+      return;
+    }
     setBusy(true);
     setError(null);
-    setNote(kind === "audio" ? "Uploading your voice note…" : "Labelling your video…");
+    setNote(kind === "audio" ? "Checking your voice note…" : "Checking your video…");
     await yieldToPaint();
+    const secondsBefore = await readDuration(file, kind);
+    const limit = kind === "video" ? MAX_INTRO_VIDEO_SECONDS : MAX_INTRO_SECONDS;
+    if (secondsBefore != null && secondsBefore > limit) {
+      setBusy(false);
+      setError(kind === "video"
+        ? "Please keep the video under 90 seconds."
+        : "Please keep the voice note under three minutes.");
+      return;
+    }
     const previous = kind === "audio" ? clipAudio : clipVideo;
     const stampLine = (watermark ?? "").trim() || SITE_BRAND;
+    const onPhone = document.documentElement.dataset.nativeApp === "1";
+    setNote(kind === "audio" ? "Uploading your voice note…" : onPhone ? "Uploading your video…" : "Labelling your video…");
+    await yieldToPaint();
     const uploadFile =
-      kind === "video" ? await stampVideoFile(file, stampLine) : file;
+      kind === "video" && !onPhone ? await stampVideoFile(file, stampLine) : file;
     const localUrl = URL.createObjectURL(uploadFile);
     setPreview((prev) => {
       if (prev?.url) URL.revokeObjectURL(prev.url);
@@ -443,9 +484,11 @@ export function IntroStudio({
         }),
         readDuration(uploadFile, kind),
       ]);
-      if (seconds && seconds > MAX_INTRO_SECONDS) {
+      if (seconds && seconds > (kind === "video" ? MAX_INTRO_VIDEO_SECONDS : MAX_INTRO_SECONDS)) {
         await supabase.storage.from("profile-media").remove([path]);
-        setError(`Please keep the ${kind === "audio" ? "voice" : "video"} under three minutes.`);
+        setError(kind === "video"
+          ? "Please keep the video under 90 seconds."
+          : "Please keep the voice note under three minutes.");
         if (kind === "video") setClipVideo(video);
         else setClipAudio(audio);
         return;
