@@ -1890,6 +1890,7 @@ table { max-width: 100%; }
     padding-right: env(safe-area-inset-right);
     border-bottom: 1px solid rgb(184 137 76 / 32%);
     background: linear-gradient(180deg, #fffaf2, #f6ead6);
+    margin-bottom: 0.35rem;
   }
   /* Acting as must stay under the logo — never sticky on mobile.
      display:contents hoists these into .page-scene flex; sticky + late Suspense

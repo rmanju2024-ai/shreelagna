@@ -4579,18 +4579,19 @@ body:has(.pv-shell) .bird-dock:not(.is-wide):not(.is-inline) {
 .pr3-chat-disabled h3 { margin: 0; font-size: 0.9rem; color: #3f0e0d; font-weight: 700; }
 .pr3-chat-hint { margin: 0.3rem 0 0; font-size: 0.75rem; color: #7d6b63; font-weight: 500; }
 
-/* Close — same cream pill, fully on screen, top right under the header. */
+/* Close — full cream pill, inside the page, under the header. Never under the logo. */
 .pv-shell .pv-close-bar,
 nav.back-to-account {
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  position: relative;
-  z-index: 2;
-  width: auto;
+  position: relative !important;
+  top: auto !important;
+  z-index: 5;
+  width: 100%;
   max-width: 100%;
-  margin: 0.75rem 0.75rem 0.65rem auto;
-  padding: 0;
+  margin: 0.9rem 0 0.65rem;
+  padding: 0 0.85rem;
   box-sizing: border-box;
 }
 .pv-shell .pv-close,
@@ -4631,8 +4632,8 @@ button.pv-lightbox-close {
   .pv-shell .pv-close-bar,
   nav.back-to-account {
     clear: both;
-    margin: 0.85rem 0.7rem 0.55rem auto;
-    padding: 0;
+    margin: 0.85rem 0 0.55rem;
+    padding: 0 0.85rem;
   }
   button.pv-lightbox-close {
     top: max(0.7rem, env(safe-area-inset-top, 0px));
