@@ -34,7 +34,7 @@ function IntroTips() {
           <li>Mention family, values, faith in daily life, hobbies, and a usual day.</li>
           <li>Include partner expectations — the qualities you hope for in a match.</li>
           <li>Be warm, specific, and honest — in your own voice.</li>
-          <li>Words: {ABOUT_MIN}–{ABOUT_MAX} characters. Video or voice: under 3 minutes, clear and quiet.</li>
+          <li>Words: {ABOUT_MIN}–{ABOUT_MAX} characters. Video: under 90 seconds and 100 MB. Voice: under 3 minutes. Keep it clear and quiet.</li>
         </ul>
       </section>
       <section className="intro-tips-col is-dont">
@@ -180,7 +180,7 @@ export function IntroductionEditor({
             onChange={() => pick("video")}
           />
           <strong>Video</strong>
-          <em>A short clip, up to 3 minutes</em>
+          <em>A short clip, up to 90 seconds and 100 MB</em>
         </label>
         <label className="choice-3d">
           <input
@@ -190,7 +190,7 @@ export function IntroductionEditor({
             onChange={() => pick("voice")}
           />
           <strong>Voice</strong>
-          <em>Record or upload a voice note</em>
+          <em>Record or upload a voice note, under 3 minutes</em>
         </label>
       </div>
       {error ? (

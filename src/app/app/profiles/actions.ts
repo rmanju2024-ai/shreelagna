@@ -667,6 +667,12 @@ export async function deleteOwnProfile(
   const { data: deleted, error } = await supabase.from("profiles").delete()
     .eq("id", profileId).eq("created_by", me.id).select("id").maybeSingle();
   if (error || !deleted) return { ok: false, error: "This profile could not be deleted just now. Please try again." };
+  const { data: rest } = await supabase.from("profiles").select("id").eq("created_by", me.id);
+  const ids = (rest ?? []).map((row) => row.id).filter((id) => id !== profileId);
+  const nextActive = me.active_profile_id && ids.includes(me.active_profile_id) ? me.active_profile_id : (ids[0] ?? null);
+  if (nextActive !== me.active_profile_id) {
+    await supabase.from("app_users").update({ active_profile_id: nextActive }).eq("id", me.id);
+  }
   await writeAudit({
     actorUserId: me.id,
     actorRole: me.role,
@@ -674,6 +680,7 @@ export async function deleteOwnProfile(
     entityType: "profile",
     entityId: profileId,
   });
+  revalidatePath("/");
   revalidatePath("/app");
   revalidatePath("/app/account");
   revalidatePath("/app/settings/closing");

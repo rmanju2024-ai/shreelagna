@@ -693,7 +693,7 @@ export function IntroStudio({
         ) : editable ? (
           <label className="media-preview media-preview-empty album-add">
             <p>{busy ? "Saving…" : "No video yet"}</p>
-            <span>Short clip, up to 3 minutes</span>
+            <span>Up to 90 seconds and 100 MB</span>
             <input
               type="file"
               accept="video/mp4,video/webm,video/quicktime"

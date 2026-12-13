@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { NAV_PROGRESS_DONE, NAV_PROGRESS_START } from "@/lib/nav/progress";
 import { isBrowseProfilePath, isBrowseSurfacePath, shouldScrollNavToTop } from "@/lib/nav/scroll-policy";
 import { unfreezeDiscoverPort } from "@/lib/ui/discover-scrollport";
+import { hasOpenOverlay } from "@/lib/ui/page-resume";
 
 export function NavigationFeedback() {
   const pathname = usePathname();
@@ -30,6 +31,16 @@ export function NavigationFeedback() {
         unfreezeDiscoverPort();
       }
       return;
+    }
+
+    if (!hasOpenOverlay()) {
+      document.documentElement.style.removeProperty("overflow");
+      document.body.style.removeProperty("overflow");
+      document.body.style.removeProperty("position");
+      document.body.style.removeProperty("touch-action");
+    }
+    if (!hasOpenOverlay() && !isBrowseProfilePath(pathname)) {
+      unfreezeDiscoverPort();
     }
 
     if (!shouldScrollNavToTop(prev, pathname)) return;

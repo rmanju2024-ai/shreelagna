@@ -4,6 +4,7 @@ import { useActionState, useCallback, useEffect, useId, useRef, useState } from 
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { deleteOwnProfile } from "@/app/app/profiles/actions";
+import { syncBodyScrollLockForResume } from "@/lib/ui/page-resume";
 import { deleteDeskProfile } from "@/app/desk/profiles/actions";
 import { DELETE_PROFILE_WORD, hasDeleteConfirmation } from "@/lib/profile/delete-confirmation";
 import { btnGhost } from "@/lib/ui/classes";
@@ -33,7 +34,12 @@ export function ProfileDeleteControl({
 
   useEffect(() => {
     if (!state.ok) return;
-    router.replace(staff ? "/desk/profiles" : "/app?deleted=1");
+    setOpen(false);
+    document.documentElement.style.removeProperty("overflow");
+    document.body.style.removeProperty("overflow");
+    document.body.style.removeProperty("touch-action");
+    syncBodyScrollLockForResume();
+    router.replace(staff ? "/desk/profiles" : "/?deleted=1");
     router.refresh();
   }, [router, staff, state.ok]);
 

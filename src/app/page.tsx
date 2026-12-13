@@ -25,9 +25,15 @@ export default async function HomePage({
 }) {
   const params = await searchParams;
   const pick = params.pick === "1" || (Array.isArray(params.pick) && params.pick[0] === "1");
+  const deleted = params.deleted === "1" || (Array.isArray(params.deleted) && params.deleted[0] === "1");
 
   return (
     <PageShell bleed>
+      {deleted ? (
+        <p className="mx-auto mt-4 max-w-xl rounded-xl border border-emerald-200 bg-white px-4 py-3 text-center text-sm font-medium text-emerald-900" role="status">
+          Profile is deleted.
+        </p>
+      ) : null}
       <section className="home-split home-landing">
         <div className="home-split-art banner-art-frame">
           <HomeBannerArtwork />
