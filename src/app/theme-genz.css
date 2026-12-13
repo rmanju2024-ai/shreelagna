@@ -1821,8 +1821,8 @@ table { max-width: 100%; }
   }
   .profile-wizard-actions.is-start { grid-template-columns: 1fr minmax(5.5rem, auto); }
   .is-wizard .wizard-panel.is-current {
-    padding-bottom: 4.25rem;
-    scroll-margin-bottom: calc(var(--mobile-dock-clear) + 3.5rem);
+    padding-bottom: 7.25rem;
+    scroll-margin-bottom: calc(var(--mobile-dock-clear) + 6.5rem);
   }
   .profile-wizard-actions button { min-height: 2.75rem; padding-inline: 0.7rem; }
   .profile-readiness { padding: 0.75rem; }
