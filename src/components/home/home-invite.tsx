@@ -56,13 +56,13 @@ export function HomeMemberFallback() {
   );
 }
 
-export async function HomeInvite({ pick = false }: { pick?: boolean }) {
+export async function HomeInvite({ pick = false, using = "" }: { pick?: boolean; using?: string }) {
   const { user } = await getAuth();
   if (user) {
     return (
       <div className="home-invite">
         <Suspense fallback={<HomeMemberFallback />}>
-          <HomeProfilesBoard pick={pick} />
+          <HomeProfilesBoard pick={pick} using={using} />
         </Suspense>
       </div>
     );

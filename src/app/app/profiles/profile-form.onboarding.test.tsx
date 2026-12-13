@@ -20,9 +20,8 @@ describe("profile onboarding", { timeout: 20_000 }, () => {
     const { container } = render(<ProfileForm {...props} />);
     expect(screen.getByLabelText(/create profile sections/i)).toBeTruthy();
     expect(container.querySelector(".studio-jewel.is-current")?.textContent).toMatch(/Photos/i);
-    expect(screen.getByRole("button", { name: /^later$/i })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /^later$/i }));
-    expect(screen.getByText(/our team usually reviews a completed profile/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /add a photo to continue/i })).toBeTruthy();
+    expect(screen.getByText(/fields marked/i).textContent).toMatch(/\*\s*are mandatory/i);
     const birthDates = container.querySelectorAll('input[name="date_of_birth"]');
     expect(birthDates).toHaveLength(1);
     expect(birthDates[0].closest(".wizard-panel")?.getAttribute("data-step")).toBe("2");

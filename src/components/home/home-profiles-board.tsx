@@ -63,9 +63,9 @@ function planLine(access: Membership) {
   return { name, expiry: `Until ${formatIstDate(access.until)} · ${days}` };
 }
 
-export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
+export async function HomeProfilesBoard({ pick, using = "" }: { pick?: boolean; using?: string }) {
   try {
-    return await HomeProfilesBoardInner({ pick });
+    return await HomeProfilesBoardInner({ pick, using });
   } catch (error) {
     if (isNextNavigationError(error)) throw error;
     return (
@@ -77,7 +77,7 @@ export async function HomeProfilesBoard({ pick }: { pick?: boolean }) {
   }
 }
 
-async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
+async function HomeProfilesBoardInner({ pick, using = "" }: { pick?: boolean; using?: string }) {
   const { supabase, user } = await getAuth();
   if (!supabase || !user) return null;
   const me = await ensureAppUser(supabase, user);
@@ -360,7 +360,10 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
           );
           const profileHref = `/app/profiles/${row.id}`;
           return (
-            <li key={row.id} className={`home-family-card${on ? " is-on" : ""}${bride ? " is-bride" : " is-groom"}`}>
+            <li
+              key={row.id}
+              className={`home-family-card${on ? " is-on" : ""}${on && using ? " is-just-switched" : ""}${bride ? " is-bride" : " is-groom"}`}
+            >
               <div className="home-family-photo-col">
                 <Link href={profileHref} className="home-family-pic" aria-label={`Open ${name} profile`}>
                   {photo ? (

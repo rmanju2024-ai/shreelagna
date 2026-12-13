@@ -12,6 +12,9 @@ vi.mock("@/app/app/profiles/actions", () => ({
 vi.mock("@/app/app/profiles/mobile-otp-field", () => ({
   MobileOtpField: () => <input name="subject_mobile" required defaultValue="" />,
 }));
+vi.mock("@/app/app/profiles/media-studio", () => ({
+  IntroStudio: () => null,
+}));
 
 afterEach(cleanup);
 
@@ -45,22 +48,27 @@ const shared = {
   communities: [{ id: "c1", name: "Community", religion_id: "r1" }],
 };
 
+function gate(name: RegExp) {
+  return screen.getByRole("button", { name });
+}
+
 describe("create / edit / desk save gates", () => {
   it("create Personal: Next stays grey, Skip is not offered", async () => {
     render(<ProfileForm {...shared} mode="create" startStep={2} />);
-    await waitFor(() => expect(screen.getByRole("button", { name: /^next$/i })).toHaveProperty("disabled", true));
+    await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).toBe("true"));
+    expect(gate(/^next$/i).getAttribute("title")).toBe("Fill every * field before Next turns green");
     expect(screen.queryByRole("button", { name: /^skip$/i })).toBeNull();
   });
 
-  it("create Introduction: Skip is offered because nothing is required", async () => {
+  it("create Introduction: Next is available on an optional page", async () => {
     render(<ProfileForm {...shared} mode="create" startStep={3} />);
-    await waitFor(() => expect(screen.getByRole("button", { name: /^skip$/i })).toBeTruthy());
-    expect(screen.getByRole("button", { name: /^next$/i })).toHaveProperty("disabled", false);
+    await waitFor(() => expect(gate(/^next$/i)).toBeTruthy());
+    expect(gate(/^next$/i).getAttribute("aria-disabled")).not.toBe("true");
   });
 
   it("create Education: Next stays grey, Skip is not offered", async () => {
     render(<ProfileForm {...shared} mode="create" startStep={4} />);
-    await waitFor(() => expect(screen.getByRole("button", { name: /^next$/i })).toHaveProperty("disabled", true));
+    await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).toBe("true"));
     expect(screen.queryByRole("button", { name: /^skip$/i })).toBeNull();
   });
 
@@ -71,7 +79,7 @@ describe("create / edit / desk save gates", () => {
 
   it("create Faith: Next stays grey, Skip is not offered", async () => {
     render(<ProfileForm {...shared} mode="create" startStep={6} />);
-    await waitFor(() => expect(screen.getByRole("button", { name: /^next$/i })).toHaveProperty("disabled", true));
+    await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).toBe("true"));
     expect(screen.queryByRole("button", { name: /^skip$/i })).toBeNull();
   });
 
@@ -91,7 +99,7 @@ describe("create / edit / desk save gates", () => {
         values={{ id: "p1", subject_full_name: "", profile_type: "vadhu", creator_relationship: "self" }}
       />,
     );
-    await waitFor(() => expect(screen.getByRole("button", { name: /^save$/i })).toHaveProperty("disabled", true));
+    await waitFor(() => expect(gate(/^save$/i).getAttribute("aria-disabled")).toBe("true"));
     expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
   });
 
@@ -104,7 +112,7 @@ describe("create / edit / desk save gates", () => {
         values={{ id: "p1", subject_full_name: "", profile_type: "vadhu", creator_relationship: "self" }}
       />,
     );
-    await waitFor(() => expect(screen.getByRole("button", { name: /^save$/i })).toHaveProperty("disabled", true));
+    await waitFor(() => expect(gate(/^save$/i).getAttribute("aria-disabled")).toBe("true"));
     expect(screen.queryByRole("link", { name: /^done$/i })).toBeNull();
   });
 
@@ -117,11 +125,10 @@ describe("create / edit / desk save gates", () => {
         values={{ id: "p1", subject_full_name: "Asha", profile_type: "vadhu", creator_relationship: "self" }}
       />,
     );
-    const save = screen.getByRole("button", { name: /^save$/i });
-    expect(save).toHaveProperty("disabled", true);
+    expect(gate(/^save$/i).getAttribute("aria-disabled")).toBe("true");
     const age = container.querySelector('select[name="pref_age_min"]');
     expect(age).toBeTruthy();
     fireEvent.change(age as HTMLSelectElement, { target: { value: "24" } });
-    await waitFor(() => expect(screen.getByRole("button", { name: /^save$/i })).toHaveProperty("disabled", false));
+    await waitFor(() => expect(gate(/^save$/i).getAttribute("aria-disabled")).toBe("false"));
   });
 });

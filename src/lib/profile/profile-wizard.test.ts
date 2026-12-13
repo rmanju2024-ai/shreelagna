@@ -25,7 +25,10 @@ describe("guided profile creation contract", () => {
     expect(form).toContain("Step {step} of {total}");
     expect(form).toContain("Skip");
     expect(form).toContain("optional || ready");
+    expect(form).toContain("Fields marked");
+    expect(form).toContain("are mandatory");
     expect(form).toContain("Fill every * field before Next turns green");
+    expect(form).toContain('title={nextHint}');
     expect(form).toContain("Add a photo to continue");
     expect(form).toContain("moveWizard(2)");
   });

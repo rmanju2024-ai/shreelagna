@@ -616,12 +616,21 @@ export function IntroStudio({
     } catch (err) {
       stopTracks();
       const name = err instanceof DOMException ? err.name : "";
+      const native = document.documentElement.getAttribute("data-native-app") != null;
       if (name === "NotFoundError") {
         setError("No microphone was found. Please connect one, or upload a file.");
       } else if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-        setError("Please allow the microphone in the browser address bar, then try Start recording again. You can also upload a file.");
+        setError(
+          native
+            ? "Allow Microphone for Marriage Connect in the phone prompt or in Settings → Apps → Permissions, then tap Record again. You can also upload a file."
+            : "Please allow the microphone in the browser address bar, then try Record again. You can also upload a file.",
+        );
       } else {
-        setError("The microphone could not be used. Please allow access, or upload a file.");
+        setError(
+          native
+            ? "The microphone could not be used in the app. Allow Microphone in Settings, or upload a file."
+            : "The microphone could not be used. Please allow access, or upload a file.",
+        );
       }
     }
   }

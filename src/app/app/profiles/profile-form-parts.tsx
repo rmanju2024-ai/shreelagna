@@ -132,7 +132,13 @@ export function SaveButton({
 }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className={enabled ? btnHero : btnHeroGhost} disabled={pending || !enabled}>
+    <button
+      type={enabled ? "submit" : "button"}
+      className={enabled ? btnHero : btnHeroGhost}
+      disabled={pending}
+      aria-disabled={!enabled}
+      title={!enabled ? "Fill every * field before Save turns green" : undefined}
+    >
       {pending ? "Saving…" : label}
     </button>
   );
@@ -155,6 +161,7 @@ export function WizardStepBar({
 }) {
   const { pending } = useFormStatus();
   const canAdvance = optional || ready;
+  const nextHint = !canAdvance ? "Fill every * field before Next turns green" : undefined;
   return (
     <>
       {pending ? (
@@ -190,12 +197,19 @@ export function WizardStepBar({
               </button>
             ) : null}
             <button
-              type="submit"
+              type={canAdvance ? "submit" : "button"}
               name="save_intent"
               value="step"
               className={canAdvance ? btnHero : btnHeroGhost}
-              disabled={pending || !canAdvance}
+              disabled={pending}
+              aria-disabled={!canAdvance}
+              title={nextHint}
               aria-busy={pending}
+              onClick={(event) => {
+                if (canAdvance) return;
+                event.preventDefault();
+                event.currentTarget.title = "Fill every * field before Next turns green";
+              }}
             >
               {pending ? "Saving…" : "Next"}
             </button>

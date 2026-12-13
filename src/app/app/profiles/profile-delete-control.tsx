@@ -6,10 +6,10 @@ import { useRouter } from "next/navigation";
 import { deleteOwnProfile } from "@/app/app/profiles/actions";
 import { syncBodyScrollLockForResume } from "@/lib/ui/page-resume";
 import { deleteDeskProfile } from "@/app/desk/profiles/actions";
-import { DELETE_PROFILE_WORD, hasDeleteConfirmation } from "@/lib/profile/delete-confirmation";
+import { DELETE_PROFILE_WORD, hasDeleteConfirmation, homeAfterDeleteHref } from "@/lib/profile/delete-confirmation";
 import { btnGhost } from "@/lib/ui/classes";
 
-type DeleteResult = { ok: true } | { ok: false; error: string };
+type DeleteResult = { ok: true; switchedTo?: string } | { ok: false; error: string };
 const initial: DeleteResult = { ok: false, error: "" };
 
 export function ProfileDeleteControl({
@@ -27,6 +27,7 @@ export function ProfileDeleteControl({
   const [open, setOpen] = useState(false);
   const [confirmation, setConfirmation] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [handoff, setHandoff] = useState<string | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -39,9 +40,19 @@ export function ProfileDeleteControl({
     document.body.style.removeProperty("overflow");
     document.body.style.removeProperty("touch-action");
     syncBodyScrollLockForResume();
-    router.replace(staff ? "/desk/profiles" : "/?deleted=1");
-    router.refresh();
-  }, [router, staff, state.ok]);
+    if (staff) {
+      router.replace("/desk/profiles");
+      router.refresh();
+      return;
+    }
+    const next = "switchedTo" in state ? state.switchedTo : undefined;
+    if (next) setHandoff(next);
+    const timer = window.setTimeout(() => {
+      router.replace(homeAfterDeleteHref(next));
+      router.refresh();
+    }, next ? 1400 : 400);
+    return () => window.clearTimeout(timer);
+  }, [router, staff, state]);
 
   const close = useCallback(() => {
     if (!pending) {
@@ -132,6 +143,18 @@ export function ProfileDeleteControl({
       </button>
       </div>
       {dialog ? createPortal(dialog, document.body) : null}
+      {handoff
+        ? createPortal(
+            <div className="profile-delete-layer" role="status" aria-live="polite">
+              <div className="profile-delete-dialog card-3d">
+                <p className="browse-kicker">Profile is deleted</p>
+                <h2>Switching to {handoff}</h2>
+                <p>This profile is now in use. Opening Home…</p>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

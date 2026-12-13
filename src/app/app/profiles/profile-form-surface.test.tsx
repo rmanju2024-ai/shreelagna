@@ -107,7 +107,7 @@ describe("profile form surface — create / edit look the same", () => {
       />,
     );
     expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^save$/i })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: /^save$/i }).getAttribute("aria-disabled")).toBe("true");
 
     const blood = container.querySelector('select[name="blood_group"]')?.closest(".select-3d");
     expect(blood).toBeTruthy();
@@ -145,7 +145,7 @@ describe("profile form surface — create / edit look the same", () => {
         saved
       />,
     );
-    expect(screen.getByRole("button", { name: /^save$/i })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: /^save$/i }).getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
   });
 
@@ -160,7 +160,7 @@ describe("profile form surface — create / edit look the same", () => {
       />,
     );
     expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^save$/i })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: /^save$/i }).getAttribute("aria-disabled")).toBe("true");
   });
 
   it("edge: after saved=1, another Select3d change reveals Done submit again", () => {

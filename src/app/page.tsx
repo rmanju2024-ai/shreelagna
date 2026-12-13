@@ -26,12 +26,20 @@ export default async function HomePage({
   const params = await searchParams;
   const pick = params.pick === "1" || (Array.isArray(params.pick) && params.pick[0] === "1");
   const deleted = params.deleted === "1" || (Array.isArray(params.deleted) && params.deleted[0] === "1");
+  const usingRaw = Array.isArray(params.using) ? params.using[0] : params.using;
+  const using = typeof usingRaw === "string" && usingRaw.trim() ? usingRaw.trim() : "";
 
   return (
     <PageShell bleed>
       {deleted ? (
         <p className="mx-auto mt-4 max-w-xl rounded-xl border border-emerald-200 bg-white px-4 py-3 text-center text-sm font-medium text-emerald-900" role="status">
           Profile is deleted.
+          {using ? (
+            <>
+              {" "}
+              You are now using <strong>{using}</strong>.
+            </>
+          ) : null}
         </p>
       ) : null}
       <section className="home-split home-landing">
@@ -40,7 +48,7 @@ export default async function HomePage({
         </div>
         <div className="home-split-copy">
           <Suspense fallback={<HomeInviteFallback />}>
-            <HomeInvite pick={pick} />
+            <HomeInvite pick={pick} using={using} />
           </Suspense>
         </div>
       </section>

@@ -5770,6 +5770,15 @@ button.field-help-btn,
     0 0 0 1px rgb(212 168 90 / 40%),
     0 22px 36px -18px rgb(138 90 24 / 38%);
 }
+.home-family-card.is-just-switched {
+  outline: 2px solid rgb(31 107 52 / 70%);
+  outline-offset: 3px;
+  animation: home-switch-pulse 1.6s ease-out 2;
+}
+@keyframes home-switch-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(31 107 52 / 35%); }
+  100% { box-shadow: 0 0 0 12px rgb(31 107 52 / 0%); }
+}
 .home-family-photo {
   width: 4.4rem;
   aspect-ratio: 1 / 1;

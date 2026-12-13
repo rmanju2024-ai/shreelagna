@@ -347,11 +347,7 @@ export function ProfileForm({
             ))}
           </StudioTabRail>
           <p className="profile-wizard-guide">
-            <b>{WIZARD_STEPS[wizardStep - 1].title}.</b> {WIZARD_STEPS[wizardStep - 1].hint}. Fields marked{" "}
-            <strong>*</strong> help unlock your profile.
-            {wizardStep === 2
-              ? " Our team usually reviews a completed profile within two to three days."
-              : ""}
+            Fields marked <strong>*</strong> are mandatory.
           </p>
         </div>
       ) : null}
@@ -1178,6 +1174,8 @@ export function ProfileForm({
             </span>
             <AboutEditor
               name="about"
+              min={0}
+              required={false}
               key={values?.about ? "about-saved" : "about-new"}
               placeholder={`Write at least ${ABOUT_MIN} characters — no mobile, email, or address. Or leave empty for video or voice.`}
               defaultValue={aboutDefault}
