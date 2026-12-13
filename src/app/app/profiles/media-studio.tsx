@@ -361,15 +361,26 @@ export function IntroStudio({
 
   useEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
+    const y = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    const prevBody = document.body.style.overflow;
+    const prevHtml = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") setOpen(null);
     }
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = prev;
+      document.body.style.overflow = prevBody;
+      document.documentElement.style.overflow = prevHtml;
       window.removeEventListener("keydown", onKey);
+      const restore = () => {
+        window.scrollTo(0, y);
+        document.documentElement.scrollTop = y;
+        document.body.scrollTop = y;
+      };
+      restore();
+      window.requestAnimationFrame(restore);
     };
   }, [open]);
   const supabase = createClient();

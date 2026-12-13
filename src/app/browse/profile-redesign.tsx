@@ -813,6 +813,9 @@ export function ProfileRedesign(props: ProfileData) {
   useEffect(() => {
     const open = lightbox !== null || videoOpen !== null;
     if (!open) return;
+    const y = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    const scroller = document.querySelector(".discover-scrollport, .app-main");
+    const scrollerY = scroller instanceof HTMLElement ? scroller.scrollTop : 0;
     const root = document.documentElement;
     const previous = root.style.overflow;
     root.style.overflow = "hidden";
@@ -820,11 +823,19 @@ export function ProfileRedesign(props: ProfileData) {
       root.style.overflow = previous || "";
       document.body.style.overflow = "";
       document.body.style.touchAction = "pan-y";
-      const scroller = document.querySelector(".discover-scrollport, .app-main");
       if (scroller instanceof HTMLElement) {
         scroller.style.overflowY = "auto";
         scroller.style.touchAction = "pan-y";
+        scroller.scrollTop = scrollerY;
       }
+      const restore = () => {
+        window.scrollTo(0, y);
+        document.documentElement.scrollTop = y;
+        document.body.scrollTop = y;
+        if (scroller instanceof HTMLElement) scroller.scrollTop = scrollerY;
+      };
+      restore();
+      window.requestAnimationFrame(restore);
     };
   }, [lightbox, videoOpen]);
 

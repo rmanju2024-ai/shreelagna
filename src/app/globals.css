@@ -5285,10 +5285,11 @@ a.card-premium:hover,
   position: static !important;
   inset: auto !important;
   display: block;
-  width: auto !important;
+  width: 100% !important;
   height: auto !important;
   max-width: 100% !important;
   max-height: 78vh !important;
+  aspect-ratio: 9 / 16 !important;
   margin-inline: auto;
   object-fit: contain !important;
   object-position: center center !important;
@@ -5452,7 +5453,8 @@ a.card-premium:hover,
 
 .clip-video {
   position: relative;
-  width: 100%;
+  width: min(100%, calc(78vh * 9 / 16));
+  margin-inline: auto;
   background: #1c0d0a;
   border-radius: 0.7rem;
   overflow: hidden;
@@ -5460,10 +5462,11 @@ a.card-premium:hover,
 
 .clip-video video {
   display: block;
-  width: auto;
+  width: 100%;
   max-width: 100%;
   height: auto;
   max-height: 78vh;
+  aspect-ratio: 9 / 16;
   margin-inline: auto;
   object-fit: contain;
   background: #1c0d0a;
