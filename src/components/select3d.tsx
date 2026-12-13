@@ -108,8 +108,13 @@ export function Select3d({
   const options = useMemo(() => {
     const rows = items ? fromItems(items) : readOptions(children);
     const listed = multiple ? rows.filter((row) => row.value !== "") : rows;
-    return preferListedItems(listed, prefer, !keepOrder);
-  }, [items, children, multiple, prefer, keepOrder]);
+    const ordered = preferListedItems(listed, prefer, !keepOrder);
+    const kept = value != null ? String(value) : String(defaultValue ?? "");
+    if (!multiple && kept && !ordered.some((row) => row.value === kept)) {
+      return [{ value: kept, label: kept }, ...ordered];
+    }
+    return ordered;
+  }, [items, children, multiple, prefer, keepOrder, value, defaultValue]);
   const reactId = useId();
   const listId = `${reactId}-list`;
   const shellRef = useRef<HTMLDivElement>(null);

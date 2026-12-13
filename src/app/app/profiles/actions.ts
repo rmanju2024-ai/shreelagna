@@ -342,11 +342,20 @@ export async function saveProfile(formData: FormData) {
     subject_mobile: String(formData.get("subject_mobile") ?? "").replace(/\s+/g, ""),
   };
 
+  let priorStatusForParse: string | null = null;
+  if (bounceId) {
+    const { data: statusRow } = await supabase
+      .from("profiles")
+      .select("status")
+      .eq("id", bounceId)
+      .maybeSingle();
+    priorStatusForParse = typeof statusRow?.status === "string" ? statusRow.status : null;
+  }
   const parsed = parseProfileForm(
     section ? pickSectionRecord(raw, SECTION_FORM_KEYS[section]) : raw,
     lists,
     section,
-    saveDraft,
+    saveDraft || priorStatusForParse === "draft",
   );
 
   if (!parsed.ok) {

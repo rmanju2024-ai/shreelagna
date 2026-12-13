@@ -1,8 +1,13 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ensureCreateDraft, saveProfile } from "@/app/app/profiles/actions";
 import { AlbumViewer } from "@/app/app/profiles/album-viewer";
+import dynamic from "next/dynamic";
+
+const IntroStudio = dynamic(() => import("@/app/app/profiles/media-studio").then((mod) => mod.IntroStudio), {
+  ssr: false,
+});
 import { watermarkLine } from "@/lib/brand";
 import { MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 import { BirthDatePicker, BirthTimePicker } from "@/app/app/profiles/birth-date-picker";
@@ -188,6 +193,9 @@ export function ProfileForm({
     </Field>
   );
   const [wizardStep, setWizardStep] = useState(clampWizardStep(startStep));
+  const formRef = useRef<HTMLFormElement>(null);
+  const [stepReady, setStepReady] = useState(false);
+  const [stepOptional, setStepOptional] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [editDirty, setEditDirty] = useState(false);
@@ -205,6 +213,21 @@ export function ProfileForm({
     setWizardStep(clampWizardStep(next));
     window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
   }
+
+  function readStepGate() {
+    const root = wizard
+      ? formRef.current?.querySelector<HTMLElement>(".wizard-panel.is-current")
+      : formRef.current;
+    if (!root) return;
+    const required = [...root.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea")]
+      .filter((el) => el.required && !el.disabled && el.type !== "hidden");
+    setStepOptional(required.length === 0);
+    setStepReady(required.every((el) => (el instanceof HTMLInputElement && el.type === "checkbox" ? el.checked : el.value.trim().length > 0)));
+  }
+
+  useEffect(() => {
+    readStepGate();
+  }, [wizardStep, mode]);
 
   async function startDraftForPhoto() {
     if (photoBusy) return;
@@ -225,12 +248,19 @@ export function ProfileForm({
 
   return (
     <form
+      ref={formRef}
       action={saveProfile}
       className={`form-3d atelier${paged ? " is-wizard" : ""}`}
       autoComplete="off"
       noValidate={paged}
-      onInput={markEditDirty}
-      onChange={markEditDirty}
+      onInput={() => {
+        markEditDirty();
+        readStepGate();
+      }}
+      onChange={() => {
+        markEditDirty();
+        readStepGate();
+      }}
       onSubmit={(event) => {
         if (mode === "edit" && !editDirty) {
           event.preventDefault();
@@ -315,7 +345,7 @@ export function ProfileForm({
         </h2>
         <div className="gold-ornament" />
         <p className="mt-3 text-sm text-[var(--muted)]">
-          Up to {MAX_PHOTOS_PER_PROFILE} photos. Clear face photo first. Upload now, or Later.
+          Up to {MAX_PHOTOS_PER_PROFILE} photos. A face photo is required before the next page.
         </p>
         {values?.id && userId ? (
           <div className="mt-4">
@@ -350,14 +380,15 @@ export function ProfileForm({
           </p>
         ) : null}
         <div className="form-3d-actions mt-6">
-          <button type="button" className={btnHeroGhost} onClick={() => moveWizard(2)}>
-            Later
-          </button>
-          {values?.id ? (
+          {photos.length > 0 ? (
             <button type="button" className={btnHero} onClick={() => moveWizard(2)}>
               Next
             </button>
-          ) : null}
+          ) : (
+            <button type="button" className={btnHeroGhost} disabled>
+              Add a photo to continue
+            </button>
+          )}
         </div>
       </section>
       ) : null}
@@ -1098,10 +1129,22 @@ export function ProfileForm({
         <h2 className="form-3d-title">Introduce yourself in the way that feels natural</h2>
         <div className="gold-ornament" />
         <p className="mt-3 text-sm text-[var(--muted)]">
-          Write About here, or add a short video or voice note later from Introduction. Do not put a
+          Write About here, or add a video under 90 seconds (up to 100 MB) or a voice note. Do not put a
           mobile number, email ID, WhatsApp, or address here — contact opens through Marriage Connect
           after interest.
         </p>
+        {wizard && values?.id && userId ? (
+          <div className="mt-4">
+            <IntroStudio
+              profileId={values.id}
+              userId={userId}
+              video={null}
+              audio={null}
+              editable
+              watermark={watermarkLine(displayFirstName(values.subject_full_name ?? ""))}
+            />
+          </div>
+        ) : null}
         <p className="intro-privacy-note mt-3" role="note">
           Keep personal contact private. Sharing it in the introduction will be removed on review.
         </p>
@@ -1109,9 +1152,6 @@ export function ProfileForm({
           <div className="field-3d">
             <span className="field-3d-label">
               {self ? "About you" : "About them"}
-              <span className="field-star" aria-hidden>
-                *
-              </span>
               <FieldHelp text={`Write ${ABOUT_MIN}–${ABOUT_MAX} characters, or add video or voice instead. No mobile, email, or address.`} />
             </span>
             <AboutEditor
@@ -1457,7 +1497,14 @@ export function ProfileForm({
       ) : null}
 
       {wizard && wizardStep > 1 ? (
-        <WizardStepBar step={wizardStep} total={lastWizardStep} onBack={() => moveWizard(wizardStep - 1)} />
+        <WizardStepBar
+          step={wizardStep}
+          total={lastWizardStep}
+          ready={stepReady}
+          optional={stepOptional}
+          onBack={() => moveWizard(wizardStep - 1)}
+          onSkip={() => moveWizard(wizardStep + 1)}
+        />
       ) : null}
       {wizard && wizardStep === lastWizardStep ? (
         <div className="profile-readiness">
@@ -1491,9 +1538,12 @@ export function ProfileForm({
               Save draft
             </button>
           ) : null}
+          {mode === "edit" && editDirty && !stepReady ? (
+            <p className="w-full text-sm text-[var(--muted)]">Fill every field marked * on this page, then Done turns green.</p>
+          ) : null}
           <SaveButton
             label={wizard ? "Save profile" : mode === "edit" ? "Done" : undefined}
-            enabled={wizard || editDirty}
+            enabled={(wizard && (stepReady || stepOptional)) || (mode === "edit" && editDirty && (stepReady || stepOptional))}
           />
         </div>
       ) : null}

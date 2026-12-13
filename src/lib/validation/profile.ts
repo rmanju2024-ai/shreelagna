@@ -177,7 +177,7 @@ export function parseProfileForm(
   | { ok: true; data: ProfileFormInput }
   | { ok: false; error: string } {
   const scoped = section && isProfileEditSection(section) ? section : undefined;
-  if (draft && !scoped) {
+  if (draft) {
     const cleaned = Object.fromEntries(
       Object.entries(raw).filter(([, value]) => {
         if (value == null || value === "") return false;
@@ -190,10 +190,12 @@ export function parseProfileForm(
       return { ok: false, error: "Check the details entered on this step, then save the draft again." };
     }
     const d = partial.data;
-    if (!d.creator_relationship) return { ok: false, error: "Choose who is registering." };
-    if (!d.profile_type) return { ok: false, error: "Choose bride or groom." };
-    if (!d.subject_full_name || d.subject_full_name.trim().length < 2) {
-      return { ok: false, error: "Enter the full name before saving a draft." };
+    if (!scoped) {
+      if (!d.creator_relationship) return { ok: false, error: "Choose who is registering." };
+      if (!d.profile_type) return { ok: false, error: "Choose bride or groom." };
+      if (!d.subject_full_name || d.subject_full_name.trim().length < 2) {
+        return { ok: false, error: "Enter the full name before saving a draft." };
+      }
     }
     if (d.date_of_birth && !isAdult(d.date_of_birth, new Date(), featuredMinAge(d.profile_type))) {
       return { ok: false, error: featuredAgeError(d.profile_type) };

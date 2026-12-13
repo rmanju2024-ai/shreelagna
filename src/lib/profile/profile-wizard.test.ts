@@ -23,7 +23,8 @@ describe("guided profile creation contract", () => {
     ]);
     expect(form).toContain("PROFILE_CREATE_STEPS");
     expect(form).toContain("Step {step} of {total}");
-    expect(form).toContain("Later");
+    expect(form).toContain("Skip");
+    expect(form).toContain("Add a photo to continue");
     expect(form).toContain("moveWizard(2)");
   });
 

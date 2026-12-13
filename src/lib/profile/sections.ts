@@ -26,7 +26,7 @@ export const PROFILE_SECTION_NAV = [
 export type ProfileNavId = (typeof PROFILE_SECTION_NAV)[number]["id"];
 
 const CREATE_STEP_HINTS: Record<ProfileNavId, string> = {
-  album: "Album of up to two photos — add now, or choose Later",
+  album: "Album of up to two photos — a face photo is required before the next page",
   personal: "Who, identity and contact",
   about: "Introduce yourself in the way that feels natural — words, video, or voice later. No mobile, email, or address",
   work: "Education, occupation and income",

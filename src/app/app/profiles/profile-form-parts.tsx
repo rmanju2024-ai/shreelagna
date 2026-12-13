@@ -143,10 +143,16 @@ export function WizardStepBar({
   step,
   total,
   onBack,
+  onSkip,
+  ready,
+  optional,
 }: {
   step: number;
   total: number;
   onBack: () => void;
+  onSkip?: () => void;
+  ready: boolean;
+  optional: boolean;
 }) {
   const { pending } = useFormStatus();
   return (
@@ -166,10 +172,15 @@ export function WizardStepBar({
         )}
         <span>
           Step {step} of {total}
-          <small>{pending ? "Please wait" : "Saved as you go"}</small>
+          <small>{pending ? "Please wait" : optional ? "Nothing here is required" : ready ? "Required fields are filled" : "Fill every * field"}</small>
         </span>
-        {step < total ? (
-          <button type="submit" name="save_intent" value="step" className={btnHero} disabled={pending} aria-busy={pending}>
+        {step < total && optional ? (
+          <button type="button" className={btnHeroGhost} onClick={onSkip} disabled={pending}>
+            Skip
+          </button>
+        ) : null}
+        {step < total && !optional ? (
+          <button type="submit" name="save_intent" value="step" className={ready ? btnHero : btnHeroGhost} disabled={pending || !ready} aria-busy={pending}>
             {pending ? "Saving…" : "Next"}
           </button>
         ) : null}

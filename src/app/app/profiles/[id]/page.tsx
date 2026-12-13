@@ -70,11 +70,10 @@ export default async function ProfilePage({
       .maybeSingle(),
     db.from("media").select("id, kind, storage_path, status").eq("profile_id", id).order("created_at"),
   ]);
-  if (profileJoin.error) throw new Error("Couldn't open this profile just now. Try again.");
-  let profile = profileJoin.data;
+  let profile = profileJoin.error ? null : profileJoin.data;
   if (!profile) {
     const plain = await db.from("profiles").select("*").eq("id", id).maybeSingle();
-    if (plain.error) throw new Error("Couldn't open this profile just now. Try again.");
+    if (plain.error) profile = null;
     profile = plain.data;
   }
   if (!profile && /^(SL\d{6,}|MC-[A-Z]{2}-[FMX]-\d{6,8})$/i.test(id)) {
@@ -83,15 +82,14 @@ export default async function ProfilePage({
       .select("*, religions(name), communities(name)")
       .eq("member_code", id.toUpperCase())
       .maybeSingle();
-    if (byCode.error) throw new Error("Couldn't open this profile just now. Try again.");
-    profile = byCode.data;
+    if (!byCode.error) profile = byCode.data;
     if (!profile) {
       const plainCode = await db.from("profiles").select("*").eq("member_code", id.toUpperCase()).maybeSingle();
-      if (plainCode.error) throw new Error("Couldn't open this profile just now. Try again.");
+      if (plainCode.error) profile = null;
       profile = plainCode.data;
     }
   }
-  const mediaRows = media.data;
+  const mediaRows = media.error ? [] : media.data;
 
   if (!profile) notFound();
   const own = profile.created_by === me.id;
@@ -99,18 +97,23 @@ export default async function ProfilePage({
     await parkHouseProfiles(db, me.id, me.role);
     redirect("/");
   }
-  // Finished drafts can lag after mobile verify / media upload — promote into staff review on open.
-  if (own && !house && (profile.status === "draft" || !profile.status)) {
-    const { syncOwnDraftReviewStatus } = await import("@/app/app/profiles/actions");
-    const synced = await syncOwnDraftReviewStatus(String(profile.id));
-    if (synced?.status) {
-      profile = { ...profile, status: synced.status, is_complete: synced.is_complete };
+  // Promote a finished draft when it is opened to view. Skip this while the edit form is open
+  // so a draft such as an unfinished profile can still be edited if the status check fails.
+  if (!showForm && own && !house && (profile.status === "draft" || !profile.status)) {
+    try {
+      const { syncOwnDraftReviewStatus } = await import("@/app/app/profiles/actions");
+      const synced = await syncOwnDraftReviewStatus(String(profile.id));
+      if (synced?.status) {
+        profile = { ...profile, status: synced.status, is_complete: synced.is_complete };
+      }
+    } catch {
+      /* keep the saved draft status and still show the profile */
     }
   }
   const ownerResult = own
     ? { data: { id: me.id, email: me.email, role: me.role }, error: null }
     : await db.from("app_users").select("id, email, role").eq("id", profile.created_by).maybeSingle();
-  if (ownerResult.error) throw new Error("Couldn't open this profile just now. Try again.");
+  if (ownerResult.error) notFound();
   const owner = ownerResult.data;
   if (!own && !canEditMemberProfile(me, owner)) notFound();
   const locked = matchingToolsLocked(typeof profile.status === "string" ? profile.status : null);
