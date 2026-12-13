@@ -3,7 +3,7 @@
 import { logMemberMediaChange, refreshProfileCompleteness, removeOwnMedia } from "@/app/app/profiles/actions";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
 import { SITE_BRAND } from "@/lib/brand";
@@ -13,6 +13,55 @@ import { cardClass } from "@/lib/ui/classes";
 import { MediaBusy, yieldToPaint } from "@/components/media-busy";
 
 type Photo = { id: string; storage_path: string };
+
+function AlbumPickControl({
+  className,
+  disabled,
+  title,
+  hint,
+  onFiles,
+  children,
+}: {
+  className: string;
+  disabled?: boolean;
+  title?: string;
+  hint?: string;
+  onFiles: (files: FileList | null) => void;
+  children?: ReactNode;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button
+        type="button"
+        className={className}
+        disabled={disabled}
+        onClick={() => {
+          const input = inputRef.current;
+          if (!input || disabled) return;
+          input.value = "";
+          input.click();
+        }}
+      >
+        {children ?? (
+          <>
+            <p>{title}</p>
+            {hint ? <span>{hint}</span> : null}
+          </>
+        )}
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/*"
+        className="sr-only"
+        tabIndex={-1}
+        disabled={disabled}
+        onChange={(event) => onFiles(event.target.files)}
+      />
+    </>
+  );
+}
 
 export function AlbumViewer({
   photos,
@@ -83,7 +132,11 @@ export function AlbumViewer({
   }, [lit, total]);
 
   async function uploadFiles(files: FileList | null, replace?: Photo | null) {
-    if (!editable || !userId) return;
+    if (!editable) return;
+    if (!userId) {
+      setError("This photo could not be saved. Open the profile again and try once more.");
+      return;
+    }
     if (!files?.length) return;
     if (!replace && !canAddPhoto(album.length)) {
       setError(`Album holds up to ${MAX_PHOTOS_PER_PROFILE} photos.`);
@@ -198,19 +251,13 @@ export function AlbumViewer({
                     {slot === 0 ? <span className="album-slot-badge">Main</span> : null}
                   </figure>
                   <div className="album-slot-actions">
-                    <label className="album-tool album-tool-file">
+                    <AlbumPickControl
+                      className="album-tool album-tool-file"
+                      disabled={busy}
+                      onFiles={(files) => void uploadFiles(files, photo)}
+                    >
                       {busy ? "Saving…" : "Replace"}
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="sr-only"
-                        disabled={busy}
-                        onClick={(e) => {
-                          (e.currentTarget as HTMLInputElement).value = "";
-                        }}
-                        onChange={(e) => void uploadFiles(e.target.files, photo)}
-                      />
-                    </label>
+                    </AlbumPickControl>
                     <button
                       type="button"
                       className="album-tool"
@@ -226,17 +273,13 @@ export function AlbumViewer({
                   </div>
                 </>
               ) : (
-                <label className="album-stage album-empty album-add album-slot-stage">
-                  <p>{busy ? "Saving…" : slot === 0 ? "Main" : "Extra"}</p>
-                  <span>{slot === 0 ? "Required" : "Optional"}</span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    className="sr-only"
-                    disabled={busy}
-                    onChange={(e) => void uploadFiles(e.target.files)}
-                  />
-                </label>
+                <AlbumPickControl
+                  className="album-stage album-empty album-add album-slot-stage"
+                  disabled={busy}
+                  title={busy ? "Saving…" : slot === 0 ? "Add main photo" : "Add extra"}
+                  hint={busy ? "Please wait" : "Tap to choose from the phone"}
+                  onFiles={(files) => void uploadFiles(files)}
+                />
               )}
             </div>
           ))}

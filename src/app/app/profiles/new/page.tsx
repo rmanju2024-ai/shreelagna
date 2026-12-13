@@ -8,6 +8,7 @@ import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { loadFaithCatalog, loadFormLists } from "@/lib/profile/load-form-lists";
 import { redirect } from "next/navigation";
 import { FirstProfileGate, firstProfileFrom } from "@/components/home/first-profile-gate";
+import { ensureCreateDraft } from "../actions";
 import { ProfileForm } from "../profile-form";
 import type { ProfileFormValues } from "../profile-form-types";
 
@@ -27,18 +28,22 @@ export default async function NewProfilePage({
   const catalogsPromise = Promise.all([loadFaithCatalog(), loadFormLists()]);
   if (house) await parkHouseProfiles(supabase, me.id, me.role);
   const listed = await listedPromise;
-  const draftRow = draft ? listed.find((row) => row.id === draft) : undefined;
-  if (!draftRow && !canAddProfile(listed.length)) {
+  let draftId = draft ?? "";
+  if (!house && !draftId && canAddProfile(listed.length)) {
+    const made = await ensureCreateDraft();
+    if (made.ok) draftId = made.id;
+  }
+  if (!draftId && !canAddProfile(listed.length)) {
     redirect(listed[0]?.id ? `/app/profiles/${listed[0].id}` : "/");
   }
-  const draftPromise = draftRow
-    ? supabase.from("profiles").select("*").eq("id", draftRow.id).maybeSingle()
+  const draftPromise = draftId
+    ? supabase.from("profiles").select("*").eq("id", draftId).eq("created_by", me.id).maybeSingle()
     : Promise.resolve({ data: null });
-  const photosPromise = draftRow
+  const photosPromise = draftId
     ? supabase
         .from("media")
         .select("id, storage_path")
-        .eq("profile_id", draftRow.id)
+        .eq("profile_id", draftId)
         .eq("kind", "photo")
         .order("created_at")
     : Promise.resolve({ data: [] as { id: string; storage_path: string }[] });
@@ -73,7 +78,7 @@ export default async function NewProfilePage({
           {listed.length === 0 ? <FirstProfileGate from={firstProfileFrom(from)} /> : null}
           <div className="page-head-panel atelier">
             <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent)]">
-              {draftRow ? "Continue profile" : "Create profile"}
+              {draftId ? "Continue profile" : "Create profile"}
               {typeof draftValues?.member_code === "string" && draftValues.member_code
                 ? ` · ${draftValues.member_code}`
                 : ""}
@@ -85,7 +90,7 @@ export default async function NewProfilePage({
           </div>
           <div className="profile-studio mt-8">
             <ProfileForm
-              key={`${draftRow?.id ?? "new"}-${step ?? "1"}`}
+              key={`${draftId || "new"}-${step ?? "1"}`}
               error={error}
               values={draftValues as ProfileFormValues | undefined}
               startStep={Number(step) || 1}

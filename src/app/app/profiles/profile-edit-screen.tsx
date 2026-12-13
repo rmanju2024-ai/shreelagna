@@ -112,13 +112,13 @@ export async function ProfileEditScreen({
             </h2>
             <div className="gold-ornament" />
             <p className="mt-3 text-sm text-[var(--muted)]">
-              Up to {MAX_PHOTOS_PER_PROFILE} photos. First slot is the main face photo.
+              Up to {MAX_PHOTOS_PER_PROFILE} photos. First slot is the main face photo. A photo saves as soon as you pick it.
             </p>
             <div className="mt-4">
               <AlbumViewer
                 photos={photos}
                 profileId={profile.id}
-                userId={me.id}
+                userId={typeof profile.created_by === "string" ? profile.created_by : me.id}
                 editable
                 framed
                 watermark={watermark}
@@ -140,7 +140,7 @@ export async function ProfileEditScreen({
         {current === "about" ? (
           <IntroductionEditor
             profileId={profile.id}
-            userId={me.id}
+            userId={typeof profile.created_by === "string" ? profile.created_by : me.id}
             memberCode={memberCode}
             creatorRelationship={typeof profile.creator_relationship === "string" ? profile.creator_relationship : undefined}
             about={aboutText}
