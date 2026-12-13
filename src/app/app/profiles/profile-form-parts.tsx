@@ -44,6 +44,7 @@ export function PlaceBlock({
       <Field
         className={india ? "" : "form-span-all"}
         label="Country"
+        required
         help={
           title.startsWith("Native")
             ? "The country the family considers home. State and city appear only for India."
@@ -82,7 +83,7 @@ export function PlaceBlock({
       </Field>
       {india ? (
         <>
-          <Field label="State">
+          <Field label="State" required>
             <Select3d
               name={stateName}
               required
@@ -105,7 +106,7 @@ export function PlaceBlock({
           <Field label="City" required={cityRequired}>
             <Select3d
               name={cityName}
-              required
+              required={cityRequired}
               value={city}
               prefer={[city]}
               onChange={(e) => onCity(e.target.value)}
@@ -134,7 +135,7 @@ export function SaveButton({
   return (
     <button
       type={enabled ? "submit" : "button"}
-      className={enabled ? btnHero : btnHeroGhost}
+      className={`${enabled ? btnHero : btnHeroGhost} form-3d-save`}
       disabled={pending}
       aria-disabled={!enabled}
       title={!enabled ? "Fill every * field before Save turns green" : undefined}

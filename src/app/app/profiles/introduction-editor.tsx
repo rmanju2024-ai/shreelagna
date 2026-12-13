@@ -233,7 +233,7 @@ export function IntroductionEditor({
               </Link>
             ) : null}
             {canSaveWords || saving ? (
-              <button type="submit" className={btnHero} disabled={saving || !canSaveWords}>
+              <button type="submit" className={`${btnHero} form-3d-save`} disabled={saving || !canSaveWords}>
                 {saving ? "Saving…" : "Save"}
               </button>
             ) : null}
@@ -276,7 +276,7 @@ export function IntroductionEditor({
             {canSaveVideo || saving ? (
               <button
                 type="button"
-                className={btnHero}
+                className={`${btnHero} form-3d-save`}
                 disabled={!canSaveVideo || saving}
                 onClick={() => void saveMedia("video")}
               >
@@ -322,7 +322,7 @@ export function IntroductionEditor({
             {canSaveVoice || saving ? (
               <button
                 type="button"
-                className={btnHero}
+                className={`${btnHero} form-3d-save`}
                 disabled={!canSaveVoice || saving}
                 onClick={() => void saveMedia("audio")}
               >

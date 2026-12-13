@@ -130,7 +130,7 @@ export async function ProfileEditScreen({
                   Cancel
                 </Link>
               )}
-              <Link href={cancelHref} replace className={btnHero}>
+              <Link href={cancelHref} replace className={`${btnHero} form-3d-save`}>
                 Done
               </Link>
             </div>

@@ -180,6 +180,20 @@ describe("Select3d single (phone + laptop)", () => {
   });
 });
 
+describe("Select3d native value", () => {
+  it("happy: saved values missing from the list still exist on the native select", () => {
+    const { container } = render(
+      <Select3d name="occupation" required defaultValue="Advertising professional">
+        <option value="">Select</option>
+        <option>Engineer</option>
+      </Select3d>,
+    );
+    const native = container.querySelector("select[name='occupation']") as HTMLSelectElement;
+    expect(native.value).toBe("Advertising professional");
+    expect([...native.options].some((row) => row.value === "Advertising professional")).toBe(true);
+  });
+});
+
 describe("Select3d multi dirty signal", () => {
   it("happy: multi pick bubbles after microtask so parent forms mark dirty", async () => {
     const onFormSignal = vi.fn();

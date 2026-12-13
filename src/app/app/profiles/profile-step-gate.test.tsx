@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyFormLists } from "@/lib/profile/form-lists";
 import { ProfileForm } from "./profile-form";
@@ -62,8 +62,26 @@ describe("create / edit / desk save gates", () => {
 
   it("create Introduction: Next is available on an optional page", async () => {
     render(<ProfileForm {...shared} mode="create" startStep={3} />);
-    await waitFor(() => expect(gate(/^next$/i)).toBeTruthy());
-    expect(gate(/^next$/i).getAttribute("aria-disabled")).not.toBe("true");
+    await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).not.toBe("true"));
+  });
+
+  it("create Education: Next turns green after * dropdowns are filled", async () => {
+    const listsWithJobs = {
+      ...lists,
+      educations: ["B.E."],
+      occupations: ["Engineer"],
+    };
+    const { container } = render(
+      <ProfileForm {...shared} lists={listsWithJobs} mode="create" startStep={4} />,
+    );
+    await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).toBe("true"));
+    const panel = container.querySelector(".wizard-panel.is-current") as HTMLElement;
+    const [qual, occ] = [...panel.querySelectorAll(".select-3d")] as HTMLElement[];
+    fireEvent.click(within(qual).getByRole("button"));
+    fireEvent.click(screen.getByRole("option", { name: /^b\.e\.$/i }));
+    fireEvent.click(within(occ).getByRole("button"));
+    fireEvent.click(screen.getByRole("option", { name: /^engineer$/i }));
+    await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).not.toBe("true"));
   });
 
   it("create Education: Next stays grey, Skip is not offered", async () => {
@@ -130,5 +148,27 @@ describe("create / edit / desk save gates", () => {
     expect(age).toBeTruthy();
     fireEvent.change(age as HTMLSelectElement, { target: { value: "24" } });
     await waitFor(() => expect(gate(/^save$/i).getAttribute("aria-disabled")).toBe("false"));
+  });
+
+  it("member edit Work: Save turns green when * fields are already filled", async () => {
+    const { container } = render(
+      <ProfileForm
+        {...shared}
+        mode="edit"
+        section="work"
+        cancelHref="/app/profiles/p1"
+        values={{
+          id: "p1",
+          subject_full_name: "Asha",
+          profile_type: "vadhu",
+          creator_relationship: "self",
+          qualification: "Diploma not in list",
+          occupation: "Advertising professional",
+        }}
+      />,
+    );
+    const college = container.querySelector('input[name="college_name"]') as HTMLInputElement;
+    fireEvent.input(college, { target: { value: "RVCE" } });
+    await waitFor(() => expect(gate(/^save$/i).getAttribute("aria-disabled")).not.toBe("true"));
   });
 });

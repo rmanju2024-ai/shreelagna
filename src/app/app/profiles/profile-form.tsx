@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ensureCreateDraft, saveProfile } from "@/app/app/profiles/actions";
 import { AlbumViewer } from "@/app/app/profiles/album-viewer";
 import dynamic from "next/dynamic";
@@ -44,6 +44,7 @@ import {
 import { AboutEditor } from "@/app/app/profiles/about-editor";
 import { MobileOtpField } from "@/app/app/profiles/mobile-otp-field";
 import { ABOUT_MAX, ABOUT_MIN, FAMILY_NOTE_MAX } from "@/lib/profile/about-html";
+import { requiredControlsReady } from "@/lib/profile/step-gate";
 
 import type { ProfileFormValues } from "@/app/app/profiles/profile-form-types";
 import { Field, PlaceBlock, SaveButton, SiblingCounts, WizardStepBar } from "@/app/app/profiles/profile-form-parts";
@@ -218,38 +219,26 @@ export function ProfileForm({
     const form = formRef.current;
     if (!form) return;
     const scopes = wizard
-      ? [...form.querySelectorAll<HTMLElement>(`.wizard-panel[data-step="${wizardStep}"]`)]
+      ? [...form.querySelectorAll<HTMLElement>(".wizard-panel.is-current")]
       : [form];
-    const nodes = scopes.flatMap((scope) =>
-      [...scope.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
-        "input[required], select[required], textarea[required]",
-      )],
-    ).filter((el) => !el.disabled);
-    const seenRadio = new Set<string>();
-    const required: typeof nodes = [];
-    for (const el of nodes) {
-      if (el instanceof HTMLInputElement && el.type === "radio") {
-        if (seenRadio.has(el.name)) continue;
-        seenRadio.add(el.name);
-      }
-      required.push(el);
+    if (scopes.length === 0) {
+      setStepOptional(true);
+      setStepReady(true);
+      return;
     }
-    setStepOptional(required.length === 0);
-    setStepReady(
-      required.every((el) => {
-        if (el instanceof HTMLInputElement && el.type === "radio") {
-          return [...form.querySelectorAll<HTMLInputElement>(`input[type="radio"][name="${el.name}"]`)].some((row) => row.checked);
-        }
-        if (el instanceof HTMLInputElement && el.type === "checkbox") return el.checked;
-        return el.value.trim().length > 0;
-      }),
-    );
+    const merged = requiredControlsReady(scopes[0]);
+    for (const scope of scopes.slice(1)) {
+      const next = requiredControlsReady(scope);
+      merged.optional = merged.optional && next.optional;
+      merged.ready = merged.ready && next.ready;
+    }
+    setStepOptional(merged.optional);
+    setStepReady(merged.ready);
   }
 
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => readStepGate());
-    return () => window.cancelAnimationFrame(frame);
-  }, [wizardStep, mode, who, poster, religionId, maritalStatus, nativeCountry, samePlace, profileKind]);
+  useLayoutEffect(() => {
+    readStepGate();
+  }, [wizardStep, mode, who, poster, religionId, maritalStatus, nativeCountry, samePlace, profileKind, activeSection]);
 
   async function startDraftForPhoto() {
     if (photoBusy) return;
@@ -399,11 +388,11 @@ export function ProfileForm({
         ) : null}
         <div className="form-3d-actions mt-6">
           {photos.length > 0 ? (
-            <button type="button" className={btnHero} onClick={() => moveWizard(2)}>
+            <button type="button" className={`${btnHero} form-3d-save`} onClick={() => moveWizard(2)}>
               Next
             </button>
           ) : (
-            <button type="button" className={btnHeroGhost} disabled>
+            <button type="button" className={`${btnHeroGhost} form-3d-save`} disabled>
               Add a photo to continue
             </button>
           )}
@@ -572,6 +561,7 @@ export function ProfileForm({
           </Field>
           <Field
             label="Mother tongue"
+            required
             help="The first language of the home. Other languages can be listed separately below."
           >
             <Select3d
@@ -1559,10 +1549,10 @@ export function ProfileForm({
             </button>
           ) : null}
           {mode === "edit" && editDirty && !stepReady && !stepOptional ? (
-            <p className="w-full text-sm text-[var(--muted)]">Fill every field marked * on this page, then Save turns green.</p>
+            <p className="form-3d-hint">Fill every * field on this page, then Save turns green.</p>
           ) : null}
           {wizard && wizardStep === lastWizardStep && !stepReady && !stepOptional ? (
-            <p className="w-full text-sm text-[var(--muted)]">Fill every field marked * on this page, then Save profile turns green.</p>
+            <p className="form-3d-hint">Fill every * field on this page, then Save profile turns green.</p>
           ) : null}
           <SaveButton
             label={wizard ? "Save profile" : mode === "edit" ? "Save" : undefined}

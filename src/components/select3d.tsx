@@ -15,7 +15,7 @@ import {
   type CSSProperties,
   type SelectHTMLAttributes,
 } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { preferListedItems } from "@/lib/profile/form-lists";
 import { placeSelectMenu } from "@/lib/ui/place-float";
 
@@ -237,7 +237,7 @@ export function Select3d({
   }
 
   function emit(next: string) {
-    setInner(next);
+    flushSync(() => setInner(next));
     onChange?.({
       target: { name: name ?? "", value: next },
       currentTarget: { name: name ?? "", value: next },
@@ -335,13 +335,11 @@ export function Select3d({
               value={current}
               onChange={(event) => emit(event.target.value)}
             >
-              {items
-                ? options.map((item) => (
-                    <option key={item.value} value={item.value}>
-                      {item.label}
-                    </option>
-                  ))
-                : children}
+              {options.map((item) => (
+                <option key={`${item.value}:${item.label}`} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
             </select>
           )}
       <button
