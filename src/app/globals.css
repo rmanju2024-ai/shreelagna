@@ -7329,6 +7329,10 @@ a.browse-view {
   backdrop-filter: blur(12px);
   pointer-events: auto;
 }
+html[data-native-app] .desk-ticket-layer {
+  padding-top: 2.6rem;
+  align-items: start;
+}
 
 .desk-safety-sheet {
   width: min(36rem, calc(100vw - 1.2rem));

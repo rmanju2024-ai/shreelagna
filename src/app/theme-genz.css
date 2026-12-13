@@ -6555,7 +6555,8 @@ button.field-help-btn,
   color: #7d6b63;
 }
 .profile-log-table {
-  width: 100%;
+  width: max(100%, 52rem);
+  min-width: 52rem;
   border-collapse: separate;
   border-spacing: 0;
   font-size: 0.84rem;
@@ -6581,9 +6582,10 @@ button.field-help-btn,
 .profile-log-table td:nth-child(5) { font-weight: 700; }
 .profile-log-clip {
   position: relative;
-  display: -webkit-box;
-  width: 16rem;
-  max-width: 22vw;
+  display: block;
+  width: auto;
+  max-width: none;
+  white-space: normal;
   padding: 0;
   border: 0;
   background: transparent;
@@ -6592,9 +6594,7 @@ button.field-help-btn,
   font-weight: inherit;
   text-align: left;
   cursor: pointer;
-  overflow: hidden;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  overflow: visible;
   line-height: 1.35;
 }
 .profile-log-shade {

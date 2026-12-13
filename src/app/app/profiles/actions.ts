@@ -1101,11 +1101,12 @@ export async function saveIntroChoice(
       error: shown === "video" ? "Add a video first, then Save." : "Add a voice note first, then Save.",
     };
   }
+  const previousShown = mine.intro_shown === "video" || mine.intro_shown === "audio" ? mine.intro_shown : null;
   const { error } = await supabase
     .from("profiles")
     .update({ intro_shown: shown })
     .eq("id", profileId);
-  if (!error) {
+  if (!error && previousShown !== shown) {
     await writeAudit({
       actorUserId: me.id,
       actorRole: me.role,
@@ -1235,6 +1236,7 @@ export async function logMemberMediaChange(profileId: string, kind: "photo" | "v
 export async function removeOwnMedia(
   profileId: string,
   mediaId: string,
+  options?: { silent?: boolean },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const gate = await loadMemberGate();
   if (!gate.ok) return { ok: false, error: "Sign in again to change this media." };
@@ -1284,15 +1286,17 @@ export async function removeOwnMedia(
 
   const field = row.kind === "photo" ? "Photo" : row.kind === "video" ? "Video" : "Voice";
   const by = isStaffRole(gate.me.role) ? "staff" : "member";
-  await writeAudit({
-    actorUserId: gate.me.id,
-    actorRole: gate.me.role,
-    action: "profile.change",
-    entityType: "profile",
-    entityId: profileId,
-    metadata: { by, changes: [{ field, from: "—", to: "Removed" }] },
-  });
-  if (by === "staff") refreshDesk(["/desk/people", "/desk/profiles", "/desk/audit", `/app/profiles/${profileId}`]);
+  if (!options?.silent) {
+    await writeAudit({
+      actorUserId: gate.me.id,
+      actorRole: gate.me.role,
+      action: "profile.change",
+      entityType: "profile",
+      entityId: profileId,
+      metadata: { by, changes: [{ field, from: "—", to: "Removed" }] },
+    });
+    if (by === "staff") refreshDesk(["/desk/people", "/desk/profiles", "/desk/audit", `/app/profiles/${profileId}`]);
+  }
 
   await writeCompleteness(gate.supabase, profileId, Boolean(gate.me.email_otp_verified_at), {
     contentChanged: !isStaffRole(gate.me.role),

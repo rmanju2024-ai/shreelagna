@@ -15,6 +15,28 @@ type LogRow = {
 };
 
 const PAGE = 10;
+const MEDIA_FIELDS = new Set(["Video", "Photo", "Voice", "Introduction"]);
+
+function smoothMediaLines<T extends { at: string; who: string; field: string; from: string; to: string }>(lines: T[]) {
+  const out: T[] = [];
+  for (const line of lines) {
+    if (line.from === line.to) continue;
+    const newer = out[out.length - 1];
+    const close = newer && Math.abs(new Date(newer.at).getTime() - new Date(line.at).getTime()) < 3 * 60 * 1000;
+    if (newer && close && newer.who === line.who && MEDIA_FIELDS.has(line.field) && newer.field === line.field) {
+      const replaced = (newer.to === "Added" || newer.to === "Replaced") && line.to === "Removed";
+      if (replaced) {
+        newer.from = "Previous";
+        newer.to = "Replaced";
+        continue;
+      }
+      if (newer.from === line.from && newer.to === line.to) continue;
+    }
+    if (line.field === "Introduction" && line.from === line.to) continue;
+    out.push(line);
+  }
+  return out;
+}
 
 export async function ProfileChangeLog({
   profileId,
@@ -81,9 +103,10 @@ export async function ProfileChangeLog({
     if ((line.from === "Empty" || line.from === "—") && earlier) line.from = earlier;
     if (line.to && line.to !== "Empty" && line.to !== "—") known.set(line.field, line.to);
   }
+  const smoothed = smoothMediaLines(lines);
   const page = deskPage(pageRaw);
   const start = (page - 1) * PAGE;
-  const shown = lines.slice(start, start + PAGE);
+  const shown = smoothed.slice(start, start + PAGE);
   return (
     <section className="profile-log" aria-label="Change log">
       <header className="profile-log-head">
@@ -91,7 +114,7 @@ export async function ProfileChangeLog({
           <p>Field history</p>
           <h2>Change log{member ? ` · ${member}` : ""}</h2>
         </div>
-        <span>{lines.length} changes</span>
+          <span>{smoothed.length} changes</span>
       </header>
       {shown.length ? (
         <table className="profile-log-table">

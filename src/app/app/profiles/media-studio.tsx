@@ -483,7 +483,7 @@ export function IntroStudio({
         .neq("id", ins.data.id);
       for (const leftover of leftovers ?? []) {
         if (!leftover?.id) continue;
-        const cleared = await removeOwnMedia(profileId, leftover.id);
+        const cleared = await removeOwnMedia(profileId, leftover.id, { silent: true });
         if (!cleared.ok) {
           setError(cleared.error || "The new file saved, but an older one could not be cleared.");
         }
@@ -495,7 +495,7 @@ export function IntroStudio({
         && previous.id !== ins.data.id
         && !(leftovers ?? []).some((row) => row.id === previous.id)
       ) {
-        const cleared = await removeOwnMedia(profileId, previous.id);
+        const cleared = await removeOwnMedia(profileId, previous.id, { silent: true });
         if (!cleared.ok) {
           setError(cleared.error || "The new file saved, but the previous one could not be cleared.");
         }
