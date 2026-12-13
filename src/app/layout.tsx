@@ -73,14 +73,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var c=window.Capacitor;if(/;\\s*wv\\)/.test(navigator.userAgent)||(c&&c.isNativePlatform&&c.isNativePlatform())){document.documentElement.dataset.nativeApp='1';document.documentElement.style.setProperty('--app-status','2.85rem')}}catch(e){}",
+              "try{var c=window.Capacitor;if(/;\\s*wv\\)/.test(navigator.userAgent)||(c&&c.isNativePlatform&&c.isNativePlatform())){document.documentElement.dataset.nativeApp='1'}}catch(e){}",
           }}
         />
         {/* Pin the phone dock to the footer before the full theme CSS arrives. */}
         <style
           dangerouslySetInnerHTML={{
             __html:
-              ":root{--mobile-dock-clear:calc(4.65rem + env(safe-area-inset-bottom,0px));--app-status:0px}html[data-native-app]{--app-status:2.85rem}@media(max-width:820px){.site-topbar{display:contents}.site-topbar>.site-topbar-brand{position:sticky;top:var(--app-status);z-index:50;width:100%;padding-top:max(env(safe-area-inset-top,0px),var(--app-status));background:linear-gradient(180deg,#fffaf2,#f6ead6)}.site-nav,.site-topbar>.site-nav,.page-scene>.site-nav,body>.site-nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;width:100%!important;z-index:9990!important;padding:0 .4rem max(.55rem,env(safe-area-inset-bottom,0px))}.site-nav-row{display:flex;justify-content:space-between;gap:0;padding:.3rem .2rem;border-radius:1.4rem;border:1px solid rgb(212 168 90 / 45%);background:linear-gradient(180deg,#fffdf8,#f3e4cc)}}",
+              ":root{--mobile-dock-clear:calc(4.65rem + env(safe-area-inset-bottom,0px));--app-status:0px}@media(max-width:820px){.site-topbar{display:contents}.site-topbar>.site-topbar-brand{position:sticky;top:0;z-index:50;width:100%;padding-top:env(safe-area-inset-top,0px);background:linear-gradient(180deg,#fffaf2,#f6ead6)}.site-nav,.site-topbar>.site-nav,.page-scene>.site-nav,body>.site-nav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;width:100%!important;z-index:9990!important;padding:0 .4rem max(.55rem,env(safe-area-inset-bottom,0px))}.site-nav-row{display:flex;justify-content:space-between;gap:0;padding:.3rem .2rem;border-radius:1.4rem;border:1px solid rgb(212 168 90 / 45%);background:linear-gradient(180deg,#fffdf8,#f3e4cc)}}",
           }}
         />
         {/* iOS home-screen open: cream splash before the HTML OpeningSplash. */}

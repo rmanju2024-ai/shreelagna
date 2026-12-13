@@ -2483,10 +2483,10 @@ a.sx-tab.is-3d.sx-tab-filter {
   }
 }
 html[data-native-app] {
-  --app-status: 2.85rem;
+  --app-status: 0px;
 }
 html[data-native-app] .pv-lightbox-close {
-  top: calc(3.35rem + env(safe-area-inset-top, 0px)) !important;
+  top: 0.85rem;
 }
 .pv-shell .pv-staff-preview {
   margin: 0 0 0.75rem;
@@ -3397,7 +3397,7 @@ html[data-native-app] .pv-lightbox.is-video {
   z-index: 4;
 }
 html[data-native-app] .pv-lightbox-close {
-  top: calc(2.75rem + env(safe-area-inset-top, 0px));
+  top: 0.85rem;
 }
 .pv-shell .pv-photo-stack {
   display: grid;
@@ -4640,7 +4640,7 @@ button.pv-lightbox-close {
     right: 0.7rem;
   }
   html[data-native-app] button.pv-lightbox-close {
-    top: calc(var(--app-status, 2.85rem) + 0.45rem);
+    top: 0.7rem;
     right: 0.7rem;
   }
 }

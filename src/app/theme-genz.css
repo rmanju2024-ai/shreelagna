@@ -1882,15 +1882,14 @@ table { max-width: 100%; }
   }
   .site-topbar > .site-topbar-brand {
     position: sticky;
-    top: var(--app-status, 0px);
+    top: 0;
     z-index: 50;
     width: 100%;
-    padding-top: max(env(safe-area-inset-top, 0px), var(--app-status, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
     border-bottom: 1px solid rgb(184 137 76 / 32%);
     background: linear-gradient(180deg, #fffaf2, #f6ead6);
-    margin-bottom: 0.35rem;
   }
   /* Acting as must stay under the logo — never sticky on mobile.
      display:contents hoists these into .page-scene flex; sticky + late Suspense
