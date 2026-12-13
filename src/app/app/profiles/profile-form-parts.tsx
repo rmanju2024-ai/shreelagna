@@ -131,9 +131,8 @@ export function SaveButton({
   enabled?: boolean;
 }) {
   const { pending } = useFormStatus();
-  if (!enabled && !pending) return null;
   return (
-    <button type="submit" className={btnHero} disabled={pending || !enabled}>
+    <button type="submit" className={enabled ? btnHero : btnHeroGhost} disabled={pending || !enabled}>
       {pending ? "Saving…" : label}
     </button>
   );
@@ -155,6 +154,7 @@ export function WizardStepBar({
   optional: boolean;
 }) {
   const { pending } = useFormStatus();
+  const canAdvance = optional || ready;
   return (
     <>
       {pending ? (
@@ -172,18 +172,37 @@ export function WizardStepBar({
         )}
         <span>
           Step {step} of {total}
-          <small>{pending ? "Please wait" : optional ? "Nothing here is required" : ready ? "Required fields are filled" : "Fill every * field"}</small>
+          <small>
+            {pending
+              ? "Please wait"
+              : optional
+                ? "Nothing on this page is required — Skip or Next"
+                : ready
+                  ? "Required fields are filled"
+                  : "Fill every * field before Next turns green"}
+          </small>
         </span>
-        {step < total && optional ? (
-          <button type="button" className={btnHeroGhost} onClick={onSkip} disabled={pending}>
-            Skip
-          </button>
-        ) : null}
-        {step < total && !optional ? (
-          <button type="submit" name="save_intent" value="step" className={ready ? btnHero : btnHeroGhost} disabled={pending || !ready} aria-busy={pending}>
-            {pending ? "Saving…" : "Next"}
-          </button>
-        ) : null}
+        {step < total ? (
+          <span className="profile-wizard-next">
+            {optional ? (
+              <button type="button" className={btnHeroGhost} onClick={onSkip} disabled={pending}>
+                Skip
+              </button>
+            ) : null}
+            <button
+              type="submit"
+              name="save_intent"
+              value="step"
+              className={canAdvance ? btnHero : btnHeroGhost}
+              disabled={pending || !canAdvance}
+              aria-busy={pending}
+            >
+              {pending ? "Saving…" : "Next"}
+            </button>
+          </span>
+        ) : (
+          <span className="profile-wizard-actions-spacer" aria-hidden="true" />
+        )}
       </div>
     </>
   );

@@ -215,19 +215,41 @@ export function ProfileForm({
   }
 
   function readStepGate() {
-    const root = wizard
-      ? formRef.current?.querySelector<HTMLElement>(".wizard-panel.is-current")
-      : formRef.current;
-    if (!root) return;
-    const required = [...root.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea")]
-      .filter((el) => el.required && !el.disabled && el.type !== "hidden");
+    const form = formRef.current;
+    if (!form) return;
+    const scopes = wizard
+      ? [...form.querySelectorAll<HTMLElement>(`.wizard-panel[data-step="${wizardStep}"]`)]
+      : [form];
+    const nodes = scopes.flatMap((scope) =>
+      [...scope.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+        "input[required], select[required], textarea[required]",
+      )],
+    ).filter((el) => !el.disabled);
+    const seenRadio = new Set<string>();
+    const required: typeof nodes = [];
+    for (const el of nodes) {
+      if (el instanceof HTMLInputElement && el.type === "radio") {
+        if (seenRadio.has(el.name)) continue;
+        seenRadio.add(el.name);
+      }
+      required.push(el);
+    }
     setStepOptional(required.length === 0);
-    setStepReady(required.every((el) => (el instanceof HTMLInputElement && el.type === "checkbox" ? el.checked : el.value.trim().length > 0)));
+    setStepReady(
+      required.every((el) => {
+        if (el instanceof HTMLInputElement && el.type === "radio") {
+          return [...form.querySelectorAll<HTMLInputElement>(`input[type="radio"][name="${el.name}"]`)].some((row) => row.checked);
+        }
+        if (el instanceof HTMLInputElement && el.type === "checkbox") return el.checked;
+        return el.value.trim().length > 0;
+      }),
+    );
   }
 
   useEffect(() => {
-    readStepGate();
-  }, [wizardStep, mode]);
+    const frame = window.requestAnimationFrame(() => readStepGate());
+    return () => window.cancelAnimationFrame(frame);
+  }, [wizardStep, mode, who, poster, religionId, maritalStatus, nativeCountry, samePlace, profileKind]);
 
   async function startDraftForPhoto() {
     if (photoBusy) return;
@@ -1538,12 +1560,18 @@ export function ProfileForm({
               Save draft
             </button>
           ) : null}
-          {mode === "edit" && editDirty && !stepReady ? (
-            <p className="w-full text-sm text-[var(--muted)]">Fill every field marked * on this page, then Done turns green.</p>
+          {mode === "edit" && editDirty && !stepReady && !stepOptional ? (
+            <p className="w-full text-sm text-[var(--muted)]">Fill every field marked * on this page, then Save turns green.</p>
+          ) : null}
+          {wizard && wizardStep === lastWizardStep && !stepReady && !stepOptional ? (
+            <p className="w-full text-sm text-[var(--muted)]">Fill every field marked * on this page, then Save profile turns green.</p>
           ) : null}
           <SaveButton
-            label={wizard ? "Save profile" : mode === "edit" ? "Done" : undefined}
-            enabled={(wizard && (stepReady || stepOptional)) || (mode === "edit" && editDirty && (stepReady || stepOptional))}
+            label={wizard ? "Save profile" : mode === "edit" ? "Save" : undefined}
+            enabled={
+              (wizard && wizardStep === lastWizardStep && (stepReady || stepOptional)) ||
+              (mode === "edit" && editDirty && (stepReady || stepOptional))
+            }
           />
         </div>
       ) : null}

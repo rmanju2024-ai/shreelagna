@@ -1782,7 +1782,14 @@ table { max-width: 100%; }
 .profile-wizard-actions.is-saving { opacity: 0.85; }
 .profile-wizard-actions button:disabled { cursor: wait; }
 .profile-wizard-saved { border: 1px solid rgb(184 137 76 / 45%); background: #fffaf2; color: #3f1210; }
-.profile-wizard-actions button:last-child { grid-column: 3; }
+.profile-wizard-actions button:last-child,
+.profile-wizard-next { grid-column: 3; }
+.profile-wizard-next {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
 .profile-wizard-actions.is-start { grid-template-columns: 1fr minmax(6rem, auto); }
 .profile-wizard-actions.is-start > span { text-align: left; }
 .profile-wizard-actions-spacer { display: none; }
