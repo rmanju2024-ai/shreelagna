@@ -107,7 +107,7 @@ describe("profile form surface — create / edit look the same", () => {
       />,
     );
     expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^done$/i })).toBeNull();
+    expect(screen.getByRole("button", { name: /^save$/i })).toHaveProperty("disabled", true);
 
     const blood = container.querySelector('select[name="blood_group"]')?.closest(".select-3d");
     expect(blood).toBeTruthy();
@@ -115,7 +115,7 @@ describe("profile form surface — create / edit look the same", () => {
     fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: /^a\+$/i }));
 
     expect(screen.getByRole("link", { name: /^cancel$/i })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^done$/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^save$/i })).toBeTruthy();
     expect(screen.getByRole("link", { name: /^cancel$/i }).getAttribute("href")).toBe("/app/profiles/p1");
   });
 
@@ -133,7 +133,7 @@ describe("profile form surface — create / edit look the same", () => {
     const blood = container.querySelector('select[name="blood_group"]')?.closest(".select-3d");
     fireEvent.click(within(blood as HTMLElement).getByRole("button"));
     fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: /^a\+$/i }));
-    expect(screen.getByRole("button", { name: /^done$/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^save$/i })).toBeTruthy();
 
     rerender(
       <ProfileForm
@@ -145,7 +145,7 @@ describe("profile form surface — create / edit look the same", () => {
         saved
       />,
     );
-    expect(screen.queryByRole("button", { name: /^done$/i })).toBeNull();
+    expect(screen.getByRole("button", { name: /^save$/i })).toHaveProperty("disabled", true);
     expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
   });
 
@@ -160,7 +160,7 @@ describe("profile form surface — create / edit look the same", () => {
       />,
     );
     expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^done$/i })).toBeNull();
+    expect(screen.getByRole("button", { name: /^save$/i })).toHaveProperty("disabled", true);
   });
 
   it("edge: after saved=1, another Select3d change reveals Done submit again", () => {
@@ -180,7 +180,7 @@ describe("profile form surface — create / edit look the same", () => {
     const blood = container.querySelector('select[name="blood_group"]')?.closest(".select-3d");
     fireEvent.click(within(blood as HTMLElement).getByRole("button"));
     fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: /^b\+$/i }));
-    expect(screen.getByRole("button", { name: /^done$/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^save$/i })).toBeTruthy();
     expect(screen.getByRole("link", { name: /^cancel$/i })).toBeTruthy();
   });
 
@@ -207,10 +207,10 @@ describe("profile form surface — create / edit look the same", () => {
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByText(/^never married$/i));
     await waitFor(() =>
-      expect(document.querySelector('form.form-3d button[type="submit"]')?.textContent).toMatch(/^Done$/),
+      expect(document.querySelector('form.form-3d button[type="submit"]')?.textContent).toMatch(/^Save$/),
     );
     fireEvent.click(within(dialog).getByRole("button", { name: /^done$/i }));
-    expect(screen.getByRole("button", { name: /^done$/i })).toHaveProperty("type", "submit");
+    expect(screen.getByRole("button", { name: /^save$/i })).toHaveProperty("type", "submit");
     expect(screen.getByRole("link", { name: /^cancel$/i })).toBeTruthy();
   });
 });

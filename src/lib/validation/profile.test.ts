@@ -360,6 +360,12 @@ describe("parseProfileForm", () => {
     expect(parsed.ok).toBe(false);
   });
 
+  it("keeps the same personal required rules for staff/live edits, and only relaxes a true draft", () => {
+    expect(parseProfileForm({ ...base, surname: "" }, lists, "personal", false).ok).toBe(false);
+    expect(parseProfileForm({ ...base, religion_id: "" }, lists, "faith", false).ok).toBe(false);
+    expect(parseProfileForm({ surname: "Iyer" }, lists, "personal", true).ok).toBe(true);
+  });
+
   it("allows an optional living arrangement from the list", () => {
     const parsed = parseProfileForm({ ...base, living_arrangement: "Rented" }, lists, "personal");
     expect(parsed.ok).toBe(true);
