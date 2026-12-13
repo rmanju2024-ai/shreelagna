@@ -2574,7 +2574,7 @@ body > .nav-menu {
   }
   html[data-native-app] .site-topbar > .site-topbar-brand,
   html[data-native-app] header.site-topbar-brand {
-    background: linear-gradient(180deg, transparent 0 1.65rem, #fffaf2 1.65rem, #f6ead6) !important;
+    background: linear-gradient(180deg, transparent 0 2.75rem, #fffaf2 2.75rem, #f6ead6) !important;
   }
   .site-topbar.is-overlay > .site-topbar-brand {
     position: absolute;
