@@ -22,7 +22,10 @@ export function ProfileDeleteControl({
   compact?: boolean;
 }) {
   const router = useRouter();
-  const action = staff ? deleteDeskProfile : deleteOwnProfile;
+  const action = (staff ? deleteDeskProfile : deleteOwnProfile) as (
+    previousState: DeleteResult,
+    formData: FormData,
+  ) => Promise<DeleteResult>;
   const [state, formAction, pending] = useActionState(action, initial);
   const [open, setOpen] = useState(false);
   const [confirmation, setConfirmation] = useState("");
@@ -45,7 +48,7 @@ export function ProfileDeleteControl({
       router.refresh();
       return;
     }
-    const next = "switchedTo" in state ? state.switchedTo : undefined;
+    const next = state.ok && typeof state.switchedTo === "string" ? state.switchedTo : undefined;
     if (next) setHandoff(next);
     const timer = window.setTimeout(() => {
       router.replace(homeAfterDeleteHref(next));
