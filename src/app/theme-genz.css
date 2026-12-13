@@ -1882,10 +1882,10 @@ table { max-width: 100%; }
   }
   .site-topbar > .site-topbar-brand {
     position: sticky;
-    top: 0;
+    top: var(--app-status, 0px);
     z-index: 50;
     width: 100%;
-    padding-top: env(safe-area-inset-top);
+    padding-top: max(env(safe-area-inset-top, 0px), var(--app-status, 0px));
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
     border-bottom: 1px solid rgb(184 137 76 / 32%);
