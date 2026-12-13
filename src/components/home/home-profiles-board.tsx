@@ -114,17 +114,20 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
 
   const solo = listed.length === 1;
   const db = createServiceClient() ?? supabase;
+  const empty = { data: [] as never[], error: null };
   const [photos, rejectedMedia, paidRows, profileRows, renewalNotes] = await Promise.all([
-    db.from("media").select("profile_id, storage_path, is_primary, status").in("profile_id", ids).eq("kind", "photo").neq("status", "rejected").order("created_at"),
-    db.from("media").select("profile_id, kind, review_reason").in("profile_id", ids).eq("status", "rejected"),
-    db.from("memberships").select("profile_id, plan_code, status, starts_at, ends_at").eq("user_id", me.id).eq("status", "active"),
+    db.from("media").select("profile_id, storage_path, is_primary, status").in("profile_id", ids).eq("kind", "photo").neq("status", "rejected").order("created_at").then((r) => r, () => empty),
+    db.from("media").select("profile_id, kind, review_reason").in("profile_id", ids).eq("status", "rejected").then((r) => r, () => empty),
+    db.from("memberships").select("profile_id, plan_code, status, starts_at, ends_at").eq("user_id", me.id).eq("status", "active").then((r) => r, () => empty),
     supabase
       .from("profiles")
       .select("id, hide_photo_until_accept, is_complete, phone_otp_verified_at, trust_review_note")
-      .in("id", ids),
+      .in("id", ids)
+      .then((r) => r, () => empty),
     supabase.from("notices").select("id, for_profile_id, body")
       .eq("user_id", me.id).eq("kind", "renewal_reminder").is("read_at", null)
-      .in("for_profile_id", ids).order("created_at", { ascending: false }).limit(24),
+      .in("for_profile_id", ids).order("created_at", { ascending: false }).limit(24)
+      .then((r) => r, () => empty),
   ]);
   const lockRows = profileRows;
   const reviewNotes = profileRows;
@@ -163,17 +166,7 @@ async function HomeProfilesBoardInner({ pick }: { pick?: boolean }) {
     });
     for (const row of needsReview) row.status = "pending_review";
   }
-  // Drafts can lag after mobile verify / media upload — recompute and promote into staff review.
-  const draftRows = listed.filter((row) => row.status === "draft" || !row.status);
-  if (draftRows.length) {
-    const { syncOwnDraftReviewStatus } = await import("@/app/app/profiles/actions");
-    await Promise.all(
-      draftRows.map(async (row) => {
-        const synced = await syncOwnDraftReviewStatus(row.id);
-        if (synced?.status) row.status = synced.status;
-      }),
-    );
-  }
+  // Leave draft / live status as saved. Home only displays it — review promotion happens on the profile itself.
   for (const item of rejectedMedia.data ?? []) {
     const profileId = String((item as { profile_id?: string }).profile_id ?? "");
     const reason =

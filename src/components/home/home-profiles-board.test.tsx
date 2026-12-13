@@ -142,6 +142,32 @@ describe("signed-in Home", () => {
     expect(screen.queryByText("Home could not open just now.")).toBeNull();
   });
 
+  it("shows a live profile and an unfinished draft with their own status", async () => {
+    const draftId = "00000000-0000-0000-0000-000000000088";
+    mocks.listOwnProfiles.mockResolvedValueOnce([
+      {
+        id: profileId,
+        subject_full_name: "Live Member",
+        status: "active",
+        member_code: "SL010003",
+        profile_type: "vara",
+      },
+      {
+        id: draftId,
+        subject_full_name: "New profile",
+        status: "draft",
+        member_code: "SL010099",
+        profile_type: "vadhu",
+      },
+    ]);
+    render(await HomeProfilesBoard({}));
+    expect(screen.queryByText("Home could not open just now.")).toBeNull();
+    expect(screen.getByText("Live Profile")).toBeTruthy();
+    expect(screen.getByText("Draft")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Live profile" }).getAttribute("href")).toBe(`/app/profiles/${profileId}`);
+    expect(screen.getByRole("link", { name: "Open New profile" }).getAttribute("href")).toBe(`/app/profiles/${draftId}`);
+  });
+
   it("happy: photo, name, and profile ID open that card’s My Profile (multi-profile)", async () => {
     const secondId = "00000000-0000-0000-0000-000000000099";
     mocks.listOwnProfiles.mockResolvedValueOnce([

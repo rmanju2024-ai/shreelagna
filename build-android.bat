@@ -44,6 +44,12 @@ if not exist "android\app\build.gradle" (
   )
 )
 
+echo Applying the Marriage Connect app shell...
+if exist "native\MainActivity.java" (
+  copy /Y "native\MainActivity.java" "android\app\src\main\java\in\marriageconnect\app\MainActivity.java" >nul
+)
+powershell -NoProfile -Command "$p='android\app\src\main\AndroidManifest.xml'; if (Test-Path $p) { $t=Get-Content -Raw $p; if ($t -notmatch 'POST_NOTIFICATIONS') { $t=$t -replace '(<manifest\b[^>]*>)','$1`r`n    <uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />'; Set-Content -Path $p -Value $t -NoNewline } }"
+
 set "STUDIO="
 if exist "%ProgramFiles%\Android\Android Studio\bin\studio64.exe" set "STUDIO=%ProgramFiles%\Android\Android Studio\bin\studio64.exe"
 if exist "%ProgramFiles(x86)%\Android\Android Studio\bin\studio64.exe" set "STUDIO=%ProgramFiles(x86)%\Android\Android Studio\bin\studio64.exe"

@@ -6039,6 +6039,10 @@ button.field-help-btn,
   background: linear-gradient(180deg, #e7eefc, #c5d4f5);
   box-shadow: inset 0 1px 0 #fff, 0 3px 0 rgb(90 120 180 / 28%);
 }
+.home-profile-status.is-draft {
+  color: #5c4033;
+  background: rgb(244 220 168 / 85%);
+}
 .home-profile-status.is-pending_review,
 .home-profile-status.is-on_hold {
   color: #7a3e08;

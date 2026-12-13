@@ -5586,6 +5586,11 @@ a.card-premium:hover,
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }
 
+html[data-native-app] .media-lightbox-close {
+  top: 3.6rem;
+  right: 0.85rem;
+}
+
 .media-lightbox-stage {
   position: relative;
   flex: 1;
