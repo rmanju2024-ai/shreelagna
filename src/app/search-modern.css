@@ -4578,3 +4578,65 @@ body:has(.pv-shell) .bird-dock:not(.is-wide):not(.is-inline) {
 .pr3-chat-disabled { text-align: center; padding: 0.6rem; }
 .pr3-chat-disabled h3 { margin: 0; font-size: 0.9rem; color: #3f0e0d; font-weight: 700; }
 .pr3-chat-hint { margin: 0.3rem 0 0; font-size: 0.75rem; color: #7d6b63; font-weight: 500; }
+
+/* Close — same cream pill, top right, laptop and phone. */
+.pv-shell .pv-close-bar,
+nav.back-to-account {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  width: 100%;
+  max-width: 72rem;
+  margin: 0.35rem auto 0.65rem;
+  padding: 0 0.75rem;
+  box-sizing: border-box;
+}
+.pv-shell .pv-close,
+nav.back-to-account a,
+a.ph-back,
+a.report-back,
+button.pv-lightbox-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 2.25rem;
+  min-width: 4.6rem;
+  margin: 0;
+  padding: 0.35rem 0.95rem;
+  border: 1px solid rgb(184 137 76 / 55%);
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #3f0e0d;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0;
+  text-decoration: none;
+  text-shadow: none;
+  text-transform: none;
+  box-shadow: 0 4px 14px rgb(20 6 5 / 16%);
+  transform: none;
+}
+button.pv-lightbox-close {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  z-index: 5;
+}
+@media (max-width: 820px) {
+  .pv-shell .pv-close-bar,
+  nav.back-to-account {
+    margin-top: 0.25rem;
+    padding: 0 0.65rem;
+  }
+  button.pv-lightbox-close {
+    top: max(0.7rem, env(safe-area-inset-top, 0px));
+    right: 0.7rem;
+  }
+  html[data-native-app] button.pv-lightbox-close {
+    top: calc(var(--app-status, 2.85rem) + 0.45rem);
+    right: 0.7rem;
+  }
+}

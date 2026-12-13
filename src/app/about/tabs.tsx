@@ -245,7 +245,7 @@ export function AboutHelpTabs({
 
   const switchTab = (t: Tab) => {
     if (t === tab) return;
-    router.push(tabHref(t), { scroll: false });
+    router.replace(tabHref(t), { scroll: false });
   };
 
   return (

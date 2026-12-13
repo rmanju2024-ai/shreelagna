@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { BackToAccount } from "@/components/back-to-account";
+import { BackLink } from "@/components/back-link";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { PageHero } from "@/components/page-hero";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
@@ -50,7 +50,13 @@ export default async function AboutPage({
 
   return (
     <PageShell>
-      {user && !desk ? <BackToAccount /> : null}
+      {user && !desk ? (
+        <nav className="back-to-account" aria-label="Close">
+          <BackLink fallback="/app/account" preferFallback>
+            Close
+          </BackLink>
+        </nav>
+      ) : null}
       <div className="sx-stage public-stage">
         <PageHero kicker="MarriageConnect" title="About &amp; Help" motto={false} />
         <Suspense fallback={<AboutTabsFallback />}>
