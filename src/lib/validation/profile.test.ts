@@ -116,6 +116,15 @@ describe("parseProfileForm", () => {
     expect(parsed.ok).toBe(false);
   });
 
+  it("rejects 8-digit and 11-digit mobiles on save", () => {
+    const short = parseProfileForm({ ...base, subject_mobile: "98765432" }, lists);
+    expect(short.ok).toBe(false);
+    if (!short.ok) expect(short.error).toMatch(/8 digits/);
+    const long = parseProfileForm({ ...base, subject_mobile: "98765432101" }, lists);
+    expect(long.ok).toBe(false);
+    if (!long.ok) expect(long.error).toMatch(/11 digits/);
+  });
+
   it("rejects underage featured dates", () => {
     expect(parseProfileForm({ ...base, date_of_birth: "2010-01-01" }, lists).ok).toBe(false);
     expect(

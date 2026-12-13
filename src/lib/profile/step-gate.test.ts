@@ -40,6 +40,16 @@ describe("requiredControlsReady", () => {
     root.remove();
   });
 
+  it("rejects an 8-digit or 11-digit mobile", () => {
+    const root = form(`<input name="subject_mobile" required value="98765432" />`);
+    expect(requiredControlsReady(root).ready).toBe(false);
+    root.querySelector("input")!.value = "98765432101";
+    expect(requiredControlsReady(root).ready).toBe(false);
+    root.querySelector("input")!.value = "9876543210";
+    expect(requiredControlsReady(root).ready).toBe(true);
+    root.remove();
+  });
+
   it("accepts 0 as a filled required select", () => {
     const root = form(`<select name="kids" required><option value="0">0</option></select>`);
     root.querySelector("select")!.value = "0";

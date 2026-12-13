@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { checkMobileAvailable, sendMobileOtp, verifyMobileOtp } from "@/app/app/profiles/otp-actions";
-import { indiaMobileInput } from "@/lib/notify/phone";
+import { indiaMobileInput, indiaMobileMessage } from "@/lib/notify/phone";
 import { btnGhost, inputClass } from "@/lib/ui/classes";
 
 export function VerifyFlag({
@@ -48,6 +48,7 @@ export function MobileOtpField({
   const [ok, setOk] = useState(verified);
   const sameAsSaved = mobile.replace(/\D/g, "") === defaultMobile.replace(/\D/g, "");
   const showVerified = ok && sameAsSaved;
+  const mobileError = indiaMobileMessage(mobile, { required: false });
 
   async function send() {
     setBusy("send");
@@ -94,7 +95,8 @@ export function MobileOtpField({
           inputMode="numeric"
           minLength={10}
           maxLength={12}
-          pattern="[0-9]{10,12}"
+          pattern="[6-9][0-9]{9}"
+          title="10-digit Indian mobile starting with 6, 7, 8 or 9"
           placeholder="10-digit mobile as on WhatsApp"
           value={mobile}
           onChange={(e) => {
@@ -111,6 +113,11 @@ export function MobileOtpField({
           className={inputClass}
         />
       )}
+      {mobileError ? (
+        <p className="otp-hint" role="status">
+          {mobileError}
+        </p>
+      ) : null}
       {staffView ? (
         <p className="otp-hint">The member confirms this number on WhatsApp after they sign in.</p>
       ) : (

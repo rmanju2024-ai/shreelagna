@@ -1,3 +1,5 @@
+import { isIndiaMobile } from "@/lib/notify/phone";
+
 /** Whether starred/required controls in a form panel are filled enough to turn Next/Save green. */
 export function requiredControlsReady(scope: ParentNode): { optional: boolean; ready: boolean } {
   const nodes = [
@@ -30,6 +32,7 @@ export function requiredControlsReady(scope: ParentNode): { optional: boolean; r
     if (el instanceof HTMLInputElement && el.type === "checkbox") return el.checked;
     const value = el.value.trim();
     if (!value) return false;
+    if (el.name === "subject_mobile") return isIndiaMobile(value);
     const min = "minLength" in el ? Number(el.minLength) : 0;
     if (min > 0 && value.length < min) return false;
     return true;

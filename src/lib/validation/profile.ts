@@ -16,6 +16,7 @@ import {
 } from "@/lib/profile/about-html";
 import { listedHope, listedSubmitted, asStringList } from "@/lib/profile/multi-values";
 import { isProfileEditSection, type ProfileEditSection } from "@/lib/profile/sections";
+import { indiaMobileMessage, isIndiaMobile } from "@/lib/notify/phone";
 
 const roleValues = CREATOR_ROLES.map((r) => r.value) as [string, ...string[]];
 
@@ -50,7 +51,10 @@ export const profileFormSchema = z.object({
   religion_id: z.string().uuid().optional().or(z.literal("")),
   community_id: z.string().uuid().optional().or(z.literal("")),
   prefer_not_community: z.boolean().optional(),
-  subject_mobile: z.string().trim().regex(/^[0-9]{10,15}$/),
+  subject_mobile: z
+    .string()
+    .trim()
+    .refine((value) => isIndiaMobile(value), { message: "mobile" }),
   employed_in: z.string().trim().max(80).optional().or(z.literal("")),
   income_band: z.string().trim().max(80).optional().or(z.literal("")),
   employer_name: z.string().trim().max(120).optional().or(z.literal("")),
@@ -200,13 +204,17 @@ export function parseProfileForm(
     if (d.date_of_birth && !isAdult(d.date_of_birth, new Date(), featuredMinAge(d.profile_type))) {
       return { ok: false, error: featuredAgeError(d.profile_type) };
     }
+    if (d.subject_mobile) {
+      const mobileError = indiaMobileMessage(d.subject_mobile, { required: false });
+      if (mobileError) return { ok: false, error: mobileError };
+    }
     return { ok: true, data: d as ProfileFormInput };
   }
   const parsed = (scoped ? profileFormSchema.partial() : profileFormSchema).safeParse(raw);
   if (!parsed.success) {
     const path = parsed.error.issues[0]?.path[0];
     const messages: Record<string, string> = {
-      subject_mobile: "Enter a 10 to 15 digit mobile number.",
+      subject_mobile: "Enter a 10-digit Indian mobile starting with 6, 7, 8 or 9.",
       about: `Write between ${ABOUT_MIN} and ${ABOUT_MAX} characters in the about section.`,
       date_of_birth: "Choose a full date of birth.",
       birth_time: "Choose a valid time of birth or leave it blank.",
@@ -224,9 +232,13 @@ export function parseProfileForm(
       creator_relationship: "Choose who is registering.",
       profile_type: "Choose bride or groom.",
     };
+    const mobileIssue =
+      path === "subject_mobile"
+        ? indiaMobileMessage(String(raw.subject_mobile ?? ""), { required: true })
+        : null;
     return {
       ok: false,
-      error: (typeof path === "string" && messages[path]) || "Please complete every field, then save again.",
+      error: mobileIssue || (typeof path === "string" && messages[path]) || "Please complete every field, then save again.",
     };
   }
   const check = (owners: ProfileEditSection[]) => inSection(scoped, owners);
@@ -247,8 +259,9 @@ export function parseProfileForm(
     if (!isAdult(d.date_of_birth, new Date(), featuredMinAge(d.profile_type))) {
       return { ok: false, error: featuredAgeError(d.profile_type) };
     }
-    if (!d.subject_mobile || !/^[0-9]{10,15}$/.test(d.subject_mobile)) {
-      return { ok: false, error: "Enter a 10 to 15 digit mobile number." };
+    {
+      const mobileError = indiaMobileMessage(d.subject_mobile, { required: true });
+      if (mobileError) return { ok: false, error: mobileError };
     }
     if (!d.mother_tongue || !lists.tongues.includes(d.mother_tongue)) {
       return { ok: false, error: "Pick a mother tongue from the list." };

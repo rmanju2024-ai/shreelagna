@@ -45,6 +45,7 @@ import { AboutEditor } from "@/app/app/profiles/about-editor";
 import { MobileOtpField } from "@/app/app/profiles/mobile-otp-field";
 import { ABOUT_MAX, ABOUT_MIN, FAMILY_NOTE_MAX } from "@/lib/profile/about-html";
 import { requiredControlsReady } from "@/lib/profile/step-gate";
+import { indiaMobileMessage } from "@/lib/notify/phone";
 
 import type { ProfileFormValues } from "@/app/app/profiles/profile-form-types";
 import { Field, PlaceBlock, SaveButton, SiblingCounts, WizardStepBar } from "@/app/app/profiles/profile-form-parts";
@@ -277,9 +278,26 @@ export function ProfileForm({
           event.preventDefault();
           return;
         }
-        if (!paged) return;
         const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
         const keepingDraft = submitter?.value === "draft" || submitter?.value === "step";
+        const mobile = event.currentTarget.querySelector<HTMLInputElement>('input[name="subject_mobile"]');
+        if (mobile) {
+          const mobileError = indiaMobileMessage(mobile.value, {
+            required: Boolean(mobile.required) && !keepingDraft,
+          });
+          if (mobileError) {
+            event.preventDefault();
+            window.alert(mobileError);
+            const targetStep = Number(mobile.closest<HTMLElement>(".wizard-panel")?.dataset.step ?? wizardStep);
+            setWizardStep(targetStep);
+            window.setTimeout(() => {
+              mobile.focus({ preventScroll: true });
+              mobile.scrollIntoView({ block: "center", behavior: "smooth" });
+            });
+            return;
+          }
+        }
+        if (!paged) return;
         const invalid = keepingDraft
           ? event.currentTarget.querySelector<HTMLElement>('[name="family_consent"]:invalid')
           : event.currentTarget.querySelector<HTMLElement>(":invalid");

@@ -31,6 +31,22 @@ export function indiaMobileInput(value: string): string {
   return digits;
 }
 
+/** Shown on Save when the digits are not a valid Indian mobile. */
+export function indiaMobileMessage(
+  value: string | null | undefined,
+  { required = true }: { required?: boolean } = {},
+): string | null {
+  const digits = digitsOnly(value);
+  if (!digits) {
+    return required ? "Enter the 10-digit mobile number used on WhatsApp." : null;
+  }
+  if (isIndiaMobile(value)) return null;
+  if (digits.length !== 10) {
+    return `This number has ${digits.length} digits. Enter a 10-digit Indian mobile starting with 6, 7, 8 or 9.`;
+  }
+  return "Indian mobiles start with 6, 7, 8 or 9. Check the number and tap Save again.";
+}
+
 export function indiaMobileDisplay(value: string | null | undefined): string {
   const wa = toWhatsAppNumber(value);
   return wa && wa.startsWith("91") && wa.length === 12 ? wa.slice(2) : indiaMobileInput(String(value ?? ""));
