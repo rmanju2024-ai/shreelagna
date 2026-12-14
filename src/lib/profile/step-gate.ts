@@ -17,9 +17,11 @@ const NAME_CAPTION: Record<string, string> = {
   current_country: "country of residence",
   current_state: "state of residence",
   current_city: "city of residence",
-  qualification: "education",
+  qualification: "highest education",
   occupation: "occupation",
   religion_id: "religion",
+  children_count: "number of children",
+  community_id: "community",
 };
 
 function requiredNodes(scope: ParentNode) {
@@ -64,6 +66,8 @@ function controlFilled(
 function controlCaption(el: HTMLElement): string {
   const fromName = NAME_CAPTION[el.getAttribute("name") ?? ""];
   if (fromName) return fromName;
+  const aria = el.getAttribute("aria-label")?.trim();
+  if (aria) return aria.toLowerCase();
   const label = el.closest(".field-3d")?.querySelector(".field-3d-label");
   if (label) {
     const copy = label.cloneNode(true) as HTMLElement;

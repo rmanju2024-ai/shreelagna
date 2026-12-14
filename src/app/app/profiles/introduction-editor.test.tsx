@@ -59,6 +59,7 @@ describe("Introduction path", () => {
 
   it("lets a words-only introduction be changed to video and voice", () => {
     render(<IntroductionEditor {...base} about={aboutOk} />);
+    expect((screen.getByRole("button", { name: /^save$/i }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByRole("button", { name: /change how you introduce/i })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /change how you introduce/i }));
     pick("Words");

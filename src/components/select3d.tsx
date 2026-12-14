@@ -238,11 +238,13 @@ export function Select3d({
   }
 
   function emit(next: string) {
-    flushSync(() => setInner(next));
-    onChange?.({
-      target: { name: name ?? "", value: next },
-      currentTarget: { name: name ?? "", value: next },
-    } as ChangeEvent<HTMLSelectElement>);
+    flushSync(() => {
+      setInner(next);
+      onChange?.({
+        target: { name: name ?? "", value: next },
+        currentTarget: { name: name ?? "", value: next },
+      } as ChangeEvent<HTMLSelectElement>);
+    });
     bubbleFormSignal();
   }
 

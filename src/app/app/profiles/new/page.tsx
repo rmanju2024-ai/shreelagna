@@ -62,16 +62,31 @@ export default async function NewProfilePage({
         .eq("kind", "photo")
         .order("created_at")
     : Promise.resolve({ data: [] as { id: string; storage_path: string }[] });
-  const [[{ religions, communities }, lists], draftResult, photosResult] = await Promise.all([
+  const introsPromise = draftId
+    ? supabase
+        .from("media")
+        .select("id, kind, storage_path")
+        .eq("profile_id", draftId)
+        .in("kind", ["video", "audio"])
+    : Promise.resolve({ data: [] as { id: string; kind: string; storage_path: string }[] });
+  const [[{ religions, communities }, lists], draftResult, photosResult, introsResult] = await Promise.all([
     catalogsPromise,
     draftPromise,
     photosPromise,
+    introsPromise,
   ]);
   const draftValues = (draftResult.data as Record<string, unknown> | null) ?? undefined;
   const photos = (photosResult.data ?? []).map((row) => ({
     id: String(row.id),
     storage_path: String(row.storage_path),
   }));
+  const introClips = (introsResult.data ?? []).map((row) => ({
+    id: String(row.id),
+    kind: String(row.kind),
+    storage_path: String(row.storage_path),
+  }));
+  const draftVideo = introClips.find((row) => row.kind === "video") ?? null;
+  const draftAudio = introClips.find((row) => row.kind === "audio") ?? null;
   const loginHint = {
     email: me.email ?? user.email ?? "",
     displayName: me.display_name,
@@ -131,6 +146,10 @@ export default async function NewProfilePage({
               another={listed.length > 0}
               userId={me.id}
               photos={photos}
+              video={draftVideo}
+              audio={draftAudio}
+              hasVideo={Boolean(draftVideo)}
+              hasAudio={Boolean(draftAudio)}
             />
           </div>
         </>

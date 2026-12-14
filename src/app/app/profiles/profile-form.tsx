@@ -78,6 +78,10 @@ export function ProfileForm({
   startStep = 1,
   userId,
   photos = [],
+  video = null,
+  audio = null,
+  hasVideo = false,
+  hasAudio = false,
   saved = false,
 }: {
   values?: ProfileFormValues;
@@ -90,6 +94,8 @@ export function ProfileForm({
   loginEmail?: string;
   hasVideo?: boolean;
   hasAudio?: boolean;
+  video?: { id: string; kind: string; storage_path: string } | null;
+  audio?: { id: string; kind: string; storage_path: string } | null;
   cancelHref?: string;
   nextHref?: string;
   omitAbout?: boolean;
@@ -149,6 +155,12 @@ export function ProfileForm({
     const nCity = values.native_city || values.current_city || "";
     const cCity = values.current_city || nCity;
     return nCountry === cCountry && nState === cState && nCity === cCity;
+  });
+  const nativePlaceLine = [nativeCity, nativeState, nativeCountry].map((part) => part.trim()).filter(Boolean).join(", ");
+  const [grewUpSame, setGrewUpSame] = useState(() => {
+    const stored = String(values?.grew_up_in ?? "").trim();
+    if (!stored) return true;
+    return stored.toLowerCase() === nativePlaceLine.toLowerCase();
   });
   const initialPrefCountries = hopeValues(values, "pref_countries", "pref_country");
   const [prefCountries, setPrefCountries] = useState(
@@ -257,8 +269,10 @@ export function ProfileForm({
   }
 
   useLayoutEffect(() => {
+    // Day/month/year, city, religion and other * fields live in child state.
+    // Re-read after every paint so Next is not stuck on a field that is already filled.
     readStepGate();
-  }, [wizardStep, mode, who, poster, religionId, maritalStatus, nativeCountry, samePlace, profileKind, activeSection, introGate]);
+  });
 
   async function startDraftForPhoto() {
     if (photoBusy) return;
@@ -283,7 +297,7 @@ export function ProfileForm({
       action={saveProfile}
       className={`form-3d atelier${paged ? " is-wizard" : ""}`}
       autoComplete="off"
-      noValidate={paged}
+      noValidate
       onInput={() => {
         markEditDirty();
         readStepGate();
@@ -718,19 +732,6 @@ export function ProfileForm({
         <h2 className="form-3d-title">Native place and residence</h2>
         <div className="gold-ornament" />
         <div className="form-fields mt-4">
-          <Field
-            label="Grew up in"
-            help="The country or place where they spent their childhood — it may differ from where they live now."
-            className="form-span-all"
-          >
-            <input
-              name="grew_up_in"
-              maxLength={80}
-              placeholder="Country or place they grew up"
-              defaultValue={values?.grew_up_in ?? ""}
-              className={inputClass}
-            />
-          </Field>
           <div className="form-span-all form-fields">
             <PlaceBlock
               title="Native place"
@@ -744,7 +745,9 @@ export function ProfileForm({
               onCountry={setNativeCountry}
               onState={setNativeState}
               onCity={setNativeCity}
-              cityRequired={samePlace && isIndiaNative(nativeCountry)}
+              cityRequired={isIndiaNative(nativeCountry)}
+              cityLabel="Native city"
+              cityHelp="The hometown city. For India this is required before Next."
             />
             <label className="place-same form-span-all">
               <input
@@ -790,9 +793,36 @@ export function ProfileForm({
                 onState={setCurrentState}
                 onCity={setCurrentCity}
                 cityRequired={isIndiaNative(currentCountry)}
+                cityLabel="City of residence"
+                cityHelp="Where they live now. For India this is required if it is not the native city."
               />
             )}
           </div>
+          <label className="place-same form-span-all">
+            <input
+              type="checkbox"
+              checked={grewUpSame}
+              onChange={(e) => setGrewUpSame(e.target.checked)}
+            />
+            Grew up in the native city
+          </label>
+          {grewUpSame ? (
+            <input type="hidden" name="grew_up_in" value={nativePlaceLine} />
+          ) : (
+            <Field
+              label="Grew up in"
+              help="Only if childhood was not the native city — town, city, or country."
+              className="form-span-all"
+            >
+              <input
+                name="grew_up_in"
+                maxLength={80}
+                placeholder="City or country they grew up in"
+                defaultValue={values?.grew_up_in ?? ""}
+                className={inputClass}
+              />
+            </Field>
+          )}
           <Field
             label="Residency status"
             help="How they stay in the country of residence — citizen, visa, or another arrangement."
@@ -1200,8 +1230,8 @@ export function ProfileForm({
           profileId={String(values?.id ?? "")}
           userId={userId ?? ""}
           about={aboutDefault}
-          video={null}
-          audio={null}
+          video={video ?? (hasVideo ? { id: "saved", kind: "video", storage_path: "" } : null)}
+          audio={audio ?? (hasAudio ? { id: "saved", kind: "audio", storage_path: "" } : null)}
           self={self}
           watermark={watermarkLine(displayFirstName(values?.subject_full_name ?? ""))}
           onGate={onIntroGate}

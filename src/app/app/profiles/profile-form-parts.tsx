@@ -22,6 +22,8 @@ export function PlaceBlock({
   onState,
   onCity,
   cityRequired = false,
+  cityLabel = "City",
+  cityHelp,
 }: {
   title: string;
   countryName: string;
@@ -35,6 +37,8 @@ export function PlaceBlock({
   onState: (value: string) => void;
   onCity: (value: string) => void;
   cityRequired?: boolean;
+  cityLabel?: string;
+  cityHelp?: string;
 }) {
   const india = isIndiaNative(country);
   const cities = citiesForState(lists, state);
@@ -103,7 +107,7 @@ export function PlaceBlock({
               ))}
             </Select3d>
           </Field>
-          <Field label="City" required={cityRequired}>
+          <Field label={cityLabel} required={cityRequired} help={cityHelp}>
             <Select3d
               name={cityName}
               required={cityRequired}
@@ -177,6 +181,7 @@ export function SaveButton({
     <GateStayTip reason={blocked ? reason : null}>
       <button
         type={enabled ? "submit" : "button"}
+        formNoValidate
         className={`${enabled ? btnHero : btnHeroGhost} form-3d-save`}
         disabled={pending}
         aria-disabled={!enabled}
@@ -246,6 +251,7 @@ export function WizardStepBar({
                 type={canAdvance ? "submit" : "button"}
                 name="save_intent"
                 value="step"
+                formNoValidate
                 className={canAdvance ? btnHero : btnHeroGhost}
                 disabled={pending}
                 aria-disabled={!canAdvance}

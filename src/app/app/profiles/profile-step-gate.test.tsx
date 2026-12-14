@@ -86,6 +86,7 @@ describe("create / edit / desk save gates", () => {
     fireEvent.click(within(occ).getByRole("button"));
     fireEvent.click(screen.getByRole("option", { name: /^engineer$/i }));
     await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).not.toBe("true"));
+    expect(gate(/^next$/i)).toHaveProperty("formNoValidate", true);
   });
 
   it("create Education: Next stays grey, Skip is not offered", async () => {
@@ -103,6 +104,16 @@ describe("create / edit / desk save gates", () => {
     render(<ProfileForm {...shared} mode="create" startStep={6} />);
     await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).toBe("true"));
     expect(screen.queryByRole("button", { name: /^skip$/i })).toBeNull();
+  });
+
+  it("create Faith: Next turns green after religion is picked", async () => {
+    const { container } = render(<ProfileForm {...shared} mode="create" startStep={6} />);
+    await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).toBe("true"));
+    const panel = container.querySelector(".wizard-panel.is-current") as HTMLElement;
+    fireEvent.click(within(panel).getAllByRole("button", { name: /select/i })[0]);
+    fireEvent.click(screen.getByRole("option", { name: /^hindu$/i }));
+    await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).not.toBe("true"));
+    expect(gate(/^next$/i)).toHaveProperty("formNoValidate", true);
   });
 
   it("create Partner: last optional page shows Save profile, not Skip", async () => {
@@ -152,6 +163,23 @@ describe("create / edit / desk save gates", () => {
     expect(age).toBeTruthy();
     fireEvent.change(age as HTMLSelectElement, { target: { value: "24" } });
     await waitFor(() => expect(gate(/^save$/i).getAttribute("aria-disabled")).toBe("false"));
+  });
+
+  it("member edit Faith: Save turns green after religion is picked", async () => {
+    const { container } = render(
+      <ProfileForm
+        {...shared}
+        mode="edit"
+        section="faith"
+        cancelHref="/app/profiles/p1"
+        values={{ id: "p1", subject_full_name: "Asha", profile_type: "vadhu", creator_relationship: "self" }}
+      />,
+    );
+    await waitFor(() => expect(gate(/^save$/i).getAttribute("aria-disabled")).toBe("true"));
+    fireEvent.click(within(container).getAllByRole("button", { name: /select/i })[0]);
+    fireEvent.click(screen.getByRole("option", { name: /^hindu$/i }));
+    await waitFor(() => expect(gate(/^save$/i).getAttribute("aria-disabled")).not.toBe("true"));
+    expect(gate(/^save$/i)).toHaveProperty("formNoValidate", true);
   });
 
   it("member edit Work: Save turns green when * fields are already filled", async () => {

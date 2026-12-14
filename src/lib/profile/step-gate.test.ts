@@ -61,6 +61,20 @@ describe("requiredControlsReady", () => {
     root.remove();
   });
 
+  it("names a labelled birth-day select instead of a generic field", () => {
+    const root = form(`<select required aria-label="Birth day"><option value=""></option><option value="1">1</option></select>`);
+    expect(requiredControlsReady(root).reason).toBe("Fill birth day.");
+    root.remove();
+  });
+
+  it("asks for native city by the field name, not a generic city", () => {
+    const root = form(`<select name="native_city" required><option value=""></option><option value="Anekal">Anekal</option></select>`);
+    expect(requiredControlsReady(root).reason).toBe("Fill native city.");
+    root.querySelector("select")!.value = "Anekal";
+    expect(requiredControlsReady(root).ready).toBe(true);
+    root.remove();
+  });
+
   it("names the first empty required field only", () => {
     const root = form(`
       <div class="field-3d"><span class="field-3d-label">Date of birth<span class="field-star">*</span></span>
