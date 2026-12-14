@@ -71,11 +71,12 @@ describe("guided profile creation contract", () => {
 
   it("lets people progress one optional step at a time without hiding the last field", () => {
     expect(form).toContain("disabled={item.id > wizardStep}");
-    // Mobile dock clearance + wizard panel bottom padding keep the last fields reachable.
+    // Last fields stay above the dock; wizard Next sits in document flow, not over hobbies.
     expect(css).toContain("--mobile-dock-clear: calc(4.65rem + env(safe-area-inset-bottom, 0px))");
     expect(css).toContain(".profile-studio .form-3d.is-wizard .wizard-panel.is-current");
-    expect(css).toContain("padding-bottom: 1.25rem");
-    expect(css).toContain("scroll-margin-bottom: 1.5rem");
+    expect(css).toContain("padding-bottom: 1.75rem");
+    expect(css).toContain(".app-main:has(.form-3d)");
+    expect(css).toContain("position: static");
   });
 
   it("accepts birth date parts in any order before forming the final ISO date", () => {

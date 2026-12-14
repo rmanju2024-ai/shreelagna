@@ -1627,8 +1627,13 @@ table { max-width: 100%; }
   color: #7c2d12;
 }
 .profile-studio .form-3d.is-wizard .wizard-panel.is-current {
-  padding-bottom: 1.25rem;
-  scroll-margin-bottom: 1.5rem;
+  padding-bottom: 1.75rem;
+  scroll-margin-bottom: 2rem;
+}
+.form-3d .form-fields > :last-child,
+.form-3d .wizard-panel.is-current .form-fields > :last-child,
+.form-3d .wizard-panel.is-current .album-slots {
+  scroll-margin-bottom: 2rem;
 }
 .profile-wizard-hero { display: flex; align-items: center; gap: 0.8rem; }
 .profile-wizard-hero > span {
@@ -1859,16 +1864,21 @@ table { max-width: 100%; }
   .profile-wizard-steps a,
   .profile-wizard-steps button { flex: 0 0 8.25rem; scroll-snap-align: center; min-height: 44px; }
   .profile-wizard-guide { align-items: flex-start; }
+  .app-main:has(.form-3d),
+  .app-main:has(.profile-studio) {
+    padding-bottom: calc(var(--mobile-dock-clear) + 1.5rem) !important;
+  }
   .profile-wizard-actions {
-    position: sticky;
-    bottom: var(--mobile-dock-clear);
+    position: static;
+    bottom: auto;
     grid-template-columns: minmax(5.5rem, auto) 1fr minmax(5.5rem, auto);
     padding: 0.5rem;
+    margin-top: 0.85rem;
   }
   .profile-wizard-actions.is-start { grid-template-columns: 1fr minmax(5.5rem, auto); }
   .is-wizard .wizard-panel.is-current {
-    padding-bottom: 7.25rem;
-    scroll-margin-bottom: calc(var(--mobile-dock-clear) + 6.5rem);
+    padding-bottom: 1.75rem;
+    scroll-margin-bottom: calc(var(--mobile-dock-clear) + 2rem);
   }
   .profile-wizard-actions button { min-height: 2.75rem; padding-inline: 0.7rem; }
   .profile-readiness { padding: 0.75rem; }
