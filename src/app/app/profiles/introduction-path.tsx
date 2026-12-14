@@ -61,6 +61,12 @@ function IntroTips() {
 
 export type IntroGate = { confirmed: boolean; ready: boolean; reason: string | null };
 
+function waitNote(count: number) {
+  if (count === 0) return "Tick one box to begin, or two if you want a pair.";
+  if (count === 1) return "One way ticked. Confirm, or tick a second box.";
+  return "Two ways ticked. Untick one if you want the third instead.";
+}
+
 export function IntroductionPath({
   profileId,
   userId,
@@ -117,27 +123,40 @@ export function IntroductionPath({
 
   return (
     <div className="intro-path">
-      <p className="mt-3 text-sm text-[var(--muted)]">
-        Choose how this introduction will be told. One is enough. Two is the most. Confirm, then complete
-        only those frames. You can change the mix at any time — including from words alone to video and
-        voice.
+      <p className="intro-path-lead">
+        Tick the boxes. One is enough. Two is the most. Then Confirm.
       </p>
-      <div className="choice-3d-grid intro-choice-grid mt-6" role="group" aria-label="Introduction ways">
+      <p className="intro-path-count" aria-live="polite">
+        <b>{draft.length}</b> of 2 selected
+      </p>
+      <div className="intro-lane-grid" role="group" aria-label="Introduction ways">
         {(["words", "video", "voice"] as const).map((lane) => {
           const on = draft.includes(lane);
-          const blocked = confirmed || (full && !on);
+          const wait = !confirmed && full && !on;
+          const frozen = confirmed;
           return (
-            <label key={lane} className={`choice-3d${blocked && !on ? " is-locked" : ""}${on ? " is-on" : ""}`}>
+            <label
+              key={lane}
+              className={`intro-lane${on ? " is-on" : ""}${wait ? " is-wait" : ""}${frozen ? " is-frozen" : ""}`}
+            >
               <input
                 type="checkbox"
                 name="intro_lane"
                 value={lane}
                 checked={on}
-                disabled={blocked}
+                disabled={frozen || wait}
+                aria-label={LANE_COPY[lane].title}
                 onChange={() => setDraft((current) => toggleIntroLane(current, lane))}
               />
-              <strong>{LANE_COPY[lane].title}</strong>
-              <em>{LANE_COPY[lane].line}</em>
+              <span className="intro-lane-box" aria-hidden>
+                {on ? "✓" : ""}
+              </span>
+              <span className="intro-lane-copy">
+                <strong>{LANE_COPY[lane].title}</strong>
+                <em>{LANE_COPY[lane].line}</em>
+                {wait ? <small>Untick one to choose this</small> : null}
+                {on ? <small>Ticked</small> : null}
+              </span>
             </label>
           );
         })}
@@ -145,9 +164,7 @@ export function IntroductionPath({
       <p className="intro-choice-note">
         {confirmed
           ? `Introduction in ${draft.map((lane) => LANE_COPY[lane].title.toLowerCase()).join(" and ")}.`
-          : full
-            ? "Two ways selected. Clear one to pick another."
-            : "Select at least one way, at most two."}
+          : waitNote(draft.length)}
       </p>
       <div className="intro-path-confirm">
         {confirmed ? (
