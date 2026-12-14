@@ -76,7 +76,7 @@ export function PlaceBlock({
           ))}
         </Select3d>
         {!india ? (
-          <p className="mt-2 text-sm font-normal text-[var(--muted)]">
+          <p className="atelier-lede">
             Add town or region in About, if you wish.
           </p>
         ) : null}

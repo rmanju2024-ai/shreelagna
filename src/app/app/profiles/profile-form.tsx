@@ -340,12 +340,12 @@ export function ProfileForm({
       {values?.member_code ? <input type="hidden" name="member_code" value={values.member_code} /> : null}
       {activeSection ? <input type="hidden" name="section" value={activeSection} /> : null}
       {values?.member_code ? (
-        <p className="rounded-xl border border-[var(--gold)]/40 bg-[#fff8ef] px-4 py-3 text-sm">
-          Profile <strong className="tracking-wider">{values.member_code}</strong>
+        <p className="atelier-seal">
+          Profile <strong>{values.member_code}</strong>
         </p>
       ) : null}
       {error && !/family within 600/i.test(error) ? (
-        <p className="rounded-xl border border-red-200 bg-white px-4 py-3 text-sm text-red-800">
+        <p className="atelier-alert">
           {error}
         </p>
       ) : null}
@@ -389,7 +389,7 @@ export function ProfileForm({
           </span>
         </h2>
         <div className="gold-ornament" />
-        <p className="mt-3 text-sm text-[var(--muted)]">
+        <p className="atelier-lede">
           Up to {MAX_PHOTOS_PER_PROFILE} photos. A face photo is required before the next page.
         </p>
         {values?.id && userId ? (
@@ -424,7 +424,7 @@ export function ProfileForm({
           </div>
         )}
         {photoError ? (
-          <p className="mt-3 rounded-xl border border-red-200 bg-white px-4 py-3 text-sm text-red-800">
+          <p className="atelier-alert">
             {photoError}
           </p>
         ) : null}
@@ -454,7 +454,7 @@ export function ProfileForm({
           {another ? "Who is this next profile for?" : "Who is creating this profile?"}
         </h2>
         <div className="gold-ornament" />
-        <p className="mt-3 text-sm text-[var(--muted)]">
+        <p className="atelier-lede">
           {another
             ? "This is a new bride or groom on the same login. It does not replace the profile you already have. Pick bride or groom clearly, and use a different confirmed mobile."
             : "Self means the bride or groom is writing. Family means a parent, sister, brother, or guardian is writing on their behalf."}
@@ -507,7 +507,7 @@ export function ProfileForm({
           </div>
         ) : null}
         {needsFamilyConsent ? (
-          <label className="mt-5 flex items-start gap-3 text-sm">
+          <label className="atelier-consent">
             <input className="mt-0.5 size-4 shrink-0" type="checkbox" name="family_consent" value="confirmed" required />
             <span>I have the adult bride or groom’s permission to share their details and manage this profile on their behalf.</span>
           </label>
@@ -757,7 +757,7 @@ export function ProfileForm({
             {samePlace ? (
               <div className="place-block form-span-all">
                 <p className="place-block-title">Current residence</p>
-                <p className="form-span-all m-0 text-sm text-[var(--muted)]">
+                <p className="form-span-all atelier-lede is-tight">
                   Matches native place.
                 </p>
                 <input type="hidden" name="current_country" value={nativeCountry} />
@@ -1054,7 +1054,7 @@ export function ProfileForm({
           </Field>
         </div>
         <OptionalSetupDetails wizard={wizard} label="Kundali details">
-          <p className="mt-2 text-sm text-[var(--muted)]">
+          <p className="atelier-lede">
             Date of birth alone is not enough for Kundali. Add time of birth, Rashi and Nakshatra here to unlock Kundali matching. Leave blank if you do not know yet.
           </p>
           <div className="form-fields mt-4">
@@ -1207,7 +1207,7 @@ export function ProfileForm({
         <h2 className="form-3d-title">Family background</h2>
         <div className="gold-ornament" />
         <OptionalSetupDetails wizard={wizard} label="Family details">
-        <p className="mt-3 text-sm text-[var(--muted)]">
+        <p className="atelier-lede">
           Say as much as you wish — brothers, sisters, what parents do, and where the family lives.
         </p>
         <div className="form-fields is-dense mt-4">
@@ -1327,7 +1327,7 @@ export function ProfileForm({
         <p className="form-3d-kicker">Partner preference</p>
         <h2 className="form-3d-title">Partner preference</h2>
         <div className="gold-ornament" />
-        <p className="mt-3 text-sm text-[var(--muted)]">
+        <p className="atelier-lede">
           {wizard
             ? "Keep the defaults and save now, or choose what matters to you. You can change this later."
             : "Set the preferences that matter to you."}
@@ -1564,7 +1564,7 @@ export function ProfileForm({
       {!wizard || wizardStep === lastWizardStep ? (
         <div className="form-3d-actions">
           {error ? (
-            <p className="w-full rounded-xl border border-red-200 bg-white px-4 py-3 text-sm text-red-800">
+            <p className="atelier-alert w-full">
               {error}
             </p>
           ) : null}

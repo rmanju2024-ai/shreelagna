@@ -168,8 +168,8 @@ export function PhotoManager({
       <MediaBusy label={busy ? note || "Please wait…" : null} />
       {compact ? null : (
         <>
-          <h2 className="font-[family-name:var(--font-display)] text-2xl">Photographs</h2>
-          <p className="mt-1 text-sm text-[var(--muted)]">
+          <h2 className="form-3d-title">Photographs</h2>
+          <p className="atelier-lede">
             One clear photograph is enough. More pictures are optional.
           </p>
         </>
@@ -183,7 +183,7 @@ export function PhotoManager({
               alt=""
               className="aspect-[3/4] w-full object-cover"
             />
-            {p.status === "rejected" ? <p className="px-3 pt-3 text-sm font-medium text-[#6f1d1b]">Not accepted. Replace this photo.</p> : null}
+            {p.status === "rejected" ? <p className="atelier-alert px-3">Not accepted. Replace this photo.</p> : null}
             <button
               type="button"
               className={`${btnGhost} m-3 w-[calc(100%-1.5rem)]`}
@@ -228,7 +228,7 @@ export function PhotoManager({
             <span className="font-[family-name:var(--font-display)] text-xl">
               {busy ? "Saving…" : dropOver ? "Release to add" : "Drop a photo"}
             </span>
-            <span className="mt-2 text-sm text-[var(--muted)]">or choose a file · JPEG, PNG, WebP</span>
+            <span className="atelier-lede">or choose a file · JPEG, PNG, WebP</span>
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -239,7 +239,7 @@ export function PhotoManager({
           </label>
         ) : null}
       </div>
-      {error ? <p className="mt-3 text-sm text-red-800">{error}</p> : null}
+      {error ? <p className="atelier-alert">{error}</p> : null}
     </div>
   );
 }

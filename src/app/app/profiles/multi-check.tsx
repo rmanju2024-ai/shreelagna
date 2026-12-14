@@ -113,7 +113,7 @@ export function PrefPlaceChecks({
             ))}
           </div>
         ) : (
-          <p className="mt-2 text-sm text-[var(--muted)]">Tick one or more states first, then cities will appear.</p>
+          <p className="atelier-lede">Tick one or more states first, then cities will appear.</p>
         )}
       </div>
     </>

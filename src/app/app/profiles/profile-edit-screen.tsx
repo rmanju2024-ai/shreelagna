@@ -70,13 +70,13 @@ export async function ProfileEditScreen({
         <BackToMyProfile href={cancelHref} />
       )}
       <div className="page-head-panel atelier">
-        <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent)]">
+        <p className="atelier-kicker">
           {staffEdit ? "Desk edit" : "Edit profile"}
           {memberCode ? ` · ${memberCode}` : ""}
         </p>
         <h1 className="mt-2 font-[family-name:var(--font-british)] text-4xl">{headingName}</h1>
         {saved ? (
-          <p className="mt-3 text-sm font-medium text-emerald-800">
+          <p className="atelier-ok">
             Saved.
           </p>
         ) : null}
@@ -113,7 +113,7 @@ export async function ProfileEditScreen({
               </span>
             </h2>
             <div className="gold-ornament" />
-            <p className="mt-3 text-sm text-[var(--muted)]">
+            <p className="atelier-lede">
               Up to {MAX_PHOTOS_PER_PROFILE} photos. First slot is the main face photo. A photo saves as soon as you pick it.
             </p>
             <div className="mt-4">

@@ -95,9 +95,9 @@ export function IntroductionEditor({
         onGate={onGate}
       />
       {error ? (
-        <p className="mt-4 rounded-xl border border-red-200 bg-white px-4 py-3 text-sm text-red-800">{error}</p>
+        <p className="atelier-alert">{error}</p>
       ) : null}
-      {storedMessage ? <p className="mt-3 text-sm font-medium text-emerald-700">{storedMessage}</p> : null}
+      {storedMessage ? <p className="atelier-ok">{storedMessage}</p> : null}
       {!gate.ready && gate.reason ? (
         <p className="form-3d-hint" role="status">
           {gate.reason}

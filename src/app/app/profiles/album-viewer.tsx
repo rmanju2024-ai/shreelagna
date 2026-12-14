@@ -331,7 +331,7 @@ export function AlbumViewer({
           })}
         </div>
         {note ? <p className="media-progress" role="status">{note}</p> : null}
-        {error ? <p className="mt-2 text-sm text-red-800">{error}</p> : null}
+        {error ? <p className="atelier-alert">{error}</p> : null}
         {mounted && lit && current
           ? createPortal(
               <div className="media-lightbox" role="dialog" aria-modal="true" aria-label="Photo">
@@ -413,7 +413,7 @@ export function AlbumViewer({
           <p>No photos yet</p>
         </div>
       )}
-      {error ? <p className="mt-2 text-sm text-red-800">{error}</p> : null}
+      {error ? <p className="atelier-alert">{error}</p> : null}
       {mounted && lit && current
         ? createPortal(
             <div className="media-lightbox" role="dialog" aria-modal="true" aria-label="Photo">

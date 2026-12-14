@@ -90,7 +90,7 @@ export default async function NewProfilePage({
           {draftId ? <PinDraftUrl draftId={draftId} /> : null}
           {listed.length === 0 ? <FirstProfileGate from={firstProfileFrom(from)} /> : null}
           <div className="page-head-panel atelier">
-            <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent)]">
+            <p className="atelier-kicker">
               {draftId ? "Continue profile" : "Create profile"}
               {typeof draftValues?.member_code === "string" && draftValues.member_code
                 ? ` · ${draftValues.member_code}`
@@ -100,15 +100,15 @@ export default async function NewProfilePage({
             {isStarterProfileName(
               typeof draftValues?.subject_full_name === "string" ? draftValues.subject_full_name : "",
             ) ? (
-              <p className="mt-2 text-sm text-[var(--muted)]">
+              <p className="atelier-lede">
                 Name is taken from your sign-in. You can change it on Personal.
               </p>
             ) : null}
             {saved ? (
-              <p className="mt-3 text-sm font-medium text-emerald-800">Saved. You can leave and come back.</p>
+              <p className="atelier-ok">Saved. You can leave and come back.</p>
             ) : null}
             {draftStartError ? (
-              <p className="mt-3 text-sm text-red-800">{draftStartError}</p>
+              <p className="atelier-alert">{draftStartError}</p>
             ) : null}
           </div>
           <div className="profile-studio mt-8">

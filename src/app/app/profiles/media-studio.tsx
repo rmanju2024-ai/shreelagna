@@ -778,7 +778,7 @@ export function IntroStudio({
             ) : null}
           </div>
         ) : editable ? (
-          <div className="voice-row text-sm text-[var(--muted)]">
+          <div className="voice-row">
             {recording ? (
               <>
                 <p className="font-[family-name:var(--font-display)] text-lg text-[var(--ink)] tabular-nums">
