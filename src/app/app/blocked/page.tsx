@@ -82,7 +82,7 @@ export default async function BlockedProfilesPage({ searchParams }: { searchPara
             })}
           </ul>
         ) : failed ? null : (
-          <p className="gz-state-card">You have not blocked anyone. Learn how to block or report a member in the <Link href="/app/safety">Safety centre</Link>.</p>
+          <div className="gz-state-card"><p>You have not blocked anyone. Learn how to block or report a member in the <Link href="/app/safety">Safety centre</Link>.</p></div>
         )}
       </div>
     </PageShell>

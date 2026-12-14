@@ -404,6 +404,14 @@ export function BrowseClient({
     if (filterPage || startOnFilter) setFilterOpen(true);
   }, [filterPage, startOnFilter]);
 
+  // Applying a filter navigates to new results; close the panel so they are shown.
+  const resultsKey = fullResults && !filterPage ? `${initialView}|${filterHref(initialFilters)}` : "";
+  const [shownResultsKey, setShownResultsKey] = useState(resultsKey);
+  if (shownResultsKey !== resultsKey) {
+    setShownResultsKey(resultsKey);
+    if (resultsKey) setFilterOpen(false);
+  }
+
   const houseCount = feedInfo?.sampled ?? notesFor(catalog, lists.custom).length;
   const currentView = ALL_VIEWS.find((item) => item.id === initialView) ?? ALL_VIEWS[0];
   const resultsView = ALL_VIEWS.find((item) => item.id === resultsTab) ?? currentView;

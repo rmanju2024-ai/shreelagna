@@ -36,6 +36,34 @@ export default async function ProfilePage({
   const db = house ? (createServiceClient() ?? supabase) : supabase;
   const showForm = Boolean(query.error) || query.edit === "1";
 
+  if (!showForm) {
+    const peekRes = await db.from("profiles").select("id, created_by, status").eq("id", id).maybeSingle();
+    if (peekRes.error) throw new Error("Couldn't open this profile just now. Try again.");
+    let peek = peekRes.data;
+    if (!peek && /^(SL\d{6,}|MC-[A-Z]{2}-[FMX]-\d{6,8})$/i.test(id)) {
+      const byCode = await db.from("profiles").select("id, created_by, status").eq("member_code", id.toUpperCase()).maybeSingle();
+      if (byCode.error) throw new Error("Couldn't open this profile just now. Try again.");
+      peek = byCode.data;
+    }
+    if (peek && peek.created_by === me.id && house) {
+      await parkHouseProfiles(db, me.id, me.role);
+      redirect("/");
+    }
+    if (peek && peek.created_by === me.id) {
+      const locked = matchingToolsLocked(peek.status);
+      const { BrowseProfileView } = await import("@/app/browse/browse-profile-view");
+      return (
+        <PageShell full>
+          <BrowseProfileView
+            params={Promise.resolve({ id: String(peek.id) })}
+            searchParams={Promise.resolve({})}
+            editHref={locked ? undefined : `/app/profiles/${peek.id}?edit=1`}
+          />
+        </PageShell>
+      );
+    }
+  }
+
   const [profileJoin, media] = await Promise.all([
     db
       .from("profiles")
