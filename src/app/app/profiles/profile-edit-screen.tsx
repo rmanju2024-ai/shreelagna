@@ -19,7 +19,8 @@ import { watermarkLine } from "@/lib/brand";
 import { MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 import { displayFirstName } from "@/lib/profile/options";
 import { shownProfileName } from "@/lib/profile/draft-name";
-import { StudioTabRail, studioTabClass, studioTabId } from "@/app/app/profiles/profile-studio";
+import { StudioTabRail } from "@/app/app/profiles/profile-studio";
+import { studioTabClass, studioTabId } from "@/lib/profile/studio-tabs";
 
 const EDIT_TABS = PROFILE_SECTION_NAV;
 
