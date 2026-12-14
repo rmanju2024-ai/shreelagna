@@ -402,7 +402,7 @@ export function AlbumViewer({
           <figure className={`album-stage${extraGated ? " is-gated" : ""}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={`${publicBase}${current.storage_path}`}
+              src={photoSrc(current) || undefined}
               alt=""
               role={extraGated ? undefined : "button"}
               tabIndex={extraGated ? undefined : 0}
@@ -459,7 +459,7 @@ export function AlbumViewer({
                   ‹
                 </button>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`${publicBase}${current.storage_path}`} alt="" />
+                <img src={photoSrc(current) || undefined} alt="" />
                 <button type="button" className="media-lightbox-side is-next" onClick={() => go(1)} aria-label="Next">
                   ›
                 </button>
