@@ -91,7 +91,7 @@ export function ProfileDeleteControl({
     }
   }, [staff, deskPending, submitted, deskState]);
 
-  const error = staff && !deskPending && deskState.error ? deskState.error : "";
+  const error = staff && !deskPending && !deskState.ok ? deskState.error : "";
 
   const dialog = open ? (
     <div className="profile-delete-layer" role="presentation" onMouseDown={close}>

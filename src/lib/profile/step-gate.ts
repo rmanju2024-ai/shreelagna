@@ -75,7 +75,9 @@ function controlCaption(el: HTMLElement): string {
   return named || "this field";
 }
 
-export function firstRequiredReason(el: HTMLElement): string {
+export function firstRequiredReason(
+  el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement,
+): string {
   if (el instanceof HTMLInputElement && el.type === "radio") return `Choose ${controlCaption(el)}.`;
   if (el instanceof HTMLInputElement && el.type === "checkbox") return `Tick ${controlCaption(el)}.`;
   if (el.name === "subject_mobile" && el.value.trim()) return "Enter a 10-digit mobile.";
