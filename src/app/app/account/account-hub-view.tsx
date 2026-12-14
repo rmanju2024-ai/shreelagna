@@ -80,7 +80,7 @@ export function AccountHubView({
               </header>
               <ul className="account-hub-list">
                 {group.items.map((item) => {
-                  const mark = item.href === "/about?tab=requests" ? unreadLabel(openRequests) : "";
+                  const mark = item.href === "/app/help?tab=requests" ? unreadLabel(openRequests) : "";
                   return (
                     <li key={item.href}>
                       <Link href={item.href} prefetch className={`account-hub-row${mark ? " has-badge" : ""}`}>

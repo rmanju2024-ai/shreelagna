@@ -26,8 +26,8 @@ function parseTab(raw: string | null): Tab {
   return "about";
 }
 
-function tabHref(tab: Tab) {
-  return tab === "about" ? "/about" : `/about?tab=${tab}`;
+function tabHref(tab: Tab, base = "/about") {
+  return tab === "about" ? base : `${base}?tab=${tab}`;
 }
 
 function TabBar({
@@ -129,11 +129,13 @@ function RequestsContent({
   requests,
   desk,
   requestsError,
+  basePath,
 }: {
   user: boolean;
   requests: MemberSupportRequest[];
   desk: boolean;
   requestsError: boolean;
+  basePath: string;
 }) {
   if (desk) {
     return (
@@ -155,12 +157,12 @@ function RequestsContent({
           <h2>Your requests</h2>
           <p>Sign in to track requests sent from your account. Guest requests are handled using the contact details provided.</p>
           <div className="public-cta">
-            <GoogleSignIn label="Continue with Google" tone="ivory" mark="google" next={tabHref("requests")} />
+            <GoogleSignIn label="Continue with Google" tone="ivory" mark="google" next={tabHref("requests", basePath)} />
           </div>
         </section>
       )}
       <p className="faq-footer">
-        <Link href={tabHref("help")} className={btnGhost} scroll={false}>
+        <Link href={tabHref("help", basePath)} className={btnGhost} scroll={false}>
           Contact support
         </Link>
         {user ? " For an older request that isn’t listed, mention it when you contact us." : null}
@@ -175,12 +177,14 @@ function HelpContent({
   topic,
   contactDefaults,
   profileLabel,
+  basePath,
 }: {
   user: boolean;
   desk: boolean;
   topic: ReturnType<typeof contactTopic>;
   contactDefaults?: { name?: string; email?: string };
   profileLabel?: string | null;
+  basePath: string;
 }) {
   return (
     <div className={`${cardClass} help-genz-form-card help-centre-card`}>
@@ -194,7 +198,7 @@ function HelpContent({
         </div>
         <Link
           className={btnGhost}
-          href={desk ? "/desk/tickets?status=all" : tabHref("requests")}
+          href={desk ? "/desk/tickets?status=all" : tabHref("requests", basePath)}
           scroll={desk ? undefined : false}
         >
           {desk ? "Open Desk tickets" : "Track a request"}
@@ -212,7 +216,7 @@ function HelpContent({
         />
       )}
       <p className="help-genz-legal help-centre-links">
-        <Link href={tabHref("faq")} scroll={false}>
+        <Link href={tabHref("faq", basePath)} scroll={false}>
           FAQs
         </Link>{" "}
         · <Link href="/privacy">Privacy Policy</Link> · <Link href="/terms">Terms</Link> ·{" "}
@@ -231,6 +235,7 @@ export function AboutHelpTabs({
   requestsError = false,
   contactDefaults,
   profileLabel = null,
+  basePath = "/about",
 }: {
   user: boolean;
   desk?: boolean;
@@ -238,6 +243,7 @@ export function AboutHelpTabs({
   requestsError?: boolean;
   contactDefaults?: { name?: string; email?: string };
   profileLabel?: string | null;
+  basePath?: string;
 }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -245,7 +251,7 @@ export function AboutHelpTabs({
 
   const switchTab = (t: Tab) => {
     if (t === tab) return;
-    router.replace(tabHref(t), { scroll: false });
+    router.replace(tabHref(t, basePath), { scroll: false });
   };
 
   return (
@@ -274,11 +280,12 @@ export function AboutHelpTabs({
               topic={contactTopic(params.get("topic"))}
               contactDefaults={contactDefaults}
               profileLabel={profileLabel}
+              basePath={basePath}
             />
           ) : id === "requests" ? (
-            <RequestsContent user={user} requests={requests} desk={desk} requestsError={requestsError} />
+            <RequestsContent user={user} requests={requests} desk={desk} requestsError={requestsError} basePath={basePath} />
           ) : (
-            <FaqList showSupportLinks={!desk} />
+            <FaqList showSupportLinks={!desk} basePath={basePath} />
           )}
         </div>
       ))}

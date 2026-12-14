@@ -178,8 +178,7 @@ describe("Discover feed", () => {
     expect(screen.queryByRole("link", { name: /back to discover/i })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^apply$/i }));
     expect(routerMocks.push).toHaveBeenCalled();
-    expect(String(routerMocks.push.mock.calls[0]?.[0])).toContain("/browse?");
-    expect(String(routerMocks.push.mock.calls[0]?.[0])).toContain("all=1");
+    expect(String(routerMocks.push.mock.calls[0]?.[0])).toBe("/browse?all=1&view=custom");
   });
 
   it("dedicated filter route switches categories without remounting Discover", () => {

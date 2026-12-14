@@ -125,6 +125,15 @@ export function namedBrowseFilter(name: string, filters: BrowseFilters, id?: str
   return { id: id || crypto.randomUUID(), name: label, ...filters };
 }
 
+/** Apply lands on the live Discover route so /browse/results is not intercepted as a profile id. */
+export function discoverApplyHref(filters: BrowseFilters): string {
+  const params = new URLSearchParams({ all: "1", view: "custom" });
+  for (const [key, value] of Object.entries(browseFilterQuery(filters))) {
+    params.set(key, value);
+  }
+  return `/browse?${params.toString()}`;
+}
+
 export function browseFilterQuery(filters: BrowseFilters): Record<string, string> {
   const query: Record<string, string> = {};
   if (filters.q.trim()) query.q = filters.q.trim();

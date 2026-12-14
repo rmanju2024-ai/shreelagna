@@ -9,10 +9,10 @@ describe("account hub", () => {
     expect(hrefs).not.toContain("/app/chat");
     expect(hrefs).toContain("/app/settings");
     expect(hrefs).toContain("/app/plans");
-    expect(hrefs).toContain("/contact");
-    expect(hrefs).toContain("/about?tab=requests");
+    expect(hrefs).toContain("/app/help?tab=help");
+    expect(hrefs).toContain("/app/help?tab=requests");
     expect(hrefs).toContain("/app/settings/closing");
-    expect(hrefs).toContain("/about?tab=faq");
+    expect(hrefs).toContain("/app/help?tab=faq");
   });
 
   it("hides matching and safety tools from the hub after Marriage fixed or Closed", () => {
@@ -22,7 +22,7 @@ describe("account hub", () => {
       expect(hrefs, status).toContain("/app/settings");
       expect(hrefs, status).toContain("/app/plans");
       expect(hrefs, status).toContain("/app/settings/closing");
-      expect(hrefs, status).toContain("/contact");
+      expect(hrefs, status).toContain("/app/help?tab=help");
       expect(hrefs, status).not.toContain("/app/shortlist");
       expect(hrefs, status).not.toContain("/app/blocked");
       expect(hrefs, status).not.toContain("/app/safety");
@@ -37,7 +37,7 @@ describe("account hub", () => {
   });
 
   it("keeps the dock on Account in its member pages without taking over other sections", () => {
-    for (const path of ["/app", "/app/account", "/app/profiles/abc", "/app/settings/closing", "/app/shortlist", "/app/blocked", "/app/safety", "/app/verification", "/app/plans"]) {
+    for (const path of ["/app", "/app/account", "/app/help", "/app/profiles/abc", "/app/settings/closing", "/app/shortlist", "/app/blocked", "/app/safety", "/app/verification", "/app/plans"]) {
       expect(isAccountSection(path), path).toBe(true);
     }
     for (const path of ["/", "/app/chat/a", "/app/interests", "/app/alerts", "/browse", "/app/safety-other", "/desk/plans", "/about"]) {

@@ -109,7 +109,7 @@ describe("signed-in Home", () => {
     ).toMatch(/Test\s+[—-]\s+TM1/);
     expect(notices.getByText("Closed")).toBeTruthy();
     expect(notices.getByText(/Staff closed this profile/i)).toBeTruthy();
-    expect(notices.getByRole("link", { name: "Help & support" }).getAttribute("href")).toBe("/about?tab=help");
+    expect(notices.getByRole("link", { name: "Help & support" }).getAttribute("href")).toBe("/app/help?tab=help");
     expect(notices.queryByRole("link", { name: "Open profile" })).toBeNull();
     expect(notices.queryByRole("link", { name: "Finish now" })).toBeNull();
   });

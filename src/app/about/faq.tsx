@@ -23,7 +23,7 @@ const topics: { title: string; answers: Answer[] }[] = [
       {
         q: "Do I need WhatsApp to sign in?",
         a: "No. Sign in with a Google account. WhatsApp is used to send a code to confirm your mobile; the code is not sent by SMS. If you cannot receive it, contact Help.",
-        link: { href: "/about?tab=help", label: "Get help with mobile confirmation" },
+        link: { href: "?tab=help", label: "Get help with mobile confirmation" },
       },
     ],
   },
@@ -91,7 +91,13 @@ const topics: { title: string; answers: Answer[] }[] = [
   },
 ];
 
-export function FaqList({ showSupportLinks = true }: { showSupportLinks?: boolean }) {
+export function FaqList({
+  showSupportLinks = true,
+  basePath = "/about",
+}: {
+  showSupportLinks?: boolean;
+  basePath?: string;
+}) {
   return (
     <section className="faq-block" id="faq" aria-labelledby="faq-title">
       <h2 id="faq-title">FAQs</h2>
@@ -114,8 +120,8 @@ export function FaqList({ showSupportLinks = true }: { showSupportLinks?: boolea
       ))}
       {showSupportLinks ? (
         <p className="faq-footer">
-          Something else? <Link href="/about?tab=help" scroll={false}>Contact Help</Link> or follow up under{" "}
-          <Link href="/about?tab=requests" scroll={false}>Your requests</Link>.
+          Something else? <Link href={`${basePath}?tab=help`} scroll={false}>Contact Help</Link> or follow up under{" "}
+          <Link href={`${basePath}?tab=requests`} scroll={false}>Your requests</Link>.
         </p>
       ) : null}
     </section>

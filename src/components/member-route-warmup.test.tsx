@@ -26,6 +26,7 @@ describe("MemberRouteWarmup", () => {
     expect(prefetch).toHaveBeenCalledWith("/app/chat");
     expect(prefetch).toHaveBeenCalledWith("/app/alerts");
     expect(prefetch).toHaveBeenCalledWith("/app/account");
+    expect(prefetch).toHaveBeenCalledWith("/app/help");
   });
 
   it("stays quiet when signed out", () => {

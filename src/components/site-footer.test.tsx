@@ -66,7 +66,10 @@ describe("site footer", () => {
     expect(footer.queryByRole("link", { name: "Inbox" })).toBeNull();
     expect(footer.queryByRole("link", { name: "Account" })).toBeNull();
     if (role === "member") {
-      expect(footer.getByRole("link", { name: "Your Requests" }).getAttribute("href")).toBe("/about?tab=requests");
+      expect(footer.getByRole("link", { name: "About" }).getAttribute("href")).toBe("/app/help");
+      expect(footer.getByRole("link", { name: "FAQs" }).getAttribute("href")).toBe("/app/help?tab=faq");
+      expect(footer.getByRole("link", { name: "Contact support" }).getAttribute("href")).toBe("/app/help?tab=help");
+      expect(footer.getByRole("link", { name: "Your Requests" }).getAttribute("href")).toBe("/app/help?tab=requests");
       expect(footer.queryByRole("link", { name: "Desk Tickets" })).toBeNull();
     } else {
       expect(footer.queryByRole("link", { name: "Your Requests" })).toBeNull();
@@ -83,6 +86,6 @@ describe("site footer", () => {
 
     expect(footer.queryByRole("link", { name: "Inbox" })).toBeNull();
     expect(footer.queryByRole("link", { name: "Account" })).toBeNull();
-    expect(footer.getByRole("link", { name: "Your Requests" })).toBeTruthy();
+    expect(footer.getByRole("link", { name: "Your Requests" }).getAttribute("href")).toBe("/app/help?tab=requests");
   });
 });

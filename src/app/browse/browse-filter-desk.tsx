@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState, useTransition } from "react";
-import { EMPTY_BROWSE_FILTERS, type BrowseFilters } from "@/lib/match/browse-filters";
+import { discoverApplyHref, EMPTY_BROWSE_FILTERS, type BrowseFilters } from "@/lib/match/browse-filters";
 import { enrichFormLists, listsFromSeed } from "@/lib/profile/form-lists-seed";
 import { preferThenList } from "@/lib/profile/form-lists";
 import { useSafeRouter } from "@/lib/nav/safe-router";
@@ -150,6 +150,15 @@ export function BrowseFilterDesk({
           event.preventDefault();
           setAgeError(true);
           event.currentTarget.querySelector<HTMLInputElement>("[name=age_max]")?.focus();
+          return;
+        }
+        if (discover) {
+          event.preventDefault();
+          const href = discoverApplyHref(draft);
+          startTransition(() => {
+            if (router) router.push(href);
+            else window.location.assign(href);
+          });
           return;
         }
         if (searchAction) {

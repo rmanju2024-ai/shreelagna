@@ -83,6 +83,16 @@ describe("laptop primary navigation", () => {
     expect(account.getAttribute("href")).toBe("/app/account");
   });
 
+  it("sends signed-in members to in-app Help from More", () => {
+    render(
+      <InstallAppRoot>
+        <HeaderNav overlay={false} user staff={false} />
+      </InstallAppRoot>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /more/i }));
+    expect(screen.getByRole("menuitem", { name: "About & Help" }).getAttribute("href")).toBe("/app/help");
+  });
+
   it("opens More as a desktop flyout with About and Sign out", () => {
     render(
       <InstallAppRoot>
@@ -92,7 +102,7 @@ describe("laptop primary navigation", () => {
     fireEvent.click(screen.getByRole("button", { name: /more/i }));
     const menu = screen.getByRole("menu");
     expect(menu.className).not.toContain("is-mobile-sheet");
-    expect(screen.getByRole("menuitem", { name: "About & Help" }).getAttribute("href")).toBe("/about");
+    expect(screen.getByRole("menuitem", { name: "About & Help" }).getAttribute("href")).toBe("/app/help");
     expect(screen.getByRole("link", { name: "Desk" }).getAttribute("href")).toBe("/desk");
     expect(screen.queryByRole("menuitem", { name: "Desk" })).toBeNull();
     expect(screen.getByText("Sign out")).toBeTruthy();

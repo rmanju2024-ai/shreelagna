@@ -144,6 +144,14 @@ it("does not treat a failed second batch as the full result", async () => {
     expect(parseDiscoverPage("2z")).toBe(1);
   });
 
+  it("still lists a page when the database total and row count disagree", async () => {
+    const rpc = vi.fn(async () => ({ data: { rows: rows.slice(0, 10), page: 3, total: 2 }, error: null }));
+    await expect(loadDiscoverCustom(rpc, "me", EMPTY_BROWSE_FILTERS, 1)).resolves.toMatchObject({
+      rows: rows.slice(0, 10),
+      info: { pageSize: 10 },
+    });
+  });
+
   it("sends empty advanced filters as {} so discover_page skips facets", async () => {
     const rpc = vi.fn(async () => ({ data: { rows: rows.slice(0, 1), page: 1, total: 1 }, error: null }));
     expect(await loadDiscoverCustom(rpc, "me", EMPTY_BROWSE_FILTERS, 1)).toEqual({

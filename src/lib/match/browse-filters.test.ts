@@ -3,6 +3,7 @@ import {
   browseFilterQuery,
   browseFiltersActive,
   browseFilterSummary,
+  discoverApplyHref,
   discoverFiltersPayload,
   EMPTY_BROWSE_FILTERS,
   namedBrowseFilter,
@@ -94,6 +95,10 @@ describe("browse filters", () => {
       ...EMPTY_BROWSE_FILTERS,
       city: ["Mysuru"],
     });
+    expect(discoverApplyHref(EMPTY_BROWSE_FILTERS)).toBe("/browse?all=1&view=custom");
+    expect(discoverApplyHref(parseBrowseFilters({ city: "Mysuru", age_min: "25" }))).toBe(
+      "/browse?all=1&view=custom&age_min=25&city=Mysuru",
+    );
   });
 
   it("names a custom filter and round-trips saved JSON", () => {

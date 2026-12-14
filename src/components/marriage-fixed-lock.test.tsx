@@ -10,7 +10,7 @@ describe("ListingLockPanel", () => {
   it("sends Closed profiles to Help & support", () => {
     render(<ListingLockPanel kind="closed" surface="interests" />);
     expect(screen.getByRole("heading", { name: "Closed" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Help & support/i }).getAttribute("href")).toBe("/about?tab=help");
+    expect(screen.getByRole("link", { name: /Help & support/i }).getAttribute("href")).toBe("/app/help?tab=help");
     expect(screen.getByRole("link", { name: /Back to Home/i }).getAttribute("href")).toBe("/app");
     expect(screen.queryByRole("link", { name: /^Account$/ })).toBeNull();
   });
@@ -25,6 +25,6 @@ describe("ListingLockPanel", () => {
   it("maps a banned status through the deprecated MarriageFixedLock wrapper", () => {
     render(<MarriageFixedLock surface="safety" status="banned" />);
     expect(screen.getByRole("heading", { name: "Closed" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Help & support/i }).getAttribute("href")).toBe("/about?tab=help");
+    expect(screen.getByRole("link", { name: /Help & support/i }).getAttribute("href")).toBe("/app/help?tab=help");
   });
 });

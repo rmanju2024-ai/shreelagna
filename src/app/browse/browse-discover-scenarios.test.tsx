@@ -233,9 +233,7 @@ describe("Discover happy path", () => {
     });
     fireEvent.submit(screen.getByRole("button", { name: "Apply" }).closest("form")!);
     expect(routerMocks.push).toHaveBeenCalled();
-    expect(String(routerMocks.push.mock.calls[0]?.[0])).toContain("/browse?");
-    expect(String(routerMocks.push.mock.calls[0]?.[0])).toContain("view=custom");
-    expect(String(routerMocks.push.mock.calls[0]?.[0])).toContain("all=1");
+    expect(String(routerMocks.push.mock.calls[0]?.[0])).toBe("/browse?all=1&view=custom");
   });
 
   it("results card carries returnTo so Back restores the exact page", () => {

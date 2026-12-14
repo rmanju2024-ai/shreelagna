@@ -49,7 +49,7 @@ export function ContactForm({
           <p className="help-genz-success">
             Message received.{" "}
             {state.tracked
-              ? <>Track it under <Link href="/about?tab=requests" className="underline">Your requests</Link>.</>
+              ? <>Track it under <Link href="/app/help?tab=requests" className="underline">Your requests</Link>.</>
               : "Staff can reply using the contact details you provided. Guest messages don’t appear in Your requests."}
           </p>
         ) : null}

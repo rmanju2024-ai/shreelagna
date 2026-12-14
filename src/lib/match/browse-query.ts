@@ -66,11 +66,9 @@ export async function loadDiscoverCustom(
   const total = result?.total;
   if (error || !Array.isArray(rows) || !rows.every(isDiscoverRow)
     || typeof total !== "number" || !Number.isSafeInteger(total) || total < 0) return null;
-  const info = discoverPageInfo(total, page);
-  if (result?.page !== info.page || rows.length !== Math.max(0, Math.min(info.pageSize, total - (info.page - 1) * info.pageSize))) {
-    return null;
-  }
-  return { rows, info };
+  const listed = rows.slice(0, DISCOVER_PAGE_SIZE);
+  const safeTotal = Math.max(total, listed.length);
+  return { rows: listed, info: discoverPageInfo(safeTotal, page) };
 }
 
 /** One bounded sample for the feed; all eligible batches for app-ranked View all. */

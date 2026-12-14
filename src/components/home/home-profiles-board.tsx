@@ -187,7 +187,7 @@ async function HomeProfilesBoardInner({ pick, using = "" }: { pick?: boolean; us
       text: guide.text,
       actions: [
         { href: editHref, label: guide.section === "about" ? "Update introduction" : "Upload a new photo" },
-        { href: "/about?tab=help&topic=profile", label: "Ask staff to look again" },
+        { href: "/app/help?tab=help&topic=profile", label: "Ask staff to look again" },
       ],
     });
   }
@@ -215,7 +215,7 @@ async function HomeProfilesBoardInner({ pick, using = "" }: { pick?: boolean; us
       profileId: row.id,
       id: `hold-${row.id}`,
       text: "Your profile is on hold. Ask staff to look again.",
-      actions: [{ href: "/about?tab=help&topic=profile", label: "Ask staff to look again" }],
+      actions: [{ href: "/app/help?tab=help&topic=profile", label: "Ask staff to look again" }],
     });
   }
   const workingRow = (lockRows.data ?? []).find((row) => String((row as { id: string }).id) === working) as
@@ -250,7 +250,7 @@ async function HomeProfilesBoardInner({ pick, using = "" }: { pick?: boolean; us
       id: `lock-${row.id}`,
       text: lockCopy.home,
       mark: lockCopy.title,
-      actions: lockKind === "closed" ? [{ href: "/about?tab=help", label: "Help & support" }] : [],
+      actions: lockKind === "closed" ? [{ href: "/app/help?tab=help", label: "Help & support" }] : [],
     });
   }
   if (working && finishText && !matchingToolsLocked(listed.find((row) => row.id === working)?.status)) {

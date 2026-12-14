@@ -30,8 +30,8 @@ export const ACCOUNT_GROUPS = [
     mark: "Work",
     items: [
       { href: "/app/plans", title: "Membership", mark: "Income", text: "Your plan, access and future upgrades." },
-      { href: "/contact", title: "Help & support", mark: "Contact", text: "Write to staff." },
-      { href: "/about?tab=requests", title: "Your requests", mark: "Contact", text: "Status and outcome of notes you sent." },
+      { href: "/app/help?tab=help", title: "Help & support", mark: "Contact", text: "Write to staff." },
+      { href: "/app/help?tab=requests", title: "Your requests", mark: "Contact", text: "Status and outcome of notes you sent." },
     ],
   },
   {
@@ -41,7 +41,7 @@ export const ACCOUNT_GROUPS = [
     mark: "Partner",
     items: [
       { href: "/app/settings/closing", title: "Marriage fixed or delete", mark: "Family", text: "Mark a marriage, or remove this profile." },
-      { href: "/about?tab=faq", title: "FAQs", mark: "About", text: "Quick answers about profiles, matches, membership and safety." },
+      { href: "/app/help?tab=faq", title: "FAQs", mark: "About", text: "Quick answers about profiles, matches, membership and safety." },
     ],
   },
 ] as const;
@@ -67,6 +67,7 @@ export function accountProfileName(profile: { subject_full_name?: string | null;
 export function isAccountSection(pathname: string): boolean {
   return pathname === "/app" || pathname === "/app/account" || pathname.startsWith("/app/account/")
     || pathname === "/app/profiles" || pathname.startsWith("/app/profiles/")
+    || pathname === "/app/help" || pathname.startsWith("/app/help/")
     || ACCOUNT_GROUPS.some((group) => group.items.some(({ href }) =>
       href.startsWith("/app/") && (pathname === href || pathname.startsWith(`${href}/`)),
     ));

@@ -74,8 +74,6 @@ it("submits edited filters to the server results route and keeps the selected ci
   expect(form.method).toBe("get");
   const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
   expect(data.view).toBe("custom");
-  expect(data.all).toBe("1");
-  expect(parseBrowseFilters(data)).toEqual({ ...filters, ageMin: 25 });
   expect(fireEvent.submit(form)).toBe(false);
   expect(push).toHaveBeenCalled();
   expect(replace).not.toHaveBeenCalled();

@@ -49,6 +49,12 @@ describe("member FAQs", () => {
     expect(screen.getByRole("link", { name: "Your requests" }).getAttribute("href")).toBe("/about?tab=requests");
   });
 
+  it("keeps FAQ support links on the member Help hub", () => {
+    render(<FaqList basePath="/app/help" />);
+    expect(screen.getByRole("link", { name: "Your requests" }).getAttribute("href")).toBe("/app/help?tab=requests");
+    expect(screen.getByRole("link", { name: "Contact Help" }).getAttribute("href")).toBe("/app/help?tab=help");
+  });
+
   it("uses the shareable FAQ tab URL for visitors", () => {
     window.history.replaceState({}, "", "/about");
     const { rerender } = render(<AboutHelpTabs user={false} />);
@@ -80,6 +86,13 @@ describe("member FAQs", () => {
     render(<AboutHelpTabs user requests={[{ ...row, status: "new" }, { ...row, id: "done", status: "done" }]} />);
     fireEvent.click(screen.getByRole("tab", { name: "Your requests (1 open)" }));
     expect(replace).toHaveBeenCalledWith("/about?tab=requests", { scroll: false });
+  });
+
+  it("switches member Help tabs without leaving the app shell", () => {
+    window.history.replaceState({}, "", "/app/help");
+    render(<AboutHelpTabs user basePath="/app/help" />);
+    fireEvent.click(screen.getByRole("tab", { name: /FAQs/ }));
+    expect(replace).toHaveBeenCalledWith("/app/help?tab=faq", { scroll: false });
   });
 
   it("opens the profile review Help form and exposes request tracking next to it", () => {

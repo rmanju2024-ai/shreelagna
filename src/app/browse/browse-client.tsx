@@ -536,7 +536,7 @@ export function BrowseClient({
                 ) : (
                   <Link href={guidance[gate].href} className={btnPrimary}>{guidance[gate].label}</Link>
                 )}
-                <Link href="/about?tab=help" className={btnGhost} scroll={false}>Contact support</Link>
+                <Link href="/app/help?tab=help" className={btnGhost} scroll={false}>Contact support</Link>
               </div>
             </div>
           ) : (

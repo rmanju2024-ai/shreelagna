@@ -12,7 +12,7 @@ export function ListingLockPanel({
   surface,
   homeHref = "/app",
   accountHref = "/app/account",
-  helpHref = "/about?tab=help",
+  helpHref = "/app/help?tab=help",
 }: {
   kind: ListingLockKind;
   surface: ListingLockSurface;

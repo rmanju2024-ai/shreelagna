@@ -8,6 +8,7 @@ import { isStaffRole } from "@/lib/desk/access";
 import { loadMemberSupportRequests } from "@/lib/desk/member-requests";
 import { loadTicketContactDefaults } from "@/lib/desk/ticket-contact";
 import { btnClose } from "@/lib/ui/classes";
+import { redirect } from "next/navigation";
 import { AboutHelpTabs } from "./tabs";
 
 export const metadata: Metadata = {
@@ -34,12 +35,20 @@ function AboutTabsFallback() {
 export default async function AboutPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string | string[] }>;
+  searchParams: Promise<{ tab?: string | string[]; topic?: string | string[] }>;
 }) {
-  const [{ supabase, user }, { tab }] = await Promise.all([getAuth(), searchParams]);
+  const [{ supabase, user }, params] = await Promise.all([getAuth(), searchParams]);
   const me = supabase && user ? await ensureAppUser(supabase, user) : null;
   const desk = isStaffRole(me?.role);
+  const tab = params.tab;
   const activeTab = Array.isArray(tab) ? tab[0] : tab;
+  if (me && !desk) {
+    const next = new URLSearchParams();
+    if (activeTab) next.set("tab", activeTab);
+    const topic = Array.isArray(params.topic) ? params.topic[0] : params.topic;
+    if (topic) next.set("topic", topic);
+    redirect(`/app/help${next.size ? `?${next.toString()}` : ""}`);
+  }
   const [requests, contactDefaults] = await Promise.all([
     user && supabase && !desk
       ? loadMemberSupportRequests(supabase, activeTab === "requests").catch(() => null)

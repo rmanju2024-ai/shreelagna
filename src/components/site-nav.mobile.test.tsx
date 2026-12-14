@@ -72,6 +72,7 @@ describe("mobile primary navigation", () => {
 
     fireEvent.click(more);
     const help = screen.getByRole("menuitem", { name: "About & Help" });
+    expect(help.getAttribute("href")).toBe("/app/help");
     expect(document.activeElement).toBe(help);
     fireEvent.keyDown(help, { key: "ArrowDown" });
     const signOut = screen.getByRole("menuitem", { name: "Sign out" });

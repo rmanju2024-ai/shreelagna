@@ -175,7 +175,7 @@ export async function SiteFooter({ glass = false }: { glass?: boolean }) {
           <div className="site-footer-explore">
             <h2>Explore</h2>
             <ul>
-              <li><Link href="/about">About</Link></li>
+              <li><Link href={user && !staff ? "/app/help" : "/about"}>About</Link></li>
               <li>
                 {user ? (
                   <Link href="/app/plans" prefetch={false}>Plans</Link>
@@ -188,13 +188,13 @@ export async function SiteFooter({ glass = false }: { glass?: boolean }) {
           <div>
             <h2>Support</h2>
             <ul>
-              <li><Link href="/about?tab=faq">FAQs</Link></li>
+              <li><Link href={user && !staff ? "/app/help?tab=faq" : "/about?tab=faq"}>FAQs</Link></li>
               {staff ? (
                 <li><Link href="/desk/tickets?status=all" prefetch={false}>Desk Tickets</Link></li>
               ) : (
                 <>
-                  <li><Link href="/about?tab=help">Contact support</Link></li>
-                  <li><Link href="/about?tab=requests" prefetch={false}>Your Requests</Link></li>
+                  <li><Link href={user ? "/app/help?tab=help" : "/about?tab=help"}>Contact support</Link></li>
+                  <li><Link href={user ? "/app/help?tab=requests" : "/about?tab=requests"} prefetch={false}>Your Requests</Link></li>
                 </>
               )}
               <li>

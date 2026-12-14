@@ -302,7 +302,7 @@ export function HeaderNav({
       root.style.removeProperty("--mobile-dock-shift");
     };
   }, []);
-  const more: NavItem[] = [{ href: "/about", label: "About & Help", icon: "about" }];
+  const more: NavItem[] = [{ href: user ? "/app/help" : "/about", label: "About & Help", icon: "about" }];
   const moreOn = more.some((item) => pathMatches(pathname, item.href));
 
   const nav = (

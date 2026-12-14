@@ -23,6 +23,7 @@ function alertHrefWhenMatchingLocked(href: string | null): string | null {
     || href.startsWith("/app/account")
     || href.startsWith("/app/profiles/")
     || href.startsWith("/about")
+    || href.startsWith("/app/help")
     || href.startsWith("/contact")
   ) {
     return href;
