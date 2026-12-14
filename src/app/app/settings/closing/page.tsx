@@ -8,7 +8,12 @@ import { displayFirstName } from "@/lib/profile/options";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { redirect } from "next/navigation";
 
-export default async function ProfileClosingPage() {
+export default async function ProfileClosingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
   const { supabase, user } = await getAuth();
   if (!supabase || !user) redirect("/login?next=/app/settings/closing");
   const me = await ensureAppUser(supabase, user);
@@ -23,6 +28,11 @@ export default async function ProfileClosingPage() {
       <BackToAccount />
       <div className="settings-page sx-stage">
         <PageHero kicker="Account" title="This profile" sub={label || "The profile in use"} motto={false} />
+        {error ? (
+          <p className="browse-flash is-warn" role="alert">
+            {error}
+          </p>
+        ) : null}
         <MarriageFixedForm key={profile.id} profileId={profile.id} status={profile.status} />
         {me.role === "admin" ? null : (
           <section className="settings-danger-zone">

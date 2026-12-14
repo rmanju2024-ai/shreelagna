@@ -11,5 +11,7 @@ describe("profile delete POST", () => {
     expect(source).not.toContain("request.nextUrl.origin");
     expect(source).not.toContain("requestSiteOrigin");
     expect(source).toContain("303");
+    expect(source).toContain("/app/settings/closing");
+    expect(source).not.toContain("edit");
   });
 });

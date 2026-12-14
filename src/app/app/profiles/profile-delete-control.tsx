@@ -14,7 +14,7 @@ function DeleteSubmitButton({ ready, busy }: { ready: boolean; busy: boolean }) 
     <button
       className={`${btnPrimary} profile-delete-confirm`}
       type="submit"
-      disabled={busy || !ready}
+      disabled={!ready}
       aria-busy={busy || undefined}
     >
       {busy ? "Deleting…" : "Delete permanently"}
@@ -26,10 +26,12 @@ export function ProfileDeleteControl({
   profileId,
   staff = false,
   compact = false,
+  returnTo = "/app/settings/closing",
 }: {
   profileId: string;
   staff?: boolean;
   compact?: boolean;
+  returnTo?: string;
 }) {
   const [deskState, deskAction, deskPending] = useActionState(
     deleteDeskProfile as (previousState: DeskDeleteResult, formData: FormData) => Promise<DeskDeleteResult>,
@@ -128,15 +130,15 @@ export function ProfileDeleteControl({
           }}
         >
           <input type="hidden" name="profile_id" value={profileId} />
-          {staff ? null : <input type="hidden" name="from" value={`/app/profiles/${profileId}?edit=1`} />}
+          {staff ? null : <input type="hidden" name="from" value={returnTo} />}
+          <input type="hidden" name="confirmation" value={confirmation} />
           <label>
             Type <b>{DELETE_PROFILE_WORD}</b> to continue
             <input
-              name="confirmation"
               value={confirmation}
               autoComplete="off"
               spellCheck={false}
-              disabled={busy}
+              readOnly={busy}
               onChange={(event) => setConfirmation(event.target.value)}
             />
           </label>

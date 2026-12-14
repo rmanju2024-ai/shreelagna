@@ -4,9 +4,10 @@ import { publicSiteOrigin } from "@/lib/site-url";
 import { NextResponse, type NextRequest } from "next/server";
 
 function safeReturnPath(value: unknown, profileId: string) {
-  const raw = String(value ?? "").trim();
-  if (raw.startsWith("/app/profiles/") && !raw.startsWith("//")) return raw.split("#")[0];
-  return `/app/profiles/${profileId}?edit=1`;
+  const raw = String(value ?? "").trim().split("#")[0];
+  if (raw.startsWith("/app/settings/closing") && !raw.startsWith("//")) return "/app/settings/closing";
+  if (raw.startsWith("/app/profiles/") && !raw.startsWith("//")) return raw;
+  return `/app/settings/closing?profile=${encodeURIComponent(profileId)}`;
 }
 
 export async function POST(request: NextRequest) {
@@ -17,7 +18,6 @@ export async function POST(request: NextRequest) {
   const homeOrigin = publicSiteOrigin();
   if (!result.ok) {
     const back = new URL(safeReturnPath(formData.get("from"), profileId), homeOrigin);
-    back.searchParams.set("edit", "1");
     back.searchParams.set("error", result.error);
     return NextResponse.redirect(back, 303);
   }

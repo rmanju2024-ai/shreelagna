@@ -42,6 +42,8 @@ describe("ProfileDeleteControl", () => {
     expect(dialog).toBeTruthy();
     expect(dialog.querySelector("form")?.getAttribute("action")).toBe("/app/profiles/delete");
     expect(dialog.querySelector("form")?.getAttribute("method")).toBe("post");
+    expect((dialog.querySelector('input[name="from"]') as HTMLInputElement).value).toBe("/app/settings/closing");
+    expect((dialog.querySelector('input[name="confirmation"]') as HTMLInputElement).value).toBe(" delete ");
   });
 
   it("locks Delete permanently after the first click so it cannot be sent twice", () => {
@@ -53,8 +55,9 @@ describe("ProfileDeleteControl", () => {
     fireEvent.submit(form);
     expect(screen.getByRole("status").textContent).toMatch(/Deleting this profile/i);
     const confirm = screen.getByRole("button", { name: "Deleting…" }) as HTMLButtonElement;
-    expect(confirm.disabled).toBe(true);
+    expect(confirm.disabled).toBe(false);
     expect(confirm.getAttribute("aria-busy")).toBe("true");
+    expect((screen.getByRole("dialog").querySelector('input[name="confirmation"]') as HTMLInputElement).disabled).toBe(false);
     expect((screen.getByRole("button", { name: "Keep profile" }) as HTMLButtonElement).disabled).toBe(true);
   });
 

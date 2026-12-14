@@ -10,13 +10,12 @@ export type OwnProfileDeleteResult =
 export async function performOwnProfileDelete(formData: FormData): Promise<OwnProfileDeleteResult> {
   const gate = await loadMemberGate();
   if (!gate.ok) return { ok: false, error: "Please sign in again." };
-  const { supabase, me, usingService } = gate;
+  const { supabase, me } = gate;
   if (me.role === "admin") return { ok: false, error: "This profile cannot be deleted here." };
   const profileId = String(formData.get("profile_id") ?? "");
   if (!hasDeleteConfirmation(formData.get("confirmation"))) {
     return { ok: false, error: "Type DELETE to confirm." };
   }
-  if (!usingService) return { ok: false, error: "This profile could not be deleted just now. Please try again." };
   const { data: profile } = await supabase
     .from("profiles")
     .select("id, created_by")
@@ -25,15 +24,14 @@ export async function performOwnProfileDelete(formData: FormData): Promise<OwnPr
   if (!profile || profile.created_by !== me.id) {
     return { ok: false, error: "This profile is no longer available." };
   }
-  const { data: media, error: mediaError } = await supabase
+  const { data: media } = await supabase
     .from("media")
     .select("storage_path")
     .eq("profile_id", profileId);
-  if (mediaError) return { ok: false, error: "This profile could not be deleted just now." };
   const paths = (media ?? []).map((item) => item.storage_path).filter((path): path is string => Boolean(path));
   if (paths.length) {
-    const { error: storageError } = await supabase.storage.from("profile-media").remove(paths);
-    if (storageError) return { ok: false, error: "Profile media could not be removed. Please try again." };
+    // Missing files must not block removing the listing.
+    await supabase.storage.from("profile-media").remove(paths);
   }
   const { data: deleted, error } = await supabase
     .from("profiles")
