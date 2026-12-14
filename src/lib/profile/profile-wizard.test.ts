@@ -35,7 +35,8 @@ describe("guided profile creation contract", () => {
     expect(form).toContain("Fill every * field before Next turns green");
     expect(form).toContain("GateStayTip");
     expect(form).toContain("stepReason");
-    expect(form).toContain("Add a photo to continue");
+    expect(form).toContain("Unlocks after the main photo");
+    expect(form).toContain("slot > 0");
     expect(form).toContain("onPhotosChange");
     expect(form).toContain("albumCount > 0");
     expect(form).toContain("moveWizard(2)");

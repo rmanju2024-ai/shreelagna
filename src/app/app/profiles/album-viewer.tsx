@@ -100,6 +100,7 @@ export function AlbumViewer({
   const current = album[safeIndex];
   const extraGated = Boolean(gateExtras && safeIndex > 0);
   const slots = Array.from({ length: MAX_PHOTOS_PER_PROFILE }, (_, slot) => album[slot] ?? null);
+  const hasMain = Boolean(slots[0]);
 
   function commitAlbum(next: Photo[]) {
     const clipped = next.slice(0, MAX_PHOTOS_PER_PROFILE);
@@ -254,8 +255,10 @@ export function AlbumViewer({
         <MediaBusy label={busy ? note || "Please wait…" : null} />
         <p className="album-kicker">Album · up to {MAX_PHOTOS_PER_PROFILE}</p>
         <div className="album-slots" role="list" aria-label="Photo album">
-          {slots.map((photo, slot) => (
-            <div key={photo?.id ?? `empty-${slot}`} className="album-slot" role="listitem">
+          {slots.map((photo, slot) => {
+            const waitForMain = slot > 0 && !hasMain;
+            return (
+            <div key={photo?.id ?? `empty-${slot}`} className={`album-slot${waitForMain ? " is-wait" : ""}`} role="listitem">
               {photo ? (
                 <>
                   <figure className="album-stage album-slot-stage">
@@ -303,14 +306,29 @@ export function AlbumViewer({
               ) : (
                 <AlbumPickControl
                   className="album-stage album-empty album-add album-slot-stage"
-                  disabled={busy}
-                  title={busy ? "Saving…" : slot === 0 ? "Add main photo" : "Add extra"}
-                  hint={busy ? "Please wait" : "Tap to choose from the phone"}
+                  disabled={busy || waitForMain}
+                  title={
+                    busy
+                      ? "Saving…"
+                      : slot === 0
+                        ? "Add main photo"
+                        : waitForMain
+                          ? "Extra photo"
+                          : "Add extra"
+                  }
+                  hint={
+                    busy
+                      ? "Please wait"
+                      : waitForMain
+                        ? "Unlocks after the main photo"
+                        : "Tap to choose from the phone"
+                  }
                   onFiles={(files) => void uploadFiles(files)}
                 />
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
         {note ? <p className="media-progress" role="status">{note}</p> : null}
         {error ? <p className="mt-2 text-sm text-red-800">{error}</p> : null}

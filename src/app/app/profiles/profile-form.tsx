@@ -400,16 +400,19 @@ export function ProfileForm({
         ) : (
           <div className="album-slots mt-4" role="list" aria-label="Photo album">
             {Array.from({ length: MAX_PHOTOS_PER_PROFILE }, (_, slot) => (
-              <button
-                key={slot}
-                type="button"
-                className="album-stage album-empty album-add album-slot-stage"
-                disabled={photoBusy}
-                onClick={() => void startDraftForPhoto()}
-              >
-                <p>{photoBusy ? "Preparing…" : slot === 0 ? "Add main photo" : "Add extra"}</p>
-                <span>{photoBusy ? "Please wait" : "Tap to choose from the phone"}</span>
-              </button>
+              <div key={slot} className={`album-slot${slot > 0 ? " is-wait" : ""}`} role="listitem">
+                <button
+                  type="button"
+                  className="album-stage album-empty album-add album-slot-stage"
+                  disabled={photoBusy || slot > 0}
+                  onClick={() => void startDraftForPhoto()}
+                >
+                  <p>{photoBusy ? "Preparing…" : slot === 0 ? "Add main photo" : "Extra photo"}</p>
+                  <span>
+                    {photoBusy ? "Please wait" : slot > 0 ? "Unlocks after the main photo" : "Tap to choose from the phone"}
+                  </span>
+                </button>
+              </div>
             ))}
           </div>
         )}
@@ -429,11 +432,9 @@ export function ProfileForm({
               Next
             </button>
           ) : (
-            <GateStayTip reason="Add a main photo first.">
-              <button type="button" className={`${btnHeroGhost} form-3d-save`}>
-                Add a photo to continue
-              </button>
-            </GateStayTip>
+            <button type="button" className={`${btnHeroGhost} form-3d-save`} disabled>
+              Next
+            </button>
           )}
         </div>
       </section>

@@ -4966,6 +4966,12 @@ a.card-premium:hover,
   min-width: 0;
 }
 
+.album-slot.is-wait .album-empty {
+  opacity: 0.48;
+  cursor: not-allowed;
+  filter: grayscale(0.25);
+}
+
 .album-slot-stage.album-stage {
   width: 100%;
   max-width: 6.75rem !important;
