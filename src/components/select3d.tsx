@@ -17,6 +17,7 @@ import {
 } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { preferListedItems } from "@/lib/profile/form-lists";
+import { btnGold } from "@/lib/ui/classes";
 import { placeSelectMenu } from "@/lib/ui/place-float";
 
 type Item = { value: string; label: string; disabled?: boolean };
@@ -453,7 +454,7 @@ export function Select3d({
                 </div>
                 {richMenu ? (
                   <div className="select-3d-actions">
-                    <button type="button" className="select-3d-done" onClick={closeMenu}>
+                    <button type="button" className={`select-3d-done ${btnGold}`} onClick={closeMenu}>
                       Done
                     </button>
                   </div>

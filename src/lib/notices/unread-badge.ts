@@ -88,11 +88,11 @@ async function legacyUnreadBadge(userId: string, supabase: NonNullable<Awaited<R
         .order("created_at", { ascending: false })
         .limit(80)
     : noticeQuery;
-  const ownIds = workingId ? [workingId] : allOwnIds;
+  const ownIds = workingId ? [workingId] : [];
   const scoped = noticesForWorkingProfile(noticeResult.data ?? [], workingId, allOwnIds.length);
   const collapsed = collapseNotices(scoped);
   const profileIds = [...new Set(collapsed.map((row) => row.match_profile_id).filter(Boolean))] as string[];
-  const interestIds = allOwnIds.length ? allOwnIds : ownIds;
+  const interestIds = ownIds;
   const ownList = ownIds.join(",");
 
   const [activeResult, threadResult, likeResult, blocked] = await Promise.all([
@@ -129,9 +129,9 @@ async function legacyUnreadBadge(userId: string, supabase: NonNullable<Awaited<R
           .not("sender_profile_id", "in", `(${allOwnIds.join(",")})`)
       : { count: 0 };
   const chatsFromNotices = new Set(
-    (noticeResult.data ?? []).filter((row) => row.kind === "chat" && row.href).map((row) => row.href),
+    scoped.filter((row) => row.kind === "chat" && row.href).map((row) => row.href),
   );
-  const likesFromNotices = (noticeResult.data ?? []).filter((row) => row.kind === "interest_received" || row.kind === "interest").length;
+  const likesFromNotices = scoped.filter((row) => row.kind === "interest_received" || row.kind === "interest").length;
   return {
     chatUnread: Math.max(unreadMessages.count ?? 0, chatsFromNotices.size),
     alertUnread: open.filter((row) => row.kind !== "chat").length,

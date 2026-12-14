@@ -7,7 +7,7 @@ import { FieldMark } from "@/app/app/profiles/field-mark";
 import { Select3d } from "@/components/select3d";
 import { citiesForState, type FormLists } from "@/lib/profile/form-lists";
 import { isIndiaNative } from "@/lib/profile/options";
-import { btnHero, btnHeroGhost, inputClass } from "@/lib/ui/classes";
+import { btnClose, btnHero, btnHeroGhost, inputClass } from "@/lib/ui/classes";
 
 export function PlaceBlock({
   title,
@@ -148,7 +148,7 @@ export function GateStayTip({
           <span>{reason}</span>
           <button
             type="button"
-            className="gate-stay-close"
+            className={`gate-stay-close ${btnClose}`}
             onClick={(event) => {
               event.stopPropagation();
               setOpen(false);

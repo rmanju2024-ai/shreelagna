@@ -9,7 +9,7 @@ import { ChatAvatar } from "@/app/app/chat/chat-avatar";
 import { acknowledgeAlerts } from "@/app/app/alerts/seen-actions";
 import { LiveRefresh } from "@/components/live-refresh";
 import { pageCount, pageItems, PROFILE_PAGE_SIZE } from "@/lib/match/inbox-card";
-import { btnGhost, btnPrimary } from "@/lib/ui/classes";
+import { btnClose, btnGhost, btnPrimary } from "@/lib/ui/classes";
 import { useIsClient } from "@/lib/ui/use-is-client";
 
 export type ExpertAlertPopup = {
@@ -73,7 +73,7 @@ function ExpertNoteDialog({
               Open profile
             </Link>
           ) : null}
-          <button type="button" className={btnGhost} onClick={onClose}>
+          <button type="button" className={btnClose} onClick={onClose}>
             Close
           </button>
         </div>

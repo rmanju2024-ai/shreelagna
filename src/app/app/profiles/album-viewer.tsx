@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { SITE_BRAND } from "@/lib/brand";
 import { stampPhotoFile } from "@/lib/media/stamp-photo";
 import { canAddPhoto, MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
-import { cardClass } from "@/lib/ui/classes";
+import { btnClose, cardClass } from "@/lib/ui/classes";
 import { MediaBusy, yieldToPaint } from "@/components/media-busy";
 
 type Photo = { id: string; storage_path: string; previewUrl?: string };
@@ -317,7 +317,7 @@ export function AlbumViewer({
         {mounted && lit && current
           ? createPortal(
               <div className="media-lightbox" role="dialog" aria-modal="true" aria-label="Photo">
-                <button type="button" className="media-lightbox-close" onClick={() => setLit(false)}>
+                <button type="button" className={`media-lightbox-close ${btnClose}`} onClick={() => setLit(false)}>
                   Close
                 </button>
                 <div className="media-lightbox-stage">
@@ -399,7 +399,7 @@ export function AlbumViewer({
       {mounted && lit && current
         ? createPortal(
             <div className="media-lightbox" role="dialog" aria-modal="true" aria-label="Photo">
-              <button type="button" className="media-lightbox-close" onClick={() => setLit(false)}>
+              <button type="button" className={`media-lightbox-close ${btnClose}`} onClick={() => setLit(false)}>
                 Close
               </button>
               <div className="media-lightbox-stage">

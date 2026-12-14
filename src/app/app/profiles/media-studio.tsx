@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
 import { logMemberMediaChange, refreshProfileCompleteness, removeOwnMedia, saveIntroChoice } from "@/app/app/profiles/actions";
 import { MAX_INTRO_SECONDS, MAX_INTRO_VIDEO_BYTES, MAX_INTRO_VIDEO_SECONDS } from "@/lib/profile/caps";
-import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
+import { btnClose, btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 import { MediaMark } from "@/app/app/profiles/media-mark";
 import { SITE_BRAND } from "@/lib/brand";
 import { stampVideoFile } from "@/lib/media/stamp-video";
@@ -827,7 +827,7 @@ export function IntroStudio({
       {mounted && open === "video" && clipVideo
         ? createPortal(
             <div className="media-lightbox" role="dialog" aria-modal="true" aria-label="Video">
-              <button type="button" className="media-lightbox-close" onClick={() => setOpen(null)}>
+              <button type="button" className={`media-lightbox-close ${btnClose}`} onClick={() => setOpen(null)}>
                 Close
               </button>
               <div className="media-lightbox-stage">

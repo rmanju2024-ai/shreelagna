@@ -2451,20 +2451,7 @@ a.sx-tab.is-3d.sx-tab-filter {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.25rem;
-  padding: 0.35rem 0.95rem;
-  border: 1px solid rgb(184 137 76 / 45%);
-  border-radius: 999px;
-  background: #fffdf8;
-  color: #3f0e0d;
-  font-size: 0.86rem;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0;
   text-decoration: none;
-  text-shadow: none;
-  text-transform: none;
-  box-shadow: 0 4px 14px rgb(20 6 5 / 16%);
 }
 .pv-lightbox-close {
   position: absolute;

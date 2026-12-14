@@ -20,6 +20,7 @@ create table public.notices (user_id uuid not null, kind text not null, created_
   read_at timestamptz, for_profile_id uuid, match_profile_id uuid);
 
 \ir ../migrations/097_inbox_activity_counts.sql
+\ir ../migrations/117_inbox_counts_profile.sql
 
 insert into public.app_users values
   (fixture_id(1), 'member', fixture_id(10)),
@@ -68,8 +69,8 @@ set role authenticated;
 select set_config('fixture.uid', fixture_id(1)::text, true);
 do $$
 begin
-  if public.inbox_activity_counts() <> '{"chatUnread": 1, "likesPending": 1, "alertUnread": 121}' then
-    raise exception 'Expected one unread conversation, one actionable interest and uncapped non-chat alerts';
+  if public.inbox_activity_counts() <> '{"chatUnread": 1, "likesPending": 1, "alertUnread": 1}' then
+    raise exception 'Expected one unread conversation, one actionable interest and one profile alert';
   end if;
 end;
 $$;
@@ -80,8 +81,8 @@ update public.app_users set active_profile_id = fixture_id(11) where id = fixtur
 set role authenticated;
 do $$
 begin
-  if public.inbox_activity_counts() <> '{"chatUnread": 1, "likesPending": 1, "alertUnread": 121}' then
-    raise exception 'Expected counts for the selected second profile only, plus account alerts';
+  if public.inbox_activity_counts() <> '{"chatUnread": 1, "likesPending": 1, "alertUnread": 1}' then
+    raise exception 'Expected counts for the selected second profile only';
   end if;
 end;
 $$;
@@ -91,8 +92,8 @@ update public.app_users set active_profile_id = null where id = fixture_id(1);
 set role authenticated;
 do $$
 begin
-  if public.inbox_activity_counts() <> '{"chatUnread": 0, "likesPending": 0, "alertUnread": 120}' then
-    raise exception 'Expected account alerts only before a working profile is selected';
+  if public.inbox_activity_counts() <> '{"chatUnread": 0, "likesPending": 0, "alertUnread": 0}' then
+    raise exception 'Expected no login-wide alerts before a working profile is selected';
   end if;
 end;
 $$;

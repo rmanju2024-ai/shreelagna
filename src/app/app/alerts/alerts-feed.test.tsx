@@ -45,10 +45,13 @@ function fakeNotices({
     let end = Infinity;
     const query = {
       select: vi.fn(() => query),
-      eq: vi.fn(() => query),
+      eq: vi.fn((key: string, value: string) => {
+        if (key === "for_profile_id" && value === "active") scoped = true;
+        return query;
+      }),
       neq: vi.fn((key: string, value: string) => { withoutChat = key === "kind" && value === "chat"; return query; }),
       gte: vi.fn(() => query),
-      or: vi.fn((scope: string) => { scoped = scope === "for_profile_id.eq.active,for_profile_id.is.null"; return query; }),
+      or: vi.fn(() => query),
       order: vi.fn(() => query),
       range: vi.fn((from: number, to: number) => { start = from; end = to + 1; return query; }),
       then: (resolve: (result: unknown) => void) => resolve(failed
@@ -57,7 +60,7 @@ function fakeNotices({
         ? { error: { code: "42703", message: "for_profile_id does not exist" }, data: null }
         : {
             error: null,
-            data: rows.filter((row) => (!scoped || row.for_profile_id !== "other-profile") && (!withoutChat || row.kind !== "chat")).slice(start, end),
+            data: rows.filter((row) => (!scoped || row.for_profile_id === "active") && (!withoutChat || row.kind !== "chat")).slice(start, end),
           }),
     };
     return query;
@@ -106,13 +109,14 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("Alerts feed scope", () => {
-  it("only loads the working profile and legacy alerts, preserves unread state and excludes blocked and chat rows", async () => {
+  it("only loads the working profile, preserves unread state and excludes blocked, chat, and login leftovers", async () => {
     const queries = fakeNotices();
     const { props } = await AlertsFeed();
     const alerts = props.alerts as AlertRow[];
-    expect(alerts.map(({ id }) => id)).toEqual(["working", "legacy"]);
+    expect(alerts.map(({ id }) => id)).toEqual(["working"]);
     expect(alerts[0]).toMatchObject({ unread: true, href: "/browse/visitor?from=alerts", name: "New" });
     expect(queries[0].eq).toHaveBeenCalledWith("user_id", "member");
+    expect(queries[0].eq).toHaveBeenCalledWith("for_profile_id", "active");
     expect(queries[0].order.mock.calls).toEqual([
       ["created_at", { ascending: false }],
       ["id", { ascending: false }],

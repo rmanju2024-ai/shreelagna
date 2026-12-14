@@ -7,6 +7,7 @@ import { displayFirstName } from "@/lib/profile/options";
 import { listingLockKind, workingProfileStatus } from "@/lib/profile/visibility";
 import { requireWorkingProfile } from "@/lib/profile/working-profile";
 import { BackLink } from "@/components/back-link";
+import { btnClose, btnGhost, btnPrimary } from "@/lib/ui/classes";
 import { SafetyFlash } from "@/app/browse/safety-flash";
 import { redirect } from "next/navigation";
 
@@ -46,7 +47,7 @@ export default async function ReportProfilePage({ params, searchParams }: {
   return (
     <PageShell>
       <section className="report-page">
-        <BackLink fallback={back} className="report-back">Close</BackLink>
+        <BackLink fallback={back} className={`report-back ${btnClose}`}>Close</BackLink>
         <div className="report-card">
           <p className="report-kicker">Confidential · only our safety team sees this</p>
           <h1>Report {name}</h1>
@@ -69,8 +70,8 @@ export default async function ReportProfilePage({ params, searchParams }: {
               <textarea name="details" maxLength={2000} placeholder="Share only useful context. Never add passwords, OTPs or bank details." />
             </label>
             <div className="report-actions">
-              <button type="submit" className="report-send">Send confidential report</button>
-              <BackLink fallback={back} className="report-cancel">Cancel</BackLink>
+              <button type="submit" className={`report-send ${btnPrimary}`}>Send confidential report</button>
+              <BackLink fallback={back} className={`report-cancel ${btnGhost}`}>Cancel</BackLink>
             </div>
           </form>
         </div>

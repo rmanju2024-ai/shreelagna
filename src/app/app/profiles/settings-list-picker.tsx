@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, useRef, useState } from "react";
+import { btnGhost, btnGold } from "@/lib/ui/classes";
 
 export function SettingsListPicker({
   name,
@@ -82,10 +83,10 @@ export function SettingsListPicker({
             )}
           </div>
           <div className="hope-dialog-actions">
-            <button type="button" className="hope-dialog-cancel min-h-11" onClick={() => onChange([])} disabled={!picked.length}>
+            <button type="button" className={`hope-dialog-cancel min-h-11 ${btnGhost}`} onClick={() => onChange([])} disabled={!picked.length}>
               Clear choices
             </button>
-            <button type="button" className="hope-dialog-done min-h-11 min-w-20 font-semibold" onClick={finishSelection}>
+            <button type="button" className={`hope-dialog-done min-h-11 min-w-20 font-semibold ${btnGold}`} onClick={finishSelection}>
               Done
             </button>
           </div>

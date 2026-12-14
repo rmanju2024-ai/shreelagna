@@ -90,7 +90,7 @@ describe("guided profile creation contract", () => {
 
   it("pins Add another to one draft so a photo upload cannot open a different profile", () => {
     expect(createDraft).toContain("pickReusableCreateDraft");
-    expect(createPage).toContain('q.set("draft", draftId)');
-    expect(createPage).toContain("redirect(`/app/profiles/new?${q.toString()}`)");
+    expect(createPage).toContain("PinDraftUrl");
+    expect(createPage).toContain("ensureCreateDraft()");
   });
 });

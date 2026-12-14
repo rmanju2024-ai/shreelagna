@@ -45,6 +45,15 @@ describe("collapse notices", () => {
       { id: "b", kind: "profile_view", for_profile_id: "groom" },
       { id: "house", kind: "house_desk", for_profile_id: null },
     ];
-    expect(noticesForWorkingProfile(rows, "bride", 2).map((row) => row.id)).toEqual(["a", "house"]);
+    expect(noticesForWorkingProfile(rows, "bride", 2).map((row) => row.id)).toEqual(["a"]);
+  });
+
+  it("hides login-wide leftovers after a profile is deleted and a new one is created", () => {
+    const rows = [
+      { id: "old", kind: "profile_view", for_profile_id: null },
+      { id: "new", kind: "profile_view", for_profile_id: "fresh" },
+    ];
+    expect(noticesForWorkingProfile(rows, "fresh", 1).map((row) => row.id)).toEqual(["new"]);
+    expect(noticesForWorkingProfile(rows, null, 1)).toEqual([]);
   });
 });

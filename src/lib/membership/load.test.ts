@@ -35,6 +35,12 @@ describe("profile membership loading", () => {
     expect(cancelled.not).toHaveBeenCalledWith("ends_at", "is", null);
   });
 
+  it("does not reuse a paid plan from another listing on the same login", async () => {
+    const db = { from: vi.fn() };
+    await expect(fetchPaidMembership(db, "owner", null)).resolves.toBeNull();
+    expect(db.from).not.toHaveBeenCalled();
+  });
+
   it("does not borrow another profile's pending request", async () => {
     const db = { from: vi.fn() };
     await expect(fetchPendingPlanCode(db, "owner", null)).resolves.toBeNull();

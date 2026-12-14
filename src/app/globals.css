@@ -423,14 +423,45 @@ body {
     0 12px 24px rgba(47, 22, 14, 0.16);
 }
 
+.btn-3d-gold {
+  color: #3f0e0d;
+  border: 1px solid #f0d7a2;
+  background: linear-gradient(180deg, #f6e2b3 0%, #d4b078 48%, #b8894c 100%);
+  box-shadow:
+    inset 0 1px 0 #fff8e7,
+    inset 0 -3px 0 #8a6230,
+    0 4px 0 #8a6230,
+    0 12px 22px rgba(138, 98, 48, 0.28);
+}
+
+.btn-3d-close {
+  min-height: 2.35rem;
+  padding: 0.45rem 1.05rem;
+  color: #5c1816;
+  border: 1.5px solid #d4b078;
+  background: linear-gradient(180deg, #fffdf8 0%, #f3e6cc 100%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 4px 0 #c9ae82,
+    0 10px 16px -12px rgb(63 14 13 / 40%);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .btn-3d-maroon:hover:not(:disabled),
-.btn-3d-ivory:hover:not(:disabled) {
+.btn-3d-ivory:hover:not(:disabled),
+.btn-3d-gold:hover:not(:disabled),
+.btn-3d-close:hover:not(:disabled) {
   transform: translateY(-2px);
   filter: brightness(1.05);
 }
 
 .btn-3d-maroon:active:not(:disabled),
-.btn-3d-ivory:active:not(:disabled) {
+.btn-3d-ivory:active:not(:disabled),
+.btn-3d-gold:active:not(:disabled),
+.btn-3d-close:active:not(:disabled) {
   transform: translateY(3px);
   box-shadow:
     inset 0 2px 8px rgba(0, 0, 0, 0.28),
@@ -825,17 +856,6 @@ a.card-premium:hover,
 .select-3d-done {
   width: 100%;
   min-height: 2.75rem;
-  padding: 0 1rem;
-  border: 1px solid rgb(255 248 231 / 18%);
-  border-radius: 999px;
-  background: linear-gradient(180deg, #c2415a, #6f1d1b);
-  color: #fff8e7;
-  font: inherit;
-  font-size: 0.94rem;
-  font-weight: 750;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 24%), 0 3px 0 #4a1210;
 }
 
 @media (min-width: 821px) {
@@ -1564,16 +1584,9 @@ a.card-premium:hover,
 
 .gate-stay-close {
   flex: none;
-  border: 0;
-  border-radius: 999px;
-  padding: 0.28rem 0.65rem;
-  background: linear-gradient(180deg, #c2415a, #6f1d1b);
-  color: #fff8e7;
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 750;
-  letter-spacing: 0.04em;
-  cursor: pointer;
+  min-height: 2rem !important;
+  padding: 0.28rem 0.7rem !important;
+  font-size: 0.7rem !important;
 }
 
 .birth-cal {
@@ -2627,20 +2640,25 @@ a.card-premium:hover,
 }
 
 .bird-wa-icon {
-  width: 2.1rem;
-  height: 2.1rem;
-  border: 0;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 1.5px solid #d4b078;
   border-radius: 999px;
   font-size: 0.95rem;
   line-height: 1;
   color: #6f1d1b;
-  background: rgb(255 248 231 / 70%);
+  background: linear-gradient(180deg, #fffdf8, #f3e6cc);
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #c9ae82;
   cursor: pointer;
   pointer-events: auto;
 }
 
 .bird-wa-icon:hover {
-  background: #fff;
+  transform: translateY(-1px);
+}
+
+.bird-wa-icon:active {
+  transform: translateY(2px);
 }
 
 .bird-wa-who {
@@ -5728,15 +5746,6 @@ a.card-premium:hover,
   top: 1rem;
   right: 1rem;
   z-index: 6;
-  border: 0;
-  border-radius: 999px;
-  background: #6f1d1b;
-  color: #fff7ea;
-  font-size: 1rem;
-  font-weight: 700;
-  padding: 0.65rem 1.25rem;
-  cursor: pointer;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
 }
 
 html[data-native-app] .media-lightbox-close {
@@ -6164,25 +6173,7 @@ html[data-native-app] .media-lightbox-close {
 
 .hope-dialog-cancel,
 .hope-dialog-done {
-  border: 0;
-  border-radius: 999px;
   min-height: 2.55rem;
-  padding: 0.4rem 1.05rem;
-  cursor: pointer;
-  font-size: 0.88rem;
-  font-weight: 750;
-}
-
-.hope-dialog-cancel {
-  background: linear-gradient(180deg, #fffefb, #f6ead6);
-  border: 1px solid rgb(196 154 88 / 45%);
-  color: #3f0e0d;
-}
-
-.hope-dialog-done {
-  background: linear-gradient(180deg, #c2415a, #6f1d1b);
-  color: #fff8e7;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 3px 0 #4a1210;
 }
 
 .browse-stage {

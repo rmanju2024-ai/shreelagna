@@ -191,7 +191,7 @@ export async function loadStaffAlerts(
     for_profile_id?: string | null;
   }[];
   const scoped = profileId
-    ? rows.filter((row) => !row.for_profile_id || row.for_profile_id === profileId)
+    ? rows.filter((row) => row.for_profile_id === profileId)
     : rows;
   const collapsed = collapseNotices(scoped);
   const profileIds = [...new Set(collapsed.map((row) => row.match_profile_id).filter(Boolean))] as string[];

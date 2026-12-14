@@ -1,6 +1,7 @@
 import { toggleShortlist } from "@/app/app/profiles/actions";
 import { SafetyProfileControl } from "@/app/app/safety/safety-profile-control";
 import { BackLink } from "@/components/back-link";
+import { btnClose } from "@/lib/ui/classes";
 
 export type ProfileHeroData = {
   id: string;
@@ -18,7 +19,7 @@ type SafetyFormProps = {
 export function ProfileHero({ data, showActions }: { data: ProfileHeroData; showActions: boolean }) {
   return (
     <nav className="ph-bar" aria-label="Profile actions">
-      <BackLink fallback="/browse" className="ph-back">Close</BackLink>
+      <BackLink fallback="/browse" className={`ph-back ${btnClose}`}>Close</BackLink>
       {showActions ? (
         <>
           <form action={toggleShortlist}>

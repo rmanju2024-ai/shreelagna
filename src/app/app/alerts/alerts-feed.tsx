@@ -64,7 +64,7 @@ export async function AlertsFeed() {
   const loadHistoryPage = (from: number, legacy: boolean) => {
     const query = media.from("notices").select(noticeSelect)
       .eq("user_id", me.id).neq("kind", "chat").gte("created_at", since.toISOString());
-    if (!legacy) query.or(`for_profile_id.eq.${working.id},for_profile_id.is.null`);
+    if (!legacy) query.eq("for_profile_id", working.id);
     return query.order("created_at", { ascending: false }).order("id", { ascending: false })
       .range(from, from + batchSize - 1);
   };

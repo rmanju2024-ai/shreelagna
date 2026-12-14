@@ -31,7 +31,7 @@ export async function acknowledgeAlerts(input: z.input<typeof seenInput>): Promi
   for (let i = 0; i < rows.length; i += 40) {
     const versions = rows.slice(i, i + 40).map(({ id, createdAt }) => `and(id.eq.${id},created_at.eq.${createdAt})`);
     const { error } = await supabase.from("notices")
-      .update({ read_at: readAt }).eq("user_id", me.id).neq("kind", "chat").is("read_at", null)
+      .update({ read_at: readAt }).eq("user_id", me.id).eq("for_profile_id", profileId).neq("kind", "chat").is("read_at", null)
       .or(versions.join(","));
     if (error) {
       if (i > 0) {

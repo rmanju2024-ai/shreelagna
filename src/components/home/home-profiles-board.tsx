@@ -21,7 +21,8 @@ import { formatIstDate } from "@/lib/time/ist";
 import { createServiceClient } from "@/lib/supabase/server";
 import { after } from "next/server";
 import { isNextNavigationError } from "@/lib/next/navigation-error";
-import { btnGhost, btnHero, btnPrimary } from "@/lib/ui/classes";
+import { HomeAddAnother } from "@/components/home/home-add-another";
+import { btnGhost, btnPrimary } from "@/lib/ui/classes";
 
 type HomePoint = {
   profileId: string;
@@ -410,13 +411,7 @@ async function HomeProfilesBoardInner({ pick, using = "" }: { pick?: boolean; us
           );
         })}
       </ul>
-      {room ? (
-        <div className="home-invite-actions home-family-cta">
-          <Link href="/app/profiles/new" className={btnHero}>
-            Add another
-          </Link>
-        </div>
-      ) : null}
+      {room ? <HomeAddAnother /> : null}
       <p className="home-family-cap">
         {listed.length} of {MAX_PROFILES_PER_ACCOUNT} profiles
       </p>

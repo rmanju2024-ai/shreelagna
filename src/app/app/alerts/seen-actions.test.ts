@@ -49,7 +49,8 @@ describe("acknowledge Alerts", () => {
     expect(await acknowledgeAlerts(input)).toBe(true);
     expect(mocks.from).toHaveBeenCalledExactlyOnceWith("notices");
     expect(mocks.update).toHaveBeenCalledExactlyOnceWith({ read_at: expect.any(String) });
-    expect(mocks.eq).toHaveBeenCalledExactlyOnceWith("user_id", memberId);
+    expect(mocks.eq).toHaveBeenCalledWith("user_id", memberId);
+    expect(mocks.eq).toHaveBeenCalledWith("for_profile_id", profileId);
     expect(mocks.neq).toHaveBeenCalledExactlyOnceWith("kind", "chat");
     expect(mocks.is).toHaveBeenCalledExactlyOnceWith("read_at", null);
     expect(mocks.or).toHaveBeenCalledExactlyOnceWith(`and(id.eq.${row.id},created_at.eq.${row.createdAt})`);

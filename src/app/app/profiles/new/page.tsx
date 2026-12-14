@@ -10,6 +10,7 @@ import { redirect } from "next/navigation";
 import { FirstProfileGate, firstProfileFrom } from "@/components/home/first-profile-gate";
 import { shownProfileName, googleAccountName, isStarterProfileName } from "@/lib/profile/draft-name";
 import { ensureCreateDraft } from "../actions";
+import { PinDraftUrl } from "../pin-draft-url";
 import { ProfileForm } from "../profile-form";
 import type { ProfileFormValues } from "../profile-form-types";
 
@@ -27,27 +28,19 @@ export default async function NewProfilePage({
   const house = isStaffRole(me.role);
   const listedPromise = listOwnProfiles(supabase, me.id);
   const catalogsPromise = Promise.all([loadFaithCatalog(), loadFormLists()]);
+  const draftWork = !house && !draft ? ensureCreateDraft() : null;
   if (house) await parkHouseProfiles(supabase, me.id, me.role);
   const listed = await listedPromise;
   let draftId = draft ?? "";
   let draftStartError = "";
-  if (!house && !draftId) {
+  if (draftWork) {
     try {
-      const made = await ensureCreateDraft();
+      const made = await draftWork;
       if (made.ok) draftId = made.id;
       else draftStartError = made.error;
     } catch {
       draftStartError = "The new profile page could not open just now. Tap Add main photo to try again.";
     }
-  }
-  if (!house && draftId && draft !== draftId) {
-    const q = new URLSearchParams();
-    q.set("draft", draftId);
-    if (step) q.set("step", step);
-    if (saved) q.set("saved", saved);
-    if (error) q.set("error", error);
-    if (from) q.set("from", from);
-    redirect(`/app/profiles/new?${q.toString()}`);
   }
   if (!draftId && !canAddProfile(listed.length)) {
     redirect(listed[0]?.id ? `/app/profiles/${listed[0].id}` : "/");
@@ -94,6 +87,7 @@ export default async function NewProfilePage({
         </section>
       ) : (
         <>
+          {draftId ? <PinDraftUrl draftId={draftId} /> : null}
           {listed.length === 0 ? <FirstProfileGate from={firstProfileFrom(from)} /> : null}
           <div className="page-head-panel atelier">
             <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent)]">

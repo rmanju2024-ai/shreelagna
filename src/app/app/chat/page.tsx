@@ -7,7 +7,7 @@ import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { ownerChatSendLock } from "@/lib/match/chat-send-lock";
 import { listingLockAccessCopy, listingLockKind, workingProfileStatus } from "@/lib/profile/visibility";
 import { resolveWorkingProfile } from "@/lib/profile/working-profile";
-import { btnPrimary } from "@/lib/ui/classes";
+import { btnClose, btnPrimary } from "@/lib/ui/classes";
 
 export default async function ChatListPage({
   searchParams,
@@ -42,7 +42,7 @@ export default async function ChatListPage({
             <h2>{lockCopy.title}</h2>
             <p>{count ? lockCopy.chatWelcome : lockCopy.inbox}</p>
             <p>
-              <Link href={lockKind === "closed" ? "/about?tab=help" : "/app"} className={btnPrimary}>
+              <Link href={lockKind === "closed" ? "/about?tab=help" : "/app"} className={lockKind === "closed" ? btnPrimary : btnClose}>
                 {lockKind === "closed" ? "Help & support" : "Close"}
               </Link>
             </p>

@@ -39,16 +39,12 @@ export function noticesForActiveProfiles<T extends { match_profile_id?: string |
   return rows.filter((row) => !row.match_profile_id || activeProfileIds.has(row.match_profile_id));
 }
 
-/** Keep alerts for the chosen bride or groom. Alerts saved before a profile was attached stay visible. */
+/** Alerts belong to one listing. Login-wide leftovers (no for_profile_id) stay hidden. */
 export function noticesForWorkingProfile<T extends { for_profile_id?: string | null; kind?: string }>(
   rows: T[],
   workingId: string | null,
-  ownCount: number,
+  _ownCount?: number,
 ): T[] {
-  if (!workingId) return ownCount <= 1 ? rows : [];
-  if (ownCount <= 1) return rows;
-  return rows.filter((row) => {
-    if (!row.for_profile_id) return true;
-    return row.for_profile_id === workingId;
-  });
+  if (!workingId) return [];
+  return rows.filter((row) => row.for_profile_id === workingId);
 }

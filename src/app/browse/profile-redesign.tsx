@@ -20,6 +20,7 @@ import { BackLink } from "@/components/back-link";
 import { MediaMark } from "@/app/app/profiles/media-mark";
 import { VideoPlayer, VoicePlayer } from "@/app/app/profiles/media-studio";
 import { watermarkLine } from "@/lib/brand";
+import { btnClose } from "@/lib/ui/classes";
 
 function VideoThumb({ src }: { src: string }) {
   return (
@@ -859,7 +860,7 @@ export function ProfileRedesign(props: ProfileData) {
       <nav className="pv-close-bar" aria-label="Leave profile">
         <BackLink
           fallback={props.own ? (props.closeHref ?? "/") : (props.closeHref ?? "/browse")}
-          className="pv-close"
+          className={`pv-close ${btnClose}`}
         >
           {props.own ? "Close" : (props.closeLabel ?? "Close")}
         </BackLink>
@@ -1242,7 +1243,7 @@ export function ProfileRedesign(props: ProfileData) {
               </div>
               <button
                 type="button"
-                className="pv-lightbox-close"
+                className={`pv-lightbox-close ${btnClose}`}
                 onClick={(event) => {
                   event.stopPropagation();
                   setLightbox(null);
@@ -1262,7 +1263,7 @@ export function ProfileRedesign(props: ProfileData) {
                 <VideoPlayer src={props.videoUrls[videoOpen]} autoPlay />
                 <MediaMark line={watermarkLine(props.name)} />
               </div>
-              <button type="button" className="pv-lightbox-close" onClick={() => setVideoOpen(null)}>
+              <button type="button" className={`pv-lightbox-close ${btnClose}`} onClick={() => setVideoOpen(null)}>
                 Close
               </button>
             </div>,

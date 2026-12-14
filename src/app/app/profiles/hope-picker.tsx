@@ -7,6 +7,7 @@ import { FieldHelp } from "@/app/app/profiles/field-help";
 import { FieldMark } from "@/app/app/profiles/field-mark";
 import { SELECT_LETTER_BANDS, selectLetterBand } from "@/components/select3d";
 import { compareLabel, preferListedItems } from "@/lib/profile/form-lists";
+import { btnGhost, btnGold } from "@/lib/ui/classes";
 import { placeSelectMenu } from "@/lib/ui/place-float";
 
 type Option = { value: string; label: string };
@@ -299,10 +300,10 @@ export function HopePicker({
                 )}
               </div>
               <div className="hope-dialog-actions">
-                <button type="button" className="hope-dialog-cancel" onClick={() => setOpen(false)}>
+                <button type="button" className={`hope-dialog-cancel ${btnGhost}`} onClick={() => setOpen(false)}>
                   Cancel
                 </button>
-                <button type="button" className="hope-dialog-done" onClick={apply}>
+                <button type="button" className={`hope-dialog-done ${btnGold}`} onClick={apply}>
                   Done
                 </button>
               </div>

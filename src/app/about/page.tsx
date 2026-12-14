@@ -7,6 +7,7 @@ import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { isStaffRole } from "@/lib/desk/access";
 import { loadMemberSupportRequests } from "@/lib/desk/member-requests";
 import { loadTicketContactDefaults } from "@/lib/desk/ticket-contact";
+import { btnClose } from "@/lib/ui/classes";
 import { AboutHelpTabs } from "./tabs";
 
 export const metadata: Metadata = {
@@ -52,7 +53,7 @@ export default async function AboutPage({
     <PageShell>
       {user && !desk ? (
         <nav className="back-to-account" aria-label="Close">
-          <BackLink fallback="/app/account" preferFallback>
+          <BackLink fallback="/app/account" preferFallback className={btnClose}>
             Close
           </BackLink>
         </nav>

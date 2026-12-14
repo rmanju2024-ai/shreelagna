@@ -42,13 +42,14 @@ async function membershipRow(
   throwOnError = false,
 ): Promise<(PaidRow & { profile_id?: string | null }) | null> {
   const orderCol = status === "pending" ? "created_at" : "ends_at";
+  if (!profileId) return null;
   try {
     let query = asDb(db)
       .from("memberships")
       .select("plan_code, status, starts_at, ends_at, profile_id")
       .eq("user_id", userId)
-      .eq("status", status);
-    if (profileId) query = query.eq("profile_id", profileId);
+      .eq("status", status)
+      .eq("profile_id", profileId);
     if (status === "pending") query = query.eq("source", "request");
     const { data, error } = await query.order(orderCol, { ascending: false }).limit(1).maybeSingle();
     if (error && throwOnError) throw error;
@@ -64,6 +65,7 @@ export async function fetchPaidMembership(
   userId: string,
   profileId?: string | null,
 ): Promise<PaidRow | null> {
+  if (!profileId) return null;
   const live = await membershipRow(db, userId, "active", profileId);
   if (live) return live;
   try {
@@ -72,8 +74,8 @@ export async function fetchPaidMembership(
       .select("plan_code, status, starts_at, ends_at, profile_id")
       .eq("user_id", userId)
       .eq("status", "cancelled")
-      .not("ends_at", "is", null);
-    if (profileId) query = query.eq("profile_id", profileId);
+      .not("ends_at", "is", null)
+      .eq("profile_id", profileId);
     const { data } = await query.order("ends_at", { ascending: false }).limit(1).maybeSingle();
     return (data as PaidRow | null) ?? null;
   } catch {

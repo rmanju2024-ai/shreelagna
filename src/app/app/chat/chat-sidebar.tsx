@@ -106,6 +106,7 @@ const loadChatData = cache(async (): Promise<ChatLoad> => {
       .select("href")
       .eq("user_id", me.id)
       .eq("kind", "chat")
+      .eq("for_profile_id", working.id)
       .is("read_at", null)
       .limit(80),
     otherIds.length
