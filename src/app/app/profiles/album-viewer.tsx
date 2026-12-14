@@ -12,9 +12,86 @@ import { canAddPhoto, MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 import { btnClose, cardClass } from "@/lib/ui/classes";
 import { MediaBusy, yieldToPaint } from "@/components/media-busy";
 
-type Photo = { id: string; storage_path: string; previewUrl?: string };
+export type AlbumPhoto = { id: string; storage_path: string; previewUrl?: string };
 
-function AlbumPickControl({
+type Photo = AlbumPhoto;
+
+/** Stamp and store album photos. Used after the member has already picked files. */
+export async function saveAlbumPhotos(input: {
+  userId: string;
+  profileId: string;
+  files: FileList | File[] | null;
+  watermark?: string;
+  existing?: AlbumPhoto[];
+  replace?: AlbumPhoto | null;
+  onNote?: (note: string) => void;
+}): Promise<{ photos: AlbumPhoto[]; error: string | null }> {
+  const files = input.files ? [...input.files] : [];
+  if (!files.length) return { photos: input.existing ?? [], error: null };
+  const supabase = createClient();
+  let working = [...(input.existing ?? [])];
+  if (!input.replace && !canAddPhoto(working.length)) {
+    return { photos: working, error: `Album holds up to ${MAX_PHOTOS_PER_PROFILE} photos.` };
+  }
+  const remaining = input.replace ? 1 : MAX_PHOTOS_PER_PROFILE - working.length;
+  let error: string | null = null;
+  for (const file of files.slice(0, remaining)) {
+    if (!file.type.startsWith("image/")) {
+      error = "Photos should be JPEG, PNG or WebP.";
+      continue;
+    }
+    input.onNote?.("Labelling your photo…");
+    const stamped = await stampPhotoFile(file, (input.watermark ?? "").trim() || SITE_BRAND);
+    input.onNote?.("Uploading your photo…");
+    const path = `${input.userId}/${input.profileId}/photo-${crypto.randomUUID()}-${stamped.name.replace(/[^\w.-]+/g, "")}`;
+    const up = await supabase.storage.from("profile-media").upload(path, stamped, {
+      upsert: false,
+      contentType: stamped.type,
+    });
+    if (up.error) {
+      error = "This photo could not be saved just now.";
+      break;
+    }
+    const ins = await supabase
+      .from("media")
+      .insert({
+        profile_id: input.profileId,
+        kind: "photo",
+        status: "pending",
+        storage_path: path,
+        is_primary: input.replace
+          ? input.replace === working[0] || working.length <= 1
+          : working.length === 0,
+        byte_size: stamped.size,
+      })
+      .select("id, storage_path")
+      .maybeSingle();
+    if (ins.error || !ins.data?.id) {
+      await supabase.storage.from("profile-media").remove([path]);
+      error = "This photo could not be stored.";
+      break;
+    }
+    const previewUrl = URL.createObjectURL(stamped);
+    const saved: AlbumPhoto = { id: String(ins.data.id), storage_path: path, previewUrl };
+    working = input.replace
+      ? working.map((row) => (row.id === input.replace?.id ? saved : row))
+      : [...working, saved];
+    if (input.replace) {
+      input.onNote?.("Removing the previous photo…");
+      const cleared = await removeOwnMedia(input.profileId, input.replace.id);
+      if (!cleared.ok) {
+        error = cleared.error || "The new photo saved, but the old one could not be cleared.";
+        break;
+      }
+      await logMemberMediaChange(input.profileId, "photo", "replaced");
+    } else {
+      await logMemberMediaChange(input.profileId, "photo", "added");
+    }
+  }
+  return { photos: working, error };
+}
+
+export function AlbumPickControl({
   className,
   disabled,
   title,
@@ -92,7 +169,6 @@ export function AlbumViewer({
   const [error, setError] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
   const [album, setAlbum] = useState(photos.slice(0, MAX_PHOTOS_PER_PROFILE));
-  const supabase = createClient();
   const publicBase = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/profile-media/`;
   const photoSrc = (photo: Photo) => photo.previewUrl || `${publicBase}${photo.storage_path}`;
   const total = album.length;
@@ -166,59 +242,18 @@ export function AlbumViewer({
     setNote("Preparing your photo…");
     await yieldToPaint();
     try {
-      let working = album;
-      const remaining = replace ? 1 : MAX_PHOTOS_PER_PROFILE - working.length;
-      for (const file of [...files].slice(0, remaining)) {
-        if (!file.type.startsWith("image/")) {
-          setError("Photos should be JPEG, PNG or WebP.");
-          continue;
-        }
-        setNote("Labelling your photo…");
-        const stamped = await stampPhotoFile(file, (watermark ?? "").trim() || SITE_BRAND);
-        setNote("Uploading your photo…");
-        const path = `${userId}/${profileId}/photo-${crypto.randomUUID()}-${stamped.name.replace(/[^\w.-]+/g, "")}`;
-        const up = await supabase.storage.from("profile-media").upload(path, stamped, {
-          upsert: false,
-          contentType: stamped.type,
-        });
-        if (up.error) {
-          setError("This photo could not be saved just now.");
-          break;
-        }
-        const ins = await supabase
-          .from("media")
-          .insert({
-            profile_id: profileId,
-            kind: "photo",
-            status: "pending",
-            storage_path: path,
-            is_primary: replace ? replace === working[0] || working.length <= 1 : working.length === 0,
-            byte_size: stamped.size,
-          })
-          .select("id, storage_path")
-          .maybeSingle();
-        if (ins.error || !ins.data?.id) {
-          await supabase.storage.from("profile-media").remove([path]);
-          setError("This photo could not be stored.");
-          break;
-        }
-        const previewUrl = URL.createObjectURL(stamped);
-        const saved: Photo = { id: String(ins.data.id), storage_path: path, previewUrl };
-        working = replace ? working.map((row) => (row.id === replace.id ? saved : row)) : [...working, saved];
-        commitAlbum(working);
-        if (replace) {
-          setNote("Removing the previous photo…");
-          const cleared = await removeOwnMedia(profileId, replace.id);
-          if (!cleared.ok) {
-            setError(cleared.error || "The new photo saved, but the old one could not be cleared.");
-            break;
-          }
-          await logMemberMediaChange(profileId, "photo", "replaced");
-        } else {
-          await logMemberMediaChange(profileId, "photo", "added");
-        }
-      }
-      setNote("Photo saved");
+      const saved = await saveAlbumPhotos({
+        userId,
+        profileId,
+        files,
+        watermark,
+        existing: album,
+        replace,
+        onNote: setNote,
+      });
+      commitAlbum(saved.photos);
+      if (saved.error) setError(saved.error);
+      else setNote("Photo saved");
       await yieldToPaint();
       void refreshProfileCompleteness(profileId);
       router.refresh();

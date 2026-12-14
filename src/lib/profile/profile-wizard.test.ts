@@ -98,5 +98,7 @@ describe("guided profile creation contract", () => {
     expect(createPage).toContain("pickReusableCreateDraft");
     expect(createPage).not.toContain("ensureCreateDraft(");
     expect(form).toContain("ensureCreateDraft()");
+    expect(form).toContain("pickMainPhoto");
+    expect(form).toContain("saveAlbumPhotos");
   });
 });

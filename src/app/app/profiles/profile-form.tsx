@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ensureCreateDraft, saveProfile } from "@/app/app/profiles/actions";
-import { AlbumViewer } from "@/app/app/profiles/album-viewer";
+import { AlbumPickControl, AlbumViewer, saveAlbumPhotos } from "@/app/app/profiles/album-viewer";
+import { MediaBusy } from "@/components/media-busy";
 import { IntroductionPath, type IntroGate } from "@/app/app/profiles/introduction-path";
 import { watermarkLine } from "@/lib/brand";
 import { MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
@@ -280,8 +281,12 @@ export function ProfileForm({
     readStepGate();
   });
 
-  async function startDraftForPhoto() {
-    if (photoBusy) return;
+  async function pickMainPhoto(files: FileList | null) {
+    if (photoBusy || !files?.length) return;
+    if (!userId) {
+      setPhotoError("This photo could not be saved. Open create profile again and try once more.");
+      return;
+    }
     setPhotoBusy(true);
     setPhotoError(null);
     const result = await ensureCreateDraft();
@@ -290,6 +295,19 @@ export function ProfileForm({
       setPhotoBusy(false);
       return;
     }
+    const saved = await saveAlbumPhotos({
+      userId,
+      profileId: result.id,
+      files,
+      watermark: watermarkLine(displayFirstName(nameDefault)),
+    });
+    if (saved.error && saved.photos.length === 0) {
+      setPhotoError(saved.error);
+      setPhotoBusy(false);
+      window.history.replaceState(null, "", `/app/profiles/new?draft=${result.id}&step=1`);
+      return;
+    }
+    if (saved.error) setPhotoError(saved.error);
     window.location.assign(`/app/profiles/new?draft=${result.id}&step=1`);
   }
 
@@ -434,19 +452,23 @@ export function ProfileForm({
           </div>
         ) : (
           <div className="album-slots mt-4" role="list" aria-label="Photo album">
+            <MediaBusy label={photoBusy ? "Saving your photo…" : null} />
             {Array.from({ length: MAX_PHOTOS_PER_PROFILE }, (_, slot) => (
               <div key={slot} className={`album-slot${slot > 0 ? " is-wait" : ""}`} role="listitem">
-                <button
-                  type="button"
-                  className="album-stage album-empty album-add album-slot-stage"
-                  disabled={photoBusy || slot > 0}
-                  onClick={() => void startDraftForPhoto()}
-                >
-                  <p>{photoBusy ? "Preparing…" : slot === 0 ? "Add main photo" : "Extra photo"}</p>
-                  <span>
-                    {photoBusy ? "Please wait" : slot > 0 ? "Unlocks after the main photo" : "Tap to choose from the phone"}
-                  </span>
-                </button>
+                {slot === 0 ? (
+                  <AlbumPickControl
+                    className="album-stage album-empty album-add album-slot-stage"
+                    disabled={photoBusy}
+                    title={photoBusy ? "Saving…" : "Add main photo"}
+                    hint={photoBusy ? "Please wait" : "Tap to choose from the phone"}
+                    onFiles={(files) => void pickMainPhoto(files)}
+                  />
+                ) : (
+                  <button type="button" className="album-stage album-empty album-add album-slot-stage" disabled>
+                    <p>Extra photo</p>
+                    <span>Unlocks after the main photo</span>
+                  </button>
+                )}
               </div>
             ))}
           </div>

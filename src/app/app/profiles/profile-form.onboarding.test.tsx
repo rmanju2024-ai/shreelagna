@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ensureCreateDraft } from "@/app/app/profiles/actions";
 import { emptyFormLists } from "@/lib/profile/form-lists";
 import { ProfileForm } from "./profile-form";
 
@@ -10,6 +11,13 @@ vi.mock("@/app/app/profiles/actions", () => ({
   ensureCreateDraft: vi.fn(),
 }));
 vi.mock("@/app/app/profiles/mobile-otp-field", () => ({ MobileOtpField: () => null }));
+vi.mock("@/app/app/profiles/album-viewer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/app/app/profiles/album-viewer")>();
+  return {
+    ...actual,
+    saveAlbumPhotos: vi.fn().mockResolvedValue({ photos: [{ id: "m1", storage_path: "p" }], error: null }),
+  };
+});
 
 afterEach(cleanup);
 
@@ -55,6 +63,24 @@ describe("profile onboarding", { timeout: 20_000 }, () => {
     expect(checkbox.checked).toBe(false);
     fireEvent.click(checkbox);
     expect(checkbox.form && new FormData(checkbox.form).get("family_consent")).toBe("confirmed");
+  });
+
+  it("opens the photo picker on the first tap and only then starts the draft", async () => {
+    vi.mocked(ensureCreateDraft).mockResolvedValue({ ok: true, id: "draft-1" });
+    const assign = vi.fn();
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...window.location, assign },
+    });
+    const { container } = render(<ProfileForm {...props} userId="u1" />);
+    expect(ensureCreateDraft).not.toHaveBeenCalled();
+    const file = container.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(file).toBeTruthy();
+    fireEvent.change(file, {
+      target: { files: [new File(["x"], "face.jpg", { type: "image/jpeg" })] },
+    });
+    await waitFor(() => expect(ensureCreateDraft).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/app/profiles/new?draft=draft-1&step=1"));
   });
 
   it("lets a saved draft continue without repeating the attestation", () => {
