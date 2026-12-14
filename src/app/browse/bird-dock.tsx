@@ -201,12 +201,13 @@ export function BirdDock({
   const router = useRouter();
   const [sending, setSending] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
-  const [localThread, setLocalThread] = useState(() => mergePeerThread(thread, readPeerThread(profileId)));
+  const viewerId = chat?.myProfileId ?? null;
+  const [localThread, setLocalThread] = useState(() => mergePeerThread(thread, readPeerThread(profileId, viewerId)));
   useEffect(() => {
-    const next = mergePeerThread(thread, readPeerThread(profileId));
+    const next = mergePeerThread(thread, readPeerThread(profileId, viewerId));
     setLocalThread(next);
-    if (thread !== "none") rememberPeerThread(profileId, thread);
-  }, [profileId, thread]);
+    if (thread !== "none") rememberPeerThread(profileId, thread, viewerId);
+  }, [profileId, thread, viewerId]);
   const acted = useRef(false);
   const inbound = useRef(0);
   const dockRef = useRef<HTMLDivElement | null>(null);
@@ -433,7 +434,7 @@ export function BirdDock({
     void sendInterest(data)
       .then((res) => {
         if (res.ok) {
-          rememberPeerThread(profileId, "sent");
+          rememberPeerThread(profileId, "sent", viewerId);
           setLocalThread("sent");
           setFlash("Request sent. Their family will see it in Interests.");
           window.setTimeout(() => setPhase("idle"), 900);
@@ -442,7 +443,7 @@ export function BirdDock({
           return;
         }
         const fallback = thread === "closed" ? "closed" : "none";
-        rememberPeerThread(profileId, fallback);
+        rememberPeerThread(profileId, fallback, viewerId);
         setLocalThread(fallback);
         setPhase("idle");
         if (res.error === "daily" || res.error === "quota") {
@@ -468,7 +469,7 @@ export function BirdDock({
       })
       .catch(() => {
         const fallback = thread === "closed" ? "closed" : "none";
-        rememberPeerThread(profileId, fallback);
+        rememberPeerThread(profileId, fallback, viewerId);
         setLocalThread(fallback);
         setPhase("idle");
         setFlash(sparkErrorCopy("could_not_send"));

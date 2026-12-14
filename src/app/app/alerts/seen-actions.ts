@@ -52,7 +52,7 @@ export async function acknowledgeAlerts(input: z.input<typeof seenInput>): Promi
       since.setMonth(since.getMonth() - 6);
       after(async () => {
         await db.from("notices").delete().eq("user_id", me.id).neq("kind", "chat").lt("created_at", since.toISOString());
-        const { data: reviewNotes } = await db.from("profiles").select("id, trust_review_note").in("id", owned.map(({ id }) => id));
+        const { data: reviewNotes } = await db.from("profiles").select("id, trust_review_note").eq("id", profileId);
         for (const row of reviewNotes ?? []) {
           const comment = String(row.trust_review_note ?? "").trim();
           if (comment) await recordStaffReviewNotice(db, { userId: me.id, profileId: String(row.id), body: comment });

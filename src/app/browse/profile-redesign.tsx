@@ -707,8 +707,8 @@ export function ProfileRedesign(props: ProfileData) {
   const [videoOpen, setVideoOpen] = useState<number | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const photos = props.photoUrls?.length ? props.photoUrls : props.photoUrl ? [props.photoUrl] : [];
-  const liveThread = mergePeerThread(props.thread, readPeerThread(props.id));
-  const peerBlocked = isPeerBlocked(props.id);
+  const liveThread = mergePeerThread(props.thread, readPeerThread(props.id, props.chat?.myProfileId));
+  const peerBlocked = isPeerBlocked(props.id, props.chat?.myProfileId);
   const gate = props.preview
     ? false
     : otherProfileLocked({

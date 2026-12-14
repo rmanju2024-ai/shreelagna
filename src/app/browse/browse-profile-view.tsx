@@ -15,6 +15,8 @@ import {
   effectiveInterestStatus,
   hasAcceptedInterest,
   interestExpiredOutcomeNote,
+  interestPairOrFilter,
+  interestRowForPair,
   interestThreadState,
   orderedProfilePair,
 } from "@/lib/match/interest-status";
@@ -550,16 +552,16 @@ export async function BrowseProfileView({
         mineList[0]
       : null) ??
     null;
-  const myIds = mineList.map((row) => String(row.id)).filter((profileId) => profileId !== id);
   let chatThreadId: string | null = null;
   let chatNotes: { id: string; sender_profile_id: string; body: string; created_at: string; read_at?: string | null }[] = [];
 
   if (mine && String(mine.id) !== id) {
+    const workingMineId = String(mine.id);
     const [interestRes, quota, blockRes, viewedRes, shortRes, mineMediaRes] = await Promise.all([
       db
         .from("interests")
         .select("id, from_profile_id, to_profile_id, status, created_at, responded_at, decline_reason")
-        .or(`and(from_profile_id.eq.${id},to_profile_id.in.(${myIds.join(",")})),and(to_profile_id.eq.${id},from_profile_id.in.(${myIds.join(",")}))`),
+        .or(interestPairOrFilter(workingMineId, id)),
       loadInterestQuota(db, me, access, [String(mine.id)]),
       db
         .from("member_blocks")
@@ -600,12 +602,10 @@ export async function BrowseProfileView({
     pendingEssentials = viewerScore.pendingMandatory.length;
     const live = isPublicProfileStatus(typeof mine.status === "string" ? mine.status : null);
     awaitingReview = complete && !live;
-    const link = (interestRes.data ?? []).find(
-      (row) => myIds.includes(row.from_profile_id) || myIds.includes(row.to_profile_id),
-    );
+    const link = interestRowForPair(interestRes.data ?? [], workingMineId, id);
     interestStatus = link ? effectiveInterestStatus(link.status, link.created_at) : null;
     declineReason = typeof link?.decline_reason === "string" ? link.decline_reason.trim() : "";
-    interestFromMe = Boolean(link && myIds.includes(link.from_profile_id));
+    interestFromMe = Boolean(link && String(link.from_profile_id) === workingMineId);
     sentByMe = Boolean(
       link &&
         interestFromMe &&
@@ -632,7 +632,7 @@ export async function BrowseProfileView({
     const liveViewer = live || openedByAccept || isStaff;
     const received = Boolean(
       link &&
-        myIds.includes(link.to_profile_id) &&
+        String(link.to_profile_id) === workingMineId &&
         (interestStatus === "pending" || interestStatus === "accepted"),
     );
     const eligible = isStaff || contactMayRelease(mode, { sentByMe, accepted, received });

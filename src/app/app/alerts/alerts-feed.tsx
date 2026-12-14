@@ -140,7 +140,7 @@ export async function AlertsFeed() {
       String((row as { member_code?: string | null }).member_code ?? "").trim(),
     ]),
   );
-  const owned = new Set(working.listed.map(({ id }) => id));
+  const owned = new Set([working.id]);
   const accepted = new Set<string>();
   const closedPeers = new Set<string>();
   for (const row of interestPairs ?? []) {

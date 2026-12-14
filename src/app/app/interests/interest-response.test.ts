@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   notice: vi.fn(),
   audit: vi.fn(),
   revalidate: vi.fn(),
+  requireWorkingProfile: vi.fn(async () => ({ id: "mine", listed: [{ id: "mine" }] })),
 }));
 vi.mock("@/lib/auth/member-gate", () => ({
   requireMemberGate: async () => ({
@@ -27,6 +28,9 @@ vi.mock("@/lib/notify/house-notice", () => ({ recordAndDeliverNotice: mocks.noti
 vi.mock("@/lib/desk/audit", () => ({ writeAudit: mocks.audit }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));
 vi.mock("next/navigation", () => ({ redirect: (href: string) => { throw new Error(href); } }));
+vi.mock("@/lib/profile/working-profile", () => ({
+  requireWorkingProfile: mocks.requireWorkingProfile,
+}));
 
 type TestOptions = {
   status?: string;
@@ -91,6 +95,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.loadInterestBlocks.mockResolvedValue({ blocked: new Set(), error: null });
   mocks.loadHouseReady.mockResolvedValue({ ready: true });
+  mocks.requireWorkingProfile.mockResolvedValue({ id: "mine", listed: [{ id: "mine" }] });
 });
 
 describe("member interest responses", () => {
@@ -157,6 +162,17 @@ describe("member interest responses", () => {
     expect(mocks.notice).not.toHaveBeenCalled();
     expect(mocks.audit).not.toHaveBeenCalled();
     expect(mocks.revalidate).not.toHaveBeenCalled();
+  });
+
+  it("does not accept interest sent to a sibling profile on the same Gmail login", async () => {
+    const { updates } = setup();
+    mocks.requireWorkingProfile.mockResolvedValueOnce({
+      id: "smart",
+      listed: [{ id: "smart" }, { id: "mine" }],
+    });
+    await expect(respondInterest(response("accepted"))).rejects.toThrow("/app/interests?error=unavailable&s=received");
+    expect(updates).toEqual([]);
+    expect(mocks.notice).not.toHaveBeenCalled();
   });
 
   it("opens the accepted profile after Interests or profile-dock accept", async () => {

@@ -137,6 +137,17 @@ function rowIsPair(
   return (from === a && to === b) || (from === b && to === a);
 }
 
+/** PostgREST filter: interests between exactly these two profile ids. */
+export function interestPairOrFilter(a: string, b: string): string {
+  return `and(from_profile_id.eq.${a},to_profile_id.eq.${b}),and(from_profile_id.eq.${b},to_profile_id.eq.${a})`;
+}
+
+export function interestRowForPair<
+  T extends { from_profile_id?: string | null; to_profile_id?: string | null },
+>(rows: T[], a: string, b: string): T | undefined {
+  return rows.find((row) => rowIsPair(row, a, b));
+}
+
 export function hasAcceptedInterest(
   rows: { from_profile_id?: string | null; to_profile_id?: string | null; status?: string | null; created_at?: string | null }[],
   a: string,

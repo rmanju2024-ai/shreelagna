@@ -198,6 +198,21 @@ describe("BirdDock send request", () => {
     expect(screen.getByRole("button", { name: /send request/i })).toBeTruthy();
   });
 
+  it("does not show Connected from another house profile's remembered thread", () => {
+    rememberPeerThread("them", "accepted", "older-sibling");
+    render(
+      <BirdDock
+        {...props}
+        thread="none"
+        canSend
+        interestId={null}
+        chat={{ ...props.chat, myProfileId: "smart" }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /send request/i })).toBeTruthy();
+    expect(screen.queryByText(/^Connected$/i)).toBeNull();
+  });
+
   it("routes incomplete profiles to finish instead of a dead button", () => {
     render(
       <BirdDock

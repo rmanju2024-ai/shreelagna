@@ -13,6 +13,8 @@ import {
   openInterestBlocksSend,
   canSendInterest,
   hasAcceptedInterest,
+  interestPairOrFilter,
+  interestRowForPair,
   pairCanChat,
   trimDeclineReason,
 } from "./interest-status";
@@ -100,5 +102,18 @@ describe("interest status", () => {
     expect(pairCanChat(pending, "a", "b")).toBe(true);
     expect(hasAcceptedInterest(pending, "a", "b")).toBe(false);
     expect(pairCanChat([{ ...pending[0], status: "declined" }], "a", "b")).toBe(false);
+  });
+
+  it("does not treat a sibling house profile's accepted request as this profile's", () => {
+    const rows = [
+      { from_profile_id: "older-sibling", to_profile_id: "jagadeep", status: "accepted", created_at: new Date().toISOString() },
+    ];
+    expect(hasAcceptedInterest(rows, "smart", "jagadeep")).toBe(false);
+    expect(hasAcceptedInterest(rows, "older-sibling", "jagadeep")).toBe(true);
+    expect(interestRowForPair(rows, "smart", "jagadeep")).toBeUndefined();
+    expect(interestRowForPair(rows, "older-sibling", "jagadeep")?.from_profile_id).toBe("older-sibling");
+    expect(interestPairOrFilter("smart", "jagadeep")).toBe(
+      "and(from_profile_id.eq.smart,to_profile_id.eq.jagadeep),and(from_profile_id.eq.jagadeep,to_profile_id.eq.smart)",
+    );
   });
 });

@@ -4,8 +4,15 @@ import type { InterestThread } from "@/lib/match/interest-status";
 const threads = new Map<string, InterestThread>();
 const blocked = new Set<string>();
 
-export function rememberPeerThread(profileId: string, thread: InterestThread) {
-  const id = String(profileId ?? "").trim();
+function peerKey(profileId: string, viewerId?: string | null) {
+  const them = String(profileId ?? "").trim();
+  const me = String(viewerId ?? "").trim();
+  if (!them) return "";
+  return me ? `${me}:${them}` : them;
+}
+
+export function rememberPeerThread(profileId: string, thread: InterestThread, viewerId?: string | null) {
+  const id = peerKey(profileId, viewerId);
   if (!id) return;
   if (thread === "none") {
     threads.delete(id);
@@ -14,21 +21,21 @@ export function rememberPeerThread(profileId: string, thread: InterestThread) {
   threads.set(id, thread);
 }
 
-export function readPeerThread(profileId: string): InterestThread | null {
-  const id = String(profileId ?? "").trim();
+export function readPeerThread(profileId: string, viewerId?: string | null): InterestThread | null {
+  const id = peerKey(profileId, viewerId);
   if (!id) return null;
   return threads.get(id) ?? null;
 }
 
-export function rememberPeerBlocked(profileId: string) {
-  const id = String(profileId ?? "").trim();
+export function rememberPeerBlocked(profileId: string, viewerId?: string | null) {
+  const id = peerKey(profileId, viewerId);
   if (!id) return;
   blocked.add(id);
   threads.delete(id);
 }
 
-export function isPeerBlocked(profileId: string): boolean {
-  const id = String(profileId ?? "").trim();
+export function isPeerBlocked(profileId: string, viewerId?: string | null): boolean {
+  const id = peerKey(profileId, viewerId);
   if (!id) return false;
   return blocked.has(id);
 }

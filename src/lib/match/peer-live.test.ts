@@ -40,4 +40,11 @@ describe("peer live session memory", () => {
     expect(isPeerBlocked("peer-4")).toBe(true);
     expect(readPeerThread("peer-4")).toBeNull();
   });
+
+  it("does not reuse another house profile's Connected state on the same peer", () => {
+    rememberPeerThread("jagadeep", "accepted", "older-sibling");
+    expect(readPeerThread("jagadeep", "older-sibling")).toBe("accepted");
+    expect(readPeerThread("jagadeep", "smart")).toBeNull();
+    expect(mergePeerThread("none", readPeerThread("jagadeep", "smart"))).toBe("none");
+  });
 });

@@ -61,13 +61,14 @@ export async function respondInterest(formData: FormData) {
   if (rowError) redirect(interestResponseHref(section, { error: "sql" }));
   if (!row || row.status !== "pending") redirect(unavailable);
 
+  const working = await requireWorkingProfile(supabase, me);
   const { data: mine } = await supabase
     .from("profiles")
     .select("id, status, subject_full_name")
     .eq("created_by", me.id)
     .eq("id", row.to_profile_id)
     .maybeSingle();
-  if (!mine) redirect(unavailable);
+  if (!mine || mine.id !== working.id) redirect(unavailable);
   if (mine.status !== "active") redirect(interestResponseHref(section, { hold: "1" }));
 
   if (isStalePending(row.created_at)) {

@@ -26,7 +26,7 @@ import { contactViewedCopy, interestReceivedCopy, interestSentCopy, profileShort
 import { contactMayRelease, parseContactReleaseMode } from "@/lib/match/profile-settings";
 import { isListedProfileStatus, matchingToolsLocked } from "@/lib/profile/visibility";
 import { profileSwitchReturnPath } from "@/lib/profile/switch-return";
-import { requireWorkingProfile } from "@/lib/profile/working-profile";
+import { requireWorkingProfile, resolveWorkingProfile } from "@/lib/profile/working-profile";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { contactRevealPlanError } from "@/lib/match/contact-access";
 import { canSendInterest, effectiveInterestStatus, openInterestBlocksSend } from "@/lib/match/interest-status";
@@ -764,9 +764,10 @@ export async function sendInterest(formData: FormData): Promise<{
   if (!gate) return { ok: false, error: "auth" };
   const { supabase, me } = gate;
   const toId = String(formData.get("to_profile_id") ?? "");
-  if (!toId || !me.active_profile_id) return { ok: false, error: "need_profile" };
+  const working = await resolveWorkingProfile(supabase, me);
+  if (!toId || !working.ok) return { ok: false, error: "need_profile" };
 
-  const mine = await loadHouseReady(supabase, me.active_profile_id, viewerEmailVerified(me));
+  const mine = await loadHouseReady(supabase, working.id, viewerEmailVerified(me));
 
   if (!mine?.ready || mine.status !== "active") return { ok: false, error: "incomplete" };
   if (!mine.phoneVerified) return { ok: false, error: "mobile" };
@@ -883,13 +884,14 @@ export async function cancelInterest(formData: FormData): Promise<{ ok: boolean 
   const { supabase, me } = await requireMember();
   const toId = String(formData.get("to_profile_id") ?? "");
   const interestKey = String(formData.get("interest_id") ?? "");
-  if (!toId || !me.active_profile_id) return { ok: false };
+  const working = await resolveWorkingProfile(supabase, me);
+  if (!toId || !working.ok) return { ok: false };
   const { data: row } = await supabase
     .from("interests")
     .select("id, from_profile_id, to_profile_id, status, created_at")
     .eq("id", interestKey)
     .maybeSingle();
-  if (!row || row.from_profile_id !== me.active_profile_id || row.to_profile_id !== toId) {
+  if (!row || row.from_profile_id !== working.id || row.to_profile_id !== toId) {
     return { ok: false };
   }
   if (effectiveInterestStatus(row.status, row.created_at) !== "pending") {
