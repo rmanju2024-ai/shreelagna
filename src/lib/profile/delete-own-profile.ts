@@ -41,6 +41,14 @@ export async function performOwnProfileDelete(formData: FormData): Promise<OwnPr
     .select("id")
     .maybeSingle();
   if (error || !deleted) return { ok: false, error: "This profile could not be deleted just now. Please try again." };
+  const { data: stillThere } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", profileId)
+    .maybeSingle();
+  if (stillThere?.id) {
+    return { ok: false, error: "This profile could not be deleted just now. Please try again." };
+  }
   const { data: rest } = await supabase
     .from("profiles")
     .select("id, subject_full_name, member_code")
@@ -70,6 +78,7 @@ export async function performOwnProfileDelete(formData: FormData): Promise<OwnPr
   revalidatePath("/app");
   revalidatePath("/app/account");
   revalidatePath("/app/settings/closing");
+  revalidatePath("/app/profiles/new");
   revalidatePath("/app/interests");
   revalidatePath("/app/chat");
   revalidatePath("/browse");

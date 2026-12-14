@@ -8,8 +8,13 @@ import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { loadFaithCatalog, loadFormLists } from "@/lib/profile/load-form-lists";
 import { redirect } from "next/navigation";
 import { FirstProfileGate, firstProfileFrom } from "@/components/home/first-profile-gate";
-import { shownProfileName, googleAccountName, isStarterProfileName } from "@/lib/profile/draft-name";
-import { ensureCreateDraft } from "../actions";
+import {
+  defaultProfileName,
+  googleAccountName,
+  isStarterProfileName,
+  pickReusableCreateDraft,
+  shownProfileName,
+} from "@/lib/profile/draft-name";
 import { PinDraftUrl } from "../pin-draft-url";
 import { ProfileForm } from "../profile-form";
 import type { ProfileFormValues } from "../profile-form-types";
@@ -28,19 +33,20 @@ export default async function NewProfilePage({
   const house = isStaffRole(me.role);
   const listedPromise = listOwnProfiles(supabase, me.id);
   const catalogsPromise = Promise.all([loadFaithCatalog(), loadFormLists()]);
-  const draftWork = !house && !draft ? ensureCreateDraft() : null;
   if (house) await parkHouseProfiles(supabase, me.id, me.role);
   const listed = await listedPromise;
+  const loginName = defaultProfileName({
+    email: me.email ?? user.email,
+    displayName: me.display_name,
+    googleName: googleAccountName(user.user_metadata),
+  });
+  // Opening /app/profiles/new must not insert a listing. Home "Add another" (and Next
+  // prefetch) used to call ensureCreateDraft here, so a deleted profile came back as a
+  // new draft after a short delay. A row is created only when the member taps Add main photo.
   let draftId = draft ?? "";
-  let draftStartError = "";
-  if (draftWork) {
-    try {
-      const made = await draftWork;
-      if (made.ok) draftId = made.id;
-      else draftStartError = made.error;
-    } catch {
-      draftStartError = "The new profile page could not open just now. Tap Add main photo to try again.";
-    }
+  const draftStartError = "";
+  if (!house && !draftId) {
+    draftId = pickReusableCreateDraft(listed, loginName)?.id ?? "";
   }
   if (!draftId && !canAddProfile(listed.length)) {
     redirect(listed[0]?.id ? `/app/profiles/${listed[0].id}` : "/");

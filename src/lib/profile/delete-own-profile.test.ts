@@ -55,7 +55,8 @@ describe("performOwnProfileDelete", () => {
         maybeSingle: vi.fn(() => {
           profileReads += 1;
           if (profileReads === 1) return Promise.resolve({ data: { id: "p1", created_by: "u1" } });
-          return Promise.resolve({ data: { id: "p1" } });
+          if (profileReads === 2) return Promise.resolve({ data: { id: "p1" } });
+          return Promise.resolve({ data: null });
         }),
       },
       { data: [] },

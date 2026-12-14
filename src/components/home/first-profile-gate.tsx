@@ -56,7 +56,7 @@ export function FirstProfileGate({ from, compact = false }: { from?: string; com
           ))}
         </ol>
         {compact ? (
-          <Link href="/app/profiles/new" className="first-gate-go">
+          <Link href="/app/profiles/new" prefetch={false} className="first-gate-go">
             Create your first profile
           </Link>
         ) : (
