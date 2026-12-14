@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { BrowseCard, type BrowseCardNote } from "@/app/browse/browse-card";
 import { BrowseFilterDesk } from "@/app/browse/browse-filter-desk";
 import { DiscoverScrollport } from "@/app/browse/discover-scrollport";
-import { rememberDiscoverPort, restoreDiscoverPort } from "@/lib/ui/discover-scrollport";
+import { scrollDiscoverPortToTop } from "@/lib/ui/discover-scrollport";
 import {
   browseFiltersActive,
   browseFilterSummary,
@@ -416,9 +416,9 @@ export function BrowseClient({
   const houseCount = feedInfo?.sampled ?? notesFor(catalog, lists.custom).length;
   const firstResultsKey = useRef(resultsKey);
   function scrollDiscoverTop() {
-    rememberDiscoverPort(0);
-    restoreDiscoverPort(0);
-    window.scrollTo(0, 0);
+    scrollDiscoverPortToTop();
+    requestAnimationFrame(scrollDiscoverPortToTop);
+    window.setTimeout(scrollDiscoverPortToTop, 120);
   }
   useEffect(() => {
     if (!resultsKey || firstResultsKey.current === resultsKey) return;
@@ -466,6 +466,7 @@ export function BrowseClient({
   const feedGate = viewNotes?.[activeFeed.id];
   const feedMore = feedHasMore(feedNotes, feedTotal, feedGate);
   const filterSelected = filterOpen;
+  const filterTabOn = filterOpen || (fullResults && currentView.id === "custom");
   const showFilterPanel = filterOpen;
   const panelId = filterSelected ? "filter" : fullResults ? activeResultsView.id : activeFeed.id;
   const panelTone = filterSelected ? "filter" : panelId;
@@ -563,7 +564,7 @@ export function BrowseClient({
                 <div className="sx-discover-toolbar">
                   <CategoryTabStrip
                     label="Match categories"
-                    activeId={filterSelected ? "discover-tab-filter" : `discover-tab-${selectedCategory.id}`}
+                    activeId={filterTabOn ? "discover-tab-filter" : `discover-tab-${selectedCategory.id}`}
                   >
                     {PREVIEW_VIEWS.map((item) => {
                       const notes = rankedByView[item.id] ?? [];
@@ -576,7 +577,7 @@ export function BrowseClient({
                         feedCounts: feedInfo?.counts,
                         rememberedCounts,
                       });
-                      const selected = !filterSelected && item.id === selectedCategory.id;
+                      const selected = !filterTabOn && item.id === selectedCategory.id;
                       const countLabel =
                         count == null ? "" : ` · ${count} ${count === 1 ? "profile" : "profiles"}`;
                       return (
@@ -607,11 +608,11 @@ export function BrowseClient({
                       role="tab"
                       id="discover-tab-filter"
                       data-tab-id="discover-tab-filter"
-                      aria-selected={filterSelected}
+                      aria-selected={filterTabOn}
                       aria-controls="discover-panel-filter"
                       aria-label={`Advanced filter. ${viewMeta("custom").hint}`}
-                      tabIndex={filterSelected ? 0 : -1}
-                      className={`sx-tab is-3d sx-tab-filter is-filter${filterSelected ? " is-on" : ""}`}
+                      tabIndex={filterTabOn ? 0 : -1}
+                      className={`sx-tab is-3d sx-tab-filter is-filter${filterTabOn ? " is-on" : ""}`}
                       data-tone="filter"
                       onClick={openFilterTab}
                     >

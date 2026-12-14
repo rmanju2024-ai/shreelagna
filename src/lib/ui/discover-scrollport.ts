@@ -126,6 +126,19 @@ export function restoreDiscoverPort(y = readDiscoverPortY()) {
   persist(portY);
 }
 
+/** Jump to the first profile — restoreDiscoverPort ignores 0. */
+export function scrollDiscoverPortToTop() {
+  portY = 0;
+  persist(0);
+  const el = getDiscoverScrollport();
+  if (el) el.scrollTop = 0;
+  if (typeof window !== "undefined") {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }
+}
+
 function detachScrollBlockers(el: HTMLElement | null) {
   if (!el) return;
   if (blockWheel) el.removeEventListener("wheel", blockWheel);
