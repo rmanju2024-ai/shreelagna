@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { HardNavLink } from "@/components/hard-nav-link";
 import { revealContact, saveShortlist } from "@/app/app/profiles/actions";
 import { SafetyProfileControl } from "@/app/app/safety/safety-profile-control";
 import { BirdDock, type PeekChatNote } from "@/app/browse/bird-dock";
@@ -925,9 +926,9 @@ export function ProfileRedesign(props: ProfileData) {
           </div>
         ) : !props.preview && props.own && props.editHref ? (
           <div className="pv-top-actions is-own-tools">
-            <Link href={props.editHref} className="pv-edit">
+            <HardNavLink href={props.editHref} className="pv-edit">
               Edit profile
-            </Link>
+            </HardNavLink>
             <Link href="/app/settings" className="pv-privacy">
               Privacy
             </Link>

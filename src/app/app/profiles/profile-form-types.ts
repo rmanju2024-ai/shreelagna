@@ -216,10 +216,30 @@ const NUMBER_KEYS = [
   "pref_height_max",
 ] as const satisfies readonly (keyof ProfileFormValues)[];
 
+/** Strip Date / BigInt / class instances so Client Components can hydrate. */
+export function jsonPlain<T>(value: T): T {
+  try {
+    return JSON.parse(
+      JSON.stringify(value, (_key, item) => {
+        if (typeof item === "bigint") return String(item);
+        if (typeof item === "number" && !Number.isFinite(item)) return null;
+        return item;
+      }),
+    ) as T;
+  } catch {
+    return value;
+  }
+}
+
 /** Drop join rows and other DB columns that cannot go into the client form. */
 export function formValuesFromProfile(row: Record<string, unknown> | null | undefined): ProfileFormValues {
   const out: Record<string, unknown> = {};
   if (!row) return out;
+  try {
+    row = jsonPlain(row);
+  } catch {
+    /* keep the original row */
+  }
   for (const key of FORM_VALUE_KEYS) {
     if (row[key] !== undefined) out[key] = row[key];
   }

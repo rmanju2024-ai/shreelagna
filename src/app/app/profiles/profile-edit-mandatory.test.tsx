@@ -3,7 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listsFromSeed } from "@/lib/profile/form-lists-seed";
-import { formValuesFromProfile } from "@/app/app/profiles/profile-form-types";
+import { formValuesFromProfile, jsonPlain } from "@/app/app/profiles/profile-form-types";
 import { ProfileForm } from "./profile-form";
 import { ProfileEditScreen } from "./profile-edit-screen";
 
@@ -80,6 +80,7 @@ const savedRow = {
   rashi: null,
   birth_time: null,
   member_code: "MC-KA-F-1",
+  status: "pending_review",
   religions: { name: "Hindu" },
   communities: [{ name: "Iyer" }],
 };
@@ -100,6 +101,15 @@ describe("edit after a mandatory-only create", () => {
     expect(values.date_of_birth).toBe("1998-03-12");
     expect(values.height_cm).toBe(160);
     expect(values.subject_mobile).toBe("9876543210");
+  });
+
+  it("plain-JSON copies a pending-review row including Date birthdays", () => {
+    const row = jsonPlain({
+      ...savedRow,
+      date_of_birth: new Date("1998-03-12T00:00:00.000Z"),
+    });
+    expect(() => JSON.stringify(row)).not.toThrow();
+    expect(formValuesFromProfile(row).date_of_birth).toBe("1998-03-12");
   });
 
   it.each(sections)("opens the %s chapter without throwing", (section) => {

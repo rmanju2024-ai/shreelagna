@@ -133,19 +133,31 @@ export default async function ProfilePage({
   if (showForm) {
     const { ProfileEditScreen } = await import("@/app/app/profiles/profile-edit-screen");
     const section = query.section && isProfileEditTarget(query.section) ? query.section : undefined;
-    return (
-      <ProfileEditScreen
-        profile={profile}
-        me={{ ...me, email: owner?.email ?? me.email }}
-        photos={photos}
-        video={video}
-        audio={audio}
-        memberCode={memberCode}
-        error={query.error}
-        section={section}
-        saved={query.saved === "1"}
-      />
-    );
+    try {
+      return (
+        <ProfileEditScreen
+          profile={profile}
+          me={{ ...me, email: owner?.email ?? me.email }}
+          photos={photos}
+          video={video}
+          audio={audio}
+          memberCode={memberCode}
+          error={query.error}
+          section={section}
+          saved={query.saved === "1"}
+        />
+      );
+    } catch (err) {
+      console.error("[profile-edit]", err);
+      return (
+        <PageShell>
+          <p className="atelier-alert">This profile could not open for editing just now. Close and try again.</p>
+          <a href={`/app/profiles/${profile.id}`} className="btn-3d btn-3d-ivory">
+            Back to profile
+          </a>
+        </PageShell>
+      );
+    }
   }
 
   const religionName = nestedName(profile.religions);

@@ -1,12 +1,11 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { BackToMyProfile } from "@/components/back-to-account";
-import { ProfileForm } from "@/app/app/profiles/profile-form";
-import { formValuesFromProfile } from "@/app/app/profiles/profile-form-types";
+import { formValuesFromProfile, jsonPlain } from "@/app/app/profiles/profile-form-types";
 import { AlbumViewer } from "@/app/app/profiles/album-viewer";
-import { IntroductionEditor } from "@/app/app/profiles/introduction-editor";
-import { loadFaithCatalog, loadFormLists } from "@/lib/profile/load-form-lists";
 import { aboutPlainText } from "@/lib/profile/about-html";
+import { emptyFormLists } from "@/lib/profile/form-lists";
 import {
   isProfileEditSection,
   portraitTabForSection,
@@ -63,11 +62,72 @@ export async function ProfileEditScreen({
     typeof profile.subject_full_name === "string" ? profile.subject_full_name : String(profile.subject_full_name ?? ""),
     { email: me.email },
   );
-  const albumPhotos = photos ?? [];
+  const albumPhotos = jsonPlain(photos ?? []);
   const watermark = watermarkLine(displayFirstName(headingName));
-  const [{ religions, communities }, lists] = await Promise.all([loadFaithCatalog(), loadFormLists()]);
   const current = section && EDIT_TABS.some((tab) => tab.id === section) ? section : "album";
   const formSection = isProfileEditSection(current) && current !== "about" ? current : undefined;
+  const needLists = Boolean(formSection);
+  let religions: { id: string; name: string }[] = [];
+  let communities: { id: string; name: string; religion_id: string }[] = [];
+  let lists = emptyFormLists();
+  if (needLists) {
+    const loaded = await Promise.all([
+      import("@/lib/profile/load-form-lists").then((mod) => mod.loadFaithCatalog()),
+      import("@/lib/profile/load-form-lists").then((mod) => mod.loadFormLists()),
+    ]);
+    religions = loaded[0].religions;
+    communities = loaded[0].communities;
+    lists = loaded[1];
+  }
+  const formValues = {
+    ...formValuesFromProfile(profile),
+    member_code: memberCode,
+  };
+  const ownerId = typeof profile.created_by === "string" ? profile.created_by : me.id;
+
+  let formPanel: ReactNode = null;
+  if (formSection) {
+    const { ProfileForm } = await import("@/app/app/profiles/profile-form");
+    formPanel = (
+      <ProfileForm
+        error={error}
+        mode="edit"
+        section={formSection}
+        cancelHref={cancelHref}
+        nextHref={nextHref}
+        omitAbout
+        allowMobileOtp={profile.created_by === me.id}
+        values={formValues}
+        loginEmail={me.email ?? undefined}
+        religions={jsonPlain(religions)}
+        communities={jsonPlain(communities)}
+        lists={jsonPlain(lists)}
+        hasVideo={Boolean(video)}
+        hasAudio={Boolean(audio)}
+        saved={saved}
+      />
+    );
+  }
+
+  let introPanel: ReactNode = null;
+  if (current === "about") {
+    const { IntroductionEditor } = await import("@/app/app/profiles/introduction-editor");
+    introPanel = (
+      <IntroductionEditor
+        profileId={profileId}
+        userId={ownerId}
+        memberCode={memberCode}
+        creatorRelationship={typeof profile.creator_relationship === "string" ? profile.creator_relationship : undefined}
+        about={aboutText}
+        introShown={typeof profile.intro_shown === "string" ? profile.intro_shown : null}
+        video={video}
+        audio={audio}
+        self={profile.creator_relationship === "self"}
+        cancelHref={cancelHref}
+        watermark={watermark}
+      />
+    );
+  }
 
   const body = (
     <>
@@ -132,7 +192,7 @@ export async function ProfileEditScreen({
               <AlbumViewer
                 photos={albumPhotos}
                 profileId={profileId}
-                userId={typeof profile.created_by === "string" ? profile.created_by : me.id}
+                userId={ownerId}
                 editable
                 framed
                 watermark={watermark}
@@ -149,41 +209,8 @@ export async function ProfileEditScreen({
           </section>
         ) : null}
 
-        {current === "about" ? (
-          <IntroductionEditor
-            profileId={profile.id}
-            userId={typeof profile.created_by === "string" ? profile.created_by : me.id}
-            memberCode={memberCode}
-            creatorRelationship={typeof profile.creator_relationship === "string" ? profile.creator_relationship : undefined}
-            about={aboutText}
-            introShown={typeof profile.intro_shown === "string" ? profile.intro_shown : null}
-            video={video}
-            audio={audio}
-            self={profile.creator_relationship === "self"}
-            cancelHref={cancelHref}
-            watermark={watermark}
-          />
-        ) : null}
-
-        {formSection ? (
-          <ProfileForm
-            error={error}
-            mode="edit"
-            section={formSection}
-            cancelHref={cancelHref}
-            nextHref={nextHref}
-            omitAbout
-            allowMobileOtp={profile.created_by === me.id}
-            values={{ ...formValuesFromProfile(profile), member_code: memberCode }}
-            loginEmail={me.email ?? undefined}
-            religions={religions}
-            communities={communities}
-            lists={lists}
-            hasVideo={Boolean(video)}
-            hasAudio={Boolean(audio)}
-            saved={saved}
-          />
-        ) : null}
+        {introPanel}
+        {formPanel}
       </div>
     </>
   );

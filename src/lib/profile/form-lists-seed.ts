@@ -43,7 +43,10 @@ export function citiesWithDistricts(rows: { state: string; name: string }[]) {
     seen.add(key);
     out.push({ state, name: clean });
   };
-  for (const row of rows) add(row.state, row.name);
+  for (const row of rows ?? []) {
+    if (!row || typeof row !== "object") continue;
+    add(String(row.state ?? ""), String(row.name ?? ""));
+  }
   for (const [state, names] of Object.entries(DISTRICTS_BY_STATE)) {
     for (const name of names) add(state, name);
   }
@@ -91,44 +94,49 @@ export function listsFromSeed(): FormLists {
   };
 }
 
-export function enrichFormLists(loaded: FormLists): FormLists {
+export function enrichFormLists(loaded: Partial<FormLists> | FormLists): FormLists {
   const seed = listsFromSeed();
-  const educations = specificEducations(loaded.educations.length ? loaded.educations : seed.educations);
-  const citySource = citiesWithDistricts([...(loaded.cities.length ? loaded.cities : []), ...seed.cities]);
+  const filled = emptyFormLists();
+  for (const key of Object.keys(filled) as (keyof FormLists)[]) {
+    const value = loaded?.[key];
+    if (Array.isArray(value)) (filled[key] as FormLists[typeof key]) = value as FormLists[typeof key];
+  }
+  const educations = specificEducations(filled.educations.length ? filled.educations : seed.educations);
+  const citySource = citiesWithDistricts([...(filled.cities.length ? filled.cities : []), ...seed.cities]);
   const cities = [...citySource].sort((a, b) => {
     const state = compareLabel(a.state, b.state);
     return state || compareLabel(a.name, b.name);
   });
   return {
     ...emptyFormLists(),
-    states: take(loaded.states, seed.states, "alpha"),
+    states: take(filled.states, seed.states, "alpha"),
     cities,
     educations: sortLabels(educations),
-    occupations: take(loaded.occupations, seed.occupations, "alpha"),
-    tongues: sortLabels([...new Set([...(loaded.tongues ?? []), ...seed.tongues])]),
-    diets: take(loaded.diets, seed.diets, "alpha"),
-    heights: [...(loaded.heights.length ? loaded.heights : seed.heights)].sort((a, b) => a - b),
-    marital: loaded.marital.length ? loaded.marital : seed.marital,
-    incomes: take(loaded.incomes, seed.incomes),
-    hopeIncomes: [...new Set(take(loaded.hopeIncomes, seed.hopeIncomes).map((item) => item.replace(/^Greater than\b/i, "More than")))],
-    employedIn: take(loaded.employedIn, seed.employedIn, "alpha"),
-    families: take(loaded.families, seed.families, "alpha"),
-    familyStatuses: take(loaded.familyStatuses, seed.familyStatuses),
-    physicalStatuses: withDontKnow(take(loaded.physicalStatuses, seed.physicalStatuses, "alpha")),
-    bloodGroups: withDontKnow(take(loaded.bloodGroups, seed.bloodGroups)),
-    hobbies: take(loaded.hobbies, seed.hobbies, "alpha"),
-    countries: pinIndiaFirst(take(loaded.countries, seed.countries)),
-    hopeCountries: pinIndiaFirst(take(loaded.hopeCountries, seed.hopeCountries)),
-    residency: take(loaded.residency, seed.residency, "alpha"),
-    gotras: withNotApplicable(take(loaded.gotras, seed.gotras, "alpha")),
-    prefManaged: take(loaded.prefManaged, seed.prefManaged),
-    horoscopePref: take(loaded.horoscopePref, seed.horoscopePref),
-    creatorRoles: loaded.creatorRoles.length ? loaded.creatorRoles : seed.creatorRoles,
-    rashis: withNotApplicable(take(loaded.rashis, seed.rashis)),
-    nakshatras: withNotApplicable(take(loaded.nakshatras, seed.nakshatras)),
-    nakshatraPadas: withNotApplicable(take(loaded.nakshatraPadas, seed.nakshatraPadas)),
-    ganas: withNotApplicable(take(loaded.ganas, seed.ganas)),
-    yoniAnimals: withNotApplicable(take(loaded.yoniAnimals, seed.yoniAnimals, "alpha")),
-    manglik: withNotApplicable(take(loaded.manglik, seed.manglik)),
+    occupations: take(filled.occupations, seed.occupations, "alpha"),
+    tongues: sortLabels([...new Set([...(filled.tongues ?? []), ...seed.tongues])]),
+    diets: take(filled.diets, seed.diets, "alpha"),
+    heights: [...(filled.heights.length ? filled.heights : seed.heights)].map(Number).filter((n) => Number.isFinite(n)).sort((a, b) => a - b),
+    marital: filled.marital.length ? filled.marital : seed.marital,
+    incomes: take(filled.incomes, seed.incomes),
+    hopeIncomes: [...new Set(take(filled.hopeIncomes, seed.hopeIncomes).map((item) => item.replace(/^Greater than\b/i, "More than")))],
+    employedIn: take(filled.employedIn, seed.employedIn, "alpha"),
+    families: take(filled.families, seed.families, "alpha"),
+    familyStatuses: take(filled.familyStatuses, seed.familyStatuses),
+    physicalStatuses: withDontKnow(take(filled.physicalStatuses, seed.physicalStatuses, "alpha")),
+    bloodGroups: withDontKnow(take(filled.bloodGroups, seed.bloodGroups)),
+    hobbies: take(filled.hobbies, seed.hobbies, "alpha"),
+    countries: pinIndiaFirst(take(filled.countries, seed.countries)),
+    hopeCountries: pinIndiaFirst(take(filled.hopeCountries, seed.hopeCountries)),
+    residency: take(filled.residency, seed.residency, "alpha"),
+    gotras: withNotApplicable(take(filled.gotras, seed.gotras, "alpha")),
+    prefManaged: take(filled.prefManaged, seed.prefManaged),
+    horoscopePref: take(filled.horoscopePref, seed.horoscopePref),
+    creatorRoles: filled.creatorRoles.length ? filled.creatorRoles : seed.creatorRoles,
+    rashis: withNotApplicable(take(filled.rashis, seed.rashis)),
+    nakshatras: withNotApplicable(take(filled.nakshatras, seed.nakshatras)),
+    nakshatraPadas: withNotApplicable(take(filled.nakshatraPadas, seed.nakshatraPadas)),
+    ganas: withNotApplicable(take(filled.ganas, seed.ganas)),
+    yoniAnimals: withNotApplicable(take(filled.yoniAnimals, seed.yoniAnimals, "alpha")),
+    manglik: withNotApplicable(take(filled.manglik, seed.manglik)),
   };
 }
