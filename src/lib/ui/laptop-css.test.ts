@@ -25,7 +25,7 @@ describe("laptop website browsing layout", () => {
     expect(search).toContain(".sx-tab.is-3d.is-nearby:not(.is-on)");
     expect(search).toContain(".sx-tab.is-3d.is-community:not(.is-on)");
     expect(search).toContain(".sx-tab.is-3d.is-filter:not(.is-on)");
-    expect(search).toContain(".sx-tab.is-3d.is-filter.is-on");
+    expect(search).toContain(".sx-discover-filter");
     expect(search).toMatch(/\.sx-tab\.is-3d\.is-on[\s\S]*color:\s*#fff8e7/);
     expect(genz).toContain(".app-main .sx-tab.is-on:not(.is-3d)");
     expect(genz).toContain(".sx-tab:not(.is-3d) em");
@@ -47,8 +47,8 @@ describe("laptop website browsing layout", () => {
 
   it("pins laptop navigation in the header instead of a phone dock", () => {
     expect(genz).toContain(".site-topbar > .site-nav");
-    expect(genz).toContain("position: static");
-    expect(genz).toContain("max-width: min(100%, 36rem)");
+    expect(genz).toContain("position: static !important");
+    expect(genz).toContain("@media (min-width: 821px)");
   });
 
   it("styles family chat as a salon note, not a green messenger", () => {

@@ -28,15 +28,18 @@ describe("Play Store asset links", () => {
       "AB:CD:EF:01",
       "11:22:33:44:55:66:77:88:99:00:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:00:AA:BB:CC:DD:EE",
     ]);
-    expect(buildAssetLinks()).toEqual([
-      {
-        relation: ["delegate_permission/common.handle_all_urls"],
-        target: {
-          namespace: "android_app",
-          package_name: "in.marriageconnect.app",
-          sha256_cert_fingerprints: playSha256Fingerprints(),
-        },
+    const links = buildAssetLinks();
+    expect(links[0]).toEqual({
+      relation: ["delegate_permission/common.handle_all_urls"],
+      target: {
+        namespace: "android_app",
+        package_name: "in.marriageconnect.app",
+        sha256_cert_fingerprints: [
+          "00:C6:9C:22:ED:5A:C8:5A:D2:F2:0C:98:B2:56:05:90:BE:2D:E7:9A:CF:4F:D0:D1:EB:27:3B:82:00:91:8D:1B",
+          ...playSha256Fingerprints(),
+        ],
       },
-    ]);
+    });
+    expect(links[1]?.target.package_name).toBe("in.marriageconnect.www.twa");
   });
 });
