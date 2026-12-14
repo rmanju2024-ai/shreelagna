@@ -9,7 +9,9 @@ import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { pageInner } from "@/components/site-chrome";
 import { SITE_BRAND } from "@/lib/brand";
 import { GoogleSignIn } from "@/app/login/google-button";
-import { getAuth } from "@/lib/auth/session";
+import { getAuth, ensureAppUser } from "@/lib/auth/session";
+import { listOwnProfiles } from "@/lib/profile/own-profile";
+import { isPublicProfileStatus } from "@/lib/profile/visibility";
 import { btnHeroGhost } from "@/lib/ui/classes";
 
 export const metadata: Metadata = {
@@ -79,24 +81,9 @@ export default async function HomePage({
         </div>
       </section>
 
-      <section className="home-steps home-defer">
-        <div className={pageInner}>
-          <h2 className="font-[family-name:var(--font-display)]">Begin in three steps</h2>
-          <ol>
-            {[
-              ["01", "Share your story", "A few photos, and a little about you.", "is-share"],
-              ["02", "Find a match", "Values, community, and Kundali.", "is-find"],
-              ["03", "Send interest", "Reach out first. With a plan, you can chat right away.", "is-send"],
-            ].map(([n, title, text, tone]) => (
-              <li key={n} className={tone}>
-                <b>{n}</b>
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      <Suspense fallback={null}>
+        <HomeStepsGate />
+      </Suspense>
 
       <HomeTrustBand />
 
@@ -115,6 +102,41 @@ export default async function HomePage({
         </div>
       </section>
     </PageShell>
+  );
+}
+
+async function HomeStepsGate() {
+  const { supabase, user } = await getAuth();
+  if (supabase && user) {
+    try {
+      const me = await ensureAppUser(supabase, user);
+      if (me) {
+        const own = await listOwnProfiles(supabase, me.id);
+        if (own.some((row) => isPublicProfileStatus(row.status))) return null;
+      }
+    } catch {
+      // Fall through and show the steps.
+    }
+  }
+  return (
+    <section className="home-steps home-defer">
+      <div className={pageInner}>
+        <h2 className="font-[family-name:var(--font-display)]">Begin in three steps</h2>
+        <ol>
+          {[
+            ["01", "Share your story", "A few photos, and a little about you.", "is-share"],
+            ["02", "Find a match", "Values, community, and Kundali.", "is-find"],
+            ["03", "Send interest", "Reach out first. With a plan, you can chat right away.", "is-send"],
+          ].map(([n, title, text, tone]) => (
+            <li key={n} className={tone}>
+              <b>{n}</b>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   );
 }
 
