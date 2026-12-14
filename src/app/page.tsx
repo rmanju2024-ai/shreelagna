@@ -65,9 +65,9 @@ export default async function HomePage({
           </div>
           <ul className="home-value-row">
             {[
-              ["01", "Sanskar", "The warmth of a well-raised home.", "is-sanskar"],
-              ["02", "Vishwas", "Your story stays in kind hands.", "is-vishwas"],
-              ["03", "Sambandh", "A bond both families can bless.", "is-sambandh"],
+              ["01",               "Values", "The warmth of a well-raised home.", "is-sanskar"],
+                            ["02", "Trust", "Your story stays in kind hands.", "is-vishwas"],
+                            ["03", "Bond", "A bond both families can bless.", "is-sambandh"],
             ].map(([n, title, text, tone]) => (
               <li key={title} className={`home-value-card ${tone}`}>
                 <span className="home-value-count">{n}</span>
