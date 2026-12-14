@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition, type FocusEvent, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type FocusEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { BrowseCard, type BrowseCardNote } from "@/app/browse/browse-card";
 import { BrowseFilterDesk } from "@/app/browse/browse-filter-desk";
 import { DiscoverScrollport } from "@/app/browse/discover-scrollport";
+import { rememberDiscoverPort, restoreDiscoverPort } from "@/lib/ui/discover-scrollport";
 import {
   browseFiltersActive,
   browseFilterSummary,
@@ -413,6 +414,14 @@ export function BrowseClient({
   }
 
   const houseCount = feedInfo?.sampled ?? notesFor(catalog, lists.custom).length;
+  const firstResultsKey = useRef(resultsKey);
+  useEffect(() => {
+    if (!resultsKey || firstResultsKey.current === resultsKey) return;
+    firstResultsKey.current = resultsKey;
+    rememberDiscoverPort(0);
+    restoreDiscoverPort(0);
+    window.scrollTo(0, 0);
+  }, [resultsKey]);
   const currentView = ALL_VIEWS.find((item) => item.id === initialView) ?? ALL_VIEWS[0];
   const resultsView = ALL_VIEWS.find((item) => item.id === resultsTab) ?? currentView;
   const activeResultsView = softResults ? resultsView : currentView;
