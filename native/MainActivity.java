@@ -26,6 +26,7 @@ public class MainActivity extends BridgeActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
         attachMicChromeClient();
         askRuntimePermissions();
+        loadAuthCallback(getIntent());
     }
 
     @Override
@@ -101,8 +102,26 @@ public class MainActivity extends BridgeActivity {
         if (intent == null || bridge == null || bridge.getWebView() == null) return;
         Uri data = intent.getData();
         if (data == null) return;
-        String url = data.toString();
-        if (!url.startsWith("https://www.marriageconnect.in/auth/callback")) return;
+        String url = rewriteAuthCallback(data);
+        if (url == null) return;
         bridge.getWebView().post(() -> bridge.getWebView().loadUrl(url));
+    }
+
+    /** Sideloaded APKs open marriageconnect://; finish OAuth in the WebView over https. */
+    static String rewriteAuthCallback(Uri data) {
+        if (data == null) return null;
+        String raw = data.toString();
+        if (raw.startsWith("https://www.marriageconnect.in/auth/callback")) return raw;
+        if (!"marriageconnect".equals(data.getScheme())) return null;
+        if (!"auth".equals(data.getHost())) return null;
+        String path = data.getPath() == null ? "" : data.getPath();
+        if (!path.startsWith("/callback")) return null;
+        Uri.Builder https = Uri.parse("https://www.marriageconnect.in/auth/callback").buildUpon();
+        https.appendQueryParameter("inapp", "1");
+        String code = data.getQueryParameter("code");
+        String state = data.getQueryParameter("state");
+        if (code != null) https.appendQueryParameter("code", code);
+        if (state != null) https.appendQueryParameter("state", state);
+        return https.build().toString();
     }
 }

@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { oauthClientLooksLikeApk } from "@/lib/auth/oauth-in-app";
 import { safeNextPath } from "@/lib/auth/safe-next";
+
+function runningInApkWebView() {
+  if (typeof window === "undefined") return false;
+  const cap = (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  if (cap?.isNativePlatform?.()) return true;
+  return oauthClientLooksLikeApk(navigator.userAgent);
+}
 
 function GmailMark() {
   return (
@@ -41,8 +49,7 @@ export function GoogleSignIn({
   const dest = safeNextPath(next);
   const [fromApp, setFromApp] = useState(false);
   useEffect(() => {
-    const cap = (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
-    if (cap?.isNativePlatform?.()) setFromApp(true);
+    if (runningInApkWebView()) setFromApp(true);
   }, []);
   const href = `/auth/google?next=${encodeURIComponent(dest)}${fromApp ? "&app=1" : ""}`;
   const className = [
@@ -51,7 +58,15 @@ export function GoogleSignIn({
   ].join(" ");
 
   return (
-    <a href={href} className={className}>
+    <a
+      href={href}
+      className={className}
+      onClick={(event) => {
+        if (fromApp || !runningInApkWebView()) return;
+        event.preventDefault();
+        window.location.assign(`/auth/google?next=${encodeURIComponent(dest)}&app=1`);
+      }}
+    >
       {mark === "google" ? <GoogleMark /> : <GmailMark />}
       {label}
     </a>

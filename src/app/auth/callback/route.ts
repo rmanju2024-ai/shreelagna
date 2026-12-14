@@ -1,4 +1,5 @@
 import { googleRedirectUri, googleStateRequestsApp } from "@/app/auth/google/route";
+import { apkResumeHtml, shouldHandOffToApk } from "@/lib/auth/apk-oauth-return";
 import { oauthAlreadyInApp } from "@/lib/auth/oauth-in-app";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { requestSiteOrigin, supabaseApiOrigin } from "@/lib/site-url";
@@ -131,14 +132,24 @@ export async function GET(request: NextRequest) {
     request.headers.get("user-agent"),
     request.headers.get("x-requested-with"),
   );
-  // Google already returned inside the APK WebView — finish sign-in here. Do not show
-  // "Returning to Marriage Connect" or an Android Continue popup.
-  if (googleStateRequestsApp(state) && !alreadyInApp && !openedByApp && !searchParams.has("web")) {
-    const resume = new URL("https://www.marriageconnect.in/auth/callback");
-    resume.searchParams.set("code", code);
-    resume.searchParams.set("state", state);
-    resume.searchParams.set("inapp", "1");
-    return NextResponse.redirect(resume, 302);
+  // Sideloaded APKs do not get verified https App Links. A 302 back to the site stays
+  // in Chrome. Hand off with an Android intent / custom scheme so the WebView can
+  // finish the session. TWA (website install) is Chrome itself and skips this.
+  if (
+    shouldHandOffToApk({
+      wantsApp: googleStateRequestsApp(state),
+      alreadyInApp,
+      openedByApp,
+      webFallback: searchParams.has("web"),
+    })
+  ) {
+    return new NextResponse(apkResumeHtml(code, state), {
+      status: 200,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    });
   }
 
   const url = supabaseApiOrigin();
