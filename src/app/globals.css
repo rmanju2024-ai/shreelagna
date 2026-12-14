@@ -6672,6 +6672,7 @@ a.browse-view {
 }
 
 .profile-delete-dialog {
+  position: relative;
   width: min(100%, 28rem);
   padding: clamp(1.15rem, 4vw, 1.65rem);
   border: 1px solid color-mix(in srgb, #dc2626 48%, white);
@@ -6727,11 +6728,13 @@ a.browse-view {
   color: var(--ink);
 }
 
-.profile-delete-control button,
+.profile-delete-go,
 .profile-delete-confirm {
   width: fit-content;
-  border-color: #dc2626;
-  color: #b91c1c;
+  min-height: 2.85rem;
+  padding: 0.8rem 1.45rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
 }
 
 .profile-delete-dialog-actions {
@@ -6748,8 +6751,54 @@ a.browse-view {
 }
 
 .profile-delete-confirm:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
+  cursor: wait;
+  opacity: 1;
+  filter: none;
+}
+
+.profile-delete-dialog.is-busy .profile-delete-dialog-form {
+  pointer-events: none;
+}
+
+.profile-delete-busy {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.45rem;
+  padding: 1.4rem 1.2rem;
+  border-radius: inherit;
+  background: rgb(255 250 242 / 92%);
+  text-align: center;
+}
+
+.profile-delete-busy strong {
+  font-family: var(--font-british), Palatino, ui-serif, Georgia, serif;
+  font-size: 1.15rem;
+  color: #3f0e0d;
+}
+
+.profile-delete-busy p {
+  margin: 0;
+  color: #7c4a32;
+  font-size: 0.88rem;
+}
+
+.profile-delete-busy-spin {
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  border: 3px solid rgb(194 65 90 / 28%);
+  border-top-color: #9f1239;
+  animation: profile-delete-spin 0.7s linear infinite;
+}
+
+@keyframes profile-delete-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .profile-delete-control.is-compact {

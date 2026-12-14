@@ -2,23 +2,22 @@
 
 import { useActionState, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useFormStatus } from "react-dom";
 import { deleteDeskProfile } from "@/app/desk/profiles/actions";
 import { DELETE_PROFILE_WORD, hasDeleteConfirmation } from "@/lib/profile/delete-confirmation";
-import { btnGhost } from "@/lib/ui/classes";
+import { btnGhost, btnPrimary } from "@/lib/ui/classes";
 
 type DeskDeleteResult = { ok: true } | { ok: false; error: string };
 const deskInitial: DeskDeleteResult = { ok: false, error: "" };
 
-function DeleteSubmitButton({ ready }: { ready: boolean }) {
-  const { pending } = useFormStatus();
+function DeleteSubmitButton({ ready, busy }: { ready: boolean; busy: boolean }) {
   return (
     <button
-      className={`${btnGhost} profile-delete-confirm`}
+      className={`${btnPrimary} profile-delete-confirm`}
       type="submit"
-      disabled={pending || !ready}
+      disabled={busy || !ready}
+      aria-busy={busy || undefined}
     >
-      {pending ? "Deleting…" : "Delete permanently"}
+      {busy ? "Deleting…" : "Delete permanently"}
     </button>
   );
 }
@@ -39,21 +38,22 @@ export function ProfileDeleteControl({
   const [open, setOpen] = useState(false);
   const [confirmation, setConfirmation] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const started = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descriptionId = useId();
-  const pending = staff ? deskPending : false;
+  const busy = submitted || deskPending;
   const ready = hasDeleteConfirmation(confirmation);
 
   const close = useCallback(() => {
-    if (!pending) {
-      setOpen(false);
-      setConfirmation("");
-      setSubmitted(false);
-      trigger.current?.focus();
-    }
-  }, [pending]);
+    if (busy) return;
+    started.current = false;
+    setOpen(false);
+    setConfirmation("");
+    setSubmitted(false);
+    trigger.current?.focus();
+  }, [busy]);
 
   useEffect(() => {
     if (!open) return;
@@ -83,17 +83,26 @@ export function ProfileDeleteControl({
     window.location.replace("/desk/profiles");
   }, [staff, deskState.ok]);
 
-  const error = staff && submitted && !deskPending && !deskState.ok ? deskState.error : "";
+  useEffect(() => {
+    if (!staff || deskPending || !submitted) return;
+    if (!deskState.ok && deskState.error) {
+      started.current = false;
+      setSubmitted(false);
+    }
+  }, [staff, deskPending, submitted, deskState]);
+
+  const error = staff && !deskPending && deskState.error ? deskState.error : "";
 
   const dialog = open ? (
     <div className="profile-delete-layer" role="presentation" onMouseDown={close}>
       <div
         ref={dialogRef}
-        className="profile-delete-dialog card-3d max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain"
+        className={`profile-delete-dialog card-3d max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain${busy ? " is-busy" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
+        aria-busy={busy || undefined}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <span className="profile-delete-dialog-icon" aria-hidden>
@@ -109,7 +118,14 @@ export function ProfileDeleteControl({
           className="profile-delete-dialog-form"
           method={staff ? undefined : "post"}
           action={staff ? deskAction : "/app/profiles/delete"}
-          onSubmit={() => setSubmitted(true)}
+          onSubmit={(event) => {
+            if (started.current) {
+              event.preventDefault();
+              return;
+            }
+            started.current = true;
+            setSubmitted(true);
+          }}
         >
           <input type="hidden" name="profile_id" value={profileId} />
           {staff ? null : <input type="hidden" name="from" value={`/app/profiles/${profileId}?edit=1`} />}
@@ -120,6 +136,7 @@ export function ProfileDeleteControl({
               value={confirmation}
               autoComplete="off"
               spellCheck={false}
+              disabled={busy}
               onChange={(event) => setConfirmation(event.target.value)}
             />
           </label>
@@ -129,12 +146,19 @@ export function ProfileDeleteControl({
             </p>
           ) : null}
           <div className="profile-delete-dialog-actions">
-            <button type="button" className={btnGhost} disabled={pending} onClick={close} autoFocus>
+            <button type="button" className={btnGhost} disabled={busy} onClick={close} autoFocus>
               Keep profile
             </button>
-            <DeleteSubmitButton ready={ready} />
+            <DeleteSubmitButton ready={ready} busy={busy} />
           </div>
         </form>
+        {busy ? (
+          <div className="profile-delete-busy" role="status" aria-live="assertive">
+            <span className="profile-delete-busy-spin" aria-hidden />
+            <strong>Deleting this profile…</strong>
+            <p>One tap is enough. Please keep this page open.</p>
+          </div>
+        ) : null}
       </div>
     </div>
   ) : null;
@@ -143,7 +167,7 @@ export function ProfileDeleteControl({
     <>
       <div className={`profile-delete-control${compact ? " is-compact" : ""}`}>
         {!compact ? <p>Remove this matrimonial profile permanently. This cannot be undone.</p> : null}
-        <button ref={trigger} className={btnGhost} type="button" onClick={() => setOpen(true)}>
+        <button ref={trigger} className={`${btnPrimary} profile-delete-go`} type="button" onClick={() => setOpen(true)}>
           Delete profile
         </button>
       </div>

@@ -5712,15 +5712,16 @@ button.field-help-btn,
     0 16px 28px -12px rgb(80 16 12 / 55%);
 }
 .home-family-cta {
-  margin-top: 0.35rem;
-  padding: 0.15rem 0 0.1rem;
+  margin-top: 0.85rem;
+  padding: 0.2rem 0 0.15rem;
 }
 .home-family-cta .btn-3d {
-  min-height: 2.7rem;
-  padding: 0.55rem 1.25rem;
+  min-height: 3.25rem;
+  padding: 0.95rem 1.85rem;
   border-radius: 999px;
-  font-size: 0.92rem;
-  letter-spacing: 0.01em;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
 }
 .home-family-cta .btn-3d-maroon {
   background: linear-gradient(180deg, #c45258 0%, #8c2a32 46%, #5c1418 100%) !important;
@@ -5739,6 +5740,25 @@ button.field-help-btn,
     0 12px 18px -12px rgb(63 14 13 / 45%) !important;
 }
 .home-family-cta .btn-3d:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.profile-delete-go.btn-3d-maroon,
+.profile-delete-confirm.btn-3d-maroon {
+  min-height: 2.9rem;
+  padding: 0.8rem 1.5rem;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  background: linear-gradient(180deg, #c45258 0%, #8c2a32 46%, #5c1418 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgb(255 220 210 / 55%),
+    inset 0 -3px 0 #3a0c0e,
+    0 7px 0 #3a0c0e,
+    0 14px 22px -10px rgb(111 29 27 / 65%) !important;
+}
+.profile-delete-go.btn-3d-maroon:hover:not(:disabled),
+.profile-delete-confirm.btn-3d-maroon:hover:not(:disabled) {
   transform: translateY(-2px);
 }
 .home-family-grid {
@@ -8419,10 +8439,10 @@ a.home-family-pic:focus-visible {
   .home-family-cta a {
     width: 100% !important;
     flex: none;
-    min-height: 2.7rem;
-    padding: 0.55rem 1rem !important;
-    font-size: 0.95rem !important;
-    letter-spacing: 0.01em !important;
+    min-height: 3.15rem;
+    padding: 0.9rem 1.2rem !important;
+    font-size: 1.02rem !important;
+    letter-spacing: 0.05em !important;
   }
   .brand-motto > span { font-size: clamp(0.95rem, 4.6vw, 1.15rem); max-width: 18ch; }
   .home-banner-line { max-width: calc(100% - 1.4rem); }

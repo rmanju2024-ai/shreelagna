@@ -44,6 +44,20 @@ describe("ProfileDeleteControl", () => {
     expect(dialog.querySelector("form")?.getAttribute("method")).toBe("post");
   });
 
+  it("locks Delete permanently after the first click so it cannot be sent twice", () => {
+    render(<ProfileDeleteControl profileId="profile-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete profile" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "delete" } });
+    const form = screen.getByRole("dialog").querySelector("form")!;
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    expect(screen.getByRole("status").textContent).toMatch(/Deleting this profile/i);
+    const confirm = screen.getByRole("button", { name: "Deleting…" }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    expect(confirm.getAttribute("aria-busy")).toBe("true");
+    expect((screen.getByRole("button", { name: "Keep profile" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("closes safely when the member keeps the profile", () => {
     render(<ProfileDeleteControl profileId="profile-1" />);
     fireEvent.click(screen.getByRole("button", { name: "Delete profile" }));
