@@ -9,12 +9,6 @@ vi.mock("next/navigation", () => ({
   useRouter: () => router,
 }));
 
-const locationReplace = vi.fn();
-Object.defineProperty(window, "location", {
-  configurable: true,
-  value: { ...window.location, replace: locationReplace },
-});
-
 vi.mock("@/app/app/profiles/actions", () => ({
   deleteOwnProfile: async () => ({ ok: true }),
 }));
@@ -29,7 +23,6 @@ afterEach(() => {
   cleanup();
   router.replace.mockClear();
   router.refresh.mockClear();
-  locationReplace.mockClear();
 });
 
 describe("ProfileDeleteControl", () => {
@@ -47,6 +40,8 @@ describe("ProfileDeleteControl", () => {
     fireEvent.change(screen.getByRole("textbox"), { target: { value: " delete " } });
     expect(confirm.disabled).toBe(false);
     expect(dialog).toBeTruthy();
+    expect(dialog.querySelector("form")?.getAttribute("action")).toBe("/app/profiles/delete");
+    expect(dialog.querySelector("form")?.getAttribute("method")).toBe("post");
   });
 
   it("closes safely when the member keeps the profile", () => {
@@ -56,7 +51,6 @@ describe("ProfileDeleteControl", () => {
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(router.replace).not.toHaveBeenCalled();
-    expect(locationReplace).not.toHaveBeenCalled();
   });
 
   it("closes on Escape without deleting", () => {

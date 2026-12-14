@@ -32,7 +32,8 @@ import {
 } from "@/lib/profile/sections";
 import { buildProfileSaveRow, pickSaveRow } from "@/lib/profile/save-payload";
 import { canEditMemberProfile, isStaffRole } from "@/lib/desk/access";
-import { hasDeleteConfirmation } from "@/lib/profile/delete-confirmation";
+import { hasDeleteConfirmation, homeAfterDeleteHref } from "@/lib/profile/delete-confirmation";
+import { performOwnProfileDelete } from "@/lib/profile/delete-own-profile";
 import { contentFlags, MEMBER_CONTACT_WARNING } from "@/lib/moderation/content-flags";
 import { writeAudit } from "@/lib/desk/audit";
 import { refreshDesk } from "@/lib/desk/refresh";
@@ -638,68 +639,9 @@ export async function deleteOwnProfile(
   _previousState: { ok: boolean; error?: string; switchedTo?: string },
   formData: FormData,
 ): Promise<{ ok: true; switchedTo?: string } | { ok: false; error: string }> {
-  const { supabase, me, usingService } = await requireMember();
-  if (me.role === "admin") return { ok: false, error: "This profile cannot be deleted here." };
-  const profileId = String(formData.get("profile_id") ?? "");
-  if (!hasDeleteConfirmation(formData.get("confirmation"))) {
-    return { ok: false, error: 'Type DELETE to confirm.' };
-  }
-  if (!usingService) return { ok: false, error: "This profile could not be deleted just now. Please try again." };
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, created_by")
-    .eq("id", profileId)
-    .maybeSingle();
-  if (!profile || profile.created_by !== me.id) {
-    return { ok: false, error: "This profile is no longer available." };
-  }
-  const { data: media, error: mediaError } = await supabase
-    .from("media")
-    .select("storage_path")
-    .eq("profile_id", profileId);
-  if (mediaError) return { ok: false, error: "This profile could not be deleted just now." };
-  const paths = (media ?? []).map((item) => item.storage_path).filter((path): path is string => Boolean(path));
-  if (paths.length) {
-    const { error: storageError } = await supabase.storage.from("profile-media").remove(paths);
-    if (storageError) return { ok: false, error: "Profile media could not be removed. Please try again." };
-  }
-  // Let the profile deletion archive interests and cascade dependent rows atomically.
-  const { data: deleted, error } = await supabase.from("profiles").delete()
-    .eq("id", profileId).eq("created_by", me.id).select("id").maybeSingle();
-  if (error || !deleted) return { ok: false, error: "This profile could not be deleted just now. Please try again." };
-  const { data: rest } = await supabase
-    .from("profiles")
-    .select("id, subject_full_name, member_code")
-    .eq("created_by", me.id);
-  const remaining = (rest ?? []).filter((row) => row.id !== profileId);
-  const nextActive =
-    me.active_profile_id && remaining.some((row) => row.id === me.active_profile_id)
-      ? me.active_profile_id
-      : (remaining[0]?.id ?? null);
-  if (nextActive !== me.active_profile_id) {
-    await supabase.from("app_users").update({ active_profile_id: nextActive }).eq("id", me.id);
-  }
-  const nextRow = remaining.find((row) => row.id === nextActive);
-  const switchedTo =
-    typeof nextRow?.subject_full_name === "string" && nextRow.subject_full_name.trim()
-      ? nextRow.subject_full_name.trim()
-      : null;
-  await writeAudit({
-    actorUserId: me.id,
-    actorRole: me.role,
-    action: "profile.delete.self",
-    entityType: "profile",
-    entityId: profileId,
-  });
-  revalidatePath("/", "layout");
-  revalidatePath("/");
-  revalidatePath("/app");
-  revalidatePath("/app/account");
-  revalidatePath("/app/settings/closing");
-  revalidatePath("/app/interests");
-  revalidatePath("/app/chat");
-  revalidatePath("/browse");
-  return { ok: true, ...(switchedTo ? { switchedTo } : {}) };
+  const result = await performOwnProfileDelete(formData);
+  if (!result.ok) return result;
+  redirect(homeAfterDeleteHref(result.switchedTo));
 }
 
 export async function saveShortlist(profileId: string, want: boolean): Promise<{ ok: boolean; on: boolean }> {
