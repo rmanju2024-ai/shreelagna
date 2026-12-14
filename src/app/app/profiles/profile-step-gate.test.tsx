@@ -56,7 +56,9 @@ describe("create / edit / desk save gates", () => {
   it("create Personal: Next stays grey, Skip is not offered", async () => {
     render(<ProfileForm {...shared} mode="create" startStep={2} />);
     await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).toBe("true"));
-    expect(gate(/^next$/i).getAttribute("title")).toBe("Fill every * field before Next turns green");
+    fireEvent.click(gate(/^next$/i));
+    expect(screen.getByRole("status").textContent).toMatch(/fill /i);
+    expect(screen.getByRole("button", { name: /^close$/i })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^skip$/i })).toBeNull();
   });
 

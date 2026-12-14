@@ -13,7 +13,7 @@ function form(html: string) {
 describe("requiredControlsReady", () => {
   it("treats a panel with no required fields as optional", () => {
     const root = form(`<input name="note" />`);
-    expect(requiredControlsReady(root)).toEqual({ optional: true, ready: true });
+    expect(requiredControlsReady(root)).toEqual({ optional: true, ready: true, reason: null });
     root.remove();
   });
 
@@ -23,7 +23,7 @@ describe("requiredControlsReady", () => {
       <input name="b" required disabled value="" />
       <input data-select3d-signal="1" required value="" />
     `);
-    expect(requiredControlsReady(root)).toEqual({ optional: true, ready: true });
+    expect(requiredControlsReady(root)).toEqual({ optional: true, ready: true, reason: null });
     root.remove();
   });
 
@@ -35,18 +35,22 @@ describe("requiredControlsReady", () => {
       </select>
     `);
     expect(requiredControlsReady(root).ready).toBe(false);
+    expect(requiredControlsReady(root).reason).toBe("Fill job.");
     root.querySelector("select")!.value = "Engineer";
     expect(requiredControlsReady(root).ready).toBe(true);
+    expect(requiredControlsReady(root).reason).toBe(null);
     root.remove();
   });
 
   it("rejects an 8-digit or 11-digit mobile", () => {
     const root = form(`<input name="subject_mobile" required value="98765432" />`);
     expect(requiredControlsReady(root).ready).toBe(false);
+    expect(requiredControlsReady(root).reason).toBe("Enter a 10-digit mobile.");
     root.querySelector("input")!.value = "98765432101";
     expect(requiredControlsReady(root).ready).toBe(false);
     root.querySelector("input")!.value = "9876543210";
     expect(requiredControlsReady(root).ready).toBe(true);
+    expect(requiredControlsReady(root).reason).toBe(null);
     root.remove();
   });
 
@@ -54,6 +58,19 @@ describe("requiredControlsReady", () => {
     const root = form(`<select name="kids" required><option value="0">0</option></select>`);
     root.querySelector("select")!.value = "0";
     expect(requiredControlsReady(root).ready).toBe(true);
+    root.remove();
+  });
+
+  it("names the first empty required field only", () => {
+    const root = form(`
+      <div class="field-3d"><span class="field-3d-label">Date of birth<span class="field-star">*</span></span>
+        <input name="date_of_birth" required value="" />
+      </div>
+      <input name="height_cm" required value="" />
+    `);
+    expect(requiredControlsReady(root).reason).toBe("Fill date of birth.");
+    root.querySelector("input")!.value = "1998-01-01";
+    expect(requiredControlsReady(root).reason).toBe("Fill height.");
     root.remove();
   });
 });

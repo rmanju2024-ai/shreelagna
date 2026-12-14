@@ -236,14 +236,23 @@ body {
   backdrop-filter: blur(10px);
 }
 a.card-premium:hover, .card-premium-hover:hover { transform: translateY(-4px); }
-.input-premium {
+.input-premium,
+.select-3d-trigger,
+.hope-picker-trigger {
   border-radius: 1rem;
-  border: 1.5px solid rgb(184 137 76 / 30%);
-  background: rgb(255 255 255 / 85%);
-  box-shadow: none;
+  border: 1.5px solid rgb(196 154 88 / 48%);
+  background: linear-gradient(180deg, #fffefb, #f8edd8);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 1px 0 rgb(203 176 135 / 40%);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.input-premium:focus { border-color: #b8894c; box-shadow: 0 0 0 4px rgb(184 137 76 / 18%); }
+.input-premium:focus,
+.select-3d.is-open .select-3d-trigger,
+.hope-picker.is-open .hope-picker-trigger {
+  border-color: #b8894c;
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 4px rgb(184 137 76 / 18%);
+}
 
 /* Header: ivory glass, notch-safe */
 header.sticky {

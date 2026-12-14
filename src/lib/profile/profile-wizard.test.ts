@@ -9,7 +9,10 @@ const form = [
 ].join("\n");
 const createPage = readFileSync(resolve(process.cwd(), "src/app/app/profiles/new/page.tsx"), "utf8");
 const createDraft = readFileSync(resolve(process.cwd(), "src/app/app/profiles/actions.ts"), "utf8");
-const css = readFileSync(resolve(process.cwd(), "src/app/theme-genz.css"), "utf8");
+const css = [
+  readFileSync(resolve(process.cwd(), "src/app/theme-genz.css"), "utf8"),
+  readFileSync(resolve(process.cwd(), "src/app/globals.css"), "utf8"),
+].join("\n");
 const birthDatePicker = readFileSync(resolve(process.cwd(), "src/app/app/profiles/birth-date-picker.tsx"), "utf8");
 
 describe("guided profile creation contract", () => {
@@ -30,7 +33,8 @@ describe("guided profile creation contract", () => {
     expect(form).toContain("Fields marked");
     expect(form).toContain("are mandatory");
     expect(form).toContain("Fill every * field before Next turns green");
-    expect(form).toContain('title={nextHint}');
+    expect(form).toContain("GateStayTip");
+    expect(form).toContain("stepReason");
     expect(form).toContain("Add a photo to continue");
     expect(form).toContain("onPhotosChange");
     expect(form).toContain("albumCount > 0");
@@ -76,6 +80,12 @@ describe("guided profile creation contract", () => {
   it("accepts birth date parts in any order before forming the final ISO date", () => {
     expect(birthDatePicker).toContain("setDay(nextDay);");
     expect(birthDatePicker).toContain("Let families choose Day, Month or Year in any order");
+  });
+
+  it("gives dropdown menus a gold hairline and cream panel", () => {
+    expect(css).toContain(".select-3d-menu::after");
+    expect(css).toContain(".hope-dialog::after");
+    expect(css).toContain("linear-gradient(180deg, #fffef9 0%, #fbf3e4 42%, #f4e6cc 100%)");
   });
 
   it("pins Add another to one draft so a photo upload cannot open a different profile", () => {

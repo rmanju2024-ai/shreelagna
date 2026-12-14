@@ -49,7 +49,7 @@ import { indiaMobileMessage } from "@/lib/notify/phone";
 import { shownProfileName, surnameFromFullName } from "@/lib/profile/draft-name";
 
 import type { ProfileFormValues } from "@/app/app/profiles/profile-form-types";
-import { Field, PlaceBlock, SaveButton, SiblingCounts, WizardStepBar } from "@/app/app/profiles/profile-form-parts";
+import { Field, GateStayTip, PlaceBlock, SaveButton, SiblingCounts, WizardStepBar } from "@/app/app/profiles/profile-form-parts";
 import { StudioTabRail, useStudioTab } from "@/app/app/profiles/profile-studio";
 
 export type { ProfileFormValues };
@@ -203,6 +203,7 @@ export function ProfileForm({
   const formRef = useRef<HTMLFormElement>(null);
   const [stepReady, setStepReady] = useState(false);
   const [stepOptional, setStepOptional] = useState(false);
+  const [stepReason, setStepReason] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [albumCount, setAlbumCount] = useState(photos.length);
@@ -234,6 +235,7 @@ export function ProfileForm({
     if (scopes.length === 0) {
       setStepOptional(true);
       setStepReady(true);
+      setStepReason(null);
       return;
     }
     const merged = requiredControlsReady(scopes[0]);
@@ -241,9 +243,11 @@ export function ProfileForm({
       const next = requiredControlsReady(scope);
       merged.optional = merged.optional && next.optional;
       merged.ready = merged.ready && next.ready;
+      if (!merged.reason && next.reason) merged.reason = next.reason;
     }
     setStepOptional(merged.optional);
     setStepReady(merged.ready);
+    setStepReason(merged.ready ? null : merged.reason);
   }
 
   useLayoutEffect(() => {
@@ -425,9 +429,11 @@ export function ProfileForm({
               Next
             </button>
           ) : (
-            <button type="button" className={`${btnHeroGhost} form-3d-save`} disabled>
-              Add a photo to continue
-            </button>
+            <GateStayTip reason="Add a main photo first.">
+              <button type="button" className={`${btnHeroGhost} form-3d-save`}>
+                Add a photo to continue
+              </button>
+            </GateStayTip>
           )}
         </div>
       </section>
@@ -1550,6 +1556,7 @@ export function ProfileForm({
           total={lastWizardStep}
           ready={stepReady}
           optional={stepOptional}
+          reason={stepReason}
           onBack={() => moveWizard(wizardStep - 1)}
           onSkip={() => {
             if (wizardStep >= lastWizardStep) return;
@@ -1600,6 +1607,11 @@ export function ProfileForm({
             enabled={
               (wizard && wizardStep === lastWizardStep && (stepReady || stepOptional)) ||
               (mode === "edit" && editDirty && (stepReady || stepOptional))
+            }
+            reason={
+              mode === "edit" && !editDirty
+                ? "Nothing changed. Tap Done to leave."
+                : stepReason || "Fill the empty * field."
             }
           />
         </div>

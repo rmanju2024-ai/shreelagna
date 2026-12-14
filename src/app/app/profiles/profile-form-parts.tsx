@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { FieldHelp } from "@/app/app/profiles/field-help";
 import { FieldMark } from "@/app/app/profiles/field-mark";
@@ -124,24 +124,66 @@ export function PlaceBlock({
   );
 }
 
+export function GateStayTip({
+  reason,
+  children,
+}: {
+  reason: string | null;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!reason) setOpen(false);
+  }, [reason]);
+  function show() {
+    if (reason) setOpen(true);
+  }
+  return (
+    <span className={`gate-stay${open && reason ? " is-open" : ""}`}>
+      <span className="gate-stay-hit" onPointerEnter={show} onClick={show}>
+        {children}
+      </span>
+      {open && reason ? (
+        <span className="gate-stay-card" role="status">
+          <span>{reason}</span>
+          <button
+            type="button"
+            className="gate-stay-close"
+            onClick={(event) => {
+              event.stopPropagation();
+              setOpen(false);
+            }}
+          >
+            Close
+          </button>
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 export function SaveButton({
   label = "Save",
   enabled = true,
+  reason = null,
 }: {
   label?: string;
   enabled?: boolean;
+  reason?: string | null;
 }) {
   const { pending } = useFormStatus();
+  const blocked = !enabled && !pending;
   return (
-    <button
-      type={enabled ? "submit" : "button"}
-      className={`${enabled ? btnHero : btnHeroGhost} form-3d-save`}
-      disabled={pending}
-      aria-disabled={!enabled}
-      title={!enabled ? "Fill every * field before Save turns green" : undefined}
-    >
-      {pending ? "Saving…" : label}
-    </button>
+    <GateStayTip reason={blocked ? reason : null}>
+      <button
+        type={enabled ? "submit" : "button"}
+        className={`${enabled ? btnHero : btnHeroGhost} form-3d-save`}
+        disabled={pending}
+        aria-disabled={!enabled}
+      >
+        {pending ? "Saving…" : label}
+      </button>
+    </GateStayTip>
   );
 }
 
@@ -152,6 +194,7 @@ export function WizardStepBar({
   onSkip,
   ready,
   optional,
+  reason = null,
 }: {
   step: number;
   total: number;
@@ -159,10 +202,11 @@ export function WizardStepBar({
   onSkip?: () => void;
   ready: boolean;
   optional: boolean;
+  reason?: string | null;
 }) {
   const { pending } = useFormStatus();
   const canAdvance = optional || ready;
-  const nextHint = !canAdvance ? "Fill every * field before Next turns green" : undefined;
+  const nextHint = !canAdvance ? reason || "Fill the empty * field." : undefined;
   return (
     <>
       {pending ? (
@@ -187,7 +231,7 @@ export function WizardStepBar({
                 ? "Nothing on this page is required — Skip or Next"
                 : ready
                   ? "Required fields are filled"
-                  : "Fill every * field before Next turns green"}
+                  : nextHint || "Fill every * field before Next turns green"}
           </small>
         </span>
         {step < total ? (
@@ -197,23 +241,23 @@ export function WizardStepBar({
                 Skip
               </button>
             ) : null}
-            <button
-              type={canAdvance ? "submit" : "button"}
-              name="save_intent"
-              value="step"
-              className={canAdvance ? btnHero : btnHeroGhost}
-              disabled={pending}
-              aria-disabled={!canAdvance}
-              title={nextHint}
-              aria-busy={pending}
-              onClick={(event) => {
-                if (canAdvance) return;
-                event.preventDefault();
-                event.currentTarget.title = "Fill every * field before Next turns green";
-              }}
-            >
-              {pending ? "Saving…" : "Next"}
-            </button>
+            <GateStayTip reason={!canAdvance && !pending ? reason : null}>
+              <button
+                type={canAdvance ? "submit" : "button"}
+                name="save_intent"
+                value="step"
+                className={canAdvance ? btnHero : btnHeroGhost}
+                disabled={pending}
+                aria-disabled={!canAdvance}
+                aria-busy={pending}
+                onClick={(event) => {
+                  if (canAdvance) return;
+                  event.preventDefault();
+                }}
+              >
+                {pending ? "Saving…" : "Next"}
+              </button>
+            </GateStayTip>
           </span>
         ) : (
           <span className="profile-wizard-actions-spacer" aria-hidden="true" />
