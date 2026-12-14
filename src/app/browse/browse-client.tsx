@@ -432,15 +432,6 @@ export function BrowseClient({
         ? (PREVIEW_VIEWS.find((item) => item.id === currentView.id) ?? activeFeed)
         : activeFeed;
   const feedNotes = rankedByView[activeFeed.id] ?? [];
-  const feedBadge = discoverCategoryTabCount({
-    fullResults: false,
-    activeView: activeFeed.id,
-    itemId: activeFeed.id,
-    resultCount: feedNotes.length,
-    notesLength: feedNotes.length,
-    feedCounts: feedInfo?.counts,
-    rememberedCounts,
-  });
   // View-all needs a true total from the server map — preview length is not the catalogue size.
   const feedTotal = typeof feedInfo?.counts?.[activeFeed.id] === "number"
     ? feedInfo.counts[activeFeed.id]

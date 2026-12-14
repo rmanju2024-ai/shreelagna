@@ -6,7 +6,6 @@ import {
   completenessScore,
   daysInMonth,
   defaultDobIso,
-  ageFromDob,
   formatBirthTime,
   formatBirthWithAge,
   extrasFromMedia,

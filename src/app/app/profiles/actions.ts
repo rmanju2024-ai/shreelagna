@@ -40,7 +40,7 @@ import {
 } from "@/lib/profile/sections";
 import { buildProfileSaveRow, pickSaveRow } from "@/lib/profile/save-payload";
 import { canEditMemberProfile, isStaffRole } from "@/lib/desk/access";
-import { hasDeleteConfirmation, homeAfterDeleteHref } from "@/lib/profile/delete-confirmation";
+import { homeAfterDeleteHref } from "@/lib/profile/delete-confirmation";
 import { performOwnProfileDelete } from "@/lib/profile/delete-own-profile";
 import { contentFlags, MEMBER_CONTACT_WARNING } from "@/lib/moderation/content-flags";
 import { writeAudit } from "@/lib/desk/audit";
@@ -49,8 +49,7 @@ import { profileFieldChanges } from "@/lib/profile/change-log";
 import { recordAndDeliverNotice } from "@/lib/notify/house-notice";
 import { revalidateInboxBadges } from "@/lib/notices/revalidate-inbox-badges";
 import { digitsOnly } from "@/lib/notify/phone";
-import { complimentaryPaidProfileAccess, pairPlanLive } from "@/lib/membership/access";
-import { loadInterestQuota, loadMembership, loadMembershipForProfile } from "@/lib/membership/load";
+import { loadInterestQuota, loadMembership } from "@/lib/membership/load";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { restInsertProfile } from "@/lib/supabase/user-rest";
 import { writeFile } from "node:fs/promises";

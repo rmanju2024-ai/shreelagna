@@ -39,13 +39,13 @@ import {
 } from "@/lib/profile/sections";
 import { AboutEditor } from "@/app/app/profiles/about-editor";
 import { MobileOtpField } from "@/app/app/profiles/mobile-otp-field";
-import { ABOUT_MAX, ABOUT_MIN, FAMILY_NOTE_MAX } from "@/lib/profile/about-html";
+import { FAMILY_NOTE_MAX } from "@/lib/profile/about-html";
 import { requiredControlsReady } from "@/lib/profile/step-gate";
 import { indiaMobileMessage } from "@/lib/notify/phone";
 import { shownProfileName, surnameFromFullName } from "@/lib/profile/draft-name";
 
 import type { ProfileFormValues } from "@/app/app/profiles/profile-form-types";
-import { Field, GateStayTip, PlaceBlock, SaveButton, SiblingCounts, WizardStepBar } from "@/app/app/profiles/profile-form-parts";
+import { Field, PlaceBlock, SaveButton, SiblingCounts, WizardStepBar } from "@/app/app/profiles/profile-form-parts";
 import { StudioTabRail, studioTabClass, studioTabId, useStudioTab } from "@/app/app/profiles/profile-studio";
 
 export type { ProfileFormValues };

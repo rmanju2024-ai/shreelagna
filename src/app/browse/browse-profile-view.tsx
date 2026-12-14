@@ -36,7 +36,6 @@ import { revalidateInterestViews, upsertProfileView } from "@/lib/match/profile-
 import { createServiceClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import Link from "next/link";
 import { HardNavLink } from "@/components/hard-nav-link";
 import { btnGhost } from "@/lib/ui/classes";
 import {

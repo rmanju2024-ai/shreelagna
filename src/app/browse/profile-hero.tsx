@@ -9,12 +9,6 @@ export type ProfileHeroData = {
   shortlisted: boolean;
 };
 
-type SafetyFormProps = {
-  profileId: string;
-  returnTo: string;
-  name: string;
-};
-
 /** Slim action bar. Name, photo, facts and Kundali already live in the profile sheet below, so they are not repeated. */
 export function ProfileHero({ data, showActions }: { data: ProfileHeroData; showActions: boolean }) {
   return (

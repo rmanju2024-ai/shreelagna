@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { EMPTY_BROWSE_FILTERS, parseBrowseFilters } from "@/lib/match/browse-filters";
+import { EMPTY_BROWSE_FILTERS } from "@/lib/match/browse-filters";
 import { emptyBrowseBuckets, type BrowseScoreRow } from "@/lib/match/browse-match";
 import { BrowseClient } from "./browse-client";
 

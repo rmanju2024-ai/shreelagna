@@ -16,7 +16,6 @@ import {
   isListedProfileStatus,
   listingLockAccessCopy,
   listingLockKind,
-  matchingToolsLocked,
 } from "@/lib/profile/visibility";
 import { loadBlockedProfileIds } from "@/lib/safety/blocked";
 import { loadHouseReady, viewerEmailVerified } from "@/lib/profile/house-ready";
@@ -291,7 +290,6 @@ export async function markPeekRead(formData: FormData) {
   if (!gate) return { ok: false };
   const { supabase, me } = gate;
   const threadId = String(formData.get("thread_id") ?? "");
-  const toId = String(formData.get("to_profile_id") ?? "");
   if (!threadId || !me.active_profile_id) return { ok: false };
   const { data: thread } = await supabase
     .from("threads")
