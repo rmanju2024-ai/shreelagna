@@ -365,6 +365,11 @@ export function BrowseClient({
         : "smart";
   const [filterOpen, setFilterOpen] = useState(filterPage || startOnFilter);
   const [feedTab, setFeedTab] = useState<BrowseView>(startingFeed);
+  const [shownStartingFeed, setShownStartingFeed] = useState(startingFeed);
+  if (shownStartingFeed !== startingFeed) {
+    setShownStartingFeed(startingFeed);
+    setFeedTab(startingFeed);
+  }
   const [resultsTab, setResultsTab] = useState<BrowseView>(
     PREVIEW_VIEWS.some((item) => item.id === initialView) ? initialView : "smart",
   );
@@ -506,6 +511,7 @@ export function BrowseClient({
       return;
     }
     if (fullResults) {
+      setFeedTab(itemId);
       startNav(() => router.push(
         currentView.id === "custom" ? discoverFeedHref(itemId) : discoverResultsHref(itemId),
       ));
