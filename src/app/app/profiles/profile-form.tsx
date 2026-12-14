@@ -128,7 +128,7 @@ export function ProfileForm({
     pickListed(lists.countries, values?.native_country ?? "India"),
   );
   const defaultNativeState =
-    values?.native_state && lists.states.includes(values.native_state) ? values.native_state : "";
+    values?.native_state && (lists.states ?? []).includes(values.native_state) ? values.native_state : "";
   const [nativeState, setNativeState] = useState(defaultNativeState);
   const [nativeCity, setNativeCity] = useState(() => {
     const cities = citiesForState(lists, defaultNativeState);
@@ -139,7 +139,7 @@ export function ProfileForm({
     pickListed(lists.countries, values?.current_country ?? values?.native_country ?? "India"),
   );
   const defaultCurrentState =
-    values?.current_state && lists.states.includes(values.current_state) ? values.current_state : "";
+    values?.current_state && (lists.states ?? []).includes(values.current_state) ? values.current_state : "";
   const [currentState, setCurrentState] = useState(defaultCurrentState);
   const [currentCity, setCurrentCity] = useState(() => {
     const cities = citiesForState(lists, defaultCurrentState);
@@ -177,11 +177,13 @@ export function ProfileForm({
   const anyPrefState = prefStates.includes(HOPE_ANY.state) || prefStates.length === 0;
   const prefCityOptions = anyPrefState
     ? []
-    : [...new Set(lists.cities.filter((c) => prefStates.includes(c.state)).map((c) => c.name))];
-  const faiths = [...religions].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+    : [...new Set((lists.cities ?? []).filter((c) => prefStates.includes(c.state)).map((c) => c.name))];
+  const faiths = [...religions]
+    .filter((row) => row?.id && row.name)
+    .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
   const [religionId, setReligionId] = useState(values?.religion_id ?? "");
-  const communityChoices = communities.filter((c) => c.religion_id === religionId);
-  const casteNames = sortLabels([...new Set(communities.map((c) => c.name))]);
+  const communityChoices = communities.filter((c) => c.religion_id === religionId && c.name);
+  const casteNames = sortLabels([...new Set(communities.map((c) => c.name).filter(Boolean))]);
   const self = who === "self";
   const aboutDefault = values?.about ?? "";
   const studio = useStudioTab();
@@ -211,6 +213,7 @@ export function ProfileForm({
   const [stepReady, setStepReady] = useState(false);
   const [stepOptional, setStepOptional] = useState(false);
   const [stepReason, setStepReason] = useState<string | null>(null);
+  const stepGateSnap = useRef("");
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [albumCount, setAlbumCount] = useState(photos.length);
@@ -263,6 +266,9 @@ export function ProfileForm({
       merged.ready = introGate.ready;
       merged.reason = introGate.ready ? null : introGate.reason;
     }
+    const snap = `${merged.optional}|${merged.ready}|${merged.reason ?? ""}`;
+    if (stepGateSnap.current === snap) return;
+    stepGateSnap.current = snap;
     setStepOptional(merged.optional);
     setStepReady(merged.ready);
     setStepReason(merged.ready ? null : merged.reason);

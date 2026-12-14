@@ -1,9 +1,9 @@
-export function asStringList(value: unknown): string[] {
+export function asStringList(value: unknown, depth = 0): string[] {
   if (Array.isArray(value)) {
     return value.map(String).map((s) => s.trim()).filter(Boolean);
   }
-  if (value && typeof value === "object") {
-    return asStringList(Object.values(value));
+  if (value && typeof value === "object" && depth < 3 && Object.getPrototypeOf(value) === Object.prototype) {
+    return asStringList(Object.values(value), depth + 1);
   }
   if (typeof value === "string" && value.trim()) {
     const text = value.trim();

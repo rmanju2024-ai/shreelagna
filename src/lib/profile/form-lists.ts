@@ -71,8 +71,9 @@ export function preferListedItems<T extends { value: string; label: string }>(
   take((row) => /^any\b/i.test(row.label) || /^any\b/i.test(row.value));
   take((row) => sameListed(row.value, "India") || sameListed(row.label, "India"));
   for (const raw of prefer) {
-    if (!raw.trim()) continue;
-    take((row) => sameListed(row.value, raw) || sameListed(row.label, raw));
+    const text = String(raw ?? "").trim();
+    if (!text) continue;
+    take((row) => sameListed(row.value, text) || sameListed(row.label, text));
   }
   const rest = rows.filter((row) => !used.has(row.value));
   if (sortRest) rest.sort((a, b) => compareLabel(a.label, b.label));
@@ -94,7 +95,7 @@ export function pinIndiaFirst(values: readonly string[]): string[] {
 
 export function citiesForState(lists: FormLists, state: string | null | undefined): string[] {
   if (!state) return [];
-  return sortLabels(lists.cities.filter((c) => c.state === state).map((c) => c.name));
+  return sortLabels((lists.cities ?? []).filter((c) => c.state === state).map((c) => c.name));
 }
 
 export function pickListed(list: string[], preferred?: string | null): string {

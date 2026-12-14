@@ -6,5 +6,7 @@ describe("chat thread peer label", () => {
     expect(displayFirstName("Priya Sharma")).toBe("Priya");
     expect(displayFirstName("  Ananya  Rao  ")).toBe("Ananya");
     expect(displayFirstName("Match")).toBe("Match");
+    expect(displayFirstName(null)).toBe("Member");
+    expect(displayFirstName(undefined)).toBe("Member");
   });
 });

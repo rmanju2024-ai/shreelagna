@@ -90,3 +90,112 @@ export type ProfileFormValues = {
   phone_otp_verified_at?: string | null;
   member_code?: string | null;
 };
+
+const FORM_VALUE_KEYS = [
+  "id",
+  "creator_relationship",
+  "profile_type",
+  "subject_full_name",
+  "surname",
+  "date_of_birth",
+  "birth_time",
+  "mother_tongue",
+  "height_cm",
+  "marital_status",
+  "children_count",
+  "diet",
+  "native_country",
+  "native_state",
+  "native_city",
+  "current_city",
+  "current_state",
+  "qualification",
+  "occupation",
+  "employed_in",
+  "income_band",
+  "employer_name",
+  "settle_abroad",
+  "future_ambition",
+  "family_type",
+  "birth_city",
+  "college_name",
+  "hobbies",
+  "brothers_count",
+  "brothers_married_count",
+  "sisters_count",
+  "sisters_married_count",
+  "father_name",
+  "father_occupation",
+  "mother_name",
+  "mother_occupation",
+  "siblings_note",
+  "family_status",
+  "family_location",
+  "physical_status",
+  "health_notes",
+  "sub_community",
+  "blood_group",
+  "grew_up_in",
+  "living_arrangement",
+  "gotra",
+  "rashi",
+  "lagna",
+  "nakshatra",
+  "nakshatra_pada",
+  "gana",
+  "yoni_animal",
+  "manglik",
+  "citizenship",
+  "pin_code",
+  "current_country",
+  "hobby_list",
+  "pref_age_min",
+  "pref_age_max",
+  "pref_marital",
+  "pref_maritals",
+  "pref_education",
+  "pref_educations",
+  "pref_occupation",
+  "pref_occupations",
+  "pref_country",
+  "pref_countries",
+  "pref_notes",
+  "known_languages",
+  "pref_tongues",
+  "pref_religions",
+  "pref_communities",
+  "pref_state",
+  "pref_states",
+  "pref_cities",
+  "pref_height_min",
+  "pref_height_max",
+  "pref_diets",
+  "pref_incomes",
+  "pref_employed",
+  "pref_managed",
+  "pref_gothra",
+  "pref_horoscope",
+  "about",
+  "religion_id",
+  "community_id",
+  "prefer_not_community",
+  "subject_mobile",
+  "phone_otp_verified_at",
+  "member_code",
+] as const satisfies readonly (keyof ProfileFormValues)[];
+
+/** Drop join rows and other DB columns that cannot go into the client form. */
+export function formValuesFromProfile(row: Record<string, unknown> | null | undefined): ProfileFormValues {
+  const out: Record<string, unknown> = {};
+  if (!row) return out;
+  for (const key of FORM_VALUE_KEYS) {
+    if (row[key] !== undefined) out[key] = row[key];
+  }
+  if (typeof out.subject_full_name !== "string") {
+    out.subject_full_name = out.subject_full_name == null ? "" : String(out.subject_full_name);
+  }
+  if (typeof out.profile_type !== "string") {
+    out.profile_type = out.profile_type == null ? "" : String(out.profile_type);
+  }
+  return out as ProfileFormValues;
+}

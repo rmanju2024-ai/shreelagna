@@ -447,8 +447,10 @@ export function isIndiaNative(country?: string | null) {
   return (country ?? "India") === "India";
 }
 
-export function displayFirstName(fullName: string): string {
-  const part = fullName.trim().split(/\s+/)[0];
+export function displayFirstName(fullName: string | null | undefined): string {
+  const part = String(fullName ?? "")
+    .trim()
+    .split(/\s+/)[0];
   return part || "Member";
 }
 

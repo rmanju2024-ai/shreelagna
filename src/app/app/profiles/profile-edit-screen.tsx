@@ -2,6 +2,7 @@ import Link from "next/link";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { BackToMyProfile } from "@/components/back-to-account";
 import { ProfileForm } from "@/app/app/profiles/profile-form";
+import { formValuesFromProfile } from "@/app/app/profiles/profile-form-types";
 import { AlbumViewer } from "@/app/app/profiles/album-viewer";
 import { IntroductionEditor } from "@/app/app/profiles/introduction-editor";
 import { loadFaithCatalog, loadFormLists } from "@/lib/profile/load-form-lists";
@@ -168,7 +169,7 @@ export async function ProfileEditScreen({
             nextHref={nextHref}
             omitAbout
             allowMobileOtp={profile.created_by === me.id}
-            values={{ ...profile, member_code: memberCode }}
+            values={{ ...formValuesFromProfile(profile), member_code: memberCode }}
             loginEmail={me.email ?? undefined}
             religions={religions}
             communities={communities}

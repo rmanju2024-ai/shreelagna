@@ -15,6 +15,13 @@ describe("pin India first", () => {
   it("alphabetizes lists without India", () => {
     expect(pinIndiaFirst(["Karnataka", "Goa"])).toEqual(["Goa", "Karnataka"]);
   });
+
+  it("ignores empty or non-string pins instead of throwing", () => {
+    expect(preferThenList(["Goa", "Karnataka"], [undefined as unknown as string, 0 as unknown as string, "Goa"])).toEqual([
+      "Goa",
+      "Karnataka",
+    ]);
+  });
 });
 
 describe("profile values first", () => {

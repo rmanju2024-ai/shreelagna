@@ -53,6 +53,23 @@ function gate(name: RegExp) {
 }
 
 describe("create / edit / desk save gates", () => {
+  it("edit Personal still renders when a catalog row has no name", () => {
+    expect(() =>
+      render(
+        <ProfileForm
+          {...shared}
+          religions={[{ id: "r1", name: null as unknown as string }]}
+          communities={[{ id: "c1", name: null as unknown as string, religion_id: "r1" }]}
+          mode="edit"
+          section="personal"
+          cancelHref="/app/profiles/p1"
+          values={{ id: "p1", subject_full_name: "Asha", profile_type: "vadhu", creator_relationship: "self" }}
+        />,
+      ),
+    ).not.toThrow();
+    expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
+  });
+
   it("create Personal: Next stays grey, Skip is not offered", async () => {
     render(<ProfileForm {...shared} mode="create" startStep={2} />);
     await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).toBe("true"));

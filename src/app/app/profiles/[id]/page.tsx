@@ -122,9 +122,12 @@ export default async function ProfilePage({
     redirect(`/app/profiles/${profile.id}`);
   }
 
-  const photos = (mediaRows ?? []).filter((m) => m.kind === "photo");
-  const video = (mediaRows ?? []).find((m) => m.kind === "video") ?? null;
-  const audio = (mediaRows ?? []).find((m) => m.kind === "audio") ?? null;
+  const clips = (mediaRows ?? [])
+    .filter((m) => m && typeof m.id === "string" && typeof m.storage_path === "string")
+    .map((m) => ({ id: String(m.id), kind: String(m.kind ?? ""), storage_path: String(m.storage_path) }));
+  const photos = clips.filter((m) => m.kind === "photo");
+  const video = clips.find((m) => m.kind === "video") ?? null;
+  const audio = clips.find((m) => m.kind === "audio") ?? null;
   const memberCode = typeof profile.member_code === "string" ? profile.member_code : undefined;
 
   if (showForm) {

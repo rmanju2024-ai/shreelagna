@@ -43,12 +43,16 @@ export function CategoryTabStrip({
   useEffect(() => {
     const node = scroller.current;
     if (!node || !activeId) return;
-    const safe = activeId.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-    const tab =
-      node.querySelector<HTMLElement>(`[data-tab-id="${safe}"]`) ??
-      node.querySelector<HTMLElement>(`#${activeId.replace(/[^a-zA-Z0-9_-]/g, "\\$&")}`);
-    if (tab && typeof tab.scrollIntoView === "function") {
-      tab.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
+    try {
+      const escaped = typeof CSS !== "undefined" && typeof CSS.escape === "function" ? CSS.escape(activeId) : activeId.replace(/[^a-zA-Z0-9_-]/g, "");
+      const tab =
+        node.querySelector<HTMLElement>(`[data-tab-id="${escaped}"]`) ??
+        node.querySelector<HTMLElement>(`#${escaped}`);
+      if (tab && typeof tab.scrollIntoView === "function") {
+        tab.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
+      }
+    } catch {
+      /* keep the strip usable if a tab id is not a valid selector */
     }
     syncEdges();
   }, [activeId]);
