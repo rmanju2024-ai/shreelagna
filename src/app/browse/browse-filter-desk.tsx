@@ -28,6 +28,7 @@ export function BrowseFilterDesk({
   fields,
   onFieldsChange,
   onApply,
+  onApplied,
   onClear,
   fromProfile,
   discover = false,
@@ -58,6 +59,7 @@ export function BrowseFilterDesk({
   fields?: string;
   onFieldsChange?: (next: string) => void;
   onApply?: (next: BrowseFilters) => void;
+  onApplied?: (href: string) => void;
   onClear?: () => void;
 }) {
   const countries = SEED.countries;
@@ -155,6 +157,7 @@ export function BrowseFilterDesk({
         if (discover) {
           event.preventDefault();
           const href = discoverApplyHref(draft);
+          onApplied?.(href);
           startTransition(() => {
             if (router) router.push(href);
             else window.location.assign(href);

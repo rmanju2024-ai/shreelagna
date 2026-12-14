@@ -415,13 +415,23 @@ export function BrowseClient({
 
   const houseCount = feedInfo?.sampled ?? notesFor(catalog, lists.custom).length;
   const firstResultsKey = useRef(resultsKey);
-  useEffect(() => {
-    if (!resultsKey || firstResultsKey.current === resultsKey) return;
-    firstResultsKey.current = resultsKey;
+  function scrollDiscoverTop() {
     rememberDiscoverPort(0);
     restoreDiscoverPort(0);
     window.scrollTo(0, 0);
+  }
+  useEffect(() => {
+    if (!resultsKey || firstResultsKey.current === resultsKey) return;
+    firstResultsKey.current = resultsKey;
+    scrollDiscoverTop();
   }, [resultsKey]);
+
+  // Re-applying identical filters keeps the same results, so show them right away.
+  function onFilterApplied(href: string) {
+    if (typeof window === "undefined" || href !== `${window.location.pathname}${window.location.search}`) return;
+    setFilterOpen(false);
+    requestAnimationFrame(scrollDiscoverTop);
+  }
   const currentView = ALL_VIEWS.find((item) => item.id === initialView) ?? ALL_VIEWS[0];
   const resultsView = ALL_VIEWS.find((item) => item.id === resultsTab) ?? currentView;
   const activeResultsView = softResults ? resultsView : currentView;
@@ -640,6 +650,7 @@ export function BrowseClient({
                     religions={religions}
                     communities={communities}
                     fromProfile={fromProfile}
+                    onApplied={onFilterApplied}
                   />
                 </div>
               ) : (
