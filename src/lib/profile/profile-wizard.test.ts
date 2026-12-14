@@ -42,6 +42,8 @@ describe("guided profile creation contract", () => {
     expect(form).toContain("moveWizard(2)");
     expect(form).toContain("wizardStep >= lastWizardStep");
     expect(form).toContain('form-3d-cancel');
+    expect(form).toContain("IntroductionPath");
+    expect(form).toContain("wizardStep === 3");
   });
 
   it("keeps every field mounted and only changes panel visibility", () => {

@@ -62,9 +62,11 @@ describe("create / edit / desk save gates", () => {
     expect(screen.queryByRole("button", { name: /^skip$/i })).toBeNull();
   });
 
-  it("create Introduction: Next is available on an optional page", async () => {
+  it("create Introduction: Next stays grey until a way is confirmed and filled", async () => {
     render(<ProfileForm {...shared} mode="create" startStep={3} />);
-    await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).not.toBe("true"));
+    await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).toBe("true"));
+    expect(screen.queryByRole("button", { name: /^skip$/i })).toBeNull();
+    expect((screen.getByRole("button", { name: /^confirm$/i }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("create Education: Next turns green after * dropdowns are filled", async () => {

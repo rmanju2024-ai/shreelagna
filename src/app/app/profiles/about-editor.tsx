@@ -16,6 +16,7 @@ export function AboutEditor({
   required,
   locked,
   placeholder,
+  onCount,
 }: {
   name: string;
   defaultValue?: string;
@@ -24,6 +25,7 @@ export function AboutEditor({
   required?: boolean;
   locked?: boolean;
   placeholder?: string;
+  onCount?: (count: number) => void;
 }) {
   const initial = aboutPlainText(defaultValue).slice(0, max);
   const [text, setText] = useState(initial);
@@ -32,7 +34,9 @@ export function AboutEditor({
   const full = count >= max;
 
   function clip(raw: string) {
-    setText(raw.slice(0, max));
+    const next = raw.slice(0, max);
+    setText(next);
+    onCount?.(next.length);
   }
 
   return (

@@ -5,18 +5,21 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { IntroductionEditor } from "./introduction-editor";
 
 const saveAboutIntro = vi.fn();
+const saveIntroChoice = vi.fn();
 
 vi.mock("@/app/app/profiles/actions", () => ({
   saveAboutIntro: (...args: unknown[]) => saveAboutIntro(...args),
-  saveIntroChoice: vi.fn(),
+  saveIntroChoice: (...args: unknown[]) => saveIntroChoice(...args),
 }));
-vi.mock("@/app/app/profiles/intro-studio", () => ({
+vi.mock("@/app/app/profiles/media-studio", () => ({
   IntroStudio: () => <div data-testid="intro-studio" />,
 }));
 
 afterEach(() => {
   cleanup();
   saveAboutIntro.mockReset();
+  saveIntroChoice.mockReset();
+  sessionStorage.clear();
 });
 
 const base = {
@@ -33,45 +36,48 @@ const base = {
 const aboutOk =
   "We are a warm Bengaluru family seeking a kind life partner for our daughter, with shared values and respect.";
 
-describe("Introduction editor — member Personal→Intro→Close flow", () => {
-  it("happy: typing About enables Save; after save footer Done uses replace leave", async () => {
+function pick(name: string) {
+  fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(name, "i") }));
+}
+
+describe("Introduction path", () => {
+  it("requires confirm after one or two ways, then blocks Save until that lane is filled", async () => {
     saveAboutIntro.mockResolvedValue({ ok: true });
+    saveIntroChoice.mockResolvedValue({ ok: true });
     render(<IntroductionEditor {...base} />);
-    fireEvent.click(screen.getByRole("radio", { name: /words/i }));
-    expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^save$/i })).toBeNull();
+    expect((screen.getByRole("button", { name: /^confirm$/i }) as HTMLButtonElement).disabled).toBe(true);
+    pick("Words");
+    fireEvent.click(screen.getByRole("button", { name: /^confirm$/i }));
+    expect(screen.getByRole("textbox")).toBeTruthy();
+    expect((screen.getByRole("button", { name: /^save$/i }) as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.change(screen.getByRole("textbox"), { target: { value: aboutOk } });
-    expect(screen.getByRole("button", { name: /^save$/i })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /^cancel$/i }).getAttribute("href")).toBe("/app/profiles/p1");
-
+    expect((screen.getByRole("button", { name: /^save$/i }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
     await waitFor(() => expect(saveAboutIntro).toHaveBeenCalled());
-    await waitFor(() => expect(screen.getByText(/saved/i)).toBeTruthy());
-    expect(screen.getByRole("link", { name: /^done$/i }).getAttribute("href")).toBe("/app/profiles/p1");
   });
 
-  it("unhappy: paste into About enables Save (not a silent Done leave)", async () => {
-    render(<IntroductionEditor {...base} />);
-    fireEvent.click(screen.getByRole("radio", { name: /words/i }));
-    const area = screen.getByRole("textbox");
-    fireEvent.paste(area, {
-      clipboardData: { getData: () => aboutOk },
-    });
-    await waitFor(() => expect(screen.getByRole("button", { name: /^save$/i })).toBeTruthy());
+  it("lets a words-only introduction be changed to video and voice", () => {
+    render(<IntroductionEditor {...base} about={aboutOk} />);
+    expect(screen.getByRole("button", { name: /change how you introduce/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /change how you introduce/i }));
+    pick("Words");
+    pick("Video");
+    pick("Voice");
+    expect((screen.getByRole("checkbox", { name: /voice/i }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole("checkbox", { name: /words/i }) as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /^confirm$/i }));
+    expect(screen.getAllByTestId("intro-studio")).toHaveLength(2);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByText(/add the introduction video/i)).toBeTruthy();
   });
 
-  it("happy: saveAboutIntro warning is shown after a successful save", async () => {
-    saveAboutIntro.mockResolvedValue({
-      ok: true,
-      warning: "Avoid sharing phone numbers in About.",
-    });
+  it("does not allow three ways at once", () => {
     render(<IntroductionEditor {...base} />);
-    fireEvent.click(screen.getByRole("radio", { name: /words/i }));
-    fireEvent.change(screen.getByRole("textbox"), { target: { value: aboutOk } });
-    fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
-    await waitFor(() =>
-      expect(screen.getByText(/Avoid sharing phone numbers in About/i)).toBeTruthy(),
-    );
+    pick("Words");
+    pick("Video");
+    pick("Voice");
+    expect((screen.getByRole("checkbox", { name: /voice/i }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("checkbox", { name: /voice/i }) as HTMLInputElement).checked).toBe(false);
   });
 });

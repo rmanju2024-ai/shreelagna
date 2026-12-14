@@ -1,13 +1,9 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ensureCreateDraft, saveProfile } from "@/app/app/profiles/actions";
 import { AlbumViewer } from "@/app/app/profiles/album-viewer";
-import dynamic from "next/dynamic";
-
-const IntroStudio = dynamic(() => import("@/app/app/profiles/media-studio").then((mod) => mod.IntroStudio), {
-  ssr: false,
-});
+import { IntroductionPath, type IntroGate } from "@/app/app/profiles/introduction-path";
 import { watermarkLine } from "@/lib/brand";
 import { MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 import { BirthDatePicker, BirthTimePicker } from "@/app/app/profiles/birth-date-picker";
@@ -207,6 +203,12 @@ export function ProfileForm({
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [albumCount, setAlbumCount] = useState(photos.length);
+  const [introGate, setIntroGate] = useState<IntroGate>({
+    confirmed: false,
+    ready: false,
+    reason: "Choose one or two ways to introduce, then confirm.",
+  });
+  const onIntroGate = useCallback((next: IntroGate) => setIntroGate(next), []);
   useEffect(() => {
     setAlbumCount(photos.length);
   }, [photos]);
@@ -245,6 +247,11 @@ export function ProfileForm({
       merged.ready = merged.ready && next.ready;
       if (!merged.reason && next.reason) merged.reason = next.reason;
     }
+    if (wizard && wizardStep === 3) {
+      merged.optional = false;
+      merged.ready = introGate.ready;
+      merged.reason = introGate.ready ? null : introGate.reason;
+    }
     setStepOptional(merged.optional);
     setStepReady(merged.ready);
     setStepReason(merged.ready ? null : merged.reason);
@@ -252,7 +259,7 @@ export function ProfileForm({
 
   useLayoutEffect(() => {
     readStepGate();
-  }, [wizardStep, mode, who, poster, religionId, maritalStatus, nativeCountry, samePlace, profileKind, activeSection]);
+  }, [wizardStep, mode, who, poster, religionId, maritalStatus, nativeCountry, samePlace, profileKind, activeSection, introGate]);
 
   async function startDraftForPhoto() {
     if (photoBusy) return;
@@ -433,7 +440,7 @@ export function ProfileForm({
             </button>
           ) : (
             <button type="button" className={`${btnHeroGhost} form-3d-save`} disabled>
-              Next
+              Add a photo to continue
             </button>
           )}
         </div>
@@ -1181,42 +1188,16 @@ export function ProfileForm({
         <p className="form-3d-kicker">Introduction</p>
         <h2 className="form-3d-title">Introduce yourself in the way that feels natural</h2>
         <div className="gold-ornament" />
-        <p className="mt-3 text-sm text-[var(--muted)]">
-          Write About here, or add a video under 90 seconds (up to 100 MB) or a voice note. Do not put a
-          mobile number, email ID, WhatsApp, or address here — contact opens through Marriage Connect
-          after interest.
-        </p>
-        {wizard && values?.id && userId ? (
-          <div className="mt-4">
-            <IntroStudio
-              profileId={values.id}
-              userId={userId}
-              video={null}
-              audio={null}
-              editable
-              watermark={watermarkLine(displayFirstName(values.subject_full_name ?? ""))}
-            />
-          </div>
-        ) : null}
-        <p className="intro-privacy-note mt-3" role="note">
-          Keep personal contact private. Sharing it in the introduction will be removed on review.
-        </p>
-        <div className="form-fields mt-4">
-          <div className="field-3d">
-            <span className="field-3d-label">
-              {self ? "About you" : "About them"}
-              <FieldHelp text={`Write ${ABOUT_MIN}–${ABOUT_MAX} characters, or add video or voice instead. No mobile, email, or address.`} />
-            </span>
-            <AboutEditor
-              name="about"
-              min={0}
-              required={false}
-              key={values?.about ? "about-saved" : "about-new"}
-              placeholder={`Write at least ${ABOUT_MIN} characters — no mobile, email, or address. Or leave empty for video or voice.`}
-              defaultValue={aboutDefault}
-            />
-          </div>
-        </div>
+        <IntroductionPath
+          profileId={String(values?.id ?? "")}
+          userId={userId ?? ""}
+          about={aboutDefault}
+          video={null}
+          audio={null}
+          self={self}
+          watermark={watermarkLine(displayFirstName(values?.subject_full_name ?? ""))}
+          onGate={onIntroGate}
+        />
       </section>
       ) : null}
 
