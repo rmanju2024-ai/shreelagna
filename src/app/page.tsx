@@ -98,6 +98,8 @@ export default async function HomePage({
         </div>
       </section>
 
+      <HomeTrustBand />
+
       <section className="home-final home-defer">
         <div className={pageInner}>
           <h2 className="font-[family-name:var(--font-display)]">Begin when you are ready</h2>
@@ -112,8 +114,6 @@ export default async function HomePage({
           </div>
         </div>
       </section>
-
-      <HomeTrustBand />
     </PageShell>
   );
 }
