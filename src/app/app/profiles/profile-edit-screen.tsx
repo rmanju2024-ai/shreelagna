@@ -55,10 +55,15 @@ export async function ProfileEditScreen({
 }) {
   const aboutText = aboutPlainText(String(profile.about ?? ""));
   const backTab = portraitTabForSection(section);
-  const cancelHref = cancelOverride ?? `/app/profiles/${profile.id}${backTab ? `?tab=${backTab}` : ""}`;
+  const profileId = String(profile.id);
+  const cancelHref = cancelOverride ?? `/app/profiles/${profileId}${backTab ? `?tab=${backTab}` : ""}`;
   const tabHref = (tab: string) =>
-    sectionHref ? sectionHref(tab) : `/app/profiles/${profile.id}?edit=1&section=${tab}`;
-  const headingName = shownProfileName(profile.subject_full_name, { email: me.email });
+    sectionHref ? sectionHref(tab) : `/app/profiles/${profileId}?edit=1&section=${tab}`;
+  const headingName = shownProfileName(
+    typeof profile.subject_full_name === "string" ? profile.subject_full_name : String(profile.subject_full_name ?? ""),
+    { email: me.email },
+  );
+  const albumPhotos = photos ?? [];
   const watermark = watermarkLine(displayFirstName(headingName));
   const [{ religions, communities }, lists] = await Promise.all([loadFaithCatalog(), loadFormLists()]);
   const current = section && EDIT_TABS.some((tab) => tab.id === section) ? section : "album";
@@ -125,8 +130,8 @@ export async function ProfileEditScreen({
             </p>
             <div className="mt-4">
               <AlbumViewer
-                photos={photos}
-                profileId={profile.id}
+                photos={albumPhotos}
+                profileId={profileId}
                 userId={typeof profile.created_by === "string" ? profile.created_by : me.id}
                 editable
                 framed

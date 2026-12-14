@@ -23,7 +23,7 @@ import {
   maritalAsksChildren,
 } from "@/lib/profile/options";
 import { GOTRA_OTHER } from "@/lib/profile/gotras";
-import { citiesForState, pickListed, sortLabels, type FormLists } from "@/lib/profile/form-lists";
+import { citiesForState, emptyFormLists, pickListed, sortLabels, type FormLists } from "@/lib/profile/form-lists";
 import { asStringList, hopeValues, languagesKnown } from "@/lib/profile/multi-values";
 import { parseParentTags } from "@/lib/profile/parent-line";
 import { FieldHelp } from "@/app/app/profiles/field-help";
@@ -109,6 +109,14 @@ export function ProfileForm({
   saved?: boolean;
 }) {
   const d = PROFILE_FORM_DEFAULTS;
+  const filledLists = emptyFormLists();
+  for (const key of Object.keys(filledLists) as (keyof FormLists)[]) {
+    const value = lists?.[key];
+    if (value != null) (filledLists[key] as FormLists[typeof key]) = value;
+  }
+  lists = filledLists;
+  religions = religions ?? [];
+  communities = communities ?? [];
   const roles = creatorRolesForForm(values?.creator_relationship);
   const type = values?.profile_type;
   const [profileKind, setProfileKind] = useState<"vadhu" | "vara">(type === "vara" ? "vara" : "vadhu");
@@ -181,7 +189,7 @@ export function ProfileForm({
     : [...new Set((lists.cities ?? []).filter((c) => prefStates.includes(c.state)).map((c) => c.name))];
   const faiths = [...religions]
     .filter((row) => row?.id && row.name)
-    .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+    .sort((a, b) => String(a.name).localeCompare(String(b.name), "en", { sensitivity: "base" }));
   const [religionId, setReligionId] = useState(values?.religion_id ?? "");
   const communityChoices = communities.filter((c) => c.religion_id === religionId && c.name);
   const casteNames = sortLabels([...new Set(communities.map((c) => c.name).filter(Boolean))]);

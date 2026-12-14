@@ -184,6 +184,38 @@ const FORM_VALUE_KEYS = [
   "member_code",
 ] as const satisfies readonly (keyof ProfileFormValues)[];
 
+function isoDay(value: unknown): string {
+  if (value == null || value === "") return "";
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value.toISOString().slice(0, 10);
+  }
+  const raw = String(value).trim();
+  const ymd = raw.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (ymd) return ymd[1];
+  const parsed = Date.parse(raw);
+  if (Number.isFinite(parsed)) return new Date(parsed).toISOString().slice(0, 10);
+  return "";
+}
+
+function asFiniteNumber(value: unknown): number | null {
+  if (value == null || value === "") return null;
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+const NUMBER_KEYS = [
+  "height_cm",
+  "children_count",
+  "brothers_count",
+  "brothers_married_count",
+  "sisters_count",
+  "sisters_married_count",
+  "pref_age_min",
+  "pref_age_max",
+  "pref_height_min",
+  "pref_height_max",
+] as const satisfies readonly (keyof ProfileFormValues)[];
+
 /** Drop join rows and other DB columns that cannot go into the client form. */
 export function formValuesFromProfile(row: Record<string, unknown> | null | undefined): ProfileFormValues {
   const out: Record<string, unknown> = {};
@@ -196,6 +228,14 @@ export function formValuesFromProfile(row: Record<string, unknown> | null | unde
   }
   if (typeof out.profile_type !== "string") {
     out.profile_type = out.profile_type == null ? "" : String(out.profile_type);
+  }
+  if (out.date_of_birth != null) out.date_of_birth = isoDay(out.date_of_birth);
+  for (const key of NUMBER_KEYS) {
+    if (out[key] != null) out[key] = asFiniteNumber(out[key]);
+  }
+  if (out.subject_mobile != null) out.subject_mobile = String(out.subject_mobile);
+  if (out.hobby_list != null && !Array.isArray(out.hobby_list)) {
+    out.hobby_list = null;
   }
   return out as ProfileFormValues;
 }

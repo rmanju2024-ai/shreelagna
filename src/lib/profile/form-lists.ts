@@ -31,7 +31,7 @@ export type FormLists = {
 };
 
 export function compareLabel(a: string, b: string): number {
-  return a.localeCompare(b, "en", { sensitivity: "base", numeric: true });
+  return String(a ?? "").localeCompare(String(b ?? ""), "en", { sensitivity: "base", numeric: true });
 }
 
 export function sortLabels(values: readonly string[]): string[] {

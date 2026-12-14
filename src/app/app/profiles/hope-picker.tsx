@@ -14,9 +14,15 @@ type Option = { value: string; label: string };
 
 function toOptions(options: Option[] | string[], alphabetize = true, prefer: readonly string[] = []): Option[] {
   const seen = new Set<string>();
-  const items = options
-    .map((o) => (typeof o === "string" ? { value: o, label: o } : o))
+  const items = (options ?? [])
+    .map((o) => {
+      if (typeof o === "string") return { value: o, label: o };
+      const value = String(o?.value ?? o?.label ?? "");
+      const label = String(o?.label ?? o?.value ?? "");
+      return { value, label };
+    })
     .filter((item) => {
+      if (!item.value) return false;
       if (seen.has(item.value)) return false;
       seen.add(item.value);
       return true;

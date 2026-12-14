@@ -13,7 +13,8 @@ import { Select3d } from "@/components/select3d";
 import { inputClass } from "@/lib/ui/classes";
 
 function parseIso(iso: string) {
-  const [year, month, day] = iso.split("-").map(Number);
+  const dayPart = String(iso ?? "").trim().slice(0, 10);
+  const [year, month, day] = dayPart.split("-").map(Number);
   if (!year || !month || !day) return null;
   return { year, monthIndex: month - 1, day };
 }

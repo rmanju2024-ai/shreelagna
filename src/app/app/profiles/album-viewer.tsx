@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { SITE_BRAND } from "@/lib/brand";
 import { stampPhotoFile } from "@/lib/media/stamp-photo";
 import { canAddPhoto, MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
+import { publicMediaUrl } from "@/lib/match/inbox-card";
 import { btnClose, cardClass } from "@/lib/ui/classes";
 import { MediaBusy, yieldToPaint } from "@/components/media-busy";
 
@@ -141,7 +142,7 @@ export function AlbumPickControl({
 }
 
 export function AlbumViewer({
-  photos,
+  photos = [],
   profileId,
   userId,
   editable = false,
@@ -168,9 +169,9 @@ export function AlbumViewer({
   const [lit, setLit] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
-  const [album, setAlbum] = useState(photos.slice(0, MAX_PHOTOS_PER_PROFILE));
-  const publicBase = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/profile-media/`;
-  const photoSrc = (photo: Photo) => photo.previewUrl || `${publicBase}${photo.storage_path}`;
+  const [album, setAlbum] = useState(() => (photos ?? []).slice(0, MAX_PHOTOS_PER_PROFILE));
+  const photoSrc = (photo: Photo) =>
+    photo.previewUrl || publicMediaUrl(photo.storage_path) || "";
   const total = album.length;
   const safeIndex = total ? Math.min(index, total - 1) : 0;
   const current = album[safeIndex];
@@ -185,15 +186,13 @@ export function AlbumViewer({
   }
 
   useEffect(() => {
+    const incoming = (photos ?? []).slice(0, MAX_PHOTOS_PER_PROFILE);
     setAlbum((prev) => {
-      const incoming = photos.slice(0, MAX_PHOTOS_PER_PROFILE);
       if (incoming.length === 0 && prev.length > 0) return prev;
-      const merged = incoming.map((row) => {
+      return incoming.map((row) => {
         const kept = prev.find((item) => item.id === row.id || item.storage_path === row.storage_path);
         return kept?.previewUrl ? { ...row, previewUrl: kept.previewUrl } : row;
       });
-      onPhotosChange?.(merged);
-      return merged;
     });
   }, [photos]);
 
@@ -299,7 +298,7 @@ export function AlbumViewer({
                   <figure className="album-stage album-slot-stage">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={photoSrc(photo)}
+                      src={photoSrc(photo) || undefined}
                       alt=""
                       role="button"
                       tabIndex={0}
@@ -378,7 +377,7 @@ export function AlbumViewer({
                     ‹
                   </button>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={photoSrc(current)} alt="" />
+                  <img src={photoSrc(current) || undefined} alt="" />
                   <button type="button" className="media-lightbox-side is-next" onClick={() => go(1)} aria-label="Next">
                     ›
                   </button>

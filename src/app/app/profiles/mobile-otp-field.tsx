@@ -39,14 +39,15 @@ export function MobileOtpField({
   embed?: boolean;
   onVerified?: () => void;
 }) {
-  const [mobile, setMobile] = useState(indiaMobileInput(defaultMobile));
+  const savedMobile = String(defaultMobile ?? "");
+  const [mobile, setMobile] = useState(indiaMobileInput(savedMobile));
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState<"send" | "verify" | null>(null);
   const [note, setNote] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [ok, setOk] = useState(verified);
-  const sameAsSaved = mobile.replace(/\D/g, "") === defaultMobile.replace(/\D/g, "");
+  const sameAsSaved = mobile.replace(/\D/g, "") === savedMobile.replace(/\D/g, "");
   const showVerified = ok && sameAsSaved;
   const mobileError = indiaMobileMessage(mobile, { required: false });
 
