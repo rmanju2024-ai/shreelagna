@@ -76,6 +76,14 @@ describe("profile form surface — create / edit look the same", () => {
     expect(edit.container.querySelector(".form-3d-title")?.textContent).toBe("Partner preference");
   });
 
+  it("happy: create pre-fills the full name from the login email", () => {
+    const { container } = render(
+      <ProfileForm {...shared} values={{ ...shared.values, subject_full_name: "New profile" }} loginEmail="ram.iyer@gmail.com" />,
+    );
+    expect((container.querySelector('input[name="subject_full_name"]') as HTMLInputElement).value).toBe("Ram Iyer");
+    expect((container.querySelector('input[name="surname"]') as HTMLInputElement).value).toBe("Iyer");
+  });
+
   it("unhappy: edit faith no longer hides date of birth in a different chapter", () => {
     const { container } = render(<ProfileForm {...shared} mode="edit" section="faith" />);
     expect(container.querySelector('input[name="date_of_birth"]')).toBeNull();

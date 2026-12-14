@@ -9,6 +9,13 @@ import { isUniqueViolation, missingPayloadColumn, saveErrorMessage } from "@/lib
 import { consumePendingMobileVerification } from "@/app/app/profiles/otp-actions";
 import { findProfileUsingMobile, MOBILE_IN_USE } from "@/lib/profile/mobile-unique";
 import { displayFirstName, toDbCreatorRelationship } from "@/lib/profile/options";
+import {
+  applyDraftIdentity,
+  defaultProfileName,
+  googleAccountName,
+  isStarterProfileName,
+  surnameFromFullName,
+} from "@/lib/profile/draft-name";
 import { isMandatoryReadyFromRecord, nextReviewStatus, smsOtpRequiredFromEnv } from "@/lib/profile/completeness";
 import { loadHouseReady, viewerEmailVerified } from "@/lib/profile/house-ready";
 import { formList } from "@/lib/profile/multi-values";
@@ -250,7 +257,7 @@ async function insertOwnProfile(
 }
 
 export async function saveProfile(formData: FormData) {
-  const { supabase, me, accessToken, usingService } = await requireMember();
+  const { supabase, me, user, accessToken, usingService } = await requireMember();
   const lists = await loadFormLists();
   const sectionRaw = String(formData.get("section") ?? "");
   const section = isProfileEditSection(sectionRaw) ? sectionRaw : undefined;
@@ -344,14 +351,39 @@ export async function saveProfile(formData: FormData) {
   };
 
   let priorStatusForParse: string | null = null;
+  let identityEmail = me.email ?? user.email;
+  let identityDisplay = me.display_name;
+  let identityGoogle = googleAccountName(user.user_metadata);
+  let storedName: string | null = null;
+  let storedSurname: string | null = null;
   if (bounceId) {
     const { data: statusRow } = await supabase
       .from("profiles")
-      .select("status")
+      .select("status, subject_full_name, surname, created_by")
       .eq("id", bounceId)
       .maybeSingle();
     priorStatusForParse = typeof statusRow?.status === "string" ? statusRow.status : null;
+    storedName = typeof statusRow?.subject_full_name === "string" ? statusRow.subject_full_name : null;
+    storedSurname = typeof statusRow?.surname === "string" ? statusRow.surname : null;
+    const ownerId = typeof statusRow?.created_by === "string" ? statusRow.created_by : "";
+    if (ownerId && ownerId !== me.id) {
+      identityGoogle = "";
+      const { data: owner } = await supabase
+        .from("app_users")
+        .select("email, display_name")
+        .eq("id", ownerId)
+        .maybeSingle();
+      if (owner?.email) identityEmail = owner.email;
+      if (owner?.display_name) identityDisplay = owner.display_name;
+    }
   }
+  applyDraftIdentity(raw, {
+    storedName,
+    storedSurname,
+    email: identityEmail,
+    displayName: identityDisplay,
+    googleName: identityGoogle,
+  });
   const parsed = parseProfileForm(
     section ? pickSectionRecord(raw, SECTION_FORM_KEYS[section]) : raw,
     lists,
@@ -1112,7 +1144,7 @@ export async function saveIntroChoice(
 export async function ensureCreateDraft(): Promise<
   { ok: true; id: string } | { ok: false; error: string }
 > {
-  const { supabase, me, accessToken, usingService } = await requireMember();
+  const { supabase, me, user, accessToken, usingService } = await requireMember();
   if (isStaffRole(me.role)) {
     return { ok: false, error: "A staff or admin login cannot create a profile." };
   }
@@ -1122,12 +1154,26 @@ export async function ensureCreateDraft(): Promise<
     if (existing) return { ok: true, id: existing };
     return { ok: false, error: "Profile limit reached for this login." };
   }
-  const openDraft = listed.find(
-    (row) =>
-      row.status === "draft" &&
-      (!row.subject_full_name || row.subject_full_name === "New profile" || row.subject_full_name === "Another profile"),
-  );
-  if (openDraft?.id) return { ok: true, id: openDraft.id };
+  const loginName = defaultProfileName({
+    email: me.email ?? user.email,
+    displayName: me.display_name,
+    googleName: googleAccountName(user.user_metadata),
+  });
+  const starterSurname = surnameFromFullName(loginName);
+  const openDraft = listed.find((row) => row.status === "draft");
+  if (openDraft?.id) {
+    if (isStarterProfileName(openDraft.subject_full_name)) {
+      await supabase
+        .from("profiles")
+        .update({
+          subject_full_name: loginName,
+          ...(starterSurname ? { surname: starterSurname } : {}),
+        })
+        .eq("id", openDraft.id)
+        .eq("created_by", me.id);
+    }
+    return { ok: true, id: openDraft.id };
+  }
 
   const { allocateMemberCode } = await import("@/lib/profile/member-code");
   const payload: Record<string, unknown> = {
@@ -1135,8 +1181,8 @@ export async function ensureCreateDraft(): Promise<
     status: "draft",
     creator_relationship: toDbCreatorRelationship("self"),
     profile_type: "vadhu",
-    subject_full_name: "New profile",
-    surname: "—",
+    subject_full_name: loginName,
+    surname: starterSurname || null,
     native_country: "India",
     current_country: "India",
     member_code: allocateMemberCode(memberCodeMeta({ profile_type: "vadhu", native_country: "India" })),

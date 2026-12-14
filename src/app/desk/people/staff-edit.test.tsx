@@ -26,8 +26,21 @@ vi.mock("@/lib/supabase/server", () => ({
   createServiceClient: () => ({ from: mocks.from }),
 }));
 vi.mock("@/app/app/profiles/profile-edit-screen", () => ({
-  ProfileEditScreen: ({ staffEdit, profile }: { staffEdit?: boolean; profile: { id: string } }) => (
-    <div data-testid="staff-edit-screen" data-staff={String(!!staffEdit)} data-id={profile.id}>
+  ProfileEditScreen: ({
+    staffEdit,
+    profile,
+    cancelHref,
+  }: {
+    staffEdit?: boolean;
+    profile: { id: string };
+    cancelHref?: string;
+  }) => (
+    <div
+      data-testid="staff-edit-screen"
+      data-staff={String(!!staffEdit)}
+      data-id={profile.id}
+      data-cancel={cancelHref ?? ""}
+    >
       Staff edit ready
     </div>
   ),
@@ -70,6 +83,7 @@ describe("StaffMemberEdit", () => {
     const ui = await StaffMemberEdit({ id: "profile-1", fileHref: "/desk/people?open=profile-1" });
     render(ui);
     expect(screen.getByTestId("staff-edit-screen").getAttribute("data-staff")).toBe("true");
+    expect(screen.getByTestId("staff-edit-screen").getAttribute("data-cancel")).toBe("/desk/people?open=profile-1");
     expect(screen.getByText("Staff edit ready")).toBeTruthy();
   });
 

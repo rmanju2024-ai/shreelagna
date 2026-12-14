@@ -1,4 +1,5 @@
 import { googleRedirectUri, googleStateRequestsApp } from "@/app/auth/google/route";
+import { oauthAlreadyInApp } from "@/lib/auth/oauth-in-app";
 import { safeNextPath } from "@/lib/auth/safe-next";
 import { requestSiteOrigin, supabaseApiOrigin } from "@/lib/site-url";
 import { trustSystemCa } from "@/lib/node/trust-system-ca";
@@ -125,16 +126,19 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?error=missing_code`);
   }
 
-  const inAppWebView = /;\s*wv\)/i.test(request.headers.get("user-agent") ?? "");
   const openedByApp = searchParams.get("inapp") === "1";
-  if (googleStateRequestsApp(state) && !inAppWebView && !openedByApp && !searchParams.has("web")) {
+  const alreadyInApp = oauthAlreadyInApp(
+    request.headers.get("user-agent"),
+    request.headers.get("x-requested-with"),
+  );
+  // Google already returned inside the APK WebView — finish sign-in here. Do not show
+  // "Returning to Marriage Connect" or an Android Continue popup.
+  if (googleStateRequestsApp(state) && !alreadyInApp && !openedByApp && !searchParams.has("web")) {
     const resume = new URL("https://www.marriageconnect.in/auth/callback");
     resume.searchParams.set("code", code);
     resume.searchParams.set("state", state);
     resume.searchParams.set("inapp", "1");
-    const intent = `intent://www.marriageconnect.in${resume.pathname}${resume.search}#Intent;scheme=https;package=in.marriageconnect.app;end`;
-    const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marriage Connect</title><p style="font-family:sans-serif">Returning to Marriage Connect…</p><script>location.replace(${JSON.stringify(intent)})</script><p><a href="${resume.pathname}${resume.search}&web=1">Continue in the browser</a></p>`;
-    return new NextResponse(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+    return NextResponse.redirect(resume, 302);
   }
 
   const url = supabaseApiOrigin();

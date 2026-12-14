@@ -16,6 +16,7 @@ import { btnHero, btnHeroGhost } from "@/lib/ui/classes";
 import { watermarkLine } from "@/lib/brand";
 import { MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 import { displayFirstName } from "@/lib/profile/options";
+import { shownProfileName } from "@/lib/profile/draft-name";
 import { FieldMark } from "@/app/app/profiles/field-mark";
 import { StudioTabRail } from "@/app/app/profiles/profile-studio";
 
@@ -57,7 +58,8 @@ export async function ProfileEditScreen({
   const cancelHref = cancelOverride ?? `/app/profiles/${profile.id}${backTab ? `?tab=${backTab}` : ""}`;
   const tabHref = (tab: string) =>
     sectionHref ? sectionHref(tab) : `/app/profiles/${profile.id}?edit=1&section=${tab}`;
-  const watermark = watermarkLine(displayFirstName(profile.subject_full_name));
+  const headingName = shownProfileName(profile.subject_full_name, { email: me.email });
+  const watermark = watermarkLine(displayFirstName(headingName));
   const [{ religions, communities }, lists] = await Promise.all([loadFaithCatalog(), loadFormLists()]);
   const current = section && EDIT_TABS.some((tab) => tab.id === section) ? section : "album";
   const formSection = isProfileEditSection(current) && current !== "about" ? current : undefined;
@@ -69,10 +71,10 @@ export async function ProfileEditScreen({
       )}
       <div className="page-head-panel atelier">
         <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent)]">
-          Edit profile
+          {staffEdit ? "Desk edit" : "Edit profile"}
           {memberCode ? ` · ${memberCode}` : ""}
         </p>
-        <h1 className="mt-2 font-[family-name:var(--font-british)] text-4xl">{profile.subject_full_name}</h1>
+        <h1 className="mt-2 font-[family-name:var(--font-british)] text-4xl">{headingName}</h1>
         {saved ? (
           <p className="mt-3 text-sm font-medium text-emerald-800">
             Saved.
@@ -125,11 +127,9 @@ export async function ProfileEditScreen({
               />
             </div>
             <div className="form-3d-actions mt-6">
-              {staffEdit ? null : (
-                <Link href={cancelHref} replace className={`${btnHeroGhost} form-3d-cancel`}>
-                  Cancel
-                </Link>
-              )}
+              <Link href={cancelHref} replace className={`${btnHeroGhost} form-3d-cancel`}>
+                Cancel
+              </Link>
               <Link href={cancelHref} replace className={`${btnHero} form-3d-save`}>
                 Done
               </Link>
@@ -148,7 +148,7 @@ export async function ProfileEditScreen({
             video={video}
             audio={audio}
             self={profile.creator_relationship === "self"}
-            cancelHref={staffEdit ? undefined : cancelHref}
+            cancelHref={cancelHref}
             watermark={watermark}
           />
         ) : null}
@@ -158,7 +158,7 @@ export async function ProfileEditScreen({
             error={error}
             mode="edit"
             section={formSection}
-            cancelHref={staffEdit ? undefined : cancelHref}
+            cancelHref={cancelHref}
             nextHref={nextHref}
             omitAbout
             allowMobileOtp={profile.created_by === me.id}

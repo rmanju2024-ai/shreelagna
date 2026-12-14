@@ -38,10 +38,11 @@ describe("amend profile tabs", () => {
     expect(screen).toContain("saved={saved}");
   });
 
-  it("uses the same Edit profile head for member and staff", () => {
+  it("uses the same editor for member and staff, with a desk kicker for staff", () => {
     expect(screen).toContain("Edit profile");
+    expect(screen).toContain("Desk edit");
+    expect(screen).toContain("cancelHref={cancelHref}");
     expect(screen).not.toContain("is-staff-edit");
     expect(screen).not.toContain("Amend profile");
-    expect(screen).not.toContain("Staff edit");
   });
 });

@@ -31,6 +31,8 @@ describe("guided profile creation contract", () => {
     expect(form).toContain('title={nextHint}');
     expect(form).toContain("Add a photo to continue");
     expect(form).toContain("moveWizard(2)");
+    expect(form).toContain("wizardStep >= lastWizardStep");
+    expect(form).toContain('form-3d-cancel');
   });
 
   it("keeps every field mounted and only changes panel visibility", () => {

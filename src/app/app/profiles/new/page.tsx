@@ -8,6 +8,7 @@ import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { loadFaithCatalog, loadFormLists } from "@/lib/profile/load-form-lists";
 import { redirect } from "next/navigation";
 import { FirstProfileGate, firstProfileFrom } from "@/components/home/first-profile-gate";
+import { shownProfileName, googleAccountName, isStarterProfileName } from "@/lib/profile/draft-name";
 import { ensureCreateDraft } from "../actions";
 import { ProfileForm } from "../profile-form";
 import type { ProfileFormValues } from "../profile-form-types";
@@ -63,12 +64,15 @@ export default async function NewProfilePage({
     id: String(row.id),
     storage_path: String(row.storage_path),
   }));
-  const draftName =
-    typeof draftValues?.subject_full_name === "string" && draftValues.subject_full_name.trim()
-      ? draftValues.subject_full_name.trim()
-      : listed.length > 0
-        ? "Another profile"
-        : "New profile";
+  const loginHint = {
+    email: me.email ?? user.email ?? "",
+    displayName: me.display_name,
+    googleName: googleAccountName(user.user_metadata),
+  };
+  const draftName = shownProfileName(
+    typeof draftValues?.subject_full_name === "string" ? draftValues.subject_full_name : "",
+    loginHint,
+  );
 
   return (
     <PageShell>
@@ -90,6 +94,13 @@ export default async function NewProfilePage({
                 : ""}
             </p>
             <h1 className="mt-2 font-[family-name:var(--font-british)] text-4xl">{draftName}</h1>
+            {isStarterProfileName(
+              typeof draftValues?.subject_full_name === "string" ? draftValues.subject_full_name : "",
+            ) ? (
+              <p className="mt-2 text-sm text-[var(--muted)]">
+                Name is taken from your sign-in. You can change it on Personal.
+              </p>
+            ) : null}
             {saved ? (
               <p className="mt-3 text-sm font-medium text-emerald-800">Saved. You can leave and come back.</p>
             ) : null}
@@ -104,6 +115,7 @@ export default async function NewProfilePage({
               values={draftValues as ProfileFormValues | undefined}
               startStep={Number(step) || 1}
               loginEmail={me.email ?? user.email ?? ""}
+              cancelHref="/"
               religions={religions ?? []}
               communities={communities ?? []}
               lists={lists}

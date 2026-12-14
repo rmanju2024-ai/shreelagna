@@ -46,6 +46,7 @@ import { MobileOtpField } from "@/app/app/profiles/mobile-otp-field";
 import { ABOUT_MAX, ABOUT_MIN, FAMILY_NOTE_MAX } from "@/lib/profile/about-html";
 import { requiredControlsReady } from "@/lib/profile/step-gate";
 import { indiaMobileMessage } from "@/lib/notify/phone";
+import { shownProfileName, surnameFromFullName } from "@/lib/profile/draft-name";
 
 import type { ProfileFormValues } from "@/app/app/profiles/profile-form-types";
 import { Field, PlaceBlock, SaveButton, SiblingCounts, WizardStepBar } from "@/app/app/profiles/profile-form-parts";
@@ -108,9 +109,13 @@ export function ProfileForm({
   const d = PROFILE_FORM_DEFAULTS;
   const roles = creatorRolesForForm(values?.creator_relationship);
   const type = values?.profile_type;
-  const [profileKind, setProfileKind] = useState<"vadhu" | "vara" | "">(
-    type === "vadhu" || type === "vara" ? type : "",
-  );
+  const [profileKind, setProfileKind] = useState<"vadhu" | "vara">(type === "vara" ? "vara" : "vadhu");
+  const loginName = shownProfileName(values?.subject_full_name, { email: loginEmail });
+  const nameDefault = loginName;
+  const surnameDefault =
+    values?.surname && values.surname !== "—"
+      ? values.surname
+      : surnameFromFullName(nameDefault);
   const [who, setWho] = useState(values?.creator_relationship ?? "self");
   const [poster, setPoster] = useState(who === "self" ? "self" : "family");
   const familyRoles = roles.filter((r) => r.value !== "self");
@@ -405,6 +410,11 @@ export function ProfileForm({
           </p>
         ) : null}
         <div className="form-3d-actions mt-6">
+          {cancelHref ? (
+            <Link href={cancelHref} replace className={`${btnHeroGhost} form-3d-cancel`}>
+              Cancel
+            </Link>
+          ) : null}
           {photos.length > 0 ? (
             <button type="button" className={`${btnHero} form-3d-save`} onClick={() => moveWizard(2)}>
               Next
@@ -509,7 +519,7 @@ export function ProfileForm({
               name="profile_type"
               value="vadhu"
               required
-              defaultChecked={type === "vadhu"}
+              defaultChecked={type !== "vara"}
               onChange={() => setProfileKind("vadhu")}
             />
             <strong>Bride</strong>
@@ -531,13 +541,18 @@ export function ProfileForm({
         )}
         <div className="form-fields is-dense mt-4">
           {birthDate}
-          <Field label={self ? "Your full name" : "Their full name"} required className="form-span-all">
+          <Field
+            label={self ? "Your full name" : "Their full name"}
+            required
+            className="form-span-all"
+            help="Taken from your sign-in. Change it if you wish."
+          >
             <input
               name="subject_full_name"
               required
               minLength={2}
               maxLength={120}
-              defaultValue={values?.subject_full_name ?? ""}
+              defaultValue={nameDefault}
               className={inputClass}
             />
           </Field>
@@ -548,7 +563,7 @@ export function ProfileForm({
               minLength={1}
               maxLength={80}
               placeholder="Family name or gharane"
-              defaultValue={values?.surname ?? ""}
+              defaultValue={surnameDefault}
               className={inputClass}
             />
           </Field>
@@ -1531,7 +1546,10 @@ export function ProfileForm({
           ready={stepReady}
           optional={stepOptional}
           onBack={() => moveWizard(wizardStep - 1)}
-          onSkip={() => moveWizard(wizardStep + 1)}
+          onSkip={() => {
+            if (wizardStep >= lastWizardStep) return;
+            moveWizard(wizardStep + 1);
+          }}
         />
       ) : null}
       {wizard && wizardStep === lastWizardStep ? (
