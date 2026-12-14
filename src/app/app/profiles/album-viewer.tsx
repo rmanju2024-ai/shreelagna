@@ -12,7 +12,7 @@ import { canAddPhoto, MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 import { cardClass } from "@/lib/ui/classes";
 import { MediaBusy, yieldToPaint } from "@/components/media-busy";
 
-type Photo = { id: string; storage_path: string };
+type Photo = { id: string; storage_path: string; previewUrl?: string };
 
 function AlbumPickControl({
   className,
@@ -72,6 +72,7 @@ export function AlbumViewer({
   locked = false,
   gateExtras = false,
   watermark,
+  onPhotosChange,
 }: {
   photos: Photo[];
   profileId: string;
@@ -81,6 +82,7 @@ export function AlbumViewer({
   locked?: boolean;
   gateExtras?: boolean;
   watermark?: string;
+  onPhotosChange?: (photos: Photo[]) => void;
 }) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
@@ -92,14 +94,30 @@ export function AlbumViewer({
   const [album, setAlbum] = useState(photos.slice(0, MAX_PHOTOS_PER_PROFILE));
   const supabase = createClient();
   const publicBase = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/profile-media/`;
+  const photoSrc = (photo: Photo) => photo.previewUrl || `${publicBase}${photo.storage_path}`;
   const total = album.length;
   const safeIndex = total ? Math.min(index, total - 1) : 0;
   const current = album[safeIndex];
   const extraGated = Boolean(gateExtras && safeIndex > 0);
   const slots = Array.from({ length: MAX_PHOTOS_PER_PROFILE }, (_, slot) => album[slot] ?? null);
 
+  function commitAlbum(next: Photo[]) {
+    const clipped = next.slice(0, MAX_PHOTOS_PER_PROFILE);
+    setAlbum(clipped);
+    onPhotosChange?.(clipped);
+  }
+
   useEffect(() => {
-    setAlbum(photos.slice(0, MAX_PHOTOS_PER_PROFILE));
+    setAlbum((prev) => {
+      const incoming = photos.slice(0, MAX_PHOTOS_PER_PROFILE);
+      if (incoming.length === 0 && prev.length > 0) return prev;
+      const merged = incoming.map((row) => {
+        const kept = prev.find((item) => item.id === row.id || item.storage_path === row.storage_path);
+        return kept?.previewUrl ? { ...row, previewUrl: kept.previewUrl } : row;
+      });
+      onPhotosChange?.(merged);
+      return merged;
+    });
   }, [photos]);
 
   function go(delta: number) {
@@ -147,7 +165,8 @@ export function AlbumViewer({
     setNote("Preparing your photo…");
     await yieldToPaint();
     try {
-      const remaining = replace ? 1 : MAX_PHOTOS_PER_PROFILE - album.length;
+      let working = album;
+      const remaining = replace ? 1 : MAX_PHOTOS_PER_PROFILE - working.length;
       for (const file of [...files].slice(0, remaining)) {
         if (!file.type.startsWith("image/")) {
           setError("Photos should be JPEG, PNG or WebP.");
@@ -165,19 +184,27 @@ export function AlbumViewer({
           setError("This photo could not be saved just now.");
           break;
         }
-        const ins = await supabase.from("media").insert({
-          profile_id: profileId,
-          kind: "photo",
-          status: "pending",
-          storage_path: path,
-          is_primary: replace ? replace === album[0] || album.length <= 1 : album.length === 0,
-          byte_size: stamped.size,
-        });
-        if (ins.error) {
+        const ins = await supabase
+          .from("media")
+          .insert({
+            profile_id: profileId,
+            kind: "photo",
+            status: "pending",
+            storage_path: path,
+            is_primary: replace ? replace === working[0] || working.length <= 1 : working.length === 0,
+            byte_size: stamped.size,
+          })
+          .select("id, storage_path")
+          .maybeSingle();
+        if (ins.error || !ins.data?.id) {
           await supabase.storage.from("profile-media").remove([path]);
           setError("This photo could not be stored.");
           break;
         }
+        const previewUrl = URL.createObjectURL(stamped);
+        const saved: Photo = { id: String(ins.data.id), storage_path: path, previewUrl };
+        working = replace ? working.map((row) => (row.id === replace.id ? saved : row)) : [...working, saved];
+        commitAlbum(working);
         if (replace) {
           setNote("Removing the previous photo…");
           const cleared = await removeOwnMedia(profileId, replace.id);
@@ -190,8 +217,9 @@ export function AlbumViewer({
           await logMemberMediaChange(profileId, "photo", "added");
         }
       }
-      setNote("Saving your photo…");
-      await refreshProfileCompleteness(profileId);
+      setNote("Photo saved");
+      await yieldToPaint();
+      void refreshProfileCompleteness(profileId);
       router.refresh();
     } finally {
       setBusy(false);
@@ -210,7 +238,7 @@ export function AlbumViewer({
         setError(result.error);
         return;
       }
-      setAlbum((rows) => rows.filter((row) => row.id !== photo.id));
+      commitAlbum(album.filter((row) => row.id !== photo.id));
       setIndex(0);
       setLit(false);
       router.refresh();
@@ -233,7 +261,7 @@ export function AlbumViewer({
                   <figure className="album-stage album-slot-stage">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={`${publicBase}${photo.storage_path}`}
+                      src={photoSrc(photo)}
                       alt=""
                       role="button"
                       tabIndex={0}
@@ -297,7 +325,7 @@ export function AlbumViewer({
                     ‹
                   </button>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`${publicBase}${current.storage_path}`} alt="" />
+                  <img src={photoSrc(current)} alt="" />
                   <button type="button" className="media-lightbox-side is-next" onClick={() => go(1)} aria-label="Next">
                     ›
                   </button>

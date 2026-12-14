@@ -205,6 +205,10 @@ export function ProfileForm({
   const [stepOptional, setStepOptional] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [albumCount, setAlbumCount] = useState(photos.length);
+  useEffect(() => {
+    setAlbumCount(photos.length);
+  }, [photos]);
   const [editDirty, setEditDirty] = useState(false);
   useEffect(() => {
     setWizardStep(clampWizardStep(startStep));
@@ -386,6 +390,7 @@ export function ProfileForm({
               editable
               framed
               watermark={watermarkLine(displayFirstName(values.subject_full_name ?? ""))}
+              onPhotosChange={(rows) => setAlbumCount(rows.length)}
             />
           </div>
         ) : (
@@ -415,7 +420,7 @@ export function ProfileForm({
               Cancel
             </Link>
           ) : null}
-          {photos.length > 0 ? (
+          {albumCount > 0 ? (
             <button type="button" className={`${btnHero} form-3d-save`} onClick={() => moveWizard(2)}>
               Next
             </button>

@@ -32,6 +32,8 @@ describe("guided profile creation contract", () => {
     expect(form).toContain("Fill every * field before Next turns green");
     expect(form).toContain('title={nextHint}');
     expect(form).toContain("Add a photo to continue");
+    expect(form).toContain("onPhotosChange");
+    expect(form).toContain("albumCount > 0");
     expect(form).toContain("moveWizard(2)");
     expect(form).toContain("wizardStep >= lastWizardStep");
     expect(form).toContain('form-3d-cancel');
