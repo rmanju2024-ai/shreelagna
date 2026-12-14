@@ -7,6 +7,8 @@ const form = [
   readFileSync(resolve(process.cwd(), "src/app/app/profiles/profile-form.tsx"), "utf8"),
   readFileSync(resolve(process.cwd(), "src/app/app/profiles/profile-form-parts.tsx"), "utf8"),
 ].join("\n");
+const createPage = readFileSync(resolve(process.cwd(), "src/app/app/profiles/new/page.tsx"), "utf8");
+const createDraft = readFileSync(resolve(process.cwd(), "src/app/app/profiles/actions.ts"), "utf8");
 const css = readFileSync(resolve(process.cwd(), "src/app/theme-genz.css"), "utf8");
 const birthDatePicker = readFileSync(resolve(process.cwd(), "src/app/app/profiles/birth-date-picker.tsx"), "utf8");
 
@@ -72,5 +74,11 @@ describe("guided profile creation contract", () => {
   it("accepts birth date parts in any order before forming the final ISO date", () => {
     expect(birthDatePicker).toContain("setDay(nextDay);");
     expect(birthDatePicker).toContain("Let families choose Day, Month or Year in any order");
+  });
+
+  it("pins Add another to one draft so a photo upload cannot open a different profile", () => {
+    expect(createDraft).toContain("pickReusableCreateDraft");
+    expect(createPage).toContain('q.set("draft", draftId)');
+    expect(createPage).toContain("redirect(`/app/profiles/new?${q.toString()}`)");
   });
 });

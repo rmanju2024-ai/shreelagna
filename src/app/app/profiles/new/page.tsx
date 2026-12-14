@@ -31,7 +31,7 @@ export default async function NewProfilePage({
   const listed = await listedPromise;
   let draftId = draft ?? "";
   let draftStartError = "";
-  if (!house && !draftId && canAddProfile(listed.length)) {
+  if (!house && !draftId) {
     try {
       const made = await ensureCreateDraft();
       if (made.ok) draftId = made.id;
@@ -39,6 +39,15 @@ export default async function NewProfilePage({
     } catch {
       draftStartError = "The new profile page could not open just now. Tap Add main photo to try again.";
     }
+  }
+  if (!house && draftId && draft !== draftId) {
+    const q = new URLSearchParams();
+    q.set("draft", draftId);
+    if (step) q.set("step", step);
+    if (saved) q.set("saved", saved);
+    if (error) q.set("error", error);
+    if (from) q.set("from", from);
+    redirect(`/app/profiles/new?${q.toString()}`);
   }
   if (!draftId && !canAddProfile(listed.length)) {
     redirect(listed[0]?.id ? `/app/profiles/${listed[0].id}` : "/");

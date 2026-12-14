@@ -14,6 +14,7 @@ import {
   defaultProfileName,
   googleAccountName,
   isStarterProfileName,
+  pickReusableCreateDraft,
   surnameFromFullName,
 } from "@/lib/profile/draft-name";
 import { isMandatoryReadyFromRecord, nextReviewStatus, smsOtpRequiredFromEnv } from "@/lib/profile/completeness";
@@ -1149,20 +1150,15 @@ export async function ensureCreateDraft(): Promise<
     return { ok: false, error: "A staff or admin login cannot create a profile." };
   }
   const listed = await listOwnProfiles(supabase, me.id);
-  if (!canAddProfile(listed.length)) {
-    const existing = listed[0]?.id;
-    if (existing) return { ok: true, id: existing };
-    return { ok: false, error: "Profile limit reached for this login." };
-  }
   const loginName = defaultProfileName({
     email: me.email ?? user.email,
     displayName: me.display_name,
     googleName: googleAccountName(user.user_metadata),
   });
-  const starterSurname = surnameFromFullName(loginName);
-  const openDraft = listed.find((row) => row.status === "draft");
+  const openDraft = pickReusableCreateDraft(listed, loginName);
   if (openDraft?.id) {
     if (isStarterProfileName(openDraft.subject_full_name)) {
+      const starterSurname = surnameFromFullName(loginName);
       await supabase
         .from("profiles")
         .update({
@@ -1172,8 +1168,15 @@ export async function ensureCreateDraft(): Promise<
         .eq("id", openDraft.id)
         .eq("created_by", me.id);
     }
+    if (me.active_profile_id !== openDraft.id) {
+      await supabase.from("app_users").update({ active_profile_id: openDraft.id }).eq("id", me.id);
+    }
     return { ok: true, id: openDraft.id };
   }
+  if (!canAddProfile(listed.length)) {
+    return { ok: false, error: "Profile limit reached for this login." };
+  }
+  const starterSurname = surnameFromFullName(loginName);
 
   const { allocateMemberCode } = await import("@/lib/profile/member-code");
   const payload: Record<string, unknown> = {

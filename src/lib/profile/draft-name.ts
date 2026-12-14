@@ -57,6 +57,27 @@ export function isStarterProfileName(name: string | null | undefined): boolean {
   return STARTER_NAMES.has(trimmed.toLowerCase());
 }
 
+/** Unfinished create drafts we may reopen — including the email-default name. */
+export function isReusableCreateDraftName(
+  name: string | null | undefined,
+  loginName: string | null | undefined,
+): boolean {
+  if (isStarterProfileName(name)) return true;
+  const stored = String(name ?? "").trim();
+  const login = String(loginName ?? "").trim();
+  return Boolean(login) && stored.toLowerCase() === login.toLowerCase();
+}
+
+export function pickReusableCreateDraft<T extends { status?: string | null; subject_full_name?: string | null }>(
+  listed: T[],
+  loginName: string,
+): T | undefined {
+  const matches = listed.filter(
+    (row) => row.status === "draft" && isReusableCreateDraftName(row.subject_full_name, loginName),
+  );
+  return matches[matches.length - 1];
+}
+
 export function surnameFromFullName(fullName: string): string {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
   if (parts.length < 2) return "";

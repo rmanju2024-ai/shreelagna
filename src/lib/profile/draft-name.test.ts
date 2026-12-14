@@ -3,8 +3,10 @@ import {
   applyDraftIdentity,
   defaultProfileName,
   googleAccountName,
+  isReusableCreateDraftName,
   isStarterProfileName,
   nameFromLoginEmail,
+  pickReusableCreateDraft,
   shownProfileName,
   surnameFromFullName,
 } from "./draft-name";
@@ -34,6 +36,21 @@ describe("draft profile name from login", () => {
     expect(isStarterProfileName("New profile")).toBe(true);
     expect(isStarterProfileName("Another profile")).toBe(true);
     expect(isStarterProfileName("Priya Sharma")).toBe(false);
+  });
+
+  it("reopens the newest email-named draft instead of creating another profile", () => {
+    const login = defaultProfileName({ email: "ram.iyer@gmail.com" });
+    expect(isReusableCreateDraftName("Ram Iyer", login)).toBe(true);
+    expect(isReusableCreateDraftName("Meera Iyer", login)).toBe(false);
+    const newest = pickReusableCreateDraft(
+      [
+        { id: "live", status: "active", subject_full_name: "Ram Iyer" },
+        { id: "old-draft", status: "draft", subject_full_name: "Ram Iyer" },
+        { id: "new-draft", status: "draft", subject_full_name: "Ram Iyer" },
+      ],
+      login,
+    );
+    expect(newest).toMatchObject({ id: "new-draft" });
   });
 
   it("shows the login name when the stored draft is still a starter", () => {
