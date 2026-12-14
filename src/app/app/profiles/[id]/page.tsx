@@ -99,19 +99,6 @@ export default async function ProfilePage({
     await parkHouseProfiles(db, me.id, me.role);
     redirect("/");
   }
-  // Promote a finished draft when it is opened to view. Skip this while the edit form is open
-  // so a draft such as an unfinished profile can still be edited if the status check fails.
-  if (!showForm && own && !house && (profile.status === "draft" || !profile.status)) {
-    try {
-      const { syncOwnDraftReviewStatus } = await import("@/app/app/profiles/actions");
-      const synced = await syncOwnDraftReviewStatus(String(profile.id));
-      if (synced?.status) {
-        profile = { ...profile, status: synced.status, is_complete: synced.is_complete };
-      }
-    } catch {
-      /* keep the saved draft status and still show the profile */
-    }
-  }
   const ownerResult = own
     ? { data: { id: me.id, email: me.email, role: me.role }, error: null }
     : await db.from("app_users").select("id, email, role").eq("id", profile.created_by).maybeSingle();
@@ -168,7 +155,6 @@ export default async function ProfilePage({
         initialTab={portraitTabForSection(query.tab) ?? query.tab}
         loginEmail={owner?.email ?? me.email}
         deskReview={house}
-        readOnly={locked && own && !house}
       />
     </PageShell>
   );

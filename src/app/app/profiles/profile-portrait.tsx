@@ -41,10 +41,8 @@ export function ProfilePortrait({
   audio,
   initialTab,
   loginEmail,
-  readOnly = false,
   viewer = null,
   interest,
-  contact = null,
   needPlan = false,
   lockAlbumExtras = false,
   deskReview = false,
@@ -79,10 +77,8 @@ export function ProfilePortrait({
   audio?: Media | null;
   initialTab?: string;
   loginEmail?: string | null;
-  readOnly?: boolean;
   viewer?: MatchSelf | null;
   interest?: React.ReactNode;
-  contact?: { revealed: boolean; mobile: string; email: string } | null;
   needPlan?: boolean;
   lockAlbumExtras?: boolean;
   deskReview?: boolean;
@@ -91,7 +87,7 @@ export function ProfilePortrait({
 }) {
   const kind = profileKindLabel(profile.profile_type);
   const posted = postedAsLabel(profile.creator_relationship, profile.profile_type);
-  const shownName = readOnly ? displayFirstName(profile.subject_full_name) : profile.subject_full_name;
+  const shownName = profile.subject_full_name;
   const profileTrust = trustTier(profile.trust_tier);
   const watermark = watermarkLine(displayFirstName(profile.subject_full_name));
   const contactAlerts = activeContactFlags(
@@ -137,53 +133,31 @@ export function ProfilePortrait({
         ...(maritalAsksChildren(profile.marital_status) && profile.children_count != null
           ? [{ k: "Children", v: String(profile.children_count) }]
           : []),
-        ...(readOnly
-          ? contact
-            ? [
-                {
-                  k: "Mobile",
-                  required: true,
-                  v: contact.revealed ? contact.mobile : "Hidden",
-                  extra:
-                    contact.revealed && profile.phone_otp_verified_at ? (
-                      <VerifyFlag on tone="whatsapp" label="WhatsApp verified" />
-                    ) : null,
-                },
-                {
-                  k: "Email ID",
-                  required: true,
-                  v: contact.revealed ? contact.email : "Hidden",
-                  extra: contact.revealed ? <VerifyFlag on label="Google sign-in" /> : null,
-                },
-              ]
-            : []
-          : [
-              {
-                k: "Mobile",
-                required: true,
-                v: text("subject_mobile"),
-                extra: deskReview ? (
-                  <VerifyFlag
-                    on={Boolean(profile.phone_otp_verified_at)}
-                    tone="whatsapp"
-                    label="WhatsApp verified"
-                  />
-                ) : (
-                  <MobileOtpField
-                    embed
-                    profileId={profile.id}
-                    defaultMobile={typeof profile.subject_mobile === "string" ? profile.subject_mobile : ""}
-                    verified={Boolean(profile.phone_otp_verified_at)}
-                  />
-                ),
-              },
-              {
-                k: "Email ID",
-                required: true,
-                v: loginEmail?.trim() || "—",
-                extra: <VerifyFlag on={Boolean(loginEmail?.trim())} label="Google sign-in" />,
-              },
-            ]),
+        {
+          k: "Mobile",
+          required: true,
+          v: text("subject_mobile"),
+          extra: deskReview ? (
+            <VerifyFlag
+              on={Boolean(profile.phone_otp_verified_at)}
+              tone="whatsapp"
+              label="WhatsApp verified"
+            />
+          ) : (
+            <MobileOtpField
+              embed
+              profileId={profile.id}
+              defaultMobile={typeof profile.subject_mobile === "string" ? profile.subject_mobile : ""}
+              verified={Boolean(profile.phone_otp_verified_at)}
+            />
+          ),
+        },
+        {
+          k: "Email ID",
+          required: true,
+          v: loginEmail?.trim() || "—",
+          extra: <VerifyFlag on={Boolean(loginEmail?.trim())} label="Google sign-in" />,
+        },
       ],
     },
     {
@@ -375,28 +349,26 @@ export function ProfilePortrait({
   const mediaSubmitted = (row?: Media | null) => Boolean(row && row.status !== "rejected");
   const mediaReady = (row?: Media | null) => Boolean(row && (row.status === "approved" || !row.status));
   const aboutReady = aboutPlainText(typeof profile.about === "string" ? profile.about : "").length >= ABOUT_MIN;
-  const completeness = readOnly
-    ? null
-    : completenessScore(
-        completenessFromRecord(profile, {
-          hasApprovedPhoto: photos.some((row) => mediaSubmitted(row)),
-          hasVideo: mediaSubmitted(video),
-          hasAudio: mediaSubmitted(audio),
-          photoInReview: photos.some((row) => mediaSubmitted(row)) && !photos.some((row) => mediaReady(row)),
-          photoNotAccepted: photos.length > 0 && photos.every((row) => row.status === "rejected"),
-          introInReview:
-            !aboutReady &&
-            (mediaSubmitted(video) || mediaSubmitted(audio)) &&
-            !(mediaReady(video) || mediaReady(audio)),
-          introNotAccepted:
-            !aboutReady &&
-            Boolean(video || audio) &&
-            !mediaSubmitted(video) &&
-            !mediaSubmitted(audio),
-          emailOtpVerified: Boolean(loginEmail?.trim()),
-          smsOtpRequired: smsOtpRequiredFromEnv(),
-        }),
-      );
+  const completeness = completenessScore(
+    completenessFromRecord(profile, {
+      hasApprovedPhoto: photos.some((row) => mediaSubmitted(row)),
+      hasVideo: mediaSubmitted(video),
+      hasAudio: mediaSubmitted(audio),
+      photoInReview: photos.some((row) => mediaSubmitted(row)) && !photos.some((row) => mediaReady(row)),
+      photoNotAccepted: photos.length > 0 && photos.every((row) => row.status === "rejected"),
+      introInReview:
+        !aboutReady &&
+        (mediaSubmitted(video) || mediaSubmitted(audio)) &&
+        !(mediaReady(video) || mediaReady(audio)),
+      introNotAccepted:
+        !aboutReady &&
+        Boolean(video || audio) &&
+        !mediaSubmitted(video) &&
+        !mediaSubmitted(audio),
+      emailOtpVerified: Boolean(loginEmail?.trim()),
+      smsOtpRequired: smsOtpRequiredFromEnv(),
+    }),
+  );
 
   return (
     <div className="portrait-page">
@@ -415,8 +387,7 @@ export function ProfilePortrait({
           mobileConfirmed={Boolean(profile.phone_otp_verified_at)}
         />
       ) : null}
-      {!readOnly &&
-      (profile.status === "pending_review" || (profile.is_complete && (profile.status === "draft" || !profile.status))) ? (
+      {(profile.status === "pending_review" || (profile.is_complete && (profile.status === "draft" || !profile.status))) ? (
         <div className="portrait-review-note">
           <p>Staff are reviewing this profile. This usually takes two to three days.</p>
           <ul>
@@ -427,7 +398,7 @@ export function ProfilePortrait({
           </ul>
         </div>
       ) : null}
-      {!readOnly && !deskReview && contactAlerts.length ? (
+      {!deskReview && contactAlerts.length ? (
         <p className="portrait-flag-note">{MEMBER_CONTACT_WARNING}</p>
       ) : null}
       {deskReview ? (
@@ -459,7 +430,7 @@ export function ProfilePortrait({
         memberCode={memberCode}
         posted={posted}
         editHref={`/app/profiles/${profile.id}?edit=1`}
-        editable={!readOnly}
+        editable
         houseEdit={houseEdit}
         initialTab={initialTab}
         interest={interest}
