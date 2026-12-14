@@ -2,7 +2,6 @@
 
 import { useActionState, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useRouter } from "next/navigation";
 import { deleteOwnProfile } from "@/app/app/profiles/actions";
 import { syncBodyScrollLockForResume } from "@/lib/ui/page-resume";
 import { deleteDeskProfile } from "@/app/desk/profiles/actions";
@@ -21,7 +20,6 @@ export function ProfileDeleteControl({
   staff?: boolean;
   compact?: boolean;
 }) {
-  const router = useRouter();
   const action = (staff ? deleteDeskProfile : deleteOwnProfile) as (
     previousState: DeleteResult,
     formData: FormData,
@@ -31,31 +29,29 @@ export function ProfileDeleteControl({
   const [confirmation, setConfirmation] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [handoff, setHandoff] = useState<string | null>(null);
+  const sentHome = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descriptionId = useId();
 
+  const switchedTo = state.ok && typeof state.switchedTo === "string" ? state.switchedTo : undefined;
+
   useEffect(() => {
-    if (!state.ok) return;
+    if (!state.ok || sentHome.current) return;
+    sentHome.current = true;
     setOpen(false);
     document.documentElement.style.removeProperty("overflow");
     document.body.style.removeProperty("overflow");
     document.body.style.removeProperty("touch-action");
     syncBodyScrollLockForResume();
-    if (staff) {
-      router.replace("/desk/profiles");
-      router.refresh();
-      return;
-    }
-    const next = state.ok && typeof state.switchedTo === "string" ? state.switchedTo : undefined;
-    if (next) setHandoff(next);
-    const timer = window.setTimeout(() => {
-      router.replace(homeAfterDeleteHref(next));
-      router.refresh();
-    }, next ? 1400 : 400);
-    return () => window.clearTimeout(timer);
-  }, [router, staff, state]);
+    if (switchedTo) setHandoff(switchedTo);
+    const href = staff ? "/desk/profiles" : homeAfterDeleteHref(switchedTo);
+    const wait = staff ? 0 : switchedTo ? 1100 : 200;
+    window.setTimeout(() => {
+      window.location.replace(href);
+    }, wait);
+  }, [staff, state.ok, switchedTo]);
 
   const close = useCallback(() => {
     if (!pending) {

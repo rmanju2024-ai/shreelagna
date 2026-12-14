@@ -691,6 +691,7 @@ export async function deleteOwnProfile(
     entityType: "profile",
     entityId: profileId,
   });
+  revalidatePath("/", "layout");
   revalidatePath("/");
   revalidatePath("/app");
   revalidatePath("/app/account");
@@ -1216,7 +1217,6 @@ export async function ensureCreateDraft(): Promise<
   if (me.active_profile_id !== inserted.id) {
     await supabase.from("app_users").update({ active_profile_id: inserted.id }).eq("id", me.id);
   }
-  revalidatePath("/app/profiles/new");
   return { ok: true, id: inserted.id };
 }
 

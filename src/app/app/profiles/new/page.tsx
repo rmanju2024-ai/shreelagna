@@ -29,9 +29,15 @@ export default async function NewProfilePage({
   if (house) await parkHouseProfiles(supabase, me.id, me.role);
   const listed = await listedPromise;
   let draftId = draft ?? "";
+  let draftStartError = "";
   if (!house && !draftId && canAddProfile(listed.length)) {
-    const made = await ensureCreateDraft();
-    if (made.ok) draftId = made.id;
+    try {
+      const made = await ensureCreateDraft();
+      if (made.ok) draftId = made.id;
+      else draftStartError = made.error;
+    } catch {
+      draftStartError = "The new profile page could not open just now. Tap Add main photo to try again.";
+    }
   }
   if (!draftId && !canAddProfile(listed.length)) {
     redirect(listed[0]?.id ? `/app/profiles/${listed[0].id}` : "/");
@@ -86,6 +92,9 @@ export default async function NewProfilePage({
             <h1 className="mt-2 font-[family-name:var(--font-british)] text-4xl">{draftName}</h1>
             {saved ? (
               <p className="mt-3 text-sm font-medium text-emerald-800">Saved. You can leave and come back.</p>
+            ) : null}
+            {draftStartError ? (
+              <p className="mt-3 text-sm text-red-800">{draftStartError}</p>
             ) : null}
           </div>
           <div className="profile-studio mt-8">
