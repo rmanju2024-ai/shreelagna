@@ -1,4 +1,5 @@
 import { ProfileEditScreen } from "@/app/app/profiles/profile-edit-screen";
+import { mediaClipsForEdit, profileRecordForEdit } from "@/app/app/profiles/profile-form-types";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { canEditMemberProfile, isStaffRole } from "@/lib/desk/access";
 import { isProfileEditTarget } from "@/lib/profile/sections";
@@ -34,9 +35,10 @@ export async function StaffMemberEdit({
   const { data: owner } = await db.from("app_users").select("id, email, role").eq("id", profile.created_by).maybeSingle();
   if (!canEditMemberProfile(me, owner)) return <p className="desk-empty">Admin profile.</p>;
 
-  const photos = (media.data ?? []).filter((row) => row.kind === "photo");
-  const video = (media.data ?? []).find((row) => row.kind === "video") ?? null;
-  const audio = (media.data ?? []).find((row) => row.kind === "audio") ?? null;
+  const clips = mediaClipsForEdit(media.data);
+  const photos = clips.filter((row) => row.kind === "photo");
+  const video = clips.find((row) => row.kind === "video") ?? null;
+  const audio = clips.find((row) => row.kind === "audio") ?? null;
   const memberCode = typeof profile.member_code === "string" ? profile.member_code : undefined;
   const editSection = section && isProfileEditTarget(section) ? section : undefined;
   const tabHref = (tab: string) => {
@@ -52,7 +54,7 @@ export async function StaffMemberEdit({
 
   return (
     <ProfileEditScreen
-      profile={profile}
+      profile={profileRecordForEdit(profile as Record<string, unknown>)}
       me={{ ...me, email: owner?.email ?? me.email }}
       photos={photos}
       video={video}

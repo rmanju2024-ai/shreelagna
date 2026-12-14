@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { PROFILE_SECTION_NAV } from "@/lib/profile/sections";
 
 const screen = readFileSync(resolve(process.cwd(), "src/app/app/profiles/profile-edit-screen.tsx"), "utf8");
+const page = readFileSync(resolve(process.cwd(), "src/app/app/profiles/[id]/page.tsx"), "utf8");
 
 describe("amend profile tabs", () => {
   it("links each house chapter to its own edit section", () => {
@@ -36,6 +37,12 @@ describe("amend profile tabs", () => {
     expect(screen).toMatch(/href=\{tabHref\(tab\.id\)\}\s*replace/);
     expect(screen).toMatch(/href=\{cancelHref\}\s*replace/);
     expect(screen).toContain("saved={saved}");
+  });
+
+  it("loads the editor statically with a JSON-safe profile row", () => {
+    expect(page).toContain("import { ProfileEditScreen }");
+    expect(page).toContain("profileRecordForEdit");
+    expect(page).not.toContain("await import(\"@/app/app/profiles/profile-edit-screen\")");
   });
 
   it("uses the same editor for member and staff, with a desk kicker for staff", () => {

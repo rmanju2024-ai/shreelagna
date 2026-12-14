@@ -1,5 +1,7 @@
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ProfilePortrait } from "@/app/app/profiles/profile-portrait";
+import { ProfileEditScreen } from "@/app/app/profiles/profile-edit-screen";
+import { mediaClipsForEdit, profileRecordForEdit } from "@/app/app/profiles/profile-form-types";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { canEditMemberProfile, isStaffRole } from "@/lib/desk/access";
 import { parkHouseProfiles } from "@/lib/profile/house-account";
@@ -122,42 +124,32 @@ export default async function ProfilePage({
     redirect(`/app/profiles/${profile.id}`);
   }
 
-  const clips = (mediaRows ?? [])
-    .filter((m) => m && typeof m.id === "string" && typeof m.storage_path === "string")
-    .map((m) => ({ id: String(m.id), kind: String(m.kind ?? ""), storage_path: String(m.storage_path) }));
+  const clips = mediaClipsForEdit(mediaRows);
   const photos = clips.filter((m) => m.kind === "photo");
   const video = clips.find((m) => m.kind === "video") ?? null;
   const audio = clips.find((m) => m.kind === "audio") ?? null;
   const memberCode = typeof profile.member_code === "string" ? profile.member_code : undefined;
 
   if (showForm) {
-    const { ProfileEditScreen } = await import("@/app/app/profiles/profile-edit-screen");
     const section = query.section && isProfileEditTarget(query.section) ? query.section : undefined;
-    try {
-      return (
-        <ProfileEditScreen
-          profile={profile}
-          me={{ ...me, email: owner?.email ?? me.email }}
-          photos={photos}
-          video={video}
-          audio={audio}
-          memberCode={memberCode}
-          error={query.error}
-          section={section}
-          saved={query.saved === "1"}
-        />
-      );
-    } catch (err) {
-      console.error("[profile-edit]", err);
-      return (
-        <PageShell>
-          <p className="atelier-alert">This profile could not open for editing just now. Close and try again.</p>
-          <a href={`/app/profiles/${profile.id}`} className="btn-3d btn-3d-ivory">
-            Back to profile
-          </a>
-        </PageShell>
-      );
-    }
+    const editRow = profileRecordForEdit(profile as Record<string, unknown>);
+    return (
+      <ProfileEditScreen
+        profile={editRow}
+        me={{
+          id: String(me.id),
+          email: owner?.email ?? me.email,
+          role: typeof me.role === "string" ? me.role : null,
+        }}
+        photos={photos}
+        video={video}
+        audio={audio}
+        memberCode={memberCode}
+        error={query.error}
+        section={section}
+        saved={query.saved === "1"}
+      />
+    );
   }
 
   const religionName = nestedName(profile.religions);

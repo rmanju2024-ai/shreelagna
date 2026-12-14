@@ -231,6 +231,42 @@ export function jsonPlain<T>(value: T): T {
   }
 }
 
+/** Only JSON-safe fields the edit screen may keep. Never pass a live Supabase row. */
+export function profileRecordForEdit(
+  row: Record<string, unknown>,
+): Record<string, unknown> & { id: string; subject_full_name: string; profile_type: string } {
+  const values = formValuesFromProfile(row);
+  return jsonPlain({
+    ...values,
+    id: String(row.id ?? values.id ?? ""),
+    created_by: row.created_by == null ? "" : String(row.created_by),
+    subject_full_name: values.subject_full_name || "",
+    profile_type: values.profile_type === "vara" ? "vara" : "vadhu",
+    about: values.about ?? null,
+    intro_shown: typeof row.intro_shown === "string" ? row.intro_shown : null,
+    creator_relationship:
+      typeof row.creator_relationship === "string"
+        ? row.creator_relationship
+        : (values.creator_relationship ?? "self"),
+  });
+}
+
+export function mediaClipsForEdit(
+  rows: unknown,
+): { id: string; kind: string; storage_path: string }[] {
+  if (!Array.isArray(rows)) return [];
+  return jsonPlain(
+    rows
+      .filter((row): row is Record<string, unknown> => Boolean(row && typeof row === "object"))
+      .filter((row) => row.id != null && typeof row.storage_path === "string" && row.storage_path)
+      .map((row) => ({
+        id: String(row.id),
+        kind: String(row.kind ?? ""),
+        storage_path: String(row.storage_path),
+      })),
+  );
+}
+
 /** Drop join rows and other DB columns that cannot go into the client form. */
 export function formValuesFromProfile(row: Record<string, unknown> | null | undefined): ProfileFormValues {
   const out: Record<string, unknown> = {};

@@ -3,7 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listsFromSeed } from "@/lib/profile/form-lists-seed";
-import { formValuesFromProfile, jsonPlain } from "@/app/app/profiles/profile-form-types";
+import { formValuesFromProfile, jsonPlain, profileRecordForEdit } from "@/app/app/profiles/profile-form-types";
 import { ProfileForm } from "./profile-form";
 import { ProfileEditScreen } from "./profile-edit-screen";
 
@@ -182,5 +182,66 @@ describe("edit after a mandatory-only create", () => {
     });
     expect(() => render(ui)).not.toThrow();
     expect(screen.getByRole("button", { name: /^save$/i })).toBeTruthy();
+  });
+});
+
+const threeHouse = [
+  {
+    name: "Smart",
+    row: {
+      ...savedRow,
+      id: "p-smart",
+      subject_full_name: "Smart",
+      member_code: "MC-KA-F-2",
+      status: "pending_review",
+      date_of_birth: new Date("1999-01-02T00:00:00.000Z"),
+    },
+  },
+  {
+    name: "Asha Iyer",
+    row: savedRow,
+  },
+  {
+    name: "Ravi Kumar",
+    row: {
+      ...savedRow,
+      id: "p-ravi",
+      subject_full_name: "Ravi Kumar",
+      surname: "Kumar",
+      profile_type: "vara",
+      marital_status: "divorced",
+      children_count: "1",
+      member_code: "MC-KA-M-3",
+      status: "active",
+    },
+  },
+] as const;
+
+const editTabs = ["album", "personal", "about", "work", "family", "faith", "partner"] as const;
+
+describe("edit screen for three saved profiles", () => {
+  it.each(threeHouse)("strips join rows so $name can be JSON-cloned", ({ row }) => {
+    const editRow = profileRecordForEdit(row);
+    expect(() => JSON.stringify(editRow)).not.toThrow();
+    expect(editRow).not.toHaveProperty("religions");
+    expect(editRow).not.toHaveProperty("communities");
+    expect(editRow.id).toBeTruthy();
+    expect(editRow.subject_full_name).toBeTruthy();
+  });
+
+  it.each(
+    threeHouse.flatMap(({ name, row }) => editTabs.map((tab) => ({ name, row, tab }))),
+  )("opens $name on $tab without throwing", async ({ row, tab, name }) => {
+    const ui = await ProfileEditScreen({
+      profile: profileRecordForEdit(row),
+      me: { id: "u1", email: "asha@test", role: "member" },
+      photos: [{ id: "m1", kind: "photo", storage_path: "u1/face.jpg" }],
+      video: null,
+      audio: null,
+      memberCode: typeof row.member_code === "string" ? row.member_code : undefined,
+      section: tab === "album" ? undefined : tab,
+    });
+    expect(() => render(ui), `${name} ${tab}`).not.toThrow();
+    expect(screen.getByRole("tablist", { name: /edit profile sections/i })).toBeTruthy();
   });
 });

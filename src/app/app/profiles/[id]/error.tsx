@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { isNextNavigationError } from "@/lib/next/navigation-error";
+import { unstable_rethrow } from "next/navigation";
 
 export default function ProfileRouteError({
   error,
@@ -10,18 +10,17 @@ export default function ProfileRouteError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  unstable_rethrow(error);
+
   useEffect(() => {
-    if (isNextNavigationError(error)) return;
     console.error("[profile-route-error]", error.digest ?? error.message);
   }, [error]);
-
-  if (isNextNavigationError(error)) throw error;
 
   return (
     <div className="gz-state">
       <div className="gz-state-card">
-        <h1>Could not open this profile</h1>
-        <p>Editing hit a snag. Your saved details are still on file.</p>
+        <h1>Could not open this page</h1>
+        <p>Please try again. Your saved profile is still on file.</p>
         <div className="gz-state-actions" style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", justifyContent: "center", width: "100%" }}>
           <button type="button" className="btn-3d btn-3d-maroon" onClick={reset}>
             Try again
