@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyFormLists } from "@/lib/profile/form-lists";
 import { ProfileForm } from "./profile-form";
 
@@ -13,12 +13,24 @@ vi.mock("@/app/app/profiles/mobile-otp-field", () => ({ MobileOtpField: () => nu
 
 afterEach(cleanup);
 
+beforeEach(() => {
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: vi.fn(),
+  });
+  Object.defineProperty(HTMLElement.prototype, "scrollBy", {
+    configurable: true,
+    value: vi.fn(),
+  });
+});
+
 const props = { lists: emptyFormLists(), religions: [], communities: [] };
 
 describe("profile onboarding", { timeout: 20_000 }, () => {
   it("uses the same atelier section chrome as edit and keeps birth date in Personal", () => {
     const { container } = render(<ProfileForm {...props} />);
-    expect(screen.getByLabelText(/create profile sections/i)).toBeTruthy();
+    expect(screen.getByRole("tablist", { name: /create profile sections/i })).toBeTruthy();
+    expect(screen.getByText(/1 of 7 · photos/i)).toBeTruthy();
     expect(container.querySelector(".studio-jewel.is-current")?.textContent).toMatch(/Photos/i);
     expect(screen.getByRole("button", { name: /add a photo to continue/i })).toBeTruthy();
     expect(screen.getByText(/fields marked/i).textContent).toMatch(/\*\s*are mandatory/i);

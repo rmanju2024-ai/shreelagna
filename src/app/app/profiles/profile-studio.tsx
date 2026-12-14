@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { FieldMark } from "@/app/app/profiles/field-mark";
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { CategoryTabStrip } from "@/components/category-tab-strip";
 import { PROFILE_SECTION_NAV, type ProfileEditTarget, type ProfileNavId } from "@/lib/profile/sections";
 
 export type StudioTabId = ProfileNavId;
@@ -37,46 +37,35 @@ export function studioTabFromSection(section?: ProfileEditTarget): StudioTabId {
   return "personal";
 }
 
-export function StudioTabRail({ label, children }: { label: string; children: ReactNode }) {
-  const scroller = useRef<HTMLDivElement>(null);
-  const [edge, setEdge] = useState({ left: false, right: false });
-  function measure() {
-    const el = scroller.current;
-    if (!el) return;
-    setEdge({
-      left: el.scrollLeft > 6,
-      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 6,
-    });
-  }
-  useEffect(() => {
-    measure();
-    const el = scroller.current;
-    if (!el) return;
-    const onScroll = () => measure();
-    el.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      el.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, []);
-  function move(dir: number) {
-    scroller.current?.scrollBy({ left: dir * 168, behavior: "smooth" });
-    window.setTimeout(measure, 280);
-  }
+export function studioTabId(id: string) {
+  return `studio-tab-${id}`;
+}
+
+export function studioTabClass(on: boolean, done = false) {
+  return `sx-tab is-3d studio-jewel${on ? " is-on is-current" : ""}${done && !on ? " is-done" : ""}`;
+}
+
+export function StudioTabRail({
+  label,
+  activeId,
+  caption,
+  children,
+}: {
+  label: string;
+  activeId: string;
+  caption?: string;
+  children: ReactNode;
+}) {
   return (
-    <div className={`studio-tab-rail${edge.left ? " can-left" : ""}${edge.right ? " can-right" : ""}`}>
-      <button type="button" className="studio-tab-arrow is-left" aria-label="Earlier sections" disabled={!edge.left} onClick={() => move(-1)}>
-        ‹
-      </button>
-      <div className="studio-tab-clip" ref={scroller}>
-        <nav className="profile-wizard-steps profile-studio-tabs" aria-label={label}>
-          {children}
-        </nav>
-      </div>
-      <button type="button" className="studio-tab-arrow is-right" aria-label="More sections" disabled={!edge.right} onClick={() => move(1)}>
-        ›
-      </button>
+    <div className="studio-tab-rail">
+      <CategoryTabStrip label={label} activeId={activeId}>
+        {children}
+      </CategoryTabStrip>
+      {caption ? (
+        <p className="studio-tab-progress" aria-live="polite">
+          {caption}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -108,22 +97,30 @@ export function ProfileStudio({
   return (
     <StudioCtx.Provider value={{ tab, page, setTab: choose }}>
       <div className="profile-studio" data-tab={tab}>
-        <StudioTabRail label="Edit profile sections">
-          {STUDIO_TABS.map((item) => (
+        <StudioTabRail
+          label="Edit profile sections"
+          activeId={studioTabId(tab)}
+          caption={`${STUDIO_TABS.findIndex((row) => row.id === tab) + 1} of ${STUDIO_TABS.length} · ${STUDIO_TABS.find((row) => row.id === tab)?.short ?? ""}`}
+        >
+          {STUDIO_TABS.map((item, index) => (
             <button
               key={item.id}
               type="button"
-              className={tab === item.id ? "is-current" : ""}
+              role="tab"
+              id={studioTabId(item.id)}
+              data-tab-id={studioTabId(item.id)}
+              data-tab={item.id}
+              className={studioTabClass(tab === item.id)}
+              aria-selected={tab === item.id}
               aria-current={tab === item.id ? "page" : undefined}
               onClick={() => choose(item.id)}
             >
-              <b>
-                <FieldMark label={item.mark} />
-              </b>
-              <span>
-                <strong>{item.short}</strong>
-                <small>{item.label}</small>
+              <span className="sx-tab-glow" aria-hidden />
+              <span className="sx-tab-copy">
+                <b>{item.short}</b>
+                {item.label !== item.short ? <span className="sx-tab-hint">{item.label}</span> : null}
               </span>
+              <em>{index + 1}</em>
             </button>
           ))}
         </StudioTabRail>

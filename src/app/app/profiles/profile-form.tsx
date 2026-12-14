@@ -26,7 +26,6 @@ import { citiesForState, pickListed, sortLabels, type FormLists } from "@/lib/pr
 import { asStringList, hopeValues, languagesKnown } from "@/lib/profile/multi-values";
 import { parseParentTags } from "@/lib/profile/parent-line";
 import { FieldHelp } from "@/app/app/profiles/field-help";
-import { FieldMark } from "@/app/app/profiles/field-mark";
 import { HopePicker } from "@/app/app/profiles/hope-picker";
 import Link from "next/link";
 import { Select3d } from "@/components/select3d";
@@ -46,7 +45,7 @@ import { shownProfileName, surnameFromFullName } from "@/lib/profile/draft-name"
 
 import type { ProfileFormValues } from "@/app/app/profiles/profile-form-types";
 import { Field, GateStayTip, PlaceBlock, SaveButton, SiblingCounts, WizardStepBar } from "@/app/app/profiles/profile-form-parts";
-import { StudioTabRail, useStudioTab } from "@/app/app/profiles/profile-studio";
+import { StudioTabRail, studioTabClass, studioTabId, useStudioTab } from "@/app/app/profiles/profile-studio";
 
 export type { ProfileFormValues };
 
@@ -354,22 +353,31 @@ export function ProfileForm({
 
       {wizard ? (
         <div className="profile-wizard">
-          <StudioTabRail label="Create profile sections">
+          <StudioTabRail
+            label="Create profile sections"
+            activeId={studioTabId(WIZARD_STEPS[wizardStep - 1]?.navId ?? "album")}
+            caption={`${wizardStep} of ${WIZARD_STEPS.length} · ${WIZARD_STEPS[wizardStep - 1]?.short ?? ""}`}
+          >
             {WIZARD_STEPS.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                className={`studio-jewel${wizardStep === item.id ? " is-current" : ""}${wizardStep > item.id ? " is-done" : ""}`}
+                role="tab"
+                id={studioTabId(item.navId)}
+                data-tab-id={studioTabId(item.navId)}
+                className={studioTabClass(wizardStep === item.id, wizardStep > item.id)}
                 data-tab={item.navId}
+                aria-selected={wizardStep === item.id}
                 aria-current={wizardStep === item.id ? "step" : undefined}
                 disabled={item.id > wizardStep}
                 onClick={() => moveWizard(item.id)}
               >
-                <b>{wizardStep > item.id ? "✓" : <FieldMark label={item.mark} />}</b>
-                <span>
-                  <strong>{item.short}</strong>
-                  {item.title !== item.short ? <small>{item.title}</small> : null}
+                <span className="sx-tab-glow" aria-hidden />
+                <span className="sx-tab-copy">
+                  <b>{item.short}</b>
+                  {item.title !== item.short ? <span className="sx-tab-hint">{item.title}</span> : null}
                 </span>
+                <em>{wizardStep > item.id ? "✓" : item.id}</em>
               </button>
             ))}
           </StudioTabRail>

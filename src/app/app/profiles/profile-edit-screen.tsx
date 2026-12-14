@@ -17,8 +17,7 @@ import { watermarkLine } from "@/lib/brand";
 import { MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 import { displayFirstName } from "@/lib/profile/options";
 import { shownProfileName } from "@/lib/profile/draft-name";
-import { FieldMark } from "@/app/app/profiles/field-mark";
-import { StudioTabRail } from "@/app/app/profiles/profile-studio";
+import { StudioTabRail, studioTabClass, studioTabId } from "@/app/app/profiles/profile-studio";
 
 const EDIT_TABS = PROFILE_SECTION_NAV;
 
@@ -82,23 +81,30 @@ export async function ProfileEditScreen({
         ) : null}
       </div>
       <div id="album" className="profile-studio mt-8">
-        <StudioTabRail label="Edit profile sections">
-          {EDIT_TABS.map((tab) => (
+        <StudioTabRail
+          label="Edit profile sections"
+          activeId={studioTabId(current)}
+          caption={`${EDIT_TABS.findIndex((tab) => tab.id === current) + 1} of ${EDIT_TABS.length} · ${EDIT_TABS.find((tab) => tab.id === current)?.short ?? ""}`}
+        >
+          {EDIT_TABS.map((tab, index) => (
             <Link
               key={tab.id}
               href={tabHref(tab.id)}
               replace
-              className={`studio-jewel${current === tab.id ? " is-current" : ""}`}
+              role="tab"
+              id={studioTabId(tab.id)}
+              data-tab-id={studioTabId(tab.id)}
+              className={studioTabClass(current === tab.id)}
               data-tab={tab.id}
+              aria-selected={current === tab.id}
               aria-current={current === tab.id ? "page" : undefined}
             >
-              <b>
-                <FieldMark label={tab.mark} />
-              </b>
-              <span>
-                <strong>{tab.short}</strong>
-                {tab.label !== tab.short ? <small>{tab.label}</small> : null}
+              <span className="sx-tab-glow" aria-hidden />
+              <span className="sx-tab-copy">
+                <b>{tab.short}</b>
+                {tab.label !== tab.short ? <span className="sx-tab-hint">{tab.label}</span> : null}
               </span>
+              <em>{index + 1}</em>
             </Link>
           ))}
         </StudioTabRail>
