@@ -413,7 +413,10 @@ async function HomeProfilesBoardInner({ pick, using = "" }: { pick?: boolean; us
       </ul>
       {room ? <HomeAddAnother /> : null}
       <p className="home-family-cap">
-        {listed.length} of {MAX_PROFILES_PER_ACCOUNT} profiles
+        <b>
+          {listed.length}/{MAX_PROFILES_PER_ACCOUNT}
+        </b>{" "}
+        {listed.length === 1 ? "Profile" : "Profiles"}
       </p>
     </div>
   );
