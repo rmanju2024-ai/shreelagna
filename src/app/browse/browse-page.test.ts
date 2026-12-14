@@ -88,6 +88,6 @@ it("loads faith on the Discover feed so Filter can switch like other tabs", asyn
   expect(deps.loadFaithCatalog).toHaveBeenCalledOnce();
   await settleBrowse(Promise.resolve({ filterPage: "1", view: "custom" }));
   expect(deps.loadFaithCatalog).toHaveBeenCalledTimes(2);
-  // Filter-only route still skips match RPCs until Apply.
-  expect(deps.discoverResults).toHaveBeenCalledTimes(2);
+  // Filter stays on the live feed so category tabs do not remount Discover.
+  expect(deps.discoverResults).toHaveBeenCalledTimes(3);
 });

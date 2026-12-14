@@ -35,7 +35,6 @@ import { pageCount, pageItems } from "@/lib/match/inbox-card";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 import { withDiscoverResultsReturn } from "@/lib/ui/dismiss";
 import { CategoryTabStrip } from "@/components/category-tab-strip";
-import { HardNavLink } from "@/components/hard-nav-link";
 import { NavGlyph } from "@/components/nav-icons";
 import { OwnerGate } from "@/components/owner-gate";
 
@@ -46,7 +45,7 @@ export const DISCOVER_PREVIEW_LIMIT = DISCOVER_FEED_LIMIT;
 /** Results page size — alias of server constant for Desk Look and tests. */
 export const DISCOVER_RESULTS_PAGE_SIZE = DISCOVER_PAGE_SIZE;
 export { DISCOVER_ROW_WINDOW, discoverRowStart } from "@/lib/ui/row-window";
-export const ADVANCED_FILTER_HREF = "/browse/filter";
+export const ADVANCED_FILTER_HREF = "/browse?filter=1";
 export type DiscoverNotice = "sign_in" | "new_profile" | "choose_profile" | "restricted" | "retry";
 
 type ViewItem = {
@@ -155,7 +154,7 @@ function notesFor(catalog: Record<string, BrowseCardNote>, rows: BrowseScoreRow[
 }
 
 export function discoverResultsHref(view: BrowseView, filters: BrowseFilters = EMPTY_BROWSE_FILTERS) {
-  const params = new URLSearchParams({ view });
+  const params = new URLSearchParams({ all: "1", view });
   if (view === "custom") {
     if (filters.q.trim()) params.set("q", filters.q.trim());
     if (filters.ageMin) params.set("age_min", String(filters.ageMin));
@@ -164,7 +163,7 @@ export function discoverResultsHref(view: BrowseView, filters: BrowseFilters = E
       if (filters[key].length) params.set(key, filters[key].join(","));
     });
   }
-  return `/browse/results?${params}`;
+  return `/browse?${params}`;
 }
 
 /** Leave Filter / land the Discover feed on a category tab. */
@@ -178,9 +177,11 @@ export function discoverFilterFeedHref() {
 }
 
 function filterHref(filters: BrowseFilters) {
-  const search = new URLSearchParams(discoverResultsHref("custom", filters).split("?")[1]);
+  const search = new URLSearchParams(discoverResultsHref("custom", filters).split("?")[1] ?? "");
+  search.delete("all");
   search.delete("view");
-  return search.size ? `${ADVANCED_FILTER_HREF}?${search}` : ADVANCED_FILTER_HREF;
+  search.set("filter", "1");
+  return `/browse?${search}`;
 }
 
 const JOURNEY_LINKS = [
@@ -361,6 +362,7 @@ export function BrowseClient({
       : PREVIEW_VIEWS.some((item) => item.id === initialView)
         ? initialView
         : "smart";
+  const [filterOpen, setFilterOpen] = useState(filterPage || startOnFilter);
   const [feedTab, setFeedTab] = useState<BrowseView>(startingFeed);
   const [resultsTab, setResultsTab] = useState<BrowseView>(
     PREVIEW_VIEWS.some((item) => item.id === initialView) ? initialView : "smart",
@@ -398,6 +400,10 @@ export function BrowseClient({
     setPage(serverResults?.page ?? 1);
   }, [fullResults, initialView, serverResults?.page]);
 
+  useEffect(() => {
+    if (filterPage || startOnFilter) setFilterOpen(true);
+  }, [filterPage, startOnFilter]);
+
   const houseCount = feedInfo?.sampled ?? notesFor(catalog, lists.custom).length;
   const currentView = ALL_VIEWS.find((item) => item.id === initialView) ?? ALL_VIEWS[0];
   const resultsView = ALL_VIEWS.find((item) => item.id === resultsTab) ?? currentView;
@@ -418,7 +424,6 @@ export function BrowseClient({
     restricted: { title: "Discover is unavailable for this profile", href: ownerHref, label: "View your profile" },
   };
 
-  const filterOnFeed = !fullResults && feedTab === "custom";
   const activeFeed = PREVIEW_VIEWS.find((item) => item.id === feedTab) ?? PREVIEW_VIEWS[0];
   const selectedCategory =
     softResults
@@ -442,8 +447,8 @@ export function BrowseClient({
     : undefined;
   const feedGate = viewNotes?.[activeFeed.id];
   const feedMore = feedHasMore(feedNotes, feedTotal, feedGate);
-  const filterSelected = filterPage || filterOnFeed || (fullResults && currentView.id === "custom");
-  const showFilterPanel = filterPage || filterOnFeed;
+  const filterSelected = filterOpen;
+  const showFilterPanel = filterOpen;
   const panelId = filterSelected ? "filter" : fullResults ? activeResultsView.id : activeFeed.id;
   const panelTone = filterSelected ? "filter" : panelId;
   const panelLead = (() => {
@@ -473,34 +478,32 @@ export function BrowseClient({
   }
 
   function openCategory(itemId: BrowseView) {
-    if (filterPage) {
-      // Soft hop back to the live feed — /browse is not intercepted as a profile id.
-      startNav(() => router.push(discoverFeedHref(itemId)));
-      return;
-    }
+    setFilterOpen(false);
     if (softResults) {
-      if (itemId === resultsTab) return;
+      if (itemId === resultsTab && !filterOpen) return;
       setResultsTab(itemId);
       setPage(1);
       syncResultsUrl(itemId, 1);
       return;
     }
     if (fullResults) {
-      if (itemId === currentView.id) return;
-      // /browse/results must hard-nav (soft intercept treats it like a profile id).
-      window.location.assign(discoverResultsHref(itemId));
+      startNav(() => router.push(
+        currentView.id === "custom" ? discoverFeedHref(itemId) : discoverResultsHref(itemId),
+      ));
       return;
     }
     setFeedTab(itemId);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(window.history.state, "", discoverFeedHref(itemId));
+    }
   }
 
   function openFilterTab() {
-    // Prefer the live feed Filter panel so Smart/Nearby counts stay on screen.
-    if (fullResults || filterPage) {
-      startNav(() => router.push(discoverFilterFeedHref()));
-      return;
-    }
+    setFilterOpen(true);
     setFeedTab("custom");
+    if (typeof window !== "undefined" && !fullResults) {
+      window.history.replaceState(window.history.state, "", discoverFilterFeedHref());
+    }
   }
 
   return (
@@ -529,11 +532,7 @@ export function BrowseClient({
               <p>{notice}</p>
               <div className="browse-panel-actions">
                 {gate === "retry" ? (
-                  stageHref.startsWith("/browse/results") || stageHref.startsWith("/browse/filter") ? (
-                    <HardNavLink href={stageHref} className={btnPrimary}>Try again</HardNavLink>
-                  ) : (
-                    <Link href={stageHref} className={btnPrimary} prefetch={false} scroll={false}>Try again</Link>
-                  )
+                    <Link href={stageHref} className={btnPrimary} prefetch scroll={false}>Try again</Link>
                 ) : (
                   <Link href={guidance[gate].href} className={btnPrimary}>{guidance[gate].label}</Link>
                 )}
@@ -610,7 +609,9 @@ export function BrowseClient({
                     {panelLead}
                   </p>
                   {showEditFilters ? (
-                    <HardNavLink className={btnGhost} href={filterHref(initialFilters)}>Edit filters</HardNavLink>
+                    <button type="button" className={btnGhost} onClick={openFilterTab}>
+                      Edit filters
+                    </button>
                   ) : null}
                 </div>
               </div>
@@ -626,7 +627,7 @@ export function BrowseClient({
                   <BrowseFilterDesk
                     key={filterHref(initialFilters)}
                     discover
-                    searchAction="/browse/results"
+                    searchAction="/browse"
                     filters={initialFilters}
                     religions={religions}
                     communities={communities}
@@ -692,7 +693,7 @@ export function BrowseClient({
                                 Previous
                               </button>
                             ) : (
-                              <HardNavLink className={btnGhost} href={pageHref(currentPage - 1)}>Previous</HardNavLink>
+                              <Link className={btnGhost} href={pageHref(currentPage - 1)} prefetch scroll={false}>Previous</Link>
                             )
                           ) : (
                             <span />
@@ -712,7 +713,7 @@ export function BrowseClient({
                                 Next
                               </button>
                             ) : (
-                              <HardNavLink className={btnGhost} href={pageHref(currentPage + 1)}>Next</HardNavLink>
+                              <Link className={btnGhost} href={pageHref(currentPage + 1)} prefetch scroll={false}>Next</Link>
                             )
                           ) : (
                             <span />
@@ -724,9 +725,9 @@ export function BrowseClient({
                     <>
                       {feedMore ? (
                         <div className="sx-discover-actions">
-                          <HardNavLink className="sx-view-all" href={discoverResultsHref(activeFeed.id)}>
+                          <Link className="sx-view-all" href={discoverResultsHref(activeFeed.id)} prefetch scroll={false}>
                             View all{feedTotal == null ? "" : ` ${feedTotal}`} profiles <span aria-hidden>→</span>
-                          </HardNavLink>
+                          </Link>
                         </div>
                       ) : null}
                       {feedGate && feedNotes.length ? <p className="sx-note">{feedGate}</p> : null}

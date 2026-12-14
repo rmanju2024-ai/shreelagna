@@ -157,25 +157,12 @@ async function BrowseFeed({
           const lockKind = listingLockKind(listedMine?.status);
           return lockKind ? listingLockAccessCopy(lockKind).discover : "This profile cannot search right now.";
         })();
-      } else if (filterPage && !showAll) {
-        // Filter editor only needs the working profile + faith lookups — skip match RPCs.
-        const [opened, faithEarly] = await Promise.all([minePromise, loadFaithCatalog()]);
-        mine = opened;
-        if (!mine) {
-          noticeKind = "retry";
-          notice = "We couldn’t open your selected profile. Please try again.";
-        } else {
-          const want = mine.profile_type === "vadhu" || mine.profile_type === "vara"
-            ? oppositeType(mine.profile_type) : null;
-          lookingFor = want ? profileKindLabel(want) : null;
-          browseFaith = faithEarly;
-        }
       } else {
         const rpc = (fn: string, args: Record<string, unknown>) => supabase.rpc(fn, args);
         // Faith catalogue overlaps Discover RPCs so Filter can open without a second wait.
         const faithPromise = showAll ? Promise.resolve(null) : loadFaithCatalog();
         const result = await timed("discover_page", discoverResults({
-          rpc, mineId, resolveMine: () => minePromise, filters, full: showAll || filterPage,
+          rpc, mineId, resolveMine: () => minePromise, filters, full: showAll,
           showCustom: showAll, view, page,
         })).catch(() => null);
         mine = await minePromise;

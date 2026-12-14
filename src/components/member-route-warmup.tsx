@@ -4,8 +4,10 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 const WARM_ROUTES = [
+  "/",
   "/browse",
-  "/browse/results?view=smart",
+  "/browse?all=1&view=smart",
+  "/app",
   "/app/interests",
   "/app/chat",
   "/app/alerts",

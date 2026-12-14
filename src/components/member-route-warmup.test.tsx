@@ -19,8 +19,9 @@ describe("MemberRouteWarmup", () => {
     vi.useFakeTimers();
     render(<MemberRouteWarmup enabled />);
     vi.runAllTimers();
+    expect(prefetch).toHaveBeenCalledWith("/");
     expect(prefetch).toHaveBeenCalledWith("/browse");
-    expect(prefetch).toHaveBeenCalledWith("/browse/results?view=smart");
+    expect(prefetch).toHaveBeenCalledWith("/browse?all=1&view=smart");
     expect(prefetch).toHaveBeenCalledWith("/app/interests");
     expect(prefetch).toHaveBeenCalledWith("/app/chat");
     expect(prefetch).toHaveBeenCalledWith("/app/alerts");

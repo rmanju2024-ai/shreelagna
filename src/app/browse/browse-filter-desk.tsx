@@ -162,13 +162,8 @@ export function BrowseFilterDesk({
             if (next) params.append(key, next);
           }
           const href = params.size ? `${searchAction}?${params.toString()}` : searchAction;
-          // Discover filter/results live next to /browse/[id]; soft nav is intercepted as a profile id.
-          if (discover) {
-            window.location.assign(href);
-            return;
-          }
           startTransition(() => {
-            if (router) router.replace(href, { scroll: false });
+            if (router) router.push(href, { scroll: false });
             else window.location.assign(href);
           });
           return;
@@ -178,6 +173,7 @@ export function BrowseFilterDesk({
       }}
     >
       {searchAction ? <input type="hidden" name="view" value="custom" /> : null}
+      {discover && searchAction === "/browse" ? <input type="hidden" name="all" value="1" /> : null}
       {searchAction && !includeKind ? draft.kind.map((kind) => <input key={kind} type="hidden" name="kind" value={kind} />) : null}
       <div className="sx-filter-head">
         <div>

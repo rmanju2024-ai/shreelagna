@@ -66,9 +66,15 @@ export function profileLeaveTarget(from?: string | null) {
 
 /** Only this in-app destination may be carried forward from Discover results. */
 export function discoverResultsReturnHref(value: unknown): string | null {
-  if (typeof value !== "string" || !/^\/browse\/results(?:\?[^#\\\r\n]*)?$/.test(value)) return null;
-  const query = new URLSearchParams(value.slice("/browse/results".length)).toString();
-  return query ? `/browse/results?${query}` : "/browse/results";
+  if (typeof value !== "string" || /[#\\\r\n]/.test(value)) return null;
+  if (/^\/browse\/results(?:\?[^#]*)?$/.test(value)) {
+    const query = new URLSearchParams(value.slice("/browse/results".length)).toString();
+    return query ? `/browse/results?${query}` : "/browse/results";
+  }
+  if (!value.startsWith("/browse?")) return null;
+  const url = new URL(value, "https://local.invalid");
+  if (url.pathname !== "/browse" || url.searchParams.get("all") !== "1") return null;
+  return `/browse?${url.searchParams.toString()}`;
 }
 
 export function withDiscoverResultsReturn(profileHref: string, resultsHref: string): string {

@@ -144,5 +144,8 @@ describe("dismissTo", () => {
     for (const invalid of ["https://offsite.example/browse/results", "//offsite.example", "/browse/results-other", "/app/account", "/browse/results#profile"]) {
       expect(discoverResultsReturnHref(invalid)).toBeNull();
     }
+    expect(discoverResultsReturnHref("/browse?all=1&view=custom&city=Mysuru")).toBe(
+      "/browse?all=1&view=custom&city=Mysuru",
+    );
   });
 });

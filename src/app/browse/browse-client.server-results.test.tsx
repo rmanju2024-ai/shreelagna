@@ -7,11 +7,12 @@ import { emptyBrowseBuckets, type BrowseScoreRow } from "@/lib/match/browse-matc
 import { BrowseClient } from "./browse-client";
 
 const replace = vi.fn();
+const push = vi.fn();
 const assign = vi.fn();
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace, push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
-  usePathname: () => "/browse/results",
+  useRouter: () => ({ replace, push, back: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/browse",
 }));
 
 beforeEach(() => {
@@ -21,6 +22,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   replace.mockClear();
+  push.mockClear();
   assign.mockClear();
   vi.unstubAllGlobals();
 });
@@ -47,11 +49,12 @@ it("renders an already filtered server page, exact total and URL-backed pager", 
   expect(screen.getByText("Page 11 of 12")).toBeTruthy();
   const profile = new URL(screen.getByRole("link", { name: /Older match/i }).getAttribute("href")!, "http://localhost");
   expect(profile.pathname).toBe("/browse/older-match");
-  expect(profile.searchParams.get("returnTo")).toBe("/browse/results?view=custom&city=Mysuru&page=11");
+  expect(profile.searchParams.get("returnTo")).toBe("/browse?all=1&view=custom&city=Mysuru&page=11");
   for (const [label, page] of [["Previous", "10"], ["Next", "12"]]) {
     const href = screen.getByRole("link", { name: label }).getAttribute("href");
     const url = new URL(href ?? "", "http://localhost");
-    expect(url.pathname).toBe("/browse/results");
+    expect(url.pathname).toBe("/browse");
+    expect(url.searchParams.get("all")).toBe("1");
     expect(url.searchParams.get("page")).toBe(page);
     expect(url.searchParams.get("city")).toBe("Mysuru");
   }
@@ -67,15 +70,16 @@ it("submits edited filters to the server results route and keeps the selected ci
   const fields = screen.getByRole("spinbutton", { name: "Age to" });
   expect(fields.compareDocumentPosition(apply) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const form = apply.closest("form")!;
-  expect(form.getAttribute("action")).toBe("/browse/results");
+  expect(form.getAttribute("action")).toBe("/browse");
   expect(form.method).toBe("get");
   const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
   expect(data.view).toBe("custom");
+  expect(data.all).toBe("1");
   expect(parseBrowseFilters(data)).toEqual({ ...filters, ageMin: 25 });
   expect(fireEvent.submit(form)).toBe(false);
-  expect(assign).toHaveBeenCalledWith(expect.stringMatching(/^\/browse\/results\?/));
+  expect(push).toHaveBeenCalled();
   expect(replace).not.toHaveBeenCalled();
-  const href = String(assign.mock.calls[0]?.[0] ?? "");
+  const href = String(push.mock.calls[0]?.[0] ?? "");
   expect(href).toContain("view=custom");
   expect(href).toContain("city=Mysuru");
   expect(href).toContain("age_min=25");
@@ -97,7 +101,8 @@ it("keeps a city independently searchable and explains an inverted age range bef
   expect(document.activeElement).toBe(end);
   fireEvent.change(end, { target: { value: "50" } });
   expect(fireEvent.submit(form)).toBe(false);
-  expect(assign).toHaveBeenCalledWith(expect.stringMatching(/^\/browse\/results\?/));
+  expect(push).toHaveBeenCalled();
+  expect(String(push.mock.calls[0]?.[0])).toContain("/browse?");
   expect(replace).not.toHaveBeenCalled();
 });
 
@@ -106,5 +111,5 @@ it("shows a retry with the same search instead of asking the member to create a 
     initialView="custom" initialFilters={{ ...EMPTY_BROWSE_FILTERS, city: ["Mysuru"] }}
     catalog={{}} lists={emptyBrowseBuckets()} religions={[]} communities={[]} fullResults />);
   expect(screen.queryByRole("link", { name: /Create a profile/ })).toBeNull();
-  expect(screen.getByRole("link", { name: "Try again" }).getAttribute("href")).toBe("/browse/results?view=custom&city=Mysuru&page=1");
+  expect(screen.getByRole("link", { name: "Try again" }).getAttribute("href")).toBe("/browse?all=1&view=custom&city=Mysuru&page=1");
 });

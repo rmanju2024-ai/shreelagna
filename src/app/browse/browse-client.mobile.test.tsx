@@ -81,12 +81,12 @@ afterEach(() => {
 
 describe("discoverResultsHref", () => {
   it("keeps the selected category and custom filters", () => {
-    expect(discoverResultsHref("smart")).toBe("/browse/results?view=smart");
+    expect(discoverResultsHref("smart")).toBe("/browse?all=1&view=smart");
     expect(discoverResultsHref("custom", { ...EMPTY_BROWSE_FILTERS, q: "Priya", ageMin: 25, city: ["Bengaluru"] })).toBe(
-      "/browse/results?view=custom&q=Priya&age_min=25&city=Bengaluru",
+      "/browse?all=1&view=custom&q=Priya&age_min=25&city=Bengaluru",
     );
     expect(discoverResultsHref("custom", { ...EMPTY_BROWSE_FILTERS, ageMin: 25, city: ["Bengaluru"] })).toBe(
-      "/browse/results?view=custom&age_min=25&city=Bengaluru",
+      "/browse?all=1&view=custom&age_min=25&city=Bengaluru",
     );
   });
 });
@@ -142,7 +142,7 @@ describe("Discover feed", () => {
     const { catalog, rows } = makeProfiles(12);
     show({ catalog, lists: { ...emptyLists(), smart: rows.slice(0, DISCOVER_PREVIEW_LIMIT) }, feedInfo: { sampled: 100 } });
     expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(DISCOVER_PREVIEW_LIMIT);
-    expect(screen.getByRole("link", { name: /^View all profiles/ }).getAttribute("href")).toBe("/browse/results?view=smart");
+    expect(screen.getByRole("link", { name: /^View all profiles/ }).getAttribute("href")).toBe("/browse?all=1&view=smart");
     expect(screen.queryByRole("link", { name: /view all 12/i })).toBeNull();
   });
 
@@ -155,7 +155,7 @@ describe("Discover feed", () => {
       feedInfo: { sampled: 40, counts: { smart: total } },
     });
     const viewAll = screen.getByRole("link", { name: new RegExp(`view all ${total} profiles`, "i") });
-    expect(viewAll.getAttribute("href")).toBe("/browse/results?view=smart");
+    expect(viewAll.getAttribute("href")).toBe("/browse?all=1&view=smart");
   });
 
   it("switches Filter like other tabs on the Discover feed", () => {
@@ -172,24 +172,31 @@ describe("Discover feed", () => {
   });
 
   it("filter page shows the editor and posts Apply to results", () => {
-    const assign = vi.fn();
-    vi.stubGlobal("location", { ...window.location, assign });
+    routerMocks.push.mockClear();
     show({ initialView: "custom", filterPage: true, religions: ["Hindu"], communities: ["Iyer"] });
     expect(screen.queryByRole("link", { name: /name 0/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /back to discover/i })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^apply$/i }));
-    expect(assign).toHaveBeenCalled();
-    expect(String(assign.mock.calls[0]?.[0])).toContain("/browse/results");
+    expect(routerMocks.push).toHaveBeenCalled();
+    expect(String(routerMocks.push.mock.calls[0]?.[0])).toContain("/browse?");
+    expect(String(routerMocks.push.mock.calls[0]?.[0])).toContain("all=1");
   });
 
-  it("dedicated filter route soft-navigates out to a category", () => {
+  it("dedicated filter route switches categories without remounting Discover", () => {
     routerMocks.push.mockClear();
-    show({ initialView: "custom", filterPage: true, religions: [], communities: [] });
+    const { catalog, rows } = makeProfiles(1);
+    show({
+      initialView: "custom",
+      filterPage: true,
+      religions: [],
+      communities: [],
+      catalog,
+      lists: { ...emptyLists(), smart: rows },
+    });
     fireEvent.click(screen.getByRole("tab", { name: /smart picks/i }));
-    expect(routerMocks.push).toHaveBeenCalledWith("/browse");
-    routerMocks.push.mockClear();
-    fireEvent.click(screen.getByRole("tab", { name: /nearby/i }));
-    expect(routerMocks.push).toHaveBeenCalledWith("/browse?view=nearby");
+    expect(routerMocks.push).not.toHaveBeenCalled();
+    expect(screen.getByRole("tab", { name: /smart picks/i }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
   });
 });
 

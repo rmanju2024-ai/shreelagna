@@ -7,7 +7,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
-import { BrowseClient, ADVANCED_FILTER_HREF, discoverResultsHref } from "./browse-client";
+import { BrowseClient, discoverResultsHref } from "./browse-client";
 import { EMPTY_BROWSE_FILTERS } from "@/lib/match/browse-filters";
 import type { BrowseView } from "@/lib/match/browse-match";
 import type { BrowseCardNote } from "./browse-card";
@@ -18,8 +18,14 @@ import { BackLink } from "@/components/back-link";
 import { DISCOVER_BATCH_SIZE, DISCOVER_SCAN_MAX_BATCHES } from "@/lib/match/browse-query";
 import { browseFilterSummary, discoverFiltersPayload as filtersPayload } from "@/lib/match/browse-filters";
 
+const routerMocks = vi.hoisted(() => ({
+  replace: vi.fn(),
+  push: vi.fn(),
+  back: vi.fn(),
+  refresh: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => routerMocks,
   usePathname: () => "/browse",
 }));
 
@@ -122,7 +128,7 @@ describe("Discover happy path", () => {
     expect(viewAll.tagName).toBe("A");
   });
 
-  it("empty Advanced Filter results show No filters and hard Edit filters", () => {
+  it("empty Advanced Filter results show No filters and Edit filters", () => {
     const { catalog, rows } = makeProfiles(2);
     const lists = { ...emptyLists(), custom: rows };
     show({
@@ -134,8 +140,7 @@ describe("Discover happy path", () => {
       serverResults: { page: 1, pageSize: 10, total: 2 },
     });
     expect(screen.getByText(/2 profiles · No filters/i)).toBeTruthy();
-    const edit = screen.getByRole("link", { name: /edit filters/i });
-    expect(edit.getAttribute("href")).toBe(ADVANCED_FILTER_HREF);
+    expect(screen.getByRole("button", { name: /edit filters/i })).toBeTruthy();
   });
 
   it("keeps Smart / Nearby feed counts after Advanced Filter instead of resetting to zero", () => {
@@ -218,9 +223,8 @@ describe("Discover happy path", () => {
     expect(screen.getByText(new RegExp(`up to ${DISCOVER_BATCH_SIZE * DISCOVER_SCAN_MAX_BATCHES}`))).toBeTruthy();
   });
 
-  it("filter Apply hard-assigns to results with view=custom", () => {
-    const assign = vi.fn();
-    vi.stubGlobal("location", { ...window.location, assign });
+  it("filter Apply stays on Discover with view=custom", () => {
+    routerMocks.push.mockClear();
     show({
       initialView: "custom",
       filterPage: true,
@@ -228,8 +232,10 @@ describe("Discover happy path", () => {
       communities: ["Iyer"],
     });
     fireEvent.submit(screen.getByRole("button", { name: "Apply" }).closest("form")!);
-    expect(assign).toHaveBeenCalledWith(expect.stringMatching(/^\/browse\/results\?/));
-    expect(String(assign.mock.calls[0]?.[0])).toContain("view=custom");
+    expect(routerMocks.push).toHaveBeenCalled();
+    expect(String(routerMocks.push.mock.calls[0]?.[0])).toContain("/browse?");
+    expect(String(routerMocks.push.mock.calls[0]?.[0])).toContain("view=custom");
+    expect(String(routerMocks.push.mock.calls[0]?.[0])).toContain("all=1");
   });
 
   it("results card carries returnTo so Back restores the exact page", () => {
@@ -245,7 +251,7 @@ describe("Discover happy path", () => {
     const href = screen.getByRole("link", { name: /name 0/i }).getAttribute("href")!;
     const url = new URL(href, "http://localhost");
     expect(url.searchParams.get("from")).toBe("discover");
-    expect(url.searchParams.get("returnTo")).toBe("/browse/results?view=custom&city=Mysuru&page=2");
+    expect(url.searchParams.get("returnTo")).toBe("/browse?all=1&view=custom&city=Mysuru&page=2");
   });
 });
 
@@ -271,7 +277,7 @@ describe("Discover unhappy path", () => {
       fullResults: true,
     });
     const retry = screen.getByRole("link", { name: "Try again" });
-    expect(retry.getAttribute("href")).toBe("/browse/results?view=custom&city=Mysuru&page=1");
+    expect(retry.getAttribute("href")).toBe("/browse?all=1&view=custom&city=Mysuru&page=1");
   });
 
   it("empty eligible pool without filters explains eligibility, not missing Apply", () => {
