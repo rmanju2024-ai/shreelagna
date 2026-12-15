@@ -19,7 +19,7 @@ export const DISCOVER_SCAN_MAX_BATCHES = 3;
 /** Matches discover_page exact-mode max_rows — deep OFFSET stays bounded at ~100k scale. */
 export const DISCOVER_EXACT_MAX_ROWS = 1000;
 
-export type DiscoverPageInfo = { total: number; page: number; pageSize: number };
+export type DiscoverPageInfo = { total: number; page: number; pageSize: number; /** The scan stopped at its cap, so total is a lower bound. */ more?: boolean };
 export type DiscoverFeedInfo = {
   sampled: number;
   counts?: Partial<Record<import("@/lib/match/browse-match").BrowseView, number>>;

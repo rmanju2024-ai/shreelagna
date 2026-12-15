@@ -630,9 +630,12 @@ export function BrowseClient({
                         feedCounts: feedInfo?.counts,
                         rememberedCounts,
                       });
+                      const exact = typeof feedInfo?.counts?.[item.id] === "number"
+                        || (softResults && !serverResults?.more);
+                      const plus = count != null && !exact ? "+" : "";
                       const selected = !filterTabOn && !allOn && item.id === selectedCategory.id;
                       const countLabel =
-                        count == null ? "" : ` · ${count} ${count === 1 ? "profile" : "profiles"}`;
+                        count == null ? "" : ` · ${count}${plus} ${count === 1 && !plus ? "profile" : "profiles"}`;
                       return (
                         <button
                           key={item.id}
@@ -652,7 +655,7 @@ export function BrowseClient({
                           <span className="sx-tab-copy">
                             <b>{item.label}</b>
                           </span>
-                          {count != null ? <em>{count}</em> : null}
+                          {count != null ? <em>{count}{plus}</em> : null}
                         </button>
                       );
                     })}
