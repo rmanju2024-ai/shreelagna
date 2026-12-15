@@ -9,11 +9,10 @@ import {
 } from "./caps";
 
 describe("caps", () => {
-  it("allows up to three profiles per email and up to 2 photos", () => {
+  it("allows up to two profiles per email and up to 2 photos", () => {
     expect(canAddProfile(0)).toBe(true);
     expect(canAddProfile(1)).toBe(true);
-    expect(canAddProfile(2)).toBe(true);
-    expect(canAddProfile(3)).toBe(false);
+    expect(canAddProfile(2)).toBe(false);
     expect(canAddPhoto(1)).toBe(true);
     expect(canAddPhoto(2)).toBe(false);
   });

@@ -70,10 +70,10 @@ export function saveErrorMessage(error: DbError): string {
     return "Choose who is registering, then save again.";
   }
   if (hay.includes("account cap") || hay.includes("profile account cap")) {
-    return "This login can hold up to three profiles. Open Home to choose one, or edit an existing profile.";
+    return "This login can hold up to two profiles. Open Home to choose one, or edit an existing profile.";
   }
   if (hay.includes("profiles_one_per_account") || hay.includes("one profile")) {
-    return "This login can hold up to three profiles. Open Home to choose one, or edit an existing profile.";
+    return "This login can hold up to two profiles. Open Home to choose one, or edit an existing profile.";
   }
   if (
     (hay.includes("verified_mobile") || hay.includes("subject_mobile")) &&

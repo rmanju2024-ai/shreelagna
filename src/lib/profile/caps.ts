@@ -1,4 +1,4 @@
-export const MAX_PROFILES_PER_ACCOUNT = 3;
+export const MAX_PROFILES_PER_ACCOUNT = 2;
 export const MAX_PHOTOS_PER_PROFILE = 2;
 export const MAX_INTRO_SECONDS = 180;
 /** Introduction video. A still photo is already 4–5 MB, so 90 seconds is the cap. */
