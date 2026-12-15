@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isWithinKm, kmApart, nearbyLabel, sameCommunity } from "./city-distance";
+import { citiesWithinKm, isWithinKm, kmApart, nearbyLabel, sameCommunity } from "./city-distance";
 
 describe("city distance", () => {
   it("treats the same city as 0 km", () => {
@@ -21,6 +21,18 @@ describe("city distance", () => {
   it("does not guess when a town has no coordinates", () => {
     expect(kmApart({ city: "Bengaluru" }, { city: "A tiny unknown hamlet" })).toBeNull();
     expect(isWithinKm({ city: "Bengaluru" }, { city: "A tiny unknown hamlet" })).toBe(false);
+  });
+
+  it("lists exactly the cities kmApart treats as nearby, with aliases", () => {
+    const list = citiesWithinKm("Bangalore");
+    expect(list).toEqual(expect.arrayContaining(["bengaluru", "bangalore", "hosur", "Bangalore"]));
+    expect(list).not.toContain("mysuru");
+    for (const name of list) {
+      const km = kmApart({ city: "Bangalore" }, { city: name });
+      expect(km === null || km <= 100).toBe(true);
+    }
+    expect(citiesWithinKm("Tiny hamlet")).toEqual(["tiny hamlet", "Tiny hamlet"]);
+    expect(citiesWithinKm("")).toEqual([]);
   });
 
   it("matches community names without case", () => {

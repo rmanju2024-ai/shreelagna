@@ -628,7 +628,7 @@ export function BrowseClient({
                         rememberedCounts,
                       });
                       const exact = typeof feedInfo?.counts?.[item.id] === "number"
-                        || (softResults && !serverResults?.more);
+                        || (softResults && !serverResults?.inexact?.includes(item.id));
                       const plus = count != null && !exact ? "+" : "";
                       const selected = !filterTabOn && !allOn && item.id === selectedCategory.id;
                       const countLabel =

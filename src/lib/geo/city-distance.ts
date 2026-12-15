@@ -197,6 +197,22 @@ export function kmApart(
   return 2 * EARTH_KM * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+/** Every known spelling of a city within `km` of `city`, so SQL can pre-filter Nearby exactly like kmApart. */
+export function citiesWithinKm(city?: string | null, km = NEARBY_KM): string[] {
+  const home = normalizePlace(city);
+  const base = coordsFor(home);
+  if (!home) return [];
+  const names = new Set<string>([home, (city ?? "").trim()]);
+  if (base) {
+    for (const name of [...Object.keys(CITY_COORDS), ...Object.keys(ALIAS)]) {
+      const dist = kmApart({ city: home }, { city: name });
+      if (dist != null && dist <= km) names.add(name);
+    }
+  }
+  for (const [alias, canonical] of Object.entries(ALIAS)) if (names.has(canonical)) names.add(alias);
+  return [...names].filter(Boolean);
+}
+
 export function isWithinKm(
   from: { city?: string | null; state?: string | null },
   to: { city?: string | null; state?: string | null },

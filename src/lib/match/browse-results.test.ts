@@ -64,6 +64,38 @@ describe("Discover server results", () => {
     expect(results?.viewNotes.nearby).toMatch(/current city/);
   });
 
+  it("narrows Community and Nearby in SQL once the catalogue outgrows the scan cap", async () => {
+    const calls: Record<string, unknown>[] = [];
+    const rpc = vi.fn(async (_name: string, args: Record<string, unknown>) => {
+      calls.push(args);
+      const filters = args.p_filters as { community?: string[]; city?: string[] } | undefined;
+      if (filters?.city) return { data: { rows: [{ ...match, id: "old-near", created_at: "2010-01-01" }] }, error: null };
+      if (filters?.community) return { data: { rows: [] }, error: null };
+      const start = args.p_after_id ? Number(args.p_after_id) + 1 : 0;
+      const rows = Array.from({ length: DISCOVER_SCAN_BATCH_SIZE }, (_, i) => ({
+        id: String(start + i), created_at: "2021-01-01", current_city: "Delhi",
+      }));
+      return { data: { rows }, error: null };
+    });
+    const results = await discoverResults({
+      ...base, rpc, view: "nearby", mine: { ...mine, current_city: "Mysuru", communities: { name: "Iyer" } },
+    });
+    expect(calls.some((args) => (args.p_filters as { community?: string[] } | undefined)?.community?.[0] === "Iyer")).toBe(true);
+    expect(calls.some((args) => (args.p_filters as { city?: string[] } | undefined)?.city?.includes("mysuru"))).toBe(true);
+    expect(results?.lists.nearby.map((row) => row.id)).toContain("old-near");
+    expect(results?.info?.inexact).toEqual(["smart", "kundali"]);
+    expect(results?.info?.more).toBeUndefined();
+  });
+
+  it("does not run narrowed scans while the whole catalogue fits in one pass", async () => {
+    const rpc = vi.fn(async () => ({ data: { rows: [match] }, error: null }));
+    const results = await discoverResults({
+      ...base, rpc, mine: { ...mine, current_city: "Mysuru", communities: { name: "Iyer" } },
+    });
+    expect(rpc).toHaveBeenCalledOnce();
+    expect(results?.info?.inexact).toBeUndefined();
+  });
+
   it("skips kundali ranking on the feed when the viewer has no chart details", async () => {
     const rows = Array.from({ length: 20 }, (_, i) => ({
       ...match,

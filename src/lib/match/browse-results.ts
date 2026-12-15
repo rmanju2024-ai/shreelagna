@@ -1,10 +1,10 @@
-import { kmApart, nearbyLabel, sameCommunity } from "@/lib/geo/city-distance";
+import { citiesWithinKm, kmApart, nearbyLabel, sameCommunity } from "@/lib/geo/city-distance";
 import {
   browseRank, compareSmartEvidence, emptyBrowseBuckets, smartPreferenceMatch, type BrowseScoreRow, type BrowseView,
 } from "@/lib/match/browse-match";
 import { activityTier, compareBrowsePriority, incomeRank, isSubscribedRow, UNKNOWN_NEARBY_KM } from "@/lib/match/browse-priority";
 import {
-  DISCOVER_BATCH_SIZE, DISCOVER_FEED_LIMIT, DISCOVER_VIEW_ALL_CAP, discoverPageInfo, loadDiscoverCandidates, loadDiscoverCustom,
+  DISCOVER_BATCH_SIZE, DISCOVER_FEED_LIMIT, discoverPageInfo, loadDiscoverCandidates, loadDiscoverCustom, scanDiscover,
   type DiscoverFeedInfo, type DiscoverPageInfo, type DiscoverRow, type DiscoverRpc,
 } from "@/lib/match/browse-query";
 import { hasKundaliDetails } from "@/lib/match/kundali";
@@ -51,7 +51,7 @@ function emptyNotes(mine: Record<string, unknown>): DiscoverResults["viewNotes"]
 }
 
 function rankDiscoverRows({
-  mine, rows, views, full, page, now, activeView,
+  mine, rows, views, full, page, now, activeView, inexact = [],
 }: {
   mine: Record<string, unknown>;
   rows: DiscoverRow[];
@@ -61,6 +61,8 @@ function rankDiscoverRows({
   now: number;
   /** When full, info/total follow this tab; every ranked tab still returns its full list for soft switching. */
   activeView?: RankedView;
+  /** Views whose scan stopped at the cap, so their counts are lower bounds. */
+  inexact?: readonly RankedView[];
 }): DiscoverResults {
   const lists = emptyBrowseBuckets<Ranked>();
   const cards = new Map<string, ResultCard>();
@@ -153,7 +155,8 @@ function rankDiscoverRows({
   if (full) {
     const focus = activeView && rankedViews.includes(activeView) ? activeView : rankedViews[0];
     info = discoverPageInfo(focus ? shown[focus].length : 0, page);
-    if (sampled >= DISCOVER_VIEW_ALL_CAP) info.more = true;
+    if (focus && inexact.includes(focus)) info.more = true;
+    if (inexact.length) info.inexact = [...inexact];
   }
   if (counts) {
     for (const key of views) {
@@ -223,13 +226,40 @@ export async function discoverResults({
     if (!views.length || (activeView && notes[activeView])) {
       return { cards: new Map(), lists: emptyBrowseBuckets(), info: discoverPageInfo(0, 1), viewNotes: notes };
     }
-    const ok = await loadDiscoverCandidates(rpc, mineId, true, (rows) => {
+    const general = await scanDiscover(rpc, mineId, true, (rows) => {
       sampledRows.push(...rows);
     });
-    if (!ok) return null;
+    if (!general.ok) return null;
+    const inexact: RankedView[] = [];
+    let candidates = sampledRows;
+    if (general.capped) {
+      // Large catalogue: the newest-rows scan can miss relevant people, so Community and Nearby
+      // are narrowed in SQL (exact name / city list) and scanned on their own.
+      inexact.push("smart", "kundali");
+      const narrow: [RankedView, Record<string, unknown> | null][] = [
+        ["community", views.includes("community") ? { community: [browseName(resolvedMine.communities)] } : null],
+        ["nearby", views.includes("nearby") ? { city: citiesWithinKm(browseText(resolvedMine.current_city)) } : null],
+      ];
+      const extra = await Promise.all(narrow.map(async ([key, filters]) => {
+        if (!filters) return null;
+        const rows: DiscoverRow[] = [];
+        const scan = await scanDiscover(rpc, mineId, true, (batch) => { rows.push(...batch); }, filters);
+        return { key, rows, ...scan };
+      }));
+      const seen = new Map(sampledRows.map((row) => [row.id, row]));
+      for (const item of extra) {
+        if (!item) continue;
+        if (!item.ok) { inexact.push(item.key); continue; }
+        if (item.capped) inexact.push(item.key);
+        for (const row of item.rows) seen.set(row.id, row);
+      }
+      candidates = [...seen.values()].sort((a, b) =>
+        a.created_at === b.created_at ? (a.id < b.id ? 1 : -1) : a.created_at < b.created_at ? 1 : -1);
+    }
     return rankDiscoverRows({
       mine: resolvedMine,
-      rows: sampledRows,
+      rows: candidates,
+      inexact,
       views,
       full: true,
       page,

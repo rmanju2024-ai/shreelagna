@@ -23,7 +23,15 @@ export const DISCOVER_VIEW_ALL_CAP = DISCOVER_SCAN_BATCH_SIZE * DISCOVER_SCAN_MA
 /** Matches discover_page exact-mode max_rows — deep OFFSET stays bounded at ~100k scale. */
 export const DISCOVER_EXACT_MAX_ROWS = 1000;
 
-export type DiscoverPageInfo = { total: number; page: number; pageSize: number; /** The scan stopped at its cap, so total is a lower bound. */ more?: boolean };
+export type DiscoverPageInfo = {
+  total: number;
+  page: number;
+  pageSize: number;
+  /** The scan stopped at its cap, so total is a lower bound. */
+  more?: boolean;
+  /** Categories whose count is only a lower bound (their scan hit the cap). */
+  inexact?: import("@/lib/match/browse-match").BrowseView[];
+};
 export type DiscoverFeedInfo = {
   sampled: number;
   counts?: Partial<Record<import("@/lib/match/browse-match").BrowseView, number>>;
@@ -75,30 +83,45 @@ export async function loadDiscoverCustom(
   return { rows: listed, info: discoverPageInfo(safeTotal, page) };
 }
 
-/** One bounded sample for the feed; all eligible batches for app-ranked View all. */
-export async function loadDiscoverCandidates(
+/**
+ * One bounded sample for the feed; keyset batches for app-ranked View all.
+ * `capped` means View all stopped before the end, so more eligible rows exist.
+ */
+export async function scanDiscover(
   rpc: DiscoverRpc,
   mine: string,
   scanAll: boolean,
   visit: (rows: DiscoverRow[]) => void,
-): Promise<boolean> {
+  filters?: Record<string, unknown>,
+): Promise<{ ok: boolean; capped: boolean }> {
   let after: DiscoverRow | undefined;
   let batches = 0;
   const size = scanAll ? DISCOVER_SCAN_BATCH_SIZE : DISCOVER_BATCH_SIZE;
   do {
     const { data, error } = await rpc("discover_page", {
       p_mine: mine, p_limit: size,
+      ...(filters ? { p_filters: filters } : {}),
       ...(after ? { p_after_created: after.created_at, p_after_id: after.id } : {}),
     });
     const rows = object(data)?.rows;
-    if (error || !Array.isArray(rows) || rows.length > size || !rows.every(isDiscoverRow)) return false;
-    if (after && rows.some((row) => row.id === after?.id)) return false;
+    if (error || !Array.isArray(rows) || rows.length > size || !rows.every(isDiscoverRow)) return { ok: false, capped: false };
+    if (after && rows.some((row) => row.id === after?.id)) return { ok: false, capped: false };
     visit(rows);
     batches += 1;
-    if (!scanAll || rows.length < size || batches >= DISCOVER_SCAN_MAX_BATCHES) return true;
+    if (!scanAll || rows.length < size) return { ok: true, capped: false };
+    if (batches >= DISCOVER_SCAN_MAX_BATCHES) return { ok: true, capped: true };
     after = rows.at(-1);
   } while (after);
-  return false;
+  return { ok: false, capped: false };
+}
+
+export async function loadDiscoverCandidates(
+  rpc: DiscoverRpc,
+  mine: string,
+  scanAll: boolean,
+  visit: (rows: DiscoverRow[]) => void,
+): Promise<boolean> {
+  return (await scanDiscover(rpc, mine, scanAll, visit)).ok;
 }
 
 /** No fallback: missing privacy decisions or paths never unlock a Discover card. */
