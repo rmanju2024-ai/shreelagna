@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { RESUME_REFRESH_DELAY_MS, resumeNeedsSettle } from "@/lib/ui/resume-refresh";
+import { claimResumeRefresh, RESUME_REFRESH_DELAY_MS, resumeNeedsSettle } from "@/lib/ui/resume-refresh";
 
 /** Quiet fallback if a realtime event was missed while the tab stayed open. */
 export const CHROME_BADGE_REFRESH_MS = 30_000;
@@ -52,9 +52,11 @@ export function ChromeSync() {
         return;
       }
       // After a phone lock, wait a beat so session cookies settle before RSC refresh.
-      const delay = resumeNeedsSettle(hiddenAt) ? RESUME_REFRESH_DELAY_MS : 0;
+      if (!resumeNeedsSettle(hiddenAt)) return;
       window.clearTimeout(wakeTimer);
-      wakeTimer = window.setTimeout(refresh, delay);
+      wakeTimer = window.setTimeout(() => {
+        if (claimResumeRefresh()) refresh();
+      }, RESUME_REFRESH_DELAY_MS);
     };
 
     const tick = window.setInterval(refresh, CHROME_BADGE_REFRESH_MS);

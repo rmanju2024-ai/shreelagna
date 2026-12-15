@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { unstable_rethrow } from "next/navigation";
+import { recoverFromResumeFault } from "@/lib/ui/resume-recovery";
 
 export default function ProfileRouteError({
   error,
@@ -13,6 +14,7 @@ export default function ProfileRouteError({
   unstable_rethrow(error);
 
   useEffect(() => {
+    if (recoverFromResumeFault(error)) return;
     console.error("[profile-route-error]", error.digest ?? error.message);
   }, [error]);
 

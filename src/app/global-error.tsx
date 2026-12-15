@@ -1,6 +1,13 @@
 "use client";
 
-export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+import { useEffect } from "react";
+import { recoverFromResumeFault } from "@/lib/ui/resume-recovery";
+
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => {
+    recoverFromResumeFault(error);
+  }, [error]);
+
   return (
     <html lang="en">
       <body style={{ margin: 0, minHeight: "100dvh", display: "grid", placeItems: "center", background: "#fbf5ec", fontFamily: "system-ui, sans-serif", color: "#1a100c", textAlign: "center", padding: "1.25rem 1rem calc(1.25rem + env(safe-area-inset-bottom, 0px))" }}>

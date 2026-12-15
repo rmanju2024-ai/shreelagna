@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { isNextNavigationError } from "@/lib/next/navigation-error";
+import { recoverFromResumeFault } from "@/lib/ui/resume-recovery";
 
 export default function RouteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
     if (isNextNavigationError(error)) return;
+    if (recoverFromResumeFault(error)) return;
     console.error("[route-error]", error.digest ?? error.message);
   }, [error]);
 

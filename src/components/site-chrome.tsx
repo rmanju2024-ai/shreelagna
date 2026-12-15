@@ -12,6 +12,7 @@ import { HeaderNav } from "@/components/site-nav";
 import { SceneLayer } from "@/components/scene-layer";
 import { NavigationFeedback } from "@/components/navigation-feedback";
 import { PageResumeGuard } from "@/components/page-resume-guard";
+import { RouteMemory } from "@/components/route-memory";
 import { unreadNoticeBadge } from "@/lib/notices/unread-badge";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { SyncSession } from "@/components/sync-session";
@@ -252,6 +253,7 @@ export async function PageShell({
     <div className={`relative flex min-h-dvh w-full flex-col page-scene is-${scene}`}>
       <NavigationFeedback />
       <PageResumeGuard />
+      <RouteMemory />
       <SceneLayer initial={scene} />
       <Suspense fallback={<HeaderSkeleton overlay={overlay} />}>
         <SiteHeader overlay={overlay} glass={!overlay} />

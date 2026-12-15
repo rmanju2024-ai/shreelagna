@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { RESUME_REFRESH_DELAY_MS, resumeNeedsSettle } from "@/lib/ui/resume-refresh";
+import { claimResumeRefresh, RESUME_REFRESH_DELAY_MS, resumeNeedsSettle } from "@/lib/ui/resume-refresh";
 
 /** Refreshes the page when a row changes in `table` for this filter (Supabase Realtime, RLS applies). */
 export function LiveRefresh({
@@ -53,9 +53,11 @@ export function LiveRefresh({
         window.clearTimeout(wakeTimer);
         return;
       }
-      const delay = resumeNeedsSettle(hiddenAt) ? RESUME_REFRESH_DELAY_MS : 0;
+      if (!resumeNeedsSettle(hiddenAt)) return;
       window.clearTimeout(wakeTimer);
-      wakeTimer = window.setTimeout(refresh, delay);
+      wakeTimer = window.setTimeout(() => {
+        if (claimResumeRefresh()) refresh();
+      }, RESUME_REFRESH_DELAY_MS);
     };
     document.addEventListener("visibilitychange", onVisible);
     void import("@/lib/supabase/client").then(({ createClient }) => {
