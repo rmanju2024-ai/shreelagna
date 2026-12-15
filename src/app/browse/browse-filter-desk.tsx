@@ -191,10 +191,10 @@ export function BrowseFilterDesk({
         <div>
           <p>
             {includeKind
-              ? "Apply to list. Any lists both Brides and Grooms. Active means a recent login; inactive means last login was long ago."
+              ? "Choose filters, then Apply. Active = recent login."
               : discover
-                ? "Find by name or Profile ID, or narrow with filters. Blocked and hidden profiles stay out."
-                : "Pick what you want, then Apply. Age can be 18 to 80."}
+                ? "Search by name or Profile ID, or use filters."
+                : "Choose filters, then Apply."}
           </p>
         </div>
         {discover ? null : actions}
@@ -391,7 +391,7 @@ export function BrowseFilterDesk({
             className={inputClass}
             onValuesChange={(income) => setDraft((prev) => ({ ...prev, income }))}
           />
-          <small className="sx-filter-hint">Floors like more than ₹10 lakh. Tap Done when finished.</small>
+          <small className="sx-filter-hint">Tap Done when finished.</small>
         </div>
         {sort != null ? (
           <label>

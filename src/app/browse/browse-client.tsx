@@ -62,15 +62,15 @@ const ALL_VIEWS: ViewItem[] = [
     short: "Smart",
     hint: "Closest to the preferences on your profile.",
     emptyTitle: "No smart picks yet",
-    emptyLead: "Try Nearby, Same community, or widen with Advanced filter.",
+    emptyLead: "Try Nearby or Advanced filter.",
   },
   {
     id: "kundali",
     label: "Kundali match",
     short: "Kundali",
-    hint: "Charts that align — 18 of 36 gunas and above.",
+    hint: "Kundali score 18 of 36 or more.",
     emptyTitle: "No Kundali matches yet",
-    emptyLead: "A score of 18 or more is needed here. Try Smart picks or another category.",
+    emptyLead: "Needs a score of 18+. Try Smart picks.",
   },
   {
     id: "nearby",
@@ -78,7 +78,7 @@ const ALL_VIEWS: ViewItem[] = [
     short: "Nearby",
     hint: "Profiles close to where you live.",
     emptyTitle: "No nearby profiles yet",
-    emptyLead: "Try Smart picks, or adjust city in Advanced filter.",
+    emptyLead: "Try Smart picks or change city in Filter.",
   },
   {
     id: "community",
@@ -86,7 +86,7 @@ const ALL_VIEWS: ViewItem[] = [
     short: "Community",
     hint: "People from your community and faith circle.",
     emptyTitle: "No community matches yet",
-    emptyLead: "Try Smart picks, or refine community choices in Advanced filter.",
+    emptyLead: "Try Smart picks or Advanced filter.",
   },
   {
     id: "custom",
@@ -94,7 +94,7 @@ const ALL_VIEWS: ViewItem[] = [
     short: "Filter",
     hint: "Age, city, faith and more.",
     emptyTitle: "No profiles match these choices",
-    emptyLead: "Widen age or city, or clear a few filters and try again.",
+    emptyLead: "Widen age or city, or clear filters.",
   },
 ];
 
@@ -114,17 +114,17 @@ function emptyCopy(view: BrowseView, houseCount: number, filtered: boolean): { t
     return filtered
       ? {
           title: "No one matches these filters",
-          lead: "Widen the age or the city, then Apply again.",
+          lead: "Widen age or city, then Apply.",
         }
       : {
           title: "No eligible profiles right now",
-          lead: "Blocks, past interests, or hide-from settings can shrink this list.",
+          lead: "Blocked or hidden profiles are excluded.",
         };
   }
   if (houseCount === 0) {
     return {
       title: "Nothing to show here yet",
-      lead: "Eligible profiles will appear in this category as the house grows.",
+      lead: "New profiles will appear here.",
     };
   }
   return { title: item.emptyTitle, lead: item.emptyLead };
@@ -847,7 +847,7 @@ export function BrowseClient({
                       ) : feedMore ? (
                         <DiscoverLaneEmpty
                           title="Preview is empty"
-                          lead="Open View all to check the full list for this category."
+                          lead="Open View all for the full list."
                         />
                       ) : (
                         <DiscoverLaneEmpty {...emptyCopy(activeFeed.id, houseCount, false)} rescue={rescue} />

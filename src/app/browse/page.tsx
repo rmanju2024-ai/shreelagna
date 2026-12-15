@@ -129,7 +129,7 @@ async function BrowseFeed({
       notice = "Create a profile first, then search.";
     } else if (!mineId) {
       noticeKind = "choose_profile";
-      notice = "Choose a bride or groom on Home first. Discover lists that one profile only.";
+      notice = "Choose a profile on Home first.";
     } else {
       const listedMine = listed.find((row) => row.id === mineId) ?? null;
       if (listed.length === 1) {
@@ -171,7 +171,7 @@ async function BrowseFeed({
           notice = "We couldn’t open your selected profile. Please try again.";
         } else if (!result) {
           noticeKind = "retry";
-          notice = "Matches could not load just now. Please try again shortly.";
+          notice = "Matches could not load. Please try again.";
         } else {
           const want = mine.profile_type === "vadhu" || mine.profile_type === "vara"
             ? oppositeType(mine.profile_type) : null;

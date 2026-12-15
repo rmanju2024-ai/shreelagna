@@ -53,7 +53,7 @@ describe("Browse filter desk pickers", () => {
       expect(find.getAttribute("placeholder")).toMatch(/Priya|MC-/i);
       fireEvent.change(find, { target: { value: "Priya" } });
       expect((find as HTMLInputElement).value).toBe("Priya");
-      expect(screen.getByText(/blocked and hidden profiles stay out/i)).toBeTruthy();
+      expect(screen.getByText(/Search by name or Profile ID/i)).toBeTruthy();
     });
 
     it(

@@ -41,10 +41,10 @@ function emptyNotes(mine: Record<string, unknown>): DiscoverResults["viewNotes"]
   const myCommunity = browseName(mine.communities);
   const myPlace = { city: browseText(mine.current_city), state: browseText(mine.current_state) };
   if (!hasKundaliDetails(mine)) {
-    viewNotes.kundali = "Needs birth time, Rashi and Nakshatra on either side — date of birth alone is not enough.";
+    viewNotes.kundali = "Needs birth time, Rashi and Nakshatra on both profiles.";
   }
   if (!myPlace.city) {
-    viewNotes.nearby = "Add your current city on the profile to see profiles within 100 km.";
+    viewNotes.nearby = "Add your current city to see profiles within 100 km.";
   }
   if (!myCommunity) viewNotes.community = "Add your community on the profile to use this list.";
   return viewNotes;

@@ -111,7 +111,7 @@ describe("Discover server results", () => {
       rpc,
       mine: { ...mine, current_city: "Mysuru", communities: { name: "Iyer" } },
     });
-    expect(results?.viewNotes.kundali).toMatch(/birth time, Rashi and Nakshatra on either side/i);
+    expect(results?.viewNotes.kundali).toMatch(/birth time, Rashi and Nakshatra on both profiles/i);
     expect(results?.lists.kundali).toEqual([]);
     expect(results?.feedInfo?.counts?.kundali).toBe(0);
     expect(results?.lists.smart.length).toBeGreaterThan(0);
