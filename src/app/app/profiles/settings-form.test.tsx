@@ -135,6 +135,6 @@ describe("Settings form", () => {
     expect(screen.getByRole("switch", { name: "Hide last seen" })).toBeTruthy();
     expect(screen.queryByRole("combobox", { name: "Contact release" })).toBeNull();
     expect(screen.queryByText("Hide from these cities")).toBeNull();
-    expect(screen.getByText(/Only profile settings available/)).toBeTruthy();
+    expect(screen.getByText(/Only available settings/)).toBeTruthy();
   });
 });

@@ -45,7 +45,7 @@ export default async function SettingsPage({
     <PageShell>
       <BackToAccount />
       <div className="settings-page sx-stage">
-        <PageHero kicker="Account" title="Settings" sub="Look, alerts and privacy for the profile in use." motto={false} />
+        <PageHero kicker="Account" title="Settings" sub="Appearance, privacy and alerts." motto={false} />
         {error === "save" ? (
           <p className="browse-flash is-warn" role="alert">
             Settings could not be saved. Please try again.

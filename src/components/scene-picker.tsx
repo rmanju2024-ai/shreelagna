@@ -28,10 +28,10 @@ export function ScenePicker({ initial }: { initial: SceneId }) {
           boxShadow: "inset 0 1px 0 #fff, 0 3px 0 #c9ae82",
         }}
       >
-        <p style={{ color: "#6f1d1b", WebkitTextFillColor: "#6f1d1b" }}>Look of the site</p>
+        <p style={{ color: "#6f1d1b", WebkitTextFillColor: "#6f1d1b" }}>Appearance</p>
         <h2 id={titleId} style={{ color: "#3f0e0d", WebkitTextFillColor: "#3f0e0d" }}>Site theme</h2>
         <span style={{ color: "#3f0e0d", WebkitTextFillColor: "#3f0e0d" }}>
-          Change the colors and background across the site. Applies at once in this browser.
+          Applies instantly on this device.
         </span>
       </div>
       <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">

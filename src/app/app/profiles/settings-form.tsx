@@ -164,18 +164,18 @@ export function SettingsForm({
         }}
       >
         <p className="set-kicker" style={{ color: "#6f1d1b", WebkitTextFillColor: "#6f1d1b" }}>
-          Premium settings
+          Profile settings
         </p>
         <h2 style={{ color: "#3f0e0d", WebkitTextFillColor: "#3f0e0d" }}>Privacy, discovery and alerts</h2>
         <p className="set-lead" style={{ color: "#3f0e0d", WebkitTextFillColor: "#3f0e0d" }}>
-          {`Profile choices apply to ${profileLabel}. Save to apply them, or switch the profile in use on Home.`}
+          {`Applies to ${profileLabel}.`}
         </p>
       </div>
       <form ref={formRef} action={action} aria-label="Profile settings">
         <input type="hidden" name="profile_id" value={profileId} />
         {pauseBaseline && <input type="hidden" name="pause_status" value={pauseBaseline} />}
         {available.length < PROFILE_SETTINGS_COLUMNS.length && (
-          <p className="set-note">Only profile settings available on this version of the site are shown.</p>
+          <p className="set-note">Only available settings are shown.</p>
         )}
         <fieldset disabled={pending} className="m-0 min-w-0 border-0 p-0">
           {available.some((name) => name !== "notify_profile_views") && (
@@ -185,7 +185,7 @@ export function SettingsForm({
                 <Toggle
                   name="hide_last_seen"
                   title="Hide last seen"
-                  hint="Other families will not see when you were last on MarriageConnect."
+                  hint="Hide when you were last active."
                   checked={draft.hideLastSeen}
                   onChange={(checked) => change("hideLastSeen", checked)}
                 />
@@ -194,7 +194,7 @@ export function SettingsForm({
                 <Toggle
                   name="hide_photo_until_accept"
                   title="Lock photographs and video"
-                  hint="Keep photos and your introduction video hidden until an interest between you and the other family is accepted."
+                  hint="Visible only after an interest is accepted."
                   checked={draft.hidePhotoUntilAccept}
                   onChange={(checked) => change("hidePhotoUntilAccept", checked)}
                 />
@@ -203,7 +203,7 @@ export function SettingsForm({
                 <Toggle
                   name="hide_details_until_accept"
                   title="Lock profile details"
-                  hint="Basic details stay visible. Full details stay locked until an interest between you and the other family is accepted."
+                  hint="Full details visible only after an interest is accepted."
                   checked={draft.hideDetailsUntilAccept}
                   onChange={(checked) => change("hideDetailsUntilAccept", checked)}
                 />
@@ -212,7 +212,7 @@ export function SettingsForm({
                 <div className="set-row set-row-select">
                   <label htmlFor={`${id}-contact`}>
                     <b id={`${id}-contact-title`}>Contact release</b>
-                    <small id={`${id}-contact-hint`}>When another family may see your mobile and email. Either family can send interest.</small>
+                    <small id={`${id}-contact-hint`}>When your mobile and email become visible.</small>
                   </label>
                   <div className="select-3d">
                     <select
@@ -240,7 +240,7 @@ export function SettingsForm({
                   saved={values.hideFromCommunities}
                   picked={draft.hideFromCommunities}
                   onChange={(picked) => change("hideFromCommunities", picked)}
-                  help="Members of these communities won’t see this profile in Discover. People already in your Inbox can still open it."
+                  help="Hidden from Discover for these communities."
                 />
               )}
               {supported.has("hide_from_cities") && (
@@ -251,7 +251,7 @@ export function SettingsForm({
                   saved={values.hideFromCities}
                   picked={draft.hideFromCities}
                   onChange={(picked) => change("hideFromCities", picked)}
-                  help="Members in these cities won’t see this profile in Discover. People already in your Inbox can still open it."
+                  help="Hidden from Discover for these cities."
                 />
               )}
             </section>
@@ -263,7 +263,7 @@ export function SettingsForm({
               <Toggle
                 name="pause_profile"
                 title="Pause my profile"
-                hint="Hide this profile from Search. Inbox and chat stay with families you already know. You can still Search."
+                hint="Hide from Search. Existing Inbox and chats stay."
                 checked={pauseChecked}
                 onChange={(checked) => {
                   setPauseEdit({ checked, from: pauseBaseline, before: result });
@@ -271,20 +271,20 @@ export function SettingsForm({
                 }}
               />
             ) : (
-              <p className="set-note">Pause is available after this profile is live.</p>
+              <p className="set-note">Available once your profile is live.</p>
             )}
-            {pauseChecked && <p className="set-note">Your profile is paused and hidden from Search.</p>}
+            {pauseChecked && <p className="set-note">Profile paused.</p>}
           </section>
 
           <section>
             <h3>Alerts</h3>
-            <p className="set-lead mb-2">Device alerts are managed separately on this browser.</p>
+            <p className="set-lead mb-2">Alerts on this device.</p>
             <PushAlertsControl />
             {supported.has("notify_profile_views") && (
               <Toggle
                 name="notify_profile_views"
                 title="Someone viewed my profile"
-                hint="Get an alert when another member opens your profile."
+                hint="Alert when a member opens your profile."
                 checked={draft.notifyProfileViews}
                 onChange={(checked) => change("notifyProfileViews", checked)}
               />
