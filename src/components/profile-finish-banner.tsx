@@ -2,6 +2,7 @@ import { OwnerGate, ownerGateLine } from "@/components/owner-gate";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { workingProfileId } from "@/lib/profile/working-profile";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
+import { matchingToolsLocked } from "@/lib/profile/visibility";
 
 export async function ProfileFinishBanner() {
   const { supabase, user } = await getAuth();
@@ -16,6 +17,7 @@ export async function ProfileFinishBanner() {
     .select("status, is_complete, phone_otp_verified_at")
     .eq("id", id)
     .maybeSingle();
+  if (matchingToolsLocked(data?.status)) return null;
   const line = ownerGateLine({
     mobile: !data?.phone_otp_verified_at,
     details: data?.is_complete !== true,
