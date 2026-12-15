@@ -62,7 +62,7 @@ if exist "native\res" (
   echo Applying the Marriage Connect icon and launch screen...
   del /Q "android\app\src\main\res\drawable-v24\ic_launcher_foreground.xml" 2>nul
   del /Q "android\app\src\main\res\mipmap-*\ic_launcher_foreground.png" 2>nul
-  del /Q /S "android\app\src\main\res\drawable*\splash.png" 2>nul
+  powershell -NoProfile -Command "Get-ChildItem 'android\app\src\main\res' -Recurse -Include splash.png,splash.jpg | Remove-Item -Force"
   xcopy /E /Y /I /Q "native\res" "android\app\src\main\res" >nul
 )
 
