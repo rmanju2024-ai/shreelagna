@@ -7,11 +7,12 @@ import { TaglineBanner } from "@/components/tagline-banner";
 const OPENED_KEY = "sl-opened";
 
 function installedApp() {
+  if (document.documentElement.dataset.nativeApp === "1") return false;
   const native = (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
   return (
-    Boolean(native?.isNativePlatform?.()) ||
-    window.matchMedia("(display-mode: standalone)").matches ||
-    Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
+    !native?.isNativePlatform?.() &&
+    (window.matchMedia("(display-mode: standalone)").matches ||
+      Boolean((navigator as Navigator & { standalone?: boolean }).standalone))
   );
 }
 

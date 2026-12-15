@@ -58,6 +58,14 @@ if exist "native\AndroidManifest.xml" (
   )
 )
 
+if exist "native\res" (
+  echo Applying the Marriage Connect icon and launch screen...
+  del /Q "android\app\src\main\res\drawable-v24\ic_launcher_foreground.xml" 2>nul
+  del /Q "android\app\src\main\res\mipmap-*\ic_launcher_foreground.png" 2>nul
+  del /Q /S "android\app\src\main\res\drawable*\splash.png" 2>nul
+  xcopy /E /Y /I /Q "native\res" "android\app\src\main\res" >nul
+)
+
 set "STUDIO="
 if exist "%ProgramFiles%\Android\Android Studio\bin\studio64.exe" set "STUDIO=%ProgramFiles%\Android\Android Studio\bin\studio64.exe"
 if exist "%ProgramFiles(x86)%\Android\Android Studio\bin\studio64.exe" set "STUDIO=%ProgramFiles(x86)%\Android\Android Studio\bin\studio64.exe"
