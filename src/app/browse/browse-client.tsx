@@ -504,6 +504,13 @@ export function BrowseClient({
   const allHref = discoverResultsHref("custom");
   const rescue = { allHref, clearHref: customResults && filtersOn ? allHref : undefined };
   const showFilterPanel = filterOpen;
+  // Every tab reports the same way; a trailing "+" means the count is a lower bound.
+  const countIsExact = softResults
+    ? !serverResults?.inexact?.includes(activeResultsView.id)
+    : currentPage >= pages;
+  const rangeStart = (currentPage - 1) * pageSize + 1;
+  const rangeLabel = `Showing ${rangeStart}–${rangeStart + shown.length - 1} of ${
+    profilesLabel(softResults || currentPage >= pages ? resultCount : currentPage * pageSize, !countIsExact)}`;
   const panelId = filterSelected ? "filter" : fullResults ? activeResultsView.id : activeFeed.id;
   const panelTone = filterSelected ? "filter" : panelId;
   const panelLead = (() => {
@@ -744,6 +751,9 @@ export function BrowseClient({
                       ) : null}
                       {viewNotes?.[activeResultsView.id] && shown.length ? (
                         <p className="sx-note">{viewNotes[activeResultsView.id]}</p>
+                      ) : null}
+                      {shown.length ? (
+                        <p className="sx-note" data-testid="discover-range">{rangeLabel}</p>
                       ) : null}
                       {shown.length ? (
                         <ul className="sx-grid is-results-list">
