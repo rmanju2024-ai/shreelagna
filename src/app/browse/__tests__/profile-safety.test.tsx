@@ -93,7 +93,7 @@ describe("profile safety and close behaviour", () => {
     });
     expect(screen.queryByText(/Block Asha\?/)).toBeNull();
     expect(screen.getByRole("status").textContent).toMatch(/blocked/i);
-    expect(refresh).toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
     act(() => {
       vi.advanceTimersByTime(450);
     });

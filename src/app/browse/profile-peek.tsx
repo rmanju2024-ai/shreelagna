@@ -50,7 +50,7 @@ export function ProfilePeek({ children }: { children: ReactNode }) {
         router.replace(fallback || "/browse", { scroll: false });
         unfreezeDiscoverPort(y);
       }
-    }, 260);
+    }, 600);
   };
 
   useEffect(() => {
