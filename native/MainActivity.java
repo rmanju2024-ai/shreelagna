@@ -1,12 +1,36 @@
 package in.marriageconnect.app;
 
 import android.Manifest;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.text.Spannable;
+import android.text.SpannableString;
+import android.text.style.ForegroundColorSpan;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.AccelerateDecelerateInterpolator;
 import android.webkit.PermissionRequest;
+import android.webkit.WebView;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import com.getcapacitor.WebViewListener;
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -19,11 +43,14 @@ public class MainActivity extends BridgeActivity {
     private static final int APP_PERMISSIONS = 4102;
     private PermissionRequest pendingWebPermission;
     private boolean askedRuntime;
+    private View splash;
+    private final Handler uiHandler = new Handler(Looper.getMainLooper());
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
+        showLaunchSplash();
         attachMicChromeClient();
         askRuntimePermissions();
         loadAuthCallback(getIntent());
@@ -33,6 +60,132 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         askRuntimePermissions();
+    }
+
+    /** Brand screen shown until the site has loaded, so the WebView never flashes black or blank. */
+    private void showLaunchSplash() {
+        final int cream = 0xFFFFFAF2;
+        getWindow().setBackgroundDrawable(new ColorDrawable(cream));
+        if (bridge != null && bridge.getWebView() != null) {
+            bridge.getWebView().setBackgroundColor(cream);
+        }
+
+        final float density = getResources().getDisplayMetrics().density;
+        final FrameLayout overlay = new FrameLayout(this);
+        overlay.setBackgroundColor(cream);
+        overlay.setClickable(true);
+
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setGravity(Gravity.CENTER);
+
+        HeartView heart = new HeartView(this);
+        column.addView(heart, new LinearLayout.LayoutParams((int) (112 * density), (int) (104 * density)));
+
+        TextView name = new TextView(this);
+        SpannableString brand = new SpannableString("MarriageConnect.in");
+        brand.setSpan(new ForegroundColorSpan(0xFFA02030), 0, 15, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        brand.setSpan(new ForegroundColorSpan(0xFFB8860B), 15, brand.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        name.setText(brand);
+        name.setTypeface(Typeface.create("serif", Typeface.BOLD));
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
+        name.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nameParams.topMargin = (int) (14 * density);
+        column.addView(name, nameParams);
+
+        TextView tagline = new TextView(this);
+        tagline.setText("Love begins here");
+        tagline.setTypeface(Typeface.create("serif", Typeface.BOLD_ITALIC));
+        tagline.setTextColor(0xFF8F5A14);
+        tagline.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        tagline.setLetterSpacing(0.04f);
+        tagline.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams lineParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lineParams.topMargin = (int) (10 * density);
+        column.addView(tagline, lineParams);
+
+        overlay.addView(column, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        addContentView(overlay, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        splash = overlay;
+
+        column.setAlpha(0f);
+        column.setTranslationY(12 * density);
+        column.animate().alpha(1f).translationY(0f).setDuration(450).start();
+        heart.startPulse();
+
+        final long shownAt = SystemClock.uptimeMillis();
+        if (bridge != null) {
+            bridge.addWebViewListener(new WebViewListener() {
+                @Override
+                public void onPageLoaded(WebView webView) {
+                    long wait = Math.max(0, 700 - (SystemClock.uptimeMillis() - shownAt));
+                    uiHandler.postDelayed(MainActivity.this::hideLaunchSplash, wait);
+                }
+            });
+        }
+        uiHandler.postDelayed(this::hideLaunchSplash, 12000);
+    }
+
+    private void hideLaunchSplash() {
+        final View view = splash;
+        if (view == null) return;
+        splash = null;
+        view.animate().alpha(0f).setDuration(300).withEndAction(() -> {
+            ViewGroup parent = (ViewGroup) view.getParent();
+            if (parent != null) parent.removeView(view);
+        }).start();
+    }
+
+    /** The two-tone brand heart, drawn from the same paths as the website logo. */
+    private static final class HeartView extends View {
+        private final Paint wine = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint gold = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path left = new Path();
+        private final Path right = new Path();
+
+        HeartView(Context context) {
+            super(context);
+            wine.setColor(0xFFA02030);
+            gold.setColor(0xFFE8B23A);
+            left.moveTo(36, 60);
+            left.cubicTo(22, 52, 6, 40, 4, 24);
+            left.cubicTo(3, 13, 11, 5, 20, 5);
+            left.cubicTo(26, 5, 31, 9, 36, 16);
+            left.close();
+            right.moveTo(36, 60);
+            right.cubicTo(50, 52, 66, 40, 68, 24);
+            right.cubicTo(69, 13, 61, 5, 52, 5);
+            right.cubicTo(46, 5, 41, 9, 36, 16);
+            right.close();
+        }
+
+        void startPulse() {
+            ObjectAnimator x = ObjectAnimator.ofFloat(this, View.SCALE_X, 1f, 1.08f);
+            ObjectAnimator y = ObjectAnimator.ofFloat(this, View.SCALE_Y, 1f, 1.08f);
+            for (ObjectAnimator a : new ObjectAnimator[]{x, y}) {
+                a.setDuration(750);
+                a.setRepeatCount(ValueAnimator.INFINITE);
+                a.setRepeatMode(ValueAnimator.REVERSE);
+                a.setInterpolator(new AccelerateDecelerateInterpolator());
+                a.start();
+            }
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float scale = Math.min(getWidth() / 72f, getHeight() / 68f);
+            canvas.save();
+            canvas.translate((getWidth() - 72f * scale) / 2f, (getHeight() - 68f * scale) / 2f);
+            canvas.scale(scale, scale);
+            canvas.drawPath(left, wine);
+            canvas.drawPath(right, gold);
+            canvas.restore();
+        }
     }
 
     private void attachMicChromeClient() {
