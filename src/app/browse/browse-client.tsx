@@ -25,10 +25,9 @@ import {
   type DiscoverFeedCounts,
 } from "@/lib/match/discover-feed-counts";
 import {
-  DISCOVER_BATCH_SIZE,
   DISCOVER_FEED_LIMIT,
   DISCOVER_PAGE_SIZE,
-  DISCOVER_SCAN_MAX_BATCHES,
+  DISCOVER_VIEW_ALL_CAP,
   type DiscoverFeedInfo,
   type DiscoverPageInfo,
 } from "@/lib/match/browse-query";
@@ -38,8 +37,6 @@ import { withDiscoverResultsReturn } from "@/lib/ui/dismiss";
 import { CategoryTabStrip } from "@/components/category-tab-strip";
 import { NavGlyph } from "@/components/nav-icons";
 import { OwnerGate } from "@/components/owner-gate";
-
-const DISCOVER_VIEW_ALL_CAP = DISCOVER_BATCH_SIZE * DISCOVER_SCAN_MAX_BATCHES;
 
 /** Feed preview size — kept as an alias so existing tests stay stable. */
 export const DISCOVER_PREVIEW_LIMIT = DISCOVER_FEED_LIMIT;

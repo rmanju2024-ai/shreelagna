@@ -15,7 +15,7 @@ import type { BrowseScoreRow } from "@/lib/match/browse-match";
 import { canBrowseDiscover, canSearchFamilies, canViewProfile } from "@/lib/profile/visibility";
 import { browseSectionHref, browseSectionHrefWithSearch, discoverResultsReturnHref } from "@/lib/ui/dismiss";
 import { BackLink } from "@/components/back-link";
-import { DISCOVER_BATCH_SIZE, DISCOVER_SCAN_MAX_BATCHES } from "@/lib/match/browse-query";
+import { DISCOVER_VIEW_ALL_CAP } from "@/lib/match/browse-query";
 import { browseFilterSummary, discoverFiltersPayload as filtersPayload } from "@/lib/match/browse-filters";
 
 const routerMocks = vi.hoisted(() => ({
@@ -221,7 +221,7 @@ describe("Discover happy path", () => {
       fullResults: true,
       serverResults: { page: 1, pageSize: 10, total: 3 },
     });
-    expect(screen.getByText(new RegExp(`up to ${DISCOVER_BATCH_SIZE * DISCOVER_SCAN_MAX_BATCHES}`))).toBeTruthy();
+    expect(screen.getByText(new RegExp(`up to ${DISCOVER_VIEW_ALL_CAP}`))).toBeTruthy();
   });
 
   it("filter Apply stays on Discover with view=custom", () => {

@@ -4,7 +4,7 @@ import {
 } from "@/lib/match/browse-match";
 import { activityTier, compareBrowsePriority, incomeRank, isSubscribedRow, UNKNOWN_NEARBY_KM } from "@/lib/match/browse-priority";
 import {
-  DISCOVER_BATCH_SIZE, DISCOVER_FEED_LIMIT, DISCOVER_SCAN_MAX_BATCHES, discoverPageInfo, loadDiscoverCandidates, loadDiscoverCustom,
+  DISCOVER_BATCH_SIZE, DISCOVER_FEED_LIMIT, DISCOVER_VIEW_ALL_CAP, discoverPageInfo, loadDiscoverCandidates, loadDiscoverCustom,
   type DiscoverFeedInfo, type DiscoverPageInfo, type DiscoverRow, type DiscoverRpc,
 } from "@/lib/match/browse-query";
 import { hasKundaliDetails } from "@/lib/match/kundali";
@@ -153,7 +153,7 @@ function rankDiscoverRows({
   if (full) {
     const focus = activeView && rankedViews.includes(activeView) ? activeView : rankedViews[0];
     info = discoverPageInfo(focus ? shown[focus].length : 0, page);
-    if (sampled >= DISCOVER_BATCH_SIZE * DISCOVER_SCAN_MAX_BATCHES) info.more = true;
+    if (sampled >= DISCOVER_VIEW_ALL_CAP) info.more = true;
   }
   if (counts) {
     for (const key of views) {

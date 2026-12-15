@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { EMPTY_BROWSE_FILTERS } from "./browse-filters";
-import { DISCOVER_BATCH_SIZE } from "./browse-query";
+import { DISCOVER_SCAN_BATCH_SIZE } from "./browse-query";
 import { discoverResults } from "./browse-results";
 
 const now = Date.parse("2026-01-01");
@@ -14,7 +14,7 @@ const partial = { ...match, id: "b", current_city: "Bengaluru", paid: true, is_c
 
 describe("Discover server results", () => {
   it("ranks preference fit before paid promotion, even for matches outside the newest batch", async () => {
-    const recent = Array.from({ length: DISCOVER_BATCH_SIZE }, (_, i) => ({
+    const recent = Array.from({ length: DISCOVER_SCAN_BATCH_SIZE }, (_, i) => ({
       id: `${i}`, created_at: "2021-01-01", ...(i === 0 ? partial : {}),
     }));
     const rpc = vi.fn().mockResolvedValueOnce({ data: { rows: recent }, error: null })

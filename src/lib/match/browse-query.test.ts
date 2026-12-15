@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DISCOVER_SCAN_MAX_BATCHES, loadBrowsePhotoMap, loadDiscoverCandidates, loadDiscoverCustom, loadDiscoverPhotos, parseDiscoverPage } from "./browse-query";
+import { DISCOVER_SCAN_BATCH_SIZE, DISCOVER_SCAN_MAX_BATCHES, loadBrowsePhotoMap, loadDiscoverCandidates, loadDiscoverCustom, loadDiscoverPhotos, parseDiscoverPage } from "./browse-query";
 import { EMPTY_BROWSE_FILTERS } from "./browse-filters";
 
 function mediaDb(rows: Record<string, { path: string; primary?: boolean }[]>) {
@@ -86,21 +86,21 @@ describe("Discover photos", () => {
 });
 
 describe("Discover paging", () => {
-  const rows = Array.from({ length: 101 }, (_, index) => ({ id: `${index}`, created_at: "2020-01-01" }));
+  const rows = Array.from({ length: 250 }, (_, index) => ({ id: `${index}`, created_at: "2020-01-01" }));
 
   it("loads past one full batch with a tied timestamp and full keyset cursor, but bounds preview to one batch", async () => {
     const rpc = vi.fn()
-      .mockResolvedValueOnce({ data: { rows: rows.slice(0, 48) }, error: null })
-      .mockResolvedValueOnce({ data: { rows: rows.slice(48, 96) }, error: null })
-      .mockResolvedValueOnce({ data: { rows: rows.slice(96) }, error: null });
+      .mockResolvedValueOnce({ data: { rows: rows.slice(0, 100) }, error: null })
+      .mockResolvedValueOnce({ data: { rows: rows.slice(100, 200) }, error: null })
+      .mockResolvedValueOnce({ data: { rows: rows.slice(200) }, error: null });
     const visit = vi.fn();
     expect(await loadDiscoverCandidates(rpc, "me", true, visit)).toBe(true);
     expect(visit.mock.calls.flat(2)).toEqual(rows);
     expect(rpc.mock.calls[1]).toEqual(["discover_page", {
-      p_mine: "me", p_limit: 48, p_after_created: "2020-01-01", p_after_id: "47",
+      p_mine: "me", p_limit: 100, p_after_created: "2020-01-01", p_after_id: "99",
     }]);
     expect(rpc.mock.calls[2]).toEqual(["discover_page", {
-      p_mine: "me", p_limit: 48, p_after_created: "2020-01-01", p_after_id: "95",
+      p_mine: "me", p_limit: 100, p_after_created: "2020-01-01", p_after_id: "199",
     }]);
     rpc.mockClear().mockResolvedValueOnce({ data: { rows: rows.slice(0, 48) }, error: null });
     expect(await loadDiscoverCandidates(rpc, "me", false, visit)).toBe(true);
@@ -113,8 +113,7 @@ describe("Discover paging", () => {
       const start = args.p_after_id ? Number(args.p_after_id) + 1 : 0;
       return {
         data: {
-          rows: Array.from({ length: 48 }, (_, index) => ({
-            id: String(start + index),
+          rows: Array.from({ length: DISCOVER_SCAN_BATCH_SIZE }, (_, index) => ({ id: String(start + index),
             created_at: "2020-01-01",
           })),
         },
@@ -126,16 +125,16 @@ describe("Discover paging", () => {
   });
 
 it("does not treat a failed second batch as the full result", async () => {
-    const rpc = vi.fn().mockResolvedValueOnce({ data: { rows: rows.slice(0, 48) }, error: null })
+    const rpc = vi.fn().mockResolvedValueOnce({ data: { rows: rows.slice(0, 100) }, error: null })
       .mockResolvedValueOnce({ data: null, error: "unavailable" });
     expect(await loadDiscoverCandidates(rpc, "me", true, vi.fn())).toBe(false);
   });
 
   it("uses the database's exact custom count and clamped page", async () => {
-    const rpc = vi.fn(async () => ({ data: { rows: rows.slice(100), page: 11, total: 101 }, error: null }));
+    const rpc = vi.fn(async () => ({ data: { rows: rows.slice(100, 101), page: 11, total: 101 }, error: null }));
     const filters = { ...EMPTY_BROWSE_FILTERS, city: ["Mysuru"] };
     expect(await loadDiscoverCustom(rpc, "me", filters, 12)).toEqual({
-      rows: rows.slice(100), info: { total: 101, page: 11, pageSize: 10 },
+      rows: rows.slice(100, 101), info: { total: 101, page: 11, pageSize: 10 },
     });
     expect(rpc).toHaveBeenCalledWith("discover_page", {
       p_mine: "me", p_filters: filters, p_page: 12, p_limit: 10, p_exact: true,

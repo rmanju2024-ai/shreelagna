@@ -14,8 +14,12 @@ export const DISCOVER_PAGE_SIZE = 10;
 export const DISCOVER_FEED_LIMIT = 10;
 /** Keep Discover payloads small — feed only needs a bounded sample to rank. */
 export const DISCOVER_BATCH_SIZE = 48;
+/** View all pulls bigger pages (the RPC allows up to 100) so a deep scan needs fewer round trips. */
+export const DISCOVER_SCAN_BATCH_SIZE = 100;
 /** View all ranks at most this many RPC batches (not the whole catalogue). */
-export const DISCOVER_SCAN_MAX_BATCHES = 3;
+export const DISCOVER_SCAN_MAX_BATCHES = 10;
+/** Most profiles View all ranks in the app; beyond this, use Advanced filter (database paging). */
+export const DISCOVER_VIEW_ALL_CAP = DISCOVER_SCAN_BATCH_SIZE * DISCOVER_SCAN_MAX_BATCHES;
 /** Matches discover_page exact-mode max_rows — deep OFFSET stays bounded at ~100k scale. */
 export const DISCOVER_EXACT_MAX_ROWS = 1000;
 
@@ -80,17 +84,18 @@ export async function loadDiscoverCandidates(
 ): Promise<boolean> {
   let after: DiscoverRow | undefined;
   let batches = 0;
+  const size = scanAll ? DISCOVER_SCAN_BATCH_SIZE : DISCOVER_BATCH_SIZE;
   do {
     const { data, error } = await rpc("discover_page", {
-      p_mine: mine, p_limit: DISCOVER_BATCH_SIZE,
+      p_mine: mine, p_limit: size,
       ...(after ? { p_after_created: after.created_at, p_after_id: after.id } : {}),
     });
     const rows = object(data)?.rows;
-    if (error || !Array.isArray(rows) || rows.length > DISCOVER_BATCH_SIZE || !rows.every(isDiscoverRow)) return false;
+    if (error || !Array.isArray(rows) || rows.length > size || !rows.every(isDiscoverRow)) return false;
     if (after && rows.some((row) => row.id === after?.id)) return false;
     visit(rows);
     batches += 1;
-    if (!scanAll || rows.length < DISCOVER_BATCH_SIZE || batches >= DISCOVER_SCAN_MAX_BATCHES) return true;
+    if (!scanAll || rows.length < size || batches >= DISCOVER_SCAN_MAX_BATCHES) return true;
     after = rows.at(-1);
   } while (after);
   return false;
