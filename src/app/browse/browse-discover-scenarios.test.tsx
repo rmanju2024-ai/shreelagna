@@ -139,8 +139,9 @@ describe("Discover happy path", () => {
       fullResults: true,
       serverResults: { page: 1, pageSize: 10, total: 2 },
     });
-    expect(screen.getByText(/2 profiles · No filters/i)).toBeTruthy();
-    expect(screen.getByRole("button", { name: /edit filters/i })).toBeTruthy();
+    expect(screen.getByText(/2 profiles · Everyone eligible/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^filter$/i })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /all profiles/i }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("keeps Smart / Nearby feed counts after Advanced Filter instead of resetting to zero", () => {

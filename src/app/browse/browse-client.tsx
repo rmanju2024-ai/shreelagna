@@ -133,14 +133,43 @@ function emptyCopy(view: BrowseView, houseCount: number, filtered: boolean): { t
   return { title: item.emptyTitle, lead: item.emptyLead };
 }
 
-function DiscoverLaneEmpty({ title, lead }: { title: string; lead: string }) {
+function DiscoverLaneEmpty({
+  title,
+  lead,
+  rescue,
+}: {
+  title: string;
+  lead: string;
+  rescue?: { allHref: string; clearHref?: string };
+}) {
   return (
     <div className="sx-empty discover-lane-empty" role="status">
       <span aria-hidden>✦</span>
       <div>
         <h3>{title}</h3>
         <p>{lead}</p>
+        {rescue ? (
+          <div className="sx-discover-actions">
+            <Link className="sx-view-all" href={rescue.allHref} prefetch scroll={false}>
+              Show all profiles <span aria-hidden>→</span>
+            </Link>
+            {rescue.clearHref ? (
+              <Link className={btnGhost} href={rescue.clearHref} scroll={false}>Clear filters</Link>
+            ) : null}
+          </div>
+        ) : null}
       </div>
+    </div>
+  );
+}
+
+/** End-of-list nudge so a profile outside every category is still one tap away. */
+function DiscoverAllNudge({ label, href }: { label: string; href: string }) {
+  return (
+    <div className="sx-discover-actions">
+      <Link className="sx-view-all" href={href} prefetch scroll={false}>
+        That’s all in {label}. Browse all profiles <span aria-hidden>→</span>
+      </Link>
     </div>
   );
 }
@@ -471,29 +500,36 @@ export function BrowseClient({
   const feedGate = viewNotes?.[activeFeed.id];
   const feedMore = feedHasMore(feedNotes, feedTotal, feedGate);
   const filterSelected = filterOpen;
-  const filterTabOn = filterOpen || (fullResults && currentView.id === "custom");
+  const customResults = fullResults && currentView.id === "custom";
+  const filtersOn = browseFiltersActive(initialFilters);
+  const allOn = !filterOpen && customResults && !filtersOn;
+  const filterTabOn = filterOpen || (customResults && filtersOn);
+  const allHref = discoverResultsHref("custom");
+  const rescue = { allHref, clearHref: customResults && filtersOn ? allHref : undefined };
   const showFilterPanel = filterOpen;
   const panelId = filterSelected ? "filter" : fullResults ? activeResultsView.id : activeFeed.id;
   const panelTone = filterSelected ? "filter" : panelId;
   const panelLead = (() => {
     if (showFilterPanel) return viewMeta("custom").hint;
-    if (fullResults && currentView.id === "custom") {
-      return `${profilesLabel(resultCount)} · ${browseFilterSummary(initialFilters)}`;
+    if (customResults) {
+      return filtersOn
+        ? `${profilesLabel(resultCount)} · ${browseFilterSummary(initialFilters)}`
+        : `${profilesLabel(resultCount)} · Everyone eligible`;
     }
     if (fullResults) return activeResultsView.hint;
     return activeFeed.hint;
   })();
-  const showEditFilters = fullResults && currentView.id === "custom" && !showFilterPanel;
+  const showEditFilters = !showFilterPanel;
 
   const router = useRouter();
   const [, startNav] = useTransition();
 
   useEffect(() => {
-    const tabId = filterSelected ? "discover-tab-filter" : `discover-tab-${panelId}`;
+    const tabId = filterTabOn ? "discover-tab-filter" : allOn ? "discover-tab-all" : `discover-tab-${panelId}`;
     const tab = document.getElementById(tabId);
     if (!tab || typeof tab.scrollIntoView !== "function") return;
     tab.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
-  }, [panelId, filterSelected]);
+  }, [panelId, filterTabOn, allOn]);
 
   function syncResultsUrl(view: BrowseView, nextPage = 1) {
     if (typeof window === "undefined") return;
@@ -521,6 +557,13 @@ export function BrowseClient({
     if (typeof window !== "undefined") {
       window.history.replaceState(window.history.state, "", discoverFeedHref(itemId));
     }
+  }
+
+  function openAll() {
+    if (allOn) return;
+    setFilterOpen(false);
+    setFeedTab("custom");
+    startNav(() => router.push(allHref));
   }
 
   function openFilterTab() {
@@ -570,8 +613,26 @@ export function BrowseClient({
                 <div className="sx-discover-toolbar">
                   <CategoryTabStrip
                     label="Match categories"
-                    activeId={filterTabOn ? "discover-tab-filter" : `discover-tab-${selectedCategory.id}`}
+                    activeId={filterTabOn ? "discover-tab-filter" : allOn ? "discover-tab-all" : `discover-tab-${selectedCategory.id}`}
                   >
+                    <button
+                      type="button"
+                      role="tab"
+                      id="discover-tab-all"
+                      data-tab-id="discover-tab-all"
+                      aria-selected={allOn}
+                      aria-controls="discover-panel-custom"
+                      aria-label="All profiles. Everyone eligible."
+                      tabIndex={allOn ? 0 : -1}
+                      className={`sx-tab is-3d is-smart${allOn ? " is-on" : ""}`}
+                      data-tone="smart"
+                      onClick={openAll}
+                    >
+                      <span className="sx-tab-glow" aria-hidden />
+                      <span className="sx-tab-copy">
+                        <b>All profiles</b>
+                      </span>
+                    </button>
                     {PREVIEW_VIEWS.map((item) => {
                       const notes = rankedByView[item.id] ?? [];
                       const count = discoverCategoryTabCount({
@@ -583,7 +644,7 @@ export function BrowseClient({
                         feedCounts: feedInfo?.counts,
                         rememberedCounts,
                       });
-                      const selected = !filterTabOn && item.id === selectedCategory.id;
+                      const selected = !filterTabOn && !allOn && item.id === selectedCategory.id;
                       const countLabel =
                         count == null ? "" : ` · ${count} ${count === 1 ? "profile" : "profiles"}`;
                       return (
@@ -635,7 +696,7 @@ export function BrowseClient({
                   </p>
                   {showEditFilters ? (
                     <button type="button" className={btnGhost} onClick={openFilterTab}>
-                      Edit filters
+                      {filtersOn ? "Edit filters" : "Filter"}
                     </button>
                   ) : null}
                 </div>
@@ -699,10 +760,14 @@ export function BrowseClient({
                           {...emptyCopy(
                             activeResultsView.id,
                             houseCount,
-                            activeResultsView.id === "custom" && browseFiltersActive(initialFilters),
+                            activeResultsView.id === "custom" && filtersOn,
                           )}
+                          rescue={activeResultsView.id === "custom" && !filtersOn ? undefined : rescue}
                         />
                       )}
+                      {shown.length && currentPage >= pages && activeResultsView.id !== "custom" ? (
+                        <DiscoverAllNudge label={activeResultsView.label} href={allHref} />
+                      ) : null}
                       {pages > 1 ? (
                         <nav className="sx-pager" aria-label="Search pages">
                           {currentPage > 1 ? (
@@ -771,8 +836,11 @@ export function BrowseClient({
                           lead="Open View all to check the full list for this category."
                         />
                       ) : (
-                        <DiscoverLaneEmpty {...emptyCopy(activeFeed.id, houseCount, false)} />
+                        <DiscoverLaneEmpty {...emptyCopy(activeFeed.id, houseCount, false)} rescue={rescue} />
                       )}
+                      {feedNotes.length && !feedMore && activeFeed.id !== "custom" ? (
+                        <DiscoverAllNudge label={activeFeed.label} href={allHref} />
+                      ) : null}
                     </>
                   )}
                 </div>
