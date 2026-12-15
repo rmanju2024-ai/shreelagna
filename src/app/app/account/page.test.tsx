@@ -55,8 +55,8 @@ describe("Account Hub", () => {
     render(<PageShell>{await AccountHubBody()}</PageShell>);
     expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(screen.getByRole("link", { name: /Create a profile/ }).getAttribute("href")).toBe("/app/profiles/new?from=account");
-    const request = screen.getByRole("link", { name: /Your requests.*1 open request/ });
-    expect(request.getAttribute("href")).toBe("/app/help?tab=requests");
+    const request = screen.getByRole("link", { name: /Support.*1 open request/ });
+    expect(request.getAttribute("href")).toBe("/app/help?tab=help");
     expect(screen.queryByText("Account Holder")).toBeNull();
     expect(mocks.eq).toHaveBeenCalledExactlyOnceWith("created_by", member.id);
     expect(mocks.requests).toHaveBeenCalledExactlyOnceWith(db, false);

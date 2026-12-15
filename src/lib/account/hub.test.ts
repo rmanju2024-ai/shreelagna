@@ -10,7 +10,7 @@ describe("account hub", () => {
     expect(hrefs).toContain("/app/settings");
     expect(hrefs).toContain("/app/plans");
     expect(hrefs).toContain("/app/help?tab=help");
-    expect(hrefs).toContain("/app/help?tab=requests");
+    expect(hrefs).not.toContain("/app/help?tab=requests");
     expect(hrefs).toContain("/app/settings/closing");
     expect(hrefs).toContain("/app/help?tab=faq");
   });

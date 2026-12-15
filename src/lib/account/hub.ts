@@ -30,8 +30,7 @@ export const ACCOUNT_GROUPS = [
     mark: "Work",
     items: [
       { href: "/app/plans", title: "Membership", mark: "Income", text: "Your plan, access and future upgrades." },
-      { href: "/app/help?tab=help", title: "Help & support", mark: "Contact", text: "Write to staff." },
-      { href: "/app/help?tab=requests", title: "Your requests", mark: "Contact", text: "Status and outcome of notes you sent." },
+      { href: "/app/help?tab=help", title: "Support", mark: "Contact", text: "Write to staff and track your requests." },
     ],
   },
   {
