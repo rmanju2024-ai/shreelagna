@@ -24,7 +24,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
 import android.webkit.PermissionRequest;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
@@ -96,9 +96,9 @@ public class MainActivity extends BridgeActivity {
         column.addView(name, nameParams);
 
         TextView tagline = new TextView(this);
-        tagline.setText("Love begins here");
+        final String line = "Love begins here";
+        tagline.setText(fillTagline(line, 0f));
         tagline.setTypeface(Typeface.create("serif", Typeface.BOLD_ITALIC));
-        tagline.setTextColor(0xFF8F5A14);
         tagline.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         tagline.setLetterSpacing(0.04f);
         tagline.setGravity(Gravity.CENTER);
@@ -118,17 +118,35 @@ public class MainActivity extends BridgeActivity {
         column.animate().alpha(1f).translationY(0f).setDuration(450).start();
         heart.startPulse();
 
+        ValueAnimator fill = ValueAnimator.ofFloat(0f, line.length());
+        fill.setStartDelay(350);
+        fill.setDuration(line.length() * 80L);
+        fill.setInterpolator(new LinearInterpolator());
+        fill.addUpdateListener(a -> tagline.setText(fillTagline(line, (float) a.getAnimatedValue())));
+        fill.start();
+
         final long shownAt = SystemClock.uptimeMillis();
         if (bridge != null) {
             bridge.addWebViewListener(new WebViewListener() {
                 @Override
                 public void onPageLoaded(WebView webView) {
-                    long wait = Math.max(0, 700 - (SystemClock.uptimeMillis() - shownAt));
+                    long wait = Math.max(0, 1900 - (SystemClock.uptimeMillis() - shownAt));
                     uiHandler.postDelayed(MainActivity.this::hideLaunchSplash, wait);
                 }
             });
         }
         uiHandler.postDelayed(this::hideLaunchSplash, 12000);
+    }
+
+    /** Letters fill in one by one: those before `progress` are solid, the next fades in, the rest are faint. */
+    private static SpannableString fillTagline(String text, float progress) {
+        SpannableString out = new SpannableString(text);
+        for (int i = 0; i < text.length(); i++) {
+            float t = Math.max(0f, Math.min(1f, progress - i));
+            int alpha = 0x26 + Math.round((0xFF - 0x26) * t);
+            out.setSpan(new ForegroundColorSpan((alpha << 24) | 0x8F5A14), i, i + 1, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return out;
     }
 
     private void hideLaunchSplash() {
@@ -165,15 +183,12 @@ public class MainActivity extends BridgeActivity {
         }
 
         void startPulse() {
-            ObjectAnimator x = ObjectAnimator.ofFloat(this, View.SCALE_X, 1f, 1.08f);
-            ObjectAnimator y = ObjectAnimator.ofFloat(this, View.SCALE_Y, 1f, 1.08f);
-            for (ObjectAnimator a : new ObjectAnimator[]{x, y}) {
-                a.setDuration(750);
-                a.setRepeatCount(ValueAnimator.INFINITE);
-                a.setRepeatMode(ValueAnimator.REVERSE);
-                a.setInterpolator(new AccelerateDecelerateInterpolator());
-                a.start();
-            }
+            setCameraDistance(getResources().getDisplayMetrics().density * 8000f);
+            ObjectAnimator spin = ObjectAnimator.ofFloat(this, View.ROTATION_Y, 0f, 360f);
+            spin.setDuration(1600);
+            spin.setRepeatCount(ValueAnimator.INFINITE);
+            spin.setInterpolator(new LinearInterpolator());
+            spin.start();
         }
 
         @Override
