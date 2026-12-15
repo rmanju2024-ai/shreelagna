@@ -37,10 +37,10 @@ describe("account hub", () => {
   });
 
   it("keeps the dock on Account in its member pages without taking over other sections", () => {
-    for (const path of ["/app", "/app/account", "/app/help", "/app/profiles/abc", "/app/settings/closing", "/app/shortlist", "/app/blocked", "/app/safety", "/app/verification", "/app/plans"]) {
+    for (const path of ["/app", "/app/account", "/app/profiles/abc", "/app/settings/closing", "/app/shortlist", "/app/blocked", "/app/safety", "/app/verification", "/app/plans"]) {
       expect(isAccountSection(path), path).toBe(true);
     }
-    for (const path of ["/", "/app/chat/a", "/app/interests", "/app/alerts", "/browse", "/app/safety-other", "/desk/plans", "/about"]) {
+    for (const path of ["/", "/app/help", "/app/chat/a", "/app/interests", "/app/alerts", "/browse", "/app/safety-other", "/desk/plans", "/about"]) {
       expect(isAccountSection(path), path).toBe(false);
     }
   });

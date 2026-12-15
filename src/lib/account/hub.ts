@@ -66,8 +66,7 @@ export function accountProfileName(profile: { subject_full_name?: string | null;
 export function isAccountSection(pathname: string): boolean {
   return pathname === "/app" || pathname === "/app/account" || pathname.startsWith("/app/account/")
     || pathname === "/app/profiles" || pathname.startsWith("/app/profiles/")
-    || pathname === "/app/help" || pathname.startsWith("/app/help/")
     || ACCOUNT_GROUPS.some((group) => group.items.some(({ href }) =>
-      href.startsWith("/app/") && (pathname === href || pathname.startsWith(`${href}/`)),
+      href.startsWith("/app/") && !href.startsWith("/app/help") && (pathname === href || pathname.startsWith(`${href}/`)),
     ));
 }
