@@ -17,7 +17,7 @@ import {
 import { type BrowseScoreRow, type BrowseView } from "@/lib/match/browse-match";
 import {
   DISCOVER_FEED_COUNTS_KEY,
-  discoverCategoryTabCount,
+  discoverCategoryTab,
   discoverCountsFromLengths,
   mergeDiscoverFeedCounts,
   readDiscoverFeedCounts,
@@ -516,13 +516,7 @@ export function BrowseClient({
   const panelLead = (() => {
     if (showFilterPanel) return viewMeta("custom").hint;
     if (customResults) {
-      // The server only knows "at least this many" until the last page, so don't print a changing exact total.
-      const label = !softResults && currentPage < pages
-        ? profilesLabel(currentPage * pageSize, true)
-        : profilesLabel(resultCount);
-      return filtersOn
-        ? `${label} · ${browseFilterSummary(initialFilters)}`
-        : `${label} · Everyone eligible`;
+      return filtersOn ? browseFilterSummary(initialFilters) : "Everyone eligible";
     }
     if (fullResults) return activeResultsView.hint;
     return activeFeed.hint;
@@ -625,7 +619,7 @@ export function BrowseClient({
                   >
                     {PREVIEW_VIEWS.map((item) => {
                       const notes = rankedByView[item.id] ?? [];
-                      const count = discoverCategoryTabCount({
+                      const tab = discoverCategoryTab({
                         fullResults: softResults,
                         activeView: activeResultsView.id,
                         itemId: item.id,
@@ -634,9 +628,9 @@ export function BrowseClient({
                         feedCounts: feedInfo?.counts,
                         rememberedCounts,
                       });
-                      const exact = typeof feedInfo?.counts?.[item.id] === "number"
-                        || (softResults && !serverResults?.inexact?.includes(item.id));
-                      const plus = count != null && !exact ? "+" : "";
+                      const count = tab.count;
+                      const lowerBound = tab.preview || (softResults && Boolean(serverResults?.inexact?.includes(item.id)));
+                      const plus = count != null && lowerBound ? "+" : "";
                       const selected = !filterTabOn && !allOn && item.id === selectedCategory.id;
                       const countLabel =
                         count == null ? "" : ` · ${count}${plus} ${count === 1 && !plus ? "profile" : "profiles"}`;
@@ -837,6 +831,11 @@ export function BrowseClient({
                       ) : null}
                       {feedGate && feedNotes.length ? <p className="sx-note">{feedGate}</p> : null}
                       {feedNotes.length ? (
+                        <p className="sx-note" data-testid="discover-range">
+                          {`Showing 1–${feedNotes.length} of ${feedTotal == null ? `${feedNotes.length}+` : feedTotal} profiles`}
+                        </p>
+                      ) : null}
+                      {feedNotes.length ? (
                         <ul className="sx-grid is-results-list">
                           {feedNotes.map((note, index) => (
                             <BrowseCard key={`${activeFeed.id}-${note.id}`} note={note} priority={index < 3} />
@@ -854,6 +853,13 @@ export function BrowseClient({
                       )}
                       {feedNotes.length && !feedMore && activeFeed.id !== "custom" ? (
                         <DiscoverAllNudge label={activeFeed.label} href={allHref} />
+                      ) : null}
+                      {feedNotes.length && feedMore ? (
+                        <nav className="sx-pager" aria-label="Search pages">
+                          <span />
+                          <p>Page 1{feedTotal == null ? "" : ` of ${pageCount(feedTotal, pageSize)}`}</p>
+                          <Link className={btnGhost} href={`${discoverResultsHref(activeFeed.id)}&page=2`} prefetch scroll={false}>Next</Link>
+                        </nav>
                       ) : null}
                     </>
                   )}

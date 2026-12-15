@@ -139,7 +139,7 @@ describe("Discover happy path", () => {
       fullResults: true,
       serverResults: { page: 1, pageSize: 10, total: 2 },
     });
-    expect(screen.getByText(/2 profiles · Everyone eligible/i)).toBeTruthy();
+    expect(screen.getByText(/^Everyone eligible$/i)).toBeTruthy();
     expect(screen.getByRole("button", { name: /^filter$/i })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /all profiles/i }).getAttribute("aria-selected")).toBe("true");
   });
@@ -208,7 +208,7 @@ describe("Discover happy path", () => {
       fullResults: true,
       serverResults: { page: 1, pageSize: 10, total: 0 },
     });
-    expect(screen.getByText(/0 profiles · 25–32 yrs, Bengaluru/i)).toBeTruthy();
+    expect(screen.getByText(/^25–32 yrs, Bengaluru$/i)).toBeTruthy();
     expect(screen.getByText(/no one matches these filters/i)).toBeTruthy();
   });
 

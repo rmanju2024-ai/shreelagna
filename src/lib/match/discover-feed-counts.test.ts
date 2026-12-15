@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DISCOVER_FEED_COUNTS_KEY,
+  discoverCategoryTab,
   discoverCategoryTabCount,
   discoverCountsFromLengths,
   mergeDiscoverFeedCounts,
@@ -59,6 +60,13 @@ describe("discover feed counts memory", () => {
         rememberedCounts: { smart: 11, nearby: 1, community: 3, kundali: 0 },
       }),
     ).toBe(0);
+  });
+
+  it("prefers a remembered full count over a shorter preview so the badge does not flip", () => {
+    const base = { fullResults: false, activeView: "smart" as const, itemId: "nearby" as const, resultCount: 0 };
+    expect(discoverCategoryTab({ ...base, notesLength: 10, rememberedCounts: { nearby: 37 } }))
+      .toEqual({ count: 37, preview: false });
+    expect(discoverCategoryTab({ ...base, notesLength: 10 })).toEqual({ count: 10, preview: true });
   });
 
   it("prefers live feed zeros for gated tabs over remembered guesses", () => {

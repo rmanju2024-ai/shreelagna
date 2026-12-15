@@ -67,17 +67,26 @@ export function discoverCategoryTabCount(opts: {
   feedCounts?: DiscoverFeedCounts | null;
   rememberedCounts?: DiscoverFeedCounts | null;
 }): number | undefined {
+  return discoverCategoryTab(opts).count;
+}
+
+/** Same as discoverCategoryTabCount, plus whether the number came from a short preview (a lower bound). */
+export function discoverCategoryTab(opts: Parameters<typeof discoverCategoryTabCount>[0]): {
+  count?: number;
+  preview: boolean;
+} {
   const { itemId, activeView, fullResults, resultCount, notesLength, feedCounts, rememberedCounts } = opts;
 
-  if (fullResults && itemId === activeView) return resultCount;
+  if (fullResults && itemId === activeView) return { count: resultCount, preview: false };
 
   const live = feedCounts?.[itemId];
-  if (typeof live === "number") return live;
+  if (typeof live === "number") return { count: live, preview: false };
 
-  if (notesLength > 0) return notesLength;
-
+  // A remembered full count beats a preview length, so the badge does not flip between the two.
   const remembered = rememberedCounts?.[itemId];
-  if (typeof remembered === "number") return remembered;
+  if (typeof remembered === "number" && remembered >= notesLength) return { count: remembered, preview: false };
 
-  return undefined;
+  if (notesLength > 0) return { count: notesLength, preview: !fullResults };
+
+  return { count: undefined, preview: false };
 }
