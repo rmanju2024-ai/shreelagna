@@ -6,8 +6,10 @@ export async function writeLastSeen(userId: string) {
   const now = new Date().toISOString();
   const db = createServiceClient() ?? (await createClient());
   try {
-    const { data: me } = await db.from("app_users").select("active_profile_id").eq("id", userId).maybeSingle();
-    const { data: owned } = await db.from("profiles").select("id").eq("created_by", userId);
+    const [{ data: me }, { data: owned }] = await Promise.all([
+      db.from("app_users").select("active_profile_id").eq("id", userId).maybeSingle(),
+      db.from("profiles").select("id").eq("created_by", userId),
+    ]);
     const workingId = workingProfileId(
       me?.active_profile_id,
       (owned ?? []).map((row) => String(row.id)),

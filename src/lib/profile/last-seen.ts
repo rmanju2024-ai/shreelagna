@@ -1,7 +1,7 @@
 import { formatIstRelative, parseInstant } from "@/lib/time/ist";
 
 const ONLINE_WITHIN_MS = 5 * 60 * 1000;
-const TOUCH_EVERY_MS = 2 * 60 * 1000;
+const TOUCH_EVERY_MS = 3 * 60 * 1000;
 
 export function isOnlineNow(iso: string | null | undefined, now = Date.now()): boolean {
   const at = parseSeen(iso);
