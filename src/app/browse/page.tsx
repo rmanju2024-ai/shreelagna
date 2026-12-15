@@ -160,7 +160,7 @@ async function BrowseFeed({
       } else {
         const rpc = (fn: string, args: Record<string, unknown>) => supabase.rpc(fn, args);
         // Faith catalogue overlaps Discover RPCs so Filter can open without a second wait.
-        const faithPromise = showAll ? Promise.resolve(null) : loadFaithCatalog();
+        const faithPromise = loadFaithCatalog();
         const result = await timed("discover_page", discoverResults({
           rpc, mineId, resolveMine: () => minePromise, filters, full: showAll,
           showCustom: showAll, view, page,

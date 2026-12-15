@@ -84,10 +84,10 @@ it("loads faith on the Discover feed so Filter can switch like other tabs", asyn
   expect(deps.loadFaithCatalog).toHaveBeenCalledOnce();
   await settleBrowse(Promise.resolve({ all: "1", view: "custom", city: "Mysuru" }));
   expect(deps.discoverResults).toHaveBeenCalledTimes(2);
-  // Results pages skip faith; only feed + dedicated filter editor need it.
-  expect(deps.loadFaithCatalog).toHaveBeenCalledOnce();
-  await settleBrowse(Promise.resolve({ filterPage: "1", view: "custom" }));
+  // Results pages also need it so Edit filters lists every religion and community.
   expect(deps.loadFaithCatalog).toHaveBeenCalledTimes(2);
+  await settleBrowse(Promise.resolve({ filterPage: "1", view: "custom" }));
+  expect(deps.loadFaithCatalog).toHaveBeenCalledTimes(3);
   // Filter stays on the live feed so category tabs do not remount Discover.
   expect(deps.discoverResults).toHaveBeenCalledTimes(3);
 });
