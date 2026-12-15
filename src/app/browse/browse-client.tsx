@@ -107,8 +107,8 @@ function viewMeta(id: BrowseView): ViewItem {
   return ALL_VIEWS.find((item) => item.id === id) ?? ALL_VIEWS[0];
 }
 
-function profilesLabel(count: number) {
-  return `${count} ${count === 1 ? "profile" : "profiles"}`;
+function profilesLabel(count: number, more = false) {
+  return `${count}${more ? "+" : ""} ${count === 1 && !more ? "profile" : "profiles"}`;
 }
 
 function emptyCopy(view: BrowseView, houseCount: number, filtered: boolean): { title: string; lead: string } {
@@ -512,9 +512,13 @@ export function BrowseClient({
   const panelLead = (() => {
     if (showFilterPanel) return viewMeta("custom").hint;
     if (customResults) {
+      // The server only knows "at least this many" until the last page, so don't print a changing exact total.
+      const label = !softResults && currentPage < pages
+        ? profilesLabel(currentPage * pageSize, true)
+        : profilesLabel(resultCount);
       return filtersOn
-        ? `${profilesLabel(resultCount)} · ${browseFilterSummary(initialFilters)}`
-        : `${profilesLabel(resultCount)} · Everyone eligible`;
+        ? `${label} · ${browseFilterSummary(initialFilters)}`
+        : `${label} · Everyone eligible`;
     }
     if (fullResults) return activeResultsView.hint;
     return activeFeed.hint;
@@ -615,24 +619,6 @@ export function BrowseClient({
                     label="Match categories"
                     activeId={filterTabOn ? "discover-tab-filter" : allOn ? "discover-tab-all" : `discover-tab-${selectedCategory.id}`}
                   >
-                    <button
-                      type="button"
-                      role="tab"
-                      id="discover-tab-all"
-                      data-tab-id="discover-tab-all"
-                      aria-selected={allOn}
-                      aria-controls="discover-panel-custom"
-                      aria-label="All profiles. Everyone eligible."
-                      tabIndex={allOn ? 0 : -1}
-                      className={`sx-tab is-3d is-smart${allOn ? " is-on" : ""}`}
-                      data-tone="smart"
-                      onClick={openAll}
-                    >
-                      <span className="sx-tab-glow" aria-hidden />
-                      <span className="sx-tab-copy">
-                        <b>All profiles</b>
-                      </span>
-                    </button>
                     {PREVIEW_VIEWS.map((item) => {
                       const notes = rankedByView[item.id] ?? [];
                       const count = discoverCategoryTabCount({
@@ -670,6 +656,24 @@ export function BrowseClient({
                         </button>
                       );
                     })}
+                    <button
+                      type="button"
+                      role="tab"
+                      id="discover-tab-all"
+                      data-tab-id="discover-tab-all"
+                      aria-selected={allOn}
+                      aria-controls="discover-panel-custom"
+                      aria-label="All profiles. Everyone eligible."
+                      tabIndex={allOn ? 0 : -1}
+                      className={`sx-tab is-3d is-smart${allOn ? " is-on" : ""}`}
+                      data-tone="smart"
+                      onClick={openAll}
+                    >
+                      <span className="sx-tab-glow" aria-hidden />
+                      <span className="sx-tab-copy">
+                        <b>All profiles</b>
+                      </span>
+                    </button>
                     <button
                       type="button"
                       role="tab"

@@ -45,7 +45,7 @@ it("renders an already filtered server page, exact total and URL-backed pager", 
       serverResults={{ page: 11, pageSize: 10, total: 115 }}
     />,
   );
-  expect(screen.getByText(/^115 profiles/)).toBeTruthy();
+  expect(screen.getByText(/^110\+ profiles/)).toBeTruthy();
   expect(screen.getByText("Page 11 of 12")).toBeTruthy();
   const profile = new URL(screen.getByRole("link", { name: /Older match/i }).getAttribute("href")!, "http://localhost");
   expect(profile.pathname).toBe("/browse/older-match");
