@@ -36,19 +36,14 @@ export type DiscoverResults = {
   viewNotes: Partial<Record<BrowseView, string>>;
 };
 
-function samePlace(a: string | null, b: string | null) {
-  return a !== null && b !== null && a.toLowerCase() === b.toLowerCase();
-}
-
 function emptyNotes(mine: Record<string, unknown>): DiscoverResults["viewNotes"] {
   const viewNotes: DiscoverResults["viewNotes"] = {};
   const myCommunity = browseName(mine.communities);
   const myPlace = { city: browseText(mine.current_city), state: browseText(mine.current_state) };
-  const myCountry = browseText(mine.current_country);
   if (!hasKundaliDetails(mine)) {
     viewNotes.kundali = "Needs birth time, Rashi and Nakshatra on either side — date of birth alone is not enough.";
   }
-  if (!myPlace.city && !myPlace.state && !myCountry) {
+  if (!myPlace.city) {
     viewNotes.nearby = "Add your current city on the profile to see profiles within 100 km.";
   }
   if (!myCommunity) viewNotes.community = "Add your community on the profile to use this list.";
@@ -82,7 +77,6 @@ function rankDiscoverRows({
 
   const myCommunity = browseName(mine.communities);
   const myPlace = { city: browseText(mine.current_city), state: browseText(mine.current_state) };
-  const myCountry = browseText(mine.current_country);
   const canCompareKundali = hasKundaliDetails(mine);
   const self = (row: Record<string, unknown>) => matchSelfFromProfile(row, {
     religion: browseName(row.religions), community: browseName(row.communities),
@@ -114,12 +108,6 @@ function rankDiscoverRows({
         if (km != null && km <= 100) {
           score = nearbyLabel(km);
           order = km;
-        } else if (!myPlace.city && samePlace(myPlace.state, place.state)) {
-          score = "Same state";
-          order = UNKNOWN_NEARBY_KM;
-        } else if (!myPlace.city && !myPlace.state && samePlace(myCountry, browseText(row.current_country))) {
-          score = "Same country";
-          order = UNKNOWN_NEARBY_KM;
         }
       } else if (key === "community" && sameCommunity(myCommunity, community)) {
         score = community;

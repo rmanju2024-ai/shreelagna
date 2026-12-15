@@ -54,6 +54,16 @@ describe("Discover server results", () => {
     expect(results?.lists.nearby.map((row) => row.id)).not.toContain("far");
   });
 
+  it("lists no Nearby profiles until the viewer has a city, even with a state or country", async () => {
+    const rows = [{ ...match, id: "x", current_city: "Mysuru", current_state: "Karnataka", current_country: "India" }];
+    const rpc = vi.fn(async () => ({ data: { rows }, error: null }));
+    const results = await discoverResults({
+      ...base, rpc, mine: { ...mine, current_state: "Karnataka", current_country: "India" },
+    });
+    expect(results?.lists.nearby).toEqual([]);
+    expect(results?.viewNotes.nearby).toMatch(/current city/);
+  });
+
   it("skips kundali ranking on the feed when the viewer has no chart details", async () => {
     const rows = Array.from({ length: 20 }, (_, i) => ({
       ...match,
