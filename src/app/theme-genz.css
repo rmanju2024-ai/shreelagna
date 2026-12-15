@@ -4629,7 +4629,7 @@ button.field-help-btn,
 @media (max-width: 640px) {
   .about-tabs-bar {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     width: 100%;
     gap: 0.28rem;
     padding: 0.28rem;
@@ -4649,6 +4649,54 @@ button.field-help-btn,
 }
 
 .about-tab-panel { animation: tab-fade-in 0.22s ease; }
+.support-switch {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 1.1rem;
+  padding: 0.28rem;
+  gap: 0.25rem;
+  border-radius: 999px;
+  border: 1px solid rgba(184, 137, 76, 0.5);
+  background: linear-gradient(180deg, #f4e4c8, #fffdf8);
+  box-shadow: inset 0 2px 5px rgba(63, 14, 13, 0.1);
+}
+.support-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  padding: 0.4rem 1.2rem;
+  border-radius: 999px;
+  font-family: var(--font-display), ui-serif, serif;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: #6f1d1b;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+.support-switch-btn[aria-current="true"] {
+  color: #fff8f0;
+  background: linear-gradient(180deg, #a43b34, #6f1d1b 60%, #3d0d0c);
+  box-shadow: 0 2px 8px rgba(80, 16, 12, 0.3);
+}
+.support-switch-btn b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  background: #e8b23a;
+  color: #3d0d0c;
+}
+@media (max-width: 640px) {
+  .support-switch { width: 100%; }
+  .support-switch-btn { flex: 1; padding-inline: 0.5rem; }
+}
 @keyframes tab-fade-in {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }

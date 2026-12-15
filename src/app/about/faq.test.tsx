@@ -71,7 +71,7 @@ describe("member FAQs", () => {
     const about = screen.getByRole("tab", { name: /About us/ });
     about.focus();
     fireEvent.keyDown(about, { key: "ArrowRight" });
-    expect(document.activeElement).toBe(screen.getByRole("tab", { name: /Help & contact/ }));
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: /Support/ }));
   });
 
   it("returns visitors to their requests after Google sign-in", () => {
@@ -81,11 +81,21 @@ describe("member FAQs", () => {
     expect(new URL(href, window.location.origin).searchParams.get("next")).toBe("/about?tab=requests");
   });
 
-  it("counts only open requests and navigates to the server-loaded request tab", () => {
+  it("counts open requests on Support and switches to My requests inside it", () => {
+    window.history.replaceState({}, "", "/about?tab=help");
     const row = { id: "open", created_at: "2026-11-14T06:00:00Z", enquiry_type: "general", message: "Note", replies: [] };
     render(<AboutHelpTabs user requests={[{ ...row, status: "new" }, { ...row, id: "done", status: "done" }]} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Your requests (1 open)" }));
+    expect(screen.getByRole("tab", { name: "Support (1 open)" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: /My requests/ }));
     expect(replace).toHaveBeenCalledWith("/about?tab=requests", { scroll: false });
+  });
+
+  it("opens straight onto My requests for ?tab=requests links", () => {
+    window.history.replaceState({}, "", "/about?tab=requests");
+    render(<AboutHelpTabs user requests={[]} />);
+    expect(screen.getByRole("tab", { name: /Support/ }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("link", { name: /My requests/ }).getAttribute("aria-current")).toBe("true");
+    expect(screen.queryByRole("combobox", { name: /What do you need/ })).toBeNull();
   });
 
   it("switches member Help tabs without leaving the app shell", () => {
@@ -99,7 +109,7 @@ describe("member FAQs", () => {
     window.history.replaceState({}, "", "/about?tab=help&topic=profile");
     render(<AboutHelpTabs user />);
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: /What do you need/ }).value).toBe("profile");
-    expect(screen.getByRole("link", { name: "Track a request" }).getAttribute("href")).toBe("/about?tab=requests");
+    expect(screen.getByRole("link", { name: /My requests/ }).getAttribute("href")).toBe("/about?tab=requests");
   });
 
   it("hides member request footer links for Desk logins on FAQs", () => {

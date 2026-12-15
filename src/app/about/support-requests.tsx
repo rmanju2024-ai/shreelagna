@@ -176,8 +176,8 @@ export function SupportRequests({
   const current = Math.min(page, pages);
   const visible = requests.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
   return (
-    <section className="help-requests" aria-label="Your requests">
-      <h2>Your requests</h2>
+    <section className="help-requests" aria-label="My requests">
+      <h2>My requests</h2>
       {requestsError ? (
         <p role="status">Could not load your requests. Refresh the page to try again.</p>
       ) : requests.length ? (

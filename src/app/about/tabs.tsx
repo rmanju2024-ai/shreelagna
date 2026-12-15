@@ -12,21 +12,22 @@ import { isOpenTicket, type MemberSupportRequest } from "@/lib/desk/tickets";
 import { TrustPromisePanel } from "@/components/trust-promise";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 
-type Tab = "about" | "help" | "requests" | "faq";
+type Tab = "about" | "help" | "faq";
+type SupportView = "help" | "requests";
 
 const TABS: { id: Tab; full: string; short: string }[] = [
   { id: "about", full: "About us", short: "About" },
-  { id: "help", full: "Help & contact", short: "Help" },
+  { id: "help", full: "Support", short: "Support" },
   { id: "faq", full: "FAQs", short: "FAQs" },
-  { id: "requests", full: "Your requests", short: "Requests" },
 ];
 
-function parseTab(raw: string | null): Tab {
-  if (raw === "help" || raw === "requests" || raw === "faq") return raw;
-  return "about";
+function parseTab(raw: string | null): { tab: Tab; view: SupportView } {
+  if (raw === "requests") return { tab: "help", view: "requests" };
+  if (raw === "help" || raw === "faq") return { tab: raw, view: "help" };
+  return { tab: "about", view: "help" };
 }
 
-function tabHref(tab: Tab, base = "/about") {
+function tabHref(tab: Tab | "requests", base = "/about") {
   return tab === "about" ? base : `${base}?tab=${tab}`;
 }
 
@@ -47,7 +48,7 @@ function TabBar({
           id={`about-tab-${t.id}`}
           type="button"
           role="tab"
-          aria-label={t.id === "requests" && requestCount > 0 ? `${t.full} (${requestCount} open)` : t.full}
+          aria-label={t.id === "help" && requestCount > 0 ? `${t.full} (${requestCount} open)` : t.full}
           aria-selected={active === t.id}
           aria-controls={`about-panel-${t.id}`}
           tabIndex={active === t.id ? 0 : -1}
@@ -71,7 +72,7 @@ function TabBar({
         >
           <span className="about-tab-full">{t.full}</span>
           <span className="about-tab-short">{t.short}</span>
-          {t.id === "requests" && requestCount > 0 ? (
+          {t.id === "help" && requestCount > 0 ? (
             <b className="about-tab-count" aria-hidden>
               {requestCount > 999 ? "999+" : requestCount}
             </b>
@@ -127,49 +128,63 @@ function AboutContent({ user }: { user: boolean }) {
 function RequestsContent({
   user,
   requests,
-  desk,
   requestsError,
   basePath,
 }: {
   user: boolean;
   requests: MemberSupportRequest[];
-  desk: boolean;
   requestsError: boolean;
   basePath: string;
 }) {
-  if (desk) {
-    return (
-      <section className="help-requests">
-        <h2>Staff requests</h2>
-        <p>Review and respond to all ticket statuses in Desk.</p>
-        <Link className={btnPrimary} href="/desk/tickets?status=all">
-          Open Desk tickets
-        </Link>
-      </section>
-    );
-  }
+  if (user) return <SupportRequests requests={requests} requestsError={requestsError} />;
   return (
-    <>
-      {user ? (
-        <SupportRequests requests={requests} requestsError={requestsError} />
-      ) : (
-        <section className="help-requests">
-          <h2>Your requests</h2>
-          <p>Sign in to track requests sent from your account. Guest requests are handled using the contact details provided.</p>
-          <div className="public-cta">
-            <GoogleSignIn label="Continue with Google" tone="ivory" mark="google" next={tabHref("requests", basePath)} />
-          </div>
-        </section>
-      )}
-      <p className="faq-footer">
-        <Link href={tabHref("help", basePath)} className={btnGhost} scroll={false}>
-          Contact support
-        </Link>
-      </p>
-    </>
+    <section className="help-requests">
+      <h2>My requests</h2>
+      <p>Sign in to track requests sent from your account. Guest requests are handled using the contact details provided.</p>
+      <div className="public-cta">
+        <GoogleSignIn label="Continue with Google" tone="ivory" mark="google" next={tabHref("requests", basePath)} />
+      </div>
+    </section>
   );
 }
 
+function SupportSwitch({
+  active,
+  openCount,
+  basePath,
+  onChange,
+}: {
+  active: "help" | "requests";
+  openCount: number;
+  basePath: string;
+  onChange(t: "help" | "requests"): void;
+}) {
+  const options = [
+    { id: "help" as const, label: "New request" },
+    { id: "requests" as const, label: "My requests" },
+  ];
+  return (
+    <div className="support-switch" role="group" aria-label="Support options">
+      {options.map((o) => (
+        <Link
+          key={o.id}
+          href={tabHref(o.id, basePath)}
+          scroll={false}
+          replace
+          className="support-switch-btn"
+          aria-current={active === o.id ? "true" : undefined}
+          onClick={(event) => {
+            event.preventDefault();
+            onChange(o.id);
+          }}
+        >
+          {o.label}
+          {o.id === "requests" && openCount > 0 ? <b aria-label={`${openCount} open`}>{openCount > 99 ? "99+" : openCount}</b> : null}
+        </Link>
+      ))}
+    </div>
+  );
+}
 function HelpContent({
   user,
   desk,
@@ -195,13 +210,11 @@ function HelpContent({
             <h2>How can we help?</h2>
           </div>
         </div>
-        <Link
-          className={btnGhost}
-          href={desk ? "/desk/tickets?status=all" : tabHref("requests", basePath)}
-          scroll={desk ? undefined : false}
-        >
-          {desk ? "Open Desk tickets" : "Track a request"}
-        </Link>
+        {desk ? (
+          <Link className={btnGhost} href="/desk/tickets?status=all">
+            Open Desk tickets
+          </Link>
+        ) : null}
       </div>
       {desk ? (
         <p>View, assign and respond to member tickets in Desk.</p>
@@ -246,20 +259,19 @@ export function AboutHelpTabs({
 }) {
   const router = useRouter();
   const params = useSearchParams();
-  const tab = parseTab(params.get("tab"));
+  const { tab, view } = parseTab(params.get("tab"));
 
-  const switchTab = (t: Tab) => {
-    if (t === tab) return;
+  const go = (t: Tab | "requests") => {
     router.replace(tabHref(t, basePath), { scroll: false });
   };
+  const switchTab = (t: Tab) => {
+    if (t !== tab) go(t);
+  };
+  const openCount = requests.filter(({ status }) => isOpenTicket(status)).length;
 
   return (
     <>
-      <TabBar
-        active={tab}
-        onChange={switchTab}
-        requestCount={requests.filter(({ status }) => isOpenTicket(status)).length}
-      />
+      <TabBar active={tab} onChange={switchTab} requestCount={desk ? 0 : openCount} />
       {TABS.map(({ id }) => (
         <div
           key={id}
@@ -273,16 +285,28 @@ export function AboutHelpTabs({
           {id !== tab ? null : id === "about" ? (
             <AboutContent user={user} />
           ) : id === "help" ? (
-            <HelpContent
-              user={user}
-              desk={desk}
-              topic={contactTopic(params.get("topic"))}
-              contactDefaults={contactDefaults}
-              profileLabel={profileLabel}
-              basePath={basePath}
-            />
-          ) : id === "requests" ? (
-            <RequestsContent user={user} requests={requests} desk={desk} requestsError={requestsError} basePath={basePath} />
+            <>
+              {desk ? null : (
+                <SupportSwitch
+                  active={view}
+                  openCount={openCount}
+                  basePath={basePath}
+                  onChange={(v) => v !== view && go(v)}
+                />
+              )}
+              {view === "requests" && !desk ? (
+                <RequestsContent user={user} requests={requests} requestsError={requestsError} basePath={basePath} />
+              ) : (
+                <HelpContent
+                  user={user}
+                  desk={desk}
+                  topic={contactTopic(params.get("topic"))}
+                  contactDefaults={contactDefaults}
+                  profileLabel={profileLabel}
+                  basePath={basePath}
+                />
+              )}
+            </>
           ) : (
             <FaqList showSupportLinks={!desk} basePath={basePath} />
           )}
