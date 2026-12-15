@@ -19,6 +19,8 @@ export function dismissTo(
   const here = `${window.location.pathname}${window.location.search}`;
   if (window.history.length > 1) {
     router.back();
+    // The URL changes as soon as history moves, but a busy WebView can take a while;
+    // judging too early made Close navigate to the fallback a second time.
     window.setTimeout(() => {
       const now = `${window.location.pathname}${window.location.search}`;
       // After re-login, back() often lands on /login?next=… — treat as failure.
@@ -26,7 +28,7 @@ export function dismissTo(
       if (now === here || isAuthDeadEndPath(now) || isProfileEditPath(now)) {
         router.replace(fallback, { scroll: false });
       }
-    }, 120);
+    }, 500);
     return;
   }
   router.replace(fallback, { scroll: false });
