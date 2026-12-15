@@ -165,7 +165,6 @@ function RequestsContent({
         <Link href={tabHref("help", basePath)} className={btnGhost} scroll={false}>
           Contact support
         </Link>
-        {user ? " For an older request that isn’t listed, mention it when you contact us." : null}
       </p>
     </>
   );

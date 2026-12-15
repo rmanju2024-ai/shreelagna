@@ -15,6 +15,7 @@ import {
   type TicketReply,
 } from "@/lib/desk/tickets";
 import { formatIstDateTime } from "@/lib/time/ist";
+import { btnGhost } from "@/lib/ui/classes";
 
 function ReplyList({ replies }: { replies: TicketReply[] }) {
   if (!replies.length) return null;
@@ -161,6 +162,8 @@ function SupportRequestRow({ request }: { request: MemberSupportRequest }) {
   );
 }
 
+const PAGE_SIZE = 10;
+
 export function SupportRequests({
   requests,
   requestsError = false,
@@ -168,19 +171,36 @@ export function SupportRequests({
   requests: MemberSupportRequest[];
   requestsError?: boolean;
 }) {
+  const [page, setPage] = useState(1);
+  const pages = Math.max(1, Math.ceil(requests.length / PAGE_SIZE));
+  const current = Math.min(page, pages);
+  const visible = requests.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
   return (
     <section className="help-requests" aria-label="Your requests">
       <h2>Your requests</h2>
       {requestsError ? (
         <p role="status">Could not load your requests. Refresh the page to try again.</p>
       ) : requests.length ? (
-        <ul className="account-hub-list">
-          {requests.map((row) => (
-            <li key={row.id}>
-              <SupportRequestRow request={row} />
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="account-hub-list">
+            {visible.map((row) => (
+              <li key={row.id}>
+                <SupportRequestRow request={row} />
+              </li>
+            ))}
+          </ul>
+          {pages > 1 ? (
+            <nav className="flex items-center justify-between gap-3 pt-3" aria-label="Requests pages">
+              <button type="button" className={btnGhost} disabled={current <= 1} onClick={() => setPage(current - 1)}>
+                Previous
+              </button>
+              <span role="status">Page {current} of {pages}</span>
+              <button type="button" className={btnGhost} disabled={current >= pages} onClick={() => setPage(current + 1)}>
+                Next
+              </button>
+            </nav>
+          ) : null}
+        </>
       ) : (
         <p>Requests you send while signed in will appear here with their status.</p>
       )}
