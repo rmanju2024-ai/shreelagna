@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { MAX_PHOTOS_PER_PROFILE } from "@/lib/profile/caps";
 import { rememberDiscoverPort } from "@/lib/ui/discover-scrollport";
+import { saveProfileTrail } from "@/lib/ui/profile-trail";
 
 export const BROWSE_PHOTO_ROTATE_MS = 10_000;
 export const FEATURED_MATCH_FLOOR = 80;
@@ -188,7 +189,15 @@ export function BrowseCard({ note, priority = false }: { note: BrowseCardNote; p
         className="sx-card-link"
         prefetch={false}
         scroll={false}
-        onPointerDown={() => rememberDiscoverPort()}
+        onPointerDown={(event) => {
+          rememberDiscoverPort();
+          const list = event.currentTarget.closest("ul");
+          if (list) {
+            saveProfileTrail(
+              Array.from(list.querySelectorAll<HTMLAnchorElement>("a.sx-card-link"), (a) => a.getAttribute("href") ?? ""),
+            );
+          }
+        }}
       >
         <CardPhoto note={note} priority={priority} featured={featured} />
         <div className="sx-body">

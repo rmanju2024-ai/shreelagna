@@ -22,6 +22,7 @@ import { MediaMark } from "@/app/app/profiles/media-mark";
 import { VideoPlayer, VoicePlayer } from "@/app/app/profiles/media-studio";
 import { watermarkLine } from "@/lib/brand";
 import { btnClose } from "@/lib/ui/classes";
+import { ProfileSwipe } from "@/app/browse/profile-swipe";
 
 function VideoThumb({ src }: { src: string }) {
   return (
@@ -865,6 +866,9 @@ export function ProfileRedesign(props: ProfileData) {
         >
           {props.own ? "Close" : (props.closeLabel ?? "Close")}
         </BackLink>
+        {!props.own && !props.preview ? (
+          <ProfileSwipe profileId={props.id} disabled={lightbox !== null || videoOpen !== null} />
+        ) : null}
       </nav>
       {peerBlocked ? (
         <p className="pv-staff-preview" role="status">
