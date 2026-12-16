@@ -464,6 +464,8 @@ export function BrowseClient({
     setFilterOpen(false);
     requestAnimationFrame(scrollDiscoverTop);
   }
+  const [tapped, setTapped] = useState<BrowseView | null>(null);
+  useEffect(() => setTapped(null), [initialView]);
   const currentView = ALL_VIEWS.find((item) => item.id === initialView) ?? ALL_VIEWS[0];
   const resultsView = ALL_VIEWS.find((item) => item.id === resultsTab) ?? currentView;
   const activeResultsView = softResults ? resultsView : currentView;
@@ -523,6 +525,7 @@ export function BrowseClient({
   const showEditFilters = true;
 
   const router = useRouter();
+  const tabAllOn = tapped ? tapped === "custom" : allOn;
   const [, startNav] = useTransition();
 
   useEffect(() => {
@@ -549,6 +552,7 @@ export function BrowseClient({
     }
     if (fullResults) {
       setFeedTab(itemId);
+      setTapped(itemId);
       startNav(() => router.push(
         currentView.id === "custom" ? discoverFeedHref(itemId) : discoverResultsHref(itemId),
       ));
@@ -564,6 +568,7 @@ export function BrowseClient({
     if (allOn) return;
     setFilterOpen(false);
     setFeedTab("custom");
+    setTapped("custom");
     startNav(() => router.push(allHref));
   }
 
@@ -614,7 +619,7 @@ export function BrowseClient({
                   <CategoryTabStrip
                     label="Match categories"
                     scrollbar
-                    activeId={filterTabOn ? "discover-tab-filter" : allOn ? "discover-tab-all" : `discover-tab-${selectedCategory.id}`}
+                    activeId={filterTabOn ? "discover-tab-filter" : tabAllOn ? "discover-tab-all" : `discover-tab-${tapped ?? selectedCategory.id}`}
                   >
                     {PREVIEW_VIEWS.map((item) => {
                       const notes = rankedByView[item.id] ?? [];
@@ -630,7 +635,7 @@ export function BrowseClient({
                       const count = tab.count;
                       const lowerBound = tab.preview || (softResults && Boolean(serverResults?.inexact?.includes(item.id)));
                       const exact = count != null && !lowerBound;
-                      const selected = !filterTabOn && !allOn && item.id === selectedCategory.id;
+                      const selected = !filterTabOn && (tapped ? item.id === tapped : !allOn && item.id === selectedCategory.id);
                       const countLabel =
                         count == null || !exact ? "" : ` · ${count} ${count === 1 ? "profile" : "profiles"}`;
                       return (
@@ -661,11 +666,11 @@ export function BrowseClient({
                       role="tab"
                       id="discover-tab-all"
                       data-tab-id="discover-tab-all"
-                      aria-selected={allOn}
+                      aria-selected={tabAllOn}
                       aria-controls="discover-panel-custom"
                       aria-label="All profiles. Everyone eligible."
-                      tabIndex={allOn ? 0 : -1}
-                      className={`sx-tab is-3d is-smart${allOn ? " is-on" : ""}`}
+                      tabIndex={tabAllOn ? 0 : -1}
+                      className={`sx-tab is-3d is-smart${tabAllOn ? " is-on" : ""}`}
                       data-tone="smart"
                       onClick={openAll}
                     >
