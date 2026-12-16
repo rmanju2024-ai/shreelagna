@@ -93,7 +93,8 @@ export function placeSelectMenu(
   const left = Math.min(Math.max(laptop ? 12 : 8, laptop ? box.left : Math.round((vw - width) / 2)), vw - width - (laptop ? 12 : 8));
 
   if (!laptop && rich) {
-    const height = Math.min(cap, Math.max(minPanel, vh * 0.58));
+    // Fill the space between the header and the tab bar so many rows stay visible.
+    const height = Math.max(minPanel, vh - gap - 6 - 64);
     return panelBox(left, width, height, { bottom: gap + 6, top: undefined });
   }
 

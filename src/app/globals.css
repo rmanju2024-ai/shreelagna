@@ -6524,6 +6524,15 @@ html[data-native-app] .media-lightbox-close {
   min-height: 2.55rem;
 }
 
+@media (max-width: 820px) {
+  .hope-dialog-list {
+    min-height: 0;
+  }
+  .hope-dialog-list label {
+    padding: 0.42rem 0.7rem;
+  }
+}
+
 .browse-stage {
   position: relative;
   z-index: 1;
