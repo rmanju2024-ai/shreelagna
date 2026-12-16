@@ -120,7 +120,7 @@ describe("laptop Discover browsing", () => {
     });
     expect(screen.getAllByRole("link", { name: /name 0/i })).toHaveLength(1);
     fireEvent.click(screen.getByRole("tab", { name: /kundali/i }));
-    expect(screen.getByText(/Kundali score 18 of 36/i)).toBeTruthy();
+    expect(screen.getByText(/Kundali score 18\+/i)).toBeTruthy();
     expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /nearby/i }));
     expect(screen.getByText(/Profiles close to where you live/i)).toBeTruthy();

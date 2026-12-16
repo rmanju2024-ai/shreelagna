@@ -66,11 +66,11 @@ const ALL_VIEWS: ViewItem[] = [
   },
   {
     id: "kundali",
-    label: "Kundali match",
-    short: "Kundali",
-    hint: "Kundali score 18 of 36 or more.",
-    emptyTitle: "No Kundali matches yet",
-    emptyLead: "Needs a score of 18+. Try Smart picks.",
+    label: "Kundali match / New",
+    short: "Kundali / New",
+    hint: "New profiles (last 30 days) first, then Kundali score 18+.",
+    emptyTitle: "No Kundali matches or new profiles yet",
+    emptyLead: "Try Smart picks.",
   },
   {
     id: "nearby",

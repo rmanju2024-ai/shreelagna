@@ -96,10 +96,11 @@ describe("Discover server results", () => {
     expect(results?.info?.inexact).toBeUndefined();
   });
 
-  it("skips kundali ranking on the feed when the viewer has no chart details", async () => {
+  it("lists only new profiles on Kundali / New when the viewer has no chart details", async () => {
     const rows = Array.from({ length: 20 }, (_, i) => ({
       ...match,
       id: `${i}`,
+      created_at: i === 0 ? "2025-12-20" : "2020-01-01",
       birth_time: "06:30",
       rashi: "Mesha",
       nakshatra: "Ashwini",
@@ -111,9 +112,8 @@ describe("Discover server results", () => {
       rpc,
       mine: { ...mine, current_city: "Mysuru", communities: { name: "Iyer" } },
     });
-    expect(results?.viewNotes.kundali).toMatch(/birth time, Rashi and Nakshatra on both profiles/i);
-    expect(results?.lists.kundali).toEqual([]);
-    expect(results?.feedInfo?.counts?.kundali).toBe(0);
+    expect(results?.lists.kundali).toEqual([{ id: "0", score: "New profile" }]);
+    expect(results?.feedInfo?.counts?.kundali).toBe(1);
     expect(results?.lists.smart.length).toBeGreaterThan(0);
   });
 });

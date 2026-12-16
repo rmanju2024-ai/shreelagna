@@ -36,13 +36,17 @@ export type DiscoverResults = {
   viewNotes: Partial<Record<BrowseView, string>>;
 };
 
+const NEW_PROFILE_MS = 30 * 24 * 60 * 60 * 1000;
+
+function isNewProfile(createdAt: unknown, now: number): boolean {
+  const t = typeof createdAt === "string" ? Date.parse(createdAt) : NaN;
+  return Number.isFinite(t) && now - t <= NEW_PROFILE_MS;
+}
+
 function emptyNotes(mine: Record<string, unknown>): DiscoverResults["viewNotes"] {
   const viewNotes: DiscoverResults["viewNotes"] = {};
   const myCommunity = browseName(mine.communities);
   const myPlace = { city: browseText(mine.current_city), state: browseText(mine.current_state) };
-  if (!hasKundaliDetails(mine)) {
-    viewNotes.kundali = "Needs birth time, Rashi and Nakshatra on both profiles.";
-  }
   if (!myPlace.city) {
     viewNotes.nearby = "Add your current city to see profiles within 100 km.";
   }
@@ -100,11 +104,12 @@ function rankDiscoverRows({
       if (key === "smart" && smart.pass) {
         score = smart.label;
         evidence.set(row.id, smart);
-      } else if (key === "kundali" && canCompareKundali) {
-        const rank = browseRank("kundali", mine, row, mySelf, theirSelf);
-        if (rank.pass) {
-          score = rank.label;
-          order = -(rank.score ?? 0);
+      } else if (key === "kundali") {
+        const rank = canCompareKundali ? browseRank("kundali", mine, row, mySelf, theirSelf) : null;
+        const fresh = isNewProfile(row.created_at, now);
+        if (fresh || rank?.pass) {
+          score = fresh ? (rank?.pass ? `New · ${rank.label}` : "New profile") : rank!.label;
+          order = (fresh ? -1000 : 0) - (rank?.pass ? rank.score ?? 0 : 0);
         }
       } else if (key === "nearby") {
         if (km != null && km <= 100) {
