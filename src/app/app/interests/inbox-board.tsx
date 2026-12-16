@@ -137,10 +137,19 @@ export function InboxBoard({
   const ordered = orderInterestSections(counts);
   const [picked, setActive] = useState<SectionId>(() => pickDefaultInterestSection(counts, only));
   const active = serverPaged ? (only ?? picked) : picked;
+  const [tapped, setTapped] = useState<SectionId | null>(null);
+  const tabOn = tapped ?? active;
 
   useEffect(() => {
     if (only) setActive(only);
+    setTapped(null);
   }, [only]);
+
+  useEffect(() => {
+    if (!serverPaged) return;
+    for (const id of ordered) router.prefetch(sectionHref(id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serverPaged, router]);
 
   const section = sectionMeta(active);
 
@@ -153,7 +162,10 @@ export function InboxBoard({
 
   function selectTab(id: SectionId) {
     if (serverPaged) {
-      if (id !== active) startNav(() => router.replace(sectionHref(id), { scroll: false }));
+      if (id !== active) {
+        setTapped(id);
+        startNav(() => router.replace(sectionHref(id), { scroll: false }));
+      }
       return;
     }
     setActive(id);
@@ -181,7 +193,7 @@ export function InboxBoard({
             <CategoryTabStrip label="Interest categories" scrollbar activeId={`interests-tab-${active}`}>
               {ordered.map((id) => {
                 const item = sectionMeta(id);
-                const selected = id === active;
+                const selected = id === tabOn;
                 const tabCount = counts[id];
                 const countLabel = ` · ${tabCount} ${tabCount === 1 ? "profile" : "profiles"}`;
                 return (
