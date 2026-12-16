@@ -14,7 +14,6 @@ export function profileIdFromHref(href: string): string | null {
 export function saveProfileTrail(hrefs: string[]) {
   try {
     const clean = hrefs.filter((href) => SAFE_HREF.test(href));
-    if (clean.length < 2) return;
     const trail: Trail = { hrefs: clean, at: Date.now() };
     window.sessionStorage.setItem(KEY, JSON.stringify(trail));
   } catch {
@@ -30,7 +29,7 @@ export function readProfileNeighbours(profileId: string): { prev: string | null;
     if (!Array.isArray(trail.hrefs) || Date.now() - trail.at > MAX_AGE_MS) return null;
     const hrefs = trail.hrefs.filter((href) => SAFE_HREF.test(href));
     const index = hrefs.findIndex((href) => profileIdFromHref(href) === profileId);
-    if (index < 0) return null;
+    if (index < 0 || hrefs.length < 2) return null;
     return {
       prev: index > 0 ? hrefs[index - 1] : null,
       next: index < hrefs.length - 1 ? hrefs[index + 1] : null,

@@ -464,6 +464,14 @@ export async function BrowseProfileView({
   const db = createServiceClient() ?? supabase;
   let reader = isStaff ? db : supabase;
 
+  // None of these need the profile row, so they run alongside it instead of after it.
+  const early = Promise.all([
+    loadWorkingMembership(db, me),
+    db.from("profiles").select("*, religions(name), communities(name)").eq("created_by", me.id),
+    db.from("profile_verification_cases").select("document_type, status").eq("profile_id", id),
+  ]);
+  early.catch(() => undefined);
+
   const loadProfileBundle = async (client: typeof reader) => {
     const [profileJoin, mediaRes] = await Promise.all([
       client.from("profiles").select("*, religions(name), communities(name)").eq("id", id).maybeSingle(),
@@ -525,14 +533,11 @@ export async function BrowseProfileView({
   let kundali: ReturnType<typeof compareKundaliProfiles> = null;
   let contact: ProfileData["contact"] = undefined;
   let shortlisted = false;
-  const [workingMem, ownerRes, myProfilesRes, verifyCasesRes] = await Promise.all([
-    loadWorkingMembership(db, me),
+  const [ownerRes, [workingMem, earlyMine, verifyCasesRes]] = await Promise.all([
     db.from("app_users").select("id, role, welcome_started_at, welcome_days, email, email_otp_verified_at").eq("id", profile.created_by).maybeSingle(),
-    own
-      ? Promise.resolve({ data: [] as Record<string, unknown>[], error: null })
-      : db.from("profiles").select("*, religions(name), communities(name)").eq("created_by", me.id),
-    db.from("profile_verification_cases").select("document_type, status").eq("profile_id", id),
+    early,
   ]);
+  const myProfilesRes = own ? { data: [] as Record<string, unknown>[], error: null } : earlyMine;
   const access = workingMem.access;
   needPlan = !access.live;
   const owner = ownerRes.data;

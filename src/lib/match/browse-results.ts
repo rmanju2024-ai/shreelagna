@@ -173,8 +173,13 @@ function rankDiscoverRows({
   return { cards, lists: shown, info, feedInfo: full ? undefined : { sampled, counts }, viewNotes };
 }
 
+/** Warm-instance cache of the View all scan so tab and page changes skip the 10 sequential RPC batches. */
+const SCAN_TTL_MS = 90_000;
+const SCAN_MAX_ENTRIES = 12;
+const scanCache = new Map<string, { at: number; rows: DiscoverRow[]; capped: boolean }>();
+
 export async function discoverResults({
-  rpc, mine, mineId, filters, full, showCustom, view, page, now = Date.now(), resolveMine,
+  rpc, mine, mineId, filters, full, showCustom, view, page, now: fixedNow, resolveMine,
 }: {
   rpc: DiscoverRpc;
   mine?: Record<string, unknown> | null;
@@ -188,6 +193,7 @@ export async function discoverResults({
   page: number;
   now?: number;
 }): Promise<DiscoverResults | null> {
+  const now = fixedNow ?? Date.now();
   const mineReady = resolveMine ? resolveMine() : Promise.resolve(mine ?? null);
 
   if (full && view === "custom") {
@@ -231,9 +237,21 @@ export async function discoverResults({
     if (!views.length || (activeView && notes[activeView])) {
       return { cards: new Map(), lists: emptyBrowseBuckets(), info: discoverPageInfo(0, 1), viewNotes: notes };
     }
-    const general = await scanDiscover(rpc, mineId, true, (rows) => {
-      sampledRows.push(...rows);
-    });
+    const hit = fixedNow === undefined ? scanCache.get(mineId) : undefined;
+    let general: { ok: boolean; capped: boolean };
+    if (hit && Date.now() - hit.at < SCAN_TTL_MS) {
+      sampledRows.push(...hit.rows);
+      general = { ok: true, capped: hit.capped };
+    } else {
+      general = await scanDiscover(rpc, mineId, true, (rows) => {
+        sampledRows.push(...rows);
+      });
+      if (general.ok && fixedNow === undefined) {
+        scanCache.delete(mineId);
+        scanCache.set(mineId, { at: Date.now(), rows: [...sampledRows], capped: general.capped });
+        while (scanCache.size > SCAN_MAX_ENTRIES) scanCache.delete(scanCache.keys().next().value as string);
+      }
+    }
     if (!general.ok) return null;
     const inexact: RankedView[] = [];
     let candidates = sampledRows;
