@@ -1,11 +1,12 @@
 "use client";
 
 import { useId, useMemo, useState, useTransition } from "react";
-import { discoverApplyHref, EMPTY_BROWSE_FILTERS, type BrowseFilters } from "@/lib/match/browse-filters";
+import { DISCOVER_SORTS, discoverApplyHref, EMPTY_BROWSE_FILTERS, type BrowseFilters } from "@/lib/match/browse-filters";
 import { enrichFormLists, listsFromSeed } from "@/lib/profile/form-lists-seed";
 import { preferThenList } from "@/lib/profile/form-lists";
 import { useSafeRouter } from "@/lib/nav/safe-router";
 import { Select3d } from "@/components/select3d";
+import { MARITAL_STATUSES } from "@/lib/profile/options";
 import { btnGhost, btnPrimary, inputClass } from "@/lib/ui/classes";
 
 const SEED = enrichFormLists(listsFromSeed());
@@ -351,6 +352,19 @@ export function BrowseFilterDesk({
           />
         </div>
         <div className="sx-filter-field">
+          <span>Marital status</span>
+          <Select3d
+            multiple
+            name="marital"
+            values={draft.marital}
+            anyLabel="Any marital status"
+            className={inputClass}
+            onValuesChange={(marital) => setDraft((prev) => ({ ...prev, marital }))}
+          >
+            {MARITAL_STATUSES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+          </Select3d>
+        </div>
+        <div className="sx-filter-field">
           <span>Lifestyle</span>
           <Select3d
             multiple
@@ -393,6 +407,19 @@ export function BrowseFilterDesk({
           />
           <small className="sx-filter-hint">Tap Done when finished.</small>
         </div>
+        {discover ? (
+          <div className="sx-filter-field">
+            <span>Sort by</span>
+            <Select3d
+              name="sort"
+              value={draft.sort}
+              className={inputClass}
+              onChange={(event) => setDraft((prev) => ({ ...prev, sort: event.target.value }))}
+            >
+              {DISCOVER_SORTS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </Select3d>
+          </div>
+        ) : null}
         {sort != null ? (
           <label>
             <span>Sort by</span>

@@ -1,5 +1,6 @@
 import { yearsFromDob } from "@/lib/profile/completeness";
 import { incomeFitsBrowseFilter } from "@/lib/profile/income-floor";
+import { maritalLabel } from "@/lib/profile/options";
 import { isMemberCode, memberCodeLookup } from "@/lib/profile/member-code";
 
 export type BrowseFilters = {
@@ -15,6 +16,8 @@ export type BrowseFilters = {
   lifestyle: string[];
   education: string[];
   income: string[];
+  marital: string[];
+  sort: string;
 };
 
 export const EMPTY_BROWSE_FILTERS: BrowseFilters = {
@@ -30,6 +33,8 @@ export const EMPTY_BROWSE_FILTERS: BrowseFilters = {
   lifestyle: [],
   education: [],
   income: [],
+  marital: [],
+  sort: "",
 };
 
 /** Single Discover find box: Profile ID (exact) or name (contains). */
@@ -62,6 +67,19 @@ function asList(value: unknown): string[] {
   return [...new Set(value.split(/[|,]/).map((item) => item.trim()).filter(Boolean))];
 }
 
+export const DISCOVER_SORTS = [
+  { value: "", label: "Best match" },
+  { value: "newest", label: "Newest profiles" },
+  { value: "age_asc", label: "Age: youngest first" },
+  { value: "age_desc", label: "Age: oldest first" },
+  { value: "name", label: "Name: A to Z" },
+  { value: "income", label: "Income: high to low" },
+] as const;
+
+function asSort(value: unknown): string {
+  const raw = String(Array.isArray(value) ? value[0] ?? "" : value ?? "").trim();
+  return DISCOVER_SORTS.some((item) => item.value && item.value === raw) ? raw : "";
+  }
 export function parseBrowseFilters(params: Record<string, string | string[] | undefined>): BrowseFilters {
   return {
     q: normalizeDiscoverFind(params.q),
@@ -76,6 +94,8 @@ export function parseBrowseFilters(params: Record<string, string | string[] | un
     lifestyle: asList(params.lifestyle),
     education: asList(params.education),
     income: asList(params.income),
+    marital: asList(params.marital),
+    sort: asSort(params.sort),
   };
 }
 
@@ -94,7 +114,9 @@ export function browseFiltersActive(filters: BrowseFilters): boolean {
       filters.community.length ||
       filters.lifestyle.length ||
       filters.education.length ||
-      filters.income.length,
+      filters.income.length ||
+      filters.marital.length ||
+      filters.sort,
   );
 }
 
@@ -113,6 +135,7 @@ export function browseFilterSummary(filters: BrowseFilters): string {
   else if (filters.ageMax != null) parts.push(`Up to ${filters.ageMax} yrs`);
   const kindLabel = (value: string) => (value === "vadhu" ? "Bride" : value === "vara" ? "Groom" : value);
   for (const value of filters.kind.map(kindLabel)) parts.push(value);
+  for (const value of filters.marital) parts.push(maritalLabel(value));
   for (const key of ["city", "state", "country", "community", "religion", "lifestyle", "education", "income"] as const) {
     for (const value of filters[key]) parts.push(value);
   }
@@ -148,6 +171,8 @@ export function browseFilterQuery(filters: BrowseFilters): Record<string, string
   if (filters.lifestyle.length) query.lifestyle = filters.lifestyle.join("|");
   if (filters.education.length) query.education = filters.education.join("|");
   if (filters.income.length) query.income = filters.income.join("|");
+  if (filters.marital.length) query.marital = filters.marital.join("|");
+  if (filters.sort) query.sort = filters.sort;
   return query;
 }
 
@@ -179,6 +204,8 @@ export function readSavedBrowseFilters(raw: string | null | undefined): SavedBro
             lifestyle: item.lifestyle as string | string[] | undefined,
             education: item.education as string | string[] | undefined,
             income: item.income as string | string[] | undefined,
+            marital: item.marital as string | string[] | undefined,
+            sort: typeof item.sort === "string" ? item.sort : undefined,
           }),
         };
       })
@@ -186,6 +213,10 @@ export function readSavedBrowseFilters(raw: string | null | undefined): SavedBro
   } catch {
     return [];
   }
+}
+
+function normalizeMarital(value: string | null | undefined): string {
+  return (value ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
 }
 
 function inList(value: string | null | undefined, expected: string[]): boolean {
@@ -206,6 +237,7 @@ export function profileFitsBrowse(
     diet?: string | null;
     qualification?: string | null;
     income_band?: string | null;
+    marital_status?: string | null;
     subject_full_name?: string | null;
     member_code?: string | null;
   },
@@ -231,5 +263,6 @@ export function profileFitsBrowse(
   if (!inList(profile.diet, filters.lifestyle)) return false;
   if (!inList(profile.qualification, filters.education)) return false;
   if (!incomeFitsBrowseFilter(profile.income_band, filters.income)) return false;
+  if (filters.marital.length && !filters.marital.some((item) => normalizeMarital(item) === normalizeMarital(profile.marital_status))) return false;
   return true;
 }

@@ -39,7 +39,17 @@ describe("browse filters", () => {
       lifestyle: [],
       education: [],
       income: [],
+      marital: [],
+      sort: "",
     });
+  });
+
+  it("parses Marital and a valid sort, ignoring unknown sorts", () => {
+    const parsed = parseBrowseFilters({ marital: "never_married|divorced", sort: "age_asc" });
+    expect(parsed.marital).toEqual(["never_married", "divorced"]);
+    expect(parsed.sort).toBe("age_asc");
+    expect(parseBrowseFilters({ sort: "drop table" }).sort).toBe("");
+    expect(browseFilterSummary(parsed)).toBe("Never married, Divorced");
   });
 
   it("parses a single Name or Profile ID find box", () => {
