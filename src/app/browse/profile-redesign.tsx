@@ -288,11 +288,11 @@ function ContactPanel({
                 : res.error === "review"
                   ? "Contact opens when live."
                 : res.error === "contact_private"
-                  ? "Mobile and email are kept private on this profile."
+                  ? "This member keeps contact private."
                 : res.error === "need_interest"
                   ? "Send interest first. Then contact can be shown."
                 : res.error === "need_accept"
-                  ? "Contact opens after this profile accepts your interest."
+                  ? "Contact opens after they accept your interest."
                 : "Could not show contact just now. Try again.",
         );
         return;
@@ -336,8 +336,8 @@ function ContactPanel({
       {contact.self || contact.locked || contact.needComplete || contact.needPlan || shown ? null : (
         <p className="pv-contact-quota">
           {contact.counted
-            ? "Hidden until you choose to view."
-            : "Hidden until you view it. The first view uses one profile on your plan."}
+            ? "Tap to view."
+            : "Viewing contact uses 1 contact view from your plan."}
         </p>
       )}
       {shown ? (
@@ -357,8 +357,8 @@ function ContactPanel({
         <p className="pv-contact-note">Mobile and email are kept private on this profile.</p>
       ) : contact.needComplete && contact.needPlan ? (
         <ul>
-          <li><span>Mobile</span><HeldMark tip="Finish your must-have profile details and keep a live plan to see contact." /></li>
-          <li><span>Email</span><HeldMark tip="Finish your must-have profile details and keep a live plan to see contact." /></li>
+          <li><span>Mobile</span><HeldMark tip="Finish your profile and get a plan to see contact." /></li>
+          <li><span>Email</span><HeldMark tip="Finish your profile and get a plan to see contact." /></li>
         </ul>
       ) : contact.needComplete ? (
         <p className="pv-contact-note">
@@ -366,19 +366,19 @@ function ContactPanel({
         </p>
       ) : contact.needPlan ? (
         <ul>
-          <li><span>Mobile</span><HeldMark tip="A live plan unlocks contact." /></li>
-          <li><span>Email</span><HeldMark tip="A live plan unlocks contact." /></li>
+          <li><span>Mobile</span><HeldMark tip="Get a plan to see contact." /></li>
+          <li><span>Email</span><HeldMark tip="Get a plan to see contact." /></li>
         </ul>
       ) : contact.needInterest ? (
         <p className="pv-contact-note">
           {contact.received
-            ? "They already sent interest. Their mobile and email stay hidden until you accept."
-            : "Send interest first. Mobile and email open after you send."}
+            ? "They sent you interest. Accept to see their contact."
+            : "Send interest first to see contact."}
         </p>
       ) : contact.needAccept ? (
-        <p className="pv-contact-note">Mobile and email open only after this profile accepts your interest.</p>
+        <p className="pv-contact-note">Contact opens after they accept your interest.</p>
       ) : contact.awaitingReview ? (
-        <p className="pv-contact-note">Under review. Contact opens when live.</p>
+        <p className="pv-contact-note">Being checked. Contact opens after approval.</p>
       ) : busy ? (
         <p className="pv-contact-note">Opening contact…</p>
       ) : contact.canReveal ? (
@@ -399,7 +399,7 @@ function ContactPanel({
         )
       ) : (
         <p className="pv-contact-note">
-          No contact views left this period. <Link href="/app/plans">See plans</Link>
+          No contact views left. <Link href="/app/plans">See plans</Link>
         </p>
       )}
     </section>
@@ -647,49 +647,45 @@ function ReadyBanner({
     return (
       <aside className="pv-ready-banner is-review" role="status">
         <p className="pv-ready-kicker">Under review</p>
-        <p>New media awaits approval.</p>
+        <p>New photos are being checked.</p>
       </aside>
     );
   }
   const left = Math.max(0, pending);
   const both = needComplete && needPlan;
   const kicker = both
-    ? "Profile and plan open the full story"
+    ? "Finish profile and get a plan"
     : needComplete
-      ? "Your biodata opens the full story"
+      ? "Finish your profile to see more"
       : planLapsed
-        ? "Your licence has ended"
-        : "A live plan opens the full story";
+        ? "Your plan has ended"
+        : "Get a plan to see more";
   const title = both
-    ? "Complete your must-haves and keep a live plan to unlock education, family, kundali and contact."
+    ? "Finish your profile and get a plan to see full details and contact."
     : needComplete
-      ? "Finish your must-haves to unlock education, family, kundali and contact."
+      ? "Finish your profile to see full details and contact."
       : planLapsed
-        ? "You can see a short profile only. Renew to send interest, chat, and open education, family, kundali, extra photos and contact."
-        : "Start a live plan to unlock education, family, kundali, extra photos and contact.";
+        ? "Renew your plan to send interest, chat and see full details."
+        : "Get a plan to see full details, photos and contact.";
   const body = both
-    ? `Must-have is at ${pct}%, with ${left} required ${left === 1 ? "detail" : "details"} still open, and there is no live plan on this account yet. Finish both, then this family's full story opens.`
+    ? `Your profile is ${pct}% done and you have no plan yet.`
     : needComplete
       ? pct > 0
-        ? `Must-have is at ${pct}%. ${
-            left === 0
-              ? "A little polish still waits, then the full story opens."
-              : `${left} required ${left === 1 ? "detail still waits" : "details still wait"} for your hand.`
-          }`
-        : "Complete your own profile first. Then this family's details, extra photos, and contact will open."
+        ? `Your profile is ${pct}% done. ${left === 0 ? "Almost done." : `${left} required ${left === 1 ? "detail is" : "details are"} left.`}`
+        : "Finish your own profile first."
       : planLapsed
-        ? "Interest, chat and contact stay closed until this profile has a live licence again."
-        : "A live plan keeps the full story open: details, extra photos, video, voice, requests and contact.";
+        ? "Interest, chat and contact stay closed until you renew."
+        : "A plan opens details, photos, video, voice and contact.";
   return (
     <aside className="pv-ready-banner" role="status">
       <p className="pv-ready-kicker">{kicker}</p>
       <h2>{title}</h2>
       <p>{body}</p>
       <div className="pv-ready-actions">
-        {needComplete ? <Link href={finishHref}>Complete my profile</Link> : null}
+        {needComplete ? <Link href={finishHref}>Finish my profile</Link> : null}
         {needPlan ? (
           <Link href="/app/plans" className={needComplete ? "is-soft" : undefined}>
-            {planLapsed ? "Renew licence" : "See plans"}
+            {planLapsed ? "Renew plan" : "See plans"}
           </Link>
         ) : null}
       </div>
@@ -727,17 +723,17 @@ export function ProfileRedesign(props: ProfileData) {
   });
   const lockHref = props.needComplete ? props.finishHref : "/app/plans";
   const lockCta = props.needComplete
-    ? "Complete my profile"
+    ? "Finish my profile"
     : props.planLapsed
-      ? "Renew licence"
+      ? "Renew plan"
       : "See plans";
   const lockMessage = props.needComplete && props.needPlan
-    ? "Finish your profile and renew your plan. Interest, chat and contact stay closed until both are done."
+    ? "Finish your profile and renew your plan to send interest, chat and see contact."
     : props.needComplete
     ? PROFILE_FINISH_LINE
     : props.planLapsed
-      ? "Your licence has ended. This is a short view. Renew to send interest and open the full profile."
-      : "A live plan unlocks the full profile, extra photos, video and voice.";
+      ? "Your plan has ended. Renew to send interest and see the full profile."
+      : "Get a plan to see the full profile, photos, video and voice.";
   const personalDetails = (props.details ?? []).filter((group) => group.title === "Personal");
   const closedDetails = (props.details ?? []).filter((group) => group.title !== "Personal");
   const spark = !props.preview && !props.own && props.user && !peerBlocked ? (

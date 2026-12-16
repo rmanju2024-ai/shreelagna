@@ -8,22 +8,22 @@ describe("profileHoldReason", () => {
         needComplete: true,
         thread: "accepted",
       }),
-    ).toMatch(/must-have profile/i);
+    ).toMatch(/Finish your profile/i);
     expect(
       profileHoldReason({
         needComplete: true,
         thread: "received",
       }),
-    ).not.toMatch(/accept this interest/i);
+    ).not.toMatch(/accept their interest/i);
   });
 
   it("uses plan copy when the licence is the block", () => {
-    expect(profileHoldReason({ planLapsed: true, thread: "received" })).toMatch(/Renew the licence/i);
-    expect(profileHoldReason({ needPlan: true })).toMatch(/live plan/i);
+    expect(profileHoldReason({ planLapsed: true, thread: "received" })).toMatch(/Renew your plan/i);
+    expect(profileHoldReason({ needPlan: true })).toMatch(/Get a plan/i);
   });
 
   it("uses interest copy only when that is the real gate", () => {
-    expect(profileHoldReason({ thread: "received" })).toMatch(/accept this interest/i);
+    expect(profileHoldReason({ thread: "received" })).toMatch(/accept their interest/i);
     expect(profileHoldReason({ thread: "sent" })).toMatch(/they accept your interest/i);
   });
 });

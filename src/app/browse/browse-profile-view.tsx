@@ -1151,7 +1151,7 @@ export async function BrowseProfileView({
     photoUrl: photoUrls[0] ?? null,
     photoUrls,
     photoHeld: !own && !showAlbum && profile.hide_photo_until_accept !== false,
-    photoNote: own && profile.hide_photo_until_accept !== false ? "Photographs and video stay hidden until an interest is accepted." : null,
+    photoNote: own && profile.hide_photo_until_accept !== false ? "Photos and video stay hidden until you accept an interest." : null,
     videoHeld,
     videoUrls,
     voiceUrls,

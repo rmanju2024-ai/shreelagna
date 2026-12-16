@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export const PROFILE_FINISH_LINE = "Finish your profile now. Interest and chat stay closed until it is live.";
+export const PROFILE_FINISH_LINE = "Finish your profile to send interest and chat.";
 
 export function ownerGateLine(input: { mobile?: boolean; details?: boolean; held?: boolean }): string | null {
   if (!input.mobile && !input.details && !input.held) return null;
