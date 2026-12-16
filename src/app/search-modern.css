@@ -4681,7 +4681,7 @@ button.pv-lightbox-close {
 .pv-swipe-arrow.is-prev { left: max(0.35rem, env(safe-area-inset-left)); }
 .pv-swipe-arrow.is-next { right: max(0.35rem, env(safe-area-inset-right)); }
 .pv-swipe-arrow { color: #fff8e7; font-weight: 800; border: 2px solid #fff8e7; background: linear-gradient(180deg, #c45258, #6f1d1b); box-shadow: 0 4px 0 #4a1210, 0 10px 22px -6px rgb(0 0 0 / 60%); }
-.pv-swipe-arrow:disabled { opacity: 0.35; cursor: default; }
+.pv-swipe-arrow:disabled { visibility: hidden; pointer-events: none; }
 .pv-swipe-arrow:active:not(:disabled) { transform: translateY(-50%) scale(0.94); }
 .pv-swipe-count {
   position: absolute; left: 50%; bottom: max(0.8rem, env(safe-area-inset-bottom)); transform: translateX(-50%);
@@ -4699,8 +4699,8 @@ button.pv-lightbox-close {
 .pv-lightbox-nav.pv-lightbox-nav { width: 3.2rem; height: 3.2rem; margin-top: -1.6rem; font-size: 2.2rem; line-height: 1; padding: 0 0 0.2rem; color: #fff8e7; border: 2px solid #fff8e7; background: linear-gradient(180deg, #c45258, #6f1d1b); box-shadow: 0 3px 0 #4a1210, 0 8px 18px -4px rgb(0 0 0 / 65%); touch-action: manipulation; z-index: 5; }
 .pv-lightbox-nav:active { transform: scale(0.94); }
 
-.pv-swipe-layer.is-hint .pv-swipe-arrow:not(:disabled).is-next { animation: pv-nudge-next 0.9s ease-in-out 3; }
-.pv-swipe-layer.is-hint .pv-swipe-arrow:not(:disabled).is-prev { animation: pv-nudge-prev 0.9s ease-in-out 3; }
+.pv-swipe-layer.is-hint .pv-swipe-arrow:not(:disabled).is-next { animation: pv-nudge-next 0.9s ease-in-out 7; }
+.pv-swipe-layer.is-hint .pv-swipe-arrow:not(:disabled).is-prev { animation: pv-nudge-prev 0.9s ease-in-out 7; }
 .pv-swipe-tip {
   position: fixed;
   left: 50%;
@@ -4714,7 +4714,7 @@ button.pv-lightbox-close {
   font-weight: 700;
   pointer-events: none;
   white-space: nowrap;
-  animation: pv-tip-fade 3.6s ease forwards;
+  animation: pv-tip-fade 7s ease forwards;
 }
 @keyframes pv-nudge-next { 0%, 100% { translate: 0 0; } 50% { translate: 14px 0; } }
 @keyframes pv-nudge-prev { 0%, 100% { translate: 0 0; } 50% { translate: -14px 0; } }

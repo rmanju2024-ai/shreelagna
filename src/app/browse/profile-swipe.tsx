@@ -12,7 +12,7 @@ type Neighbours = ReturnType<typeof readProfileNeighbours>;
 const BLOCKED = "input, textarea, select, video, audio, [data-no-swipe], .pv-lightbox";
 const MIN_DX = 60;
 const HINT_KEY = "mc-swipe-hint";
-const HINT_TIMES = 3;
+const HINT_TIMES = 5;
 
 /** Big side arrows plus swipe: next/previous profile in the list the member came from. */
 export function ProfileSwipe({ profileId, disabled = false }: { profileId: string; disabled?: boolean }) {
@@ -33,7 +33,7 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
       return;
     }
     setHint(true);
-    const timer = window.setTimeout(() => setHint(false), 3600);
+    const timer = window.setTimeout(() => setHint(false), 7000);
     return () => window.clearTimeout(timer);
   }, [near === null, disabled]); // eslint-disable-line react-hooks/exhaustive-deps
 
