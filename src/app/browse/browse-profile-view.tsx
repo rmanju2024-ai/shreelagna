@@ -746,36 +746,39 @@ export async function BrowseProfileView({
   if (!isStaff && !staffPreview && !own && mine && String(mine.id) !== id) {
     const viewerId = String(mine.id);
     const viewedAt = new Date().toISOString();
+    const viewedMine = mine;
+    const viewedOwner = owner;
+    const viewedProfile = profile;
+    // Recording the view and alerting the owner must not delay the profile response.
+    after(async () => {
+    try {
     const saved = await upsertProfileView(db, viewerId, id, viewedAt);
-    if (saved.ok) {
-      // Bust Interests cache after the profile response so You viewed updates immediately.
-      after(() => {
-        revalidateInterestViews();
-      });
-    }
-    const ownerId = typeof profile.created_by === "string" ? profile.created_by : null;
-    const { data: alertPref } = await db.from("profiles").select("notify_profile_views, status").eq("id", id).maybeSingle();
-    const { data: viewerRow } = await db.from("profiles").select("id, subject_full_name").eq("id", viewerId).maybeSingle();
+    if (saved.ok) revalidateInterestViews();
+    const ownerId = typeof viewedProfile.created_by === "string" ? viewedProfile.created_by : null;
+    const [{ data: alertPref }, { data: viewerRow }] = await Promise.all([
+      db.from("profiles").select("notify_profile_views, status").eq("id", id).maybeSingle(),
+      db.from("profiles").select("id, subject_full_name").eq("id", viewerId).maybeSingle(),
+    ]);
     const viewedStatus =
       typeof alertPref?.status === "string"
         ? alertPref.status
-        : typeof profile.status === "string"
-          ? profile.status
+        : typeof viewedProfile.status === "string"
+          ? viewedProfile.status
           : null;
     if (
       ownerId &&
       ownerId !== me.id &&
       shouldDeliverProfileViewAlert({
-        notifyPref: alertPref?.notify_profile_views ?? profile.notify_profile_views,
+        notifyPref: alertPref?.notify_profile_views ?? viewedProfile.notify_profile_views,
         profileStatus: viewedStatus,
-        ownerRole: owner?.role,
+        ownerRole: viewedOwner?.role,
       })
     ) {
       const viewerName = displayFirstName(
         typeof viewerRow?.subject_full_name === "string"
           ? viewerRow.subject_full_name
-          : typeof mine.subject_full_name === "string"
-            ? mine.subject_full_name
+          : typeof viewedMine.subject_full_name === "string"
+            ? viewedMine.subject_full_name
             : "Someone",
       );
       const copy = profileViewedCopy(viewerName);
@@ -784,11 +787,15 @@ export async function BrowseProfileView({
         kind: copy.kind,
         title: copy.title,
         body: copy.body,
-        href: `/browse/${mine.id}`,
-        matchProfileId: String(mine.id),
+        href: `/browse/${viewedMine.id}`,
+        matchProfileId: String(viewedMine.id),
         forProfileId: id,
       });
     }
+    } catch {
+      // View tracking is best effort.
+    }
+    });
   }
 
   const mediaRows = media.error ? [] : (media.data ?? []);
