@@ -390,6 +390,8 @@ export function BrowseClient({
         ? initialView
         : "smart";
   const [filterOpen, setFilterOpen] = useState(filterPage || startOnFilter);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const [feedTab, setFeedTab] = useState<BrowseView>(startingFeed);
   const [shownStartingFeed, setShownStartingFeed] = useState(startingFeed);
   if (shownStartingFeed !== startingFeed) {
@@ -687,8 +689,8 @@ export function BrowseClient({
                 </div>
               </div>
 
-              {showFilterPanel ? (
-                <div className="sx-filter-modal" role="dialog" aria-modal="true" aria-label="Advanced filter" onClick={(event) => { if (event.target === event.currentTarget) setFilterOpen(false); }}>
+              {showFilterPanel && mounted ? createPortal(
+                <div className="sx-filter-modal" role="dialog" aria-modal="true" aria-label="Advanced filter">
                   <div className="sx-filter-sheet">
                     <button type="button" className="sx-filter-close" aria-label="Close filter" onClick={() => setFilterOpen(false)}>×</button>
                   <BrowseFilterDesk
@@ -702,7 +704,8 @@ export function BrowseClient({
                     onApplied={onFilterApplied}
                   />
                   </div>
-                </div>
+                </div>,
+                document.body,
               ) : null}
               {(
                 <div

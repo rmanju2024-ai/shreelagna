@@ -4647,3 +4647,12 @@ button.pv-lightbox-close {
   .sx-category-tabs.is-bar .sx-category-tab-scroll::-webkit-scrollbar-track { background: rgb(0 0 0 / 8%); border-radius: 999px; }
   .sx-category-tabs.is-bar .sx-category-tab-scroll::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 999px; }
 }
+
+.sx-filter-sheet { width: min(52rem, 100%); padding: 1.6rem 1.5rem 1.4rem; overscroll-behavior: contain; }
+.sx-filter-sheet .sx-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem 1.1rem; }
+.sx-filter-sheet .sx-filter-head { margin: 0.4rem 2.6rem 1.1rem 0; }
+.sx-filter-sheet .sx-filter-actions { margin-top: 1.4rem; }
+@media (max-width: 640px) {
+  .sx-filter-sheet { padding: 1.1rem 0.9rem; }
+  .sx-filter-sheet .sx-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 0.75rem; }
+}
