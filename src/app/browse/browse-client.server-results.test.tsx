@@ -47,7 +47,7 @@ it("renders an already filtered server page, exact total and URL-backed pager", 
   );
 
   expect(screen.getByText("Page 11 of 12")).toBeTruthy();
-  expect(screen.getByTestId("discover-range").textContent).toMatch(/^Showing 101–\d+ profiles$/);
+  expect(screen.getByTestId("discover-range").textContent).toMatch(/^Showing 101–\d+ of \d+ profiles$/);
   const profile = new URL(screen.getByRole("link", { name: /Older match/i }).getAttribute("href")!, "http://localhost");
   expect(profile.pathname).toBe("/browse/older-match");
   expect(profile.searchParams.get("returnTo")).toBe("/browse?all=1&view=custom&city=Mysuru&page=11");

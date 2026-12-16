@@ -25,6 +25,7 @@ import {
   type DiscoverFeedCounts,
 } from "@/lib/match/discover-feed-counts";
 import {
+  DISCOVER_EXACT_MAX_ROWS,
   DISCOVER_FEED_LIMIT,
   DISCOVER_PAGE_SIZE,
   DISCOVER_VIEW_ALL_CAP,
@@ -508,10 +509,10 @@ export function BrowseClient({
   // Every tab reports the same way; a total is shown only when it is exact.
   const countIsExact = softResults
     ? !serverResults?.inexact?.includes(activeResultsView.id)
-    : currentPage >= pages;
+    : customResults ? resultCount < DISCOVER_EXACT_MAX_ROWS : currentPage >= pages;
   const rangeStart = (currentPage - 1) * pageSize + 1;
   const rangeLabel = `Showing ${rangeStart}–${rangeStart + shown.length   - 1}${countIsExact ? ` of ${
-      profilesLabel(softResults || currentPage >= pages ? resultCount : currentPage * pageSize)}` : " profiles"}`;
+      profilesLabel(softResults || customResults || currentPage >= pages ? resultCount : currentPage * pageSize)}` : " profiles"}`;
   const panelId = fullResults ? activeResultsView.id : activeFeed.id;
   const panelTone = panelId;
   const panelLead = (() => {

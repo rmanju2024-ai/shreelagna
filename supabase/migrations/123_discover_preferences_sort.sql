@@ -115,12 +115,9 @@ as $$
     limit (select size from bounds)
   )
   select jsonb_build_object(
-    'total', (
-      select (page - 1) * size
-        + (select count(*)::int from selected)
-        + case when p_exact and (select count(*) from windowed) > (select size from bounds) then 1 else 0 end
-      from bounds
-    ),
+    'total', case when p_exact
+      then (select count(*)::int from (select 1 from eligible limit (select max_rows from settings)) capped)
+      else (select count(*)::int from selected) end,
     'page', (select page from bounds),
     'rows', coalesce((
       select jsonb_agg(row_json order by s.ord)
