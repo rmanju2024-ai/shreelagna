@@ -335,7 +335,7 @@ export function BrowseClient({
   lookingFor,
   notice,
   noticeKind,
-  ownerGate = null,
+  noticeTitle = null,  ownerGate = null,
   ownerHref = "/app",
   user,
   error,
@@ -356,7 +356,7 @@ export function BrowseClient({
   lookingFor: string | null;
   notice: string | null;
   noticeKind?: DiscoverNotice;
-  ownerGate?: string | null;
+  noticeTitle?: string | null;  ownerGate?: string | null;
   ownerHref?: string;
   user: boolean;
   error?: string;
@@ -596,7 +596,7 @@ export function BrowseClient({
           {notice ? (
             <div className={`${cardClass} browse-gate`}>
               <p className="browse-kicker">{gate === "sign_in" ? "Members only" : "Discover"}</p>
-              <h2>{gate === "retry" ? "Couldn’t load matches" : guidance[gate].title}</h2>
+              <h2>{gate === "retry" ? "Couldn’t load matches" : noticeTitle ?? guidance[gate].title}</h2>
               <p>{notice}</p>
               <div className="browse-panel-actions">
                 {gate === "retry" ? (

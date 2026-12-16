@@ -105,6 +105,7 @@ async function BrowseFeed({
 
   let notice: string | null = null;
   let noticeKind: DiscoverNotice | undefined;
+  let noticeTitle: string | null = null;
   let lookingFor: string | null = null;
   let mine: Record<string, unknown> | null = null;
   const catalog: Record<string, BrowseCardNote> = {};
@@ -155,6 +156,7 @@ async function BrowseFeed({
         noticeKind = "restricted";
         notice = (() => {
           const lockKind = listingLockKind(listedMine?.status);
+          if (lockKind) noticeTitle = listingLockAccessCopy(lockKind).title;
           return lockKind ? listingLockAccessCopy(lockKind).discover : "This profile cannot search right now.";
         })();
       } else {
@@ -205,6 +207,7 @@ async function BrowseFeed({
       lookingFor={lookingFor}
       notice={notice}
       noticeKind={noticeKind}
+      noticeTitle={noticeTitle}
       ownerGate={ownerGate}
       ownerHref={mine && typeof mine.id === "string" ? `/app/profiles/${mine.id}` : "/app"}
       user={Boolean(user)}
