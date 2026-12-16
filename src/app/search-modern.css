@@ -4671,3 +4671,44 @@ button.pv-lightbox-close {
 .pv-shell .pv-frame.is-held, .pv-shell .pv-frame.is-blank { font-size: 1.1rem; background: radial-gradient(circle at 50% 35%, #5a3326, #24120d); }
 .pv-shell .pv-frame.is-held > span { font-size: 0.8rem; }
 @media (max-width: 480px) { .pv-shell .pv-media-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Premium profile cards (Discover and Interests) */
+.sx-card:not(.is-staff) .sx-card-link {
+  background: linear-gradient(180deg, #fffefb 0%, #fbf0d9 100%);
+  border: 1px solid rgb(184 137 76 / 45%);
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 rgb(184 137 76 / 40%), 0 18px 30px -20px rgb(63 14 13 / 50%);
+}
+.sx-card:not(.is-staff) .sx-card-link:hover {
+  transform: translateY(-5px);
+  box-shadow: inset 0 1px 0 #fff, 0 4px 0 rgb(184 137 76 / 55%), 0 28px 40px -22px rgb(63 14 13 / 55%);
+}
+.sx-card .sx-card-name {
+  font-size: 1.22rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background: linear-gradient(180deg, #8f2a28 0%, #3f0e0d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.sx-card .sx-card-facts { letter-spacing: 0.02em; }
+.sx-card .sx-place::before { content: "\1F4CD\FE0E "; font-size: 0.8em; }
+.sx-card .sx-tags li {
+  background: linear-gradient(180deg, #fffaf0, #f6e2b5);
+  border: 1px solid rgb(184 137 76 / 40%);
+  color: #5a3326;
+  font-weight: 650;
+  box-shadow: inset 0 1px 0 #fff;
+}
+.sx-card:not(.is-staff) .sx-foot { border-top: 1px solid rgb(184 137 76 / 30%); }
+.sx-card:not(.is-staff) .sx-foot em {
+  padding: 0.4rem 0.95rem;
+  border-radius: 999px;
+  color: #fff8e7;
+  font-size: 0.74rem;
+  background: linear-gradient(180deg, #c45258, #6f1d1b);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%), 0 3px 0 #4a1210, 0 8px 14px -8px rgb(63 14 13 / 60%);
+}
+.sx-card .sx-photo { border-bottom: 2px solid rgb(212 160 23 / 55%); }
+@media (prefers-reduced-motion: reduce) {
+  .sx-card:not(.is-staff) .sx-card-link:hover { transform: none; }
+}
