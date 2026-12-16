@@ -883,11 +883,11 @@ export async function BrowseProfileView({
           return null;
         })(),
         [
-          liveNow ? `${who} now lives in ${liveNow}` : null,
+          liveNow ? `Lives in ${liveNow}` : null,
           yesNo(profile.willing_to_relocate) === "Yes"
-            ? `${who} is open to relocating`
+            ? `Open to relocating`
             : yesNo(profile.willing_to_relocate) === "No"
-              ? `${who} is not looking to relocate`
+              ? `Not open to relocating`
               : null,
           grewUpSentence(who, profile.grew_up_in, profile.native_country, profile.current_country),
         ]
@@ -921,27 +921,27 @@ export async function BrowseProfileView({
       title: "Education & work",
       lines: linesOf(
         hasValue(profile.qualification) && hasValue(profile.college_name)
-          ? `${who} completed **${dash(profile.qualification)}** from ${dash(profile.college_name)}`
+          ? `**${dash(profile.qualification)}** from ${dash(profile.college_name)}`
           : hasValue(profile.qualification)
-            ? `${who} completed **${dash(profile.qualification)}**`
+            ? `**${dash(profile.qualification)}**`
             : hasValue(profile.college_name)
-              ? `${who} studied at ${dash(profile.college_name)}`
+              ? `Studied at ${dash(profile.college_name)}`
               : null,
         hasValue(profile.occupation) && hasValue(profile.employer_name) && hasValue(profile.employed_in)
-          ? `${who} works as **${dash(profile.occupation)}** at **${dash(profile.employer_name)}**, ${dash(profile.employed_in).toLowerCase()}`
+          ? `**${dash(profile.occupation)}** at **${dash(profile.employer_name)}**, ${dash(profile.employed_in).toLowerCase()}`
           : hasValue(profile.occupation) && hasValue(profile.employed_in)
-            ? `${who} works as **${dash(profile.occupation)}** in a ${dash(profile.employed_in).toLowerCase()}`
+            ? `**${dash(profile.occupation)}**, ${dash(profile.employed_in).toLowerCase()}`
             : hasValue(profile.occupation) && hasValue(profile.employer_name)
-              ? `${who} works as **${dash(profile.occupation)}** at **${dash(profile.employer_name)}**`
+              ? `**${dash(profile.occupation)}** at **${dash(profile.employer_name)}**`
               : hasValue(profile.occupation)
-                ? `${who} works as **${dash(profile.occupation)}**`
+                ? `**${dash(profile.occupation)}**`
                 : hasValue(profile.employed_in)
-                  ? `${who} is employed in a ${dash(profile.employed_in).toLowerCase()}`
+                  ? `Employed in ${dash(profile.employed_in).toLowerCase()}`
                   : null,
       ),
       items: factsOf(
         fact("Income", profile.income_band),
-        fact("Wish to settle in abroad", profile.settle_abroad),
+        fact("Settle abroad", profile.settle_abroad),
         fact("Ambition", profile.future_ambition),
       ),
     },
@@ -950,11 +950,11 @@ export async function BrowseProfileView({
       title: "Family",
       lines: linesOf(
         hasValue(profile.family_type) && hasValue(profile.family_location)
-          ? `This is a **${asRole(profile.family_type)}** family living in ${dash(profile.family_location)}`
+          ? `**${asRole(profile.family_type)}** family in ${dash(profile.family_location)}`
           : hasValue(profile.family_type)
-            ? `This is a **${asRole(profile.family_type)}** family`
+            ? `**${asRole(profile.family_type)}** family`
             : hasValue(profile.family_location)
-              ? `The family lives in ${dash(profile.family_location)}`
+              ? `Family lives in ${dash(profile.family_location)}`
               : null,
         [parentSentence(profile.father_name, profile.father_occupation, "Father"), parentSentence(profile.mother_name, profile.mother_occupation, "Mother")]
           .filter(Boolean)
@@ -970,19 +970,19 @@ export async function BrowseProfileView({
       wide: true,
       lines: linesOf(
         bornOn && hasValue(profile.birth_city) && bornAt
-          ? `Date of birth is **${bornOn}**, born in ${dash(profile.birth_city)} at **${bornAt}**`
+          ? `Born **${bornOn}** in ${dash(profile.birth_city)} at **${bornAt}**`
           : bornOn && hasValue(profile.birth_city)
-            ? `Date of birth is **${bornOn}**, born in ${dash(profile.birth_city)}`
+            ? `Born **${bornOn}** in ${dash(profile.birth_city)}`
             : bornOn && bornAt
-              ? `Date of birth is **${bornOn}**, time of birth **${bornAt}**`
+              ? `Born **${bornOn}** at **${bornAt}**`
               : bornOn
-                ? `Date of birth is **${bornOn}**`
+                ? `Born **${bornOn}**`
                 : hasValue(profile.birth_city) && bornAt
                   ? `Born in ${dash(profile.birth_city)} at **${bornAt}**`
                   : hasValue(profile.birth_city)
                     ? `Born in ${dash(profile.birth_city)}`
                     : bornAt
-                      ? `Time of birth is **${bornAt}**`
+                      ? `Born at **${bornAt}**`
                       : null,
       ),
       items: factsOf(
@@ -1035,7 +1035,7 @@ export async function BrowseProfileView({
           wide: true,
           lines: linesOf(
             age != null ? `${who} is ${age} years old` : null,
-            liveNow ? `${who} now lives in ${liveNow}` : null,
+            liveNow ? `Lives in ${liveNow}` : null,
           ),
           items: factsOf(
             religion ? { k: "Religion", v: religion } : null,
