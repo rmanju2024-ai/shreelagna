@@ -228,7 +228,7 @@ async function InterestsBoardSection({
       const base = "id, created_at, from_profile_id, to_profile_id, status, responded_at";
       const rich = await read(`${base}, decline_reason`);
       return rich.error && isMissingColumnError(rich.error, "decline_reason") ? read(base) : rich;
-    }, 40, 60);
+    }, 60, 60);
 
   // All list queries in one wave so tabs are not gated on a waterfall.
   const [rec, sen, archivedQuery, viewsResult, visitsResult, blocks] = await Promise.all([
@@ -241,10 +241,10 @@ async function InterestsBoardSection({
       .order("closed_at", { ascending: false }).order("id").range(from, to), 40, 40),
     collectInterestRows((from, to) => db
       .from("profile_views").select("viewer_profile_id, viewed_at").eq("viewed_profile_id", myId)
-      .order("viewed_at", { ascending: false }).order("viewer_profile_id").range(from, to), 60, INTEREST_VIEW_HISTORY_MAX),
+      .order("viewed_at", { ascending: false }).order("viewer_profile_id").range(from, to), INTEREST_VIEW_HISTORY_MAX, INTEREST_VIEW_HISTORY_MAX),
     collectInterestRows((from, to) => db
       .from("profile_views").select("viewed_profile_id, viewed_at").eq("viewer_profile_id", myId)
-      .order("viewed_at", { ascending: false }).order("viewed_profile_id").range(from, to), 60, INTEREST_VIEW_HISTORY_MAX),
+      .order("viewed_at", { ascending: false }).order("viewed_profile_id").range(from, to), INTEREST_VIEW_HISTORY_MAX, INTEREST_VIEW_HISTORY_MAX),
     loadInterestBlocks(mediaClient, myId),
   ]);
   const canShow = (id: string) => !blocks.error && id !== myId && !blocks.blocked.has(id);

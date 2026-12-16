@@ -37,25 +37,16 @@ export default async function ChatThreadPage({ params }: { params: Promise<{ id:
   if (!supabase || !user) redirect(`/login?next=/app/chat/${id}`);
   const me = await ensureAppUser(supabase, user);
   if (!me) redirect("/login?error=account");
-  const working = await requireWorkingProfile(supabase, me);
-
-  const { data: thread, error: threadError } = await supabase
-    .from("threads")
-    .select("id, profile_a, profile_b, frozen")
-    .eq("id", id)
-    .maybeSingle();
+  const [working, { data: thread, error: threadError }] = await Promise.all([
+    requireWorkingProfile(supabase, me),
+    supabase.from("threads").select("id, profile_a, profile_b, frozen").eq("id", id).maybeSingle(),
+  ]);
   if (threadError) retryChatLoad();
   if (!thread) redirect("/app/chat");
 
   const db = createServiceClient() ?? supabase;
-  const { data: mineRows, error: mineError } = await db
-    .from("profiles")
-    .select("id, status")
-    .eq("created_by", me.id)
-    .in("id", [thread.profile_a, thread.profile_b]);
-  if (mineError) retryChatLoad();
-  const mine = mineRows?.find((row) => row.id === working.id) ?? null;
-  const held = mine?.status === "on_hold";
+  const ownsThread = working.id === thread.profile_a || working.id === thread.profile_b;
+  const mine = ownsThread ? working.listed.find((row) => row.id === working.id) ?? null : null;  const held = mine?.status === "on_hold";
   const inReview = mine?.status === "pending_review";
   const sendLock = ownerChatSendLock(mine?.status);
   const lockKind = listingLockKind(mine?.status);
