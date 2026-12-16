@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal, useFormStatus } from "react-dom";
 import { respondInterest } from "@/app/app/match/actions";
 import { DECLINE_REASON_MAX } from "@/lib/match/interest-status";
@@ -100,6 +100,8 @@ export function InboxBoard({
   viewed = [],
   visited = [],
   only,
+  counts: serverCounts,
+  page: serverPage = 1,
   readOnly = false,
   holdLocked = false,
   marriageLocked = false,
@@ -108,6 +110,9 @@ export function InboxBoard({
   deskBaseHref,
 }: {
   only?: SectionId;
+  /** Server-paged mode: notes hold only the active section's current page. */
+  counts?: Record<SectionId, number>;
+  page?: number;
   readOnly?: boolean;
   holdLocked?: boolean;
   marriageLocked?: boolean;
@@ -125,9 +130,12 @@ export function InboxBoard({
   const [lockKind, setLockKind] = useState<"hold" | "married" | null>(null);
   const responseLocked = marriageLocked || holdLocked;
   const notes: Record<SectionId, InboxNote[]> = { received, sent, accepted, history, viewed, visited };
-  const counts = sectionCounts(notes);
+  const counts = serverCounts ?? sectionCounts(notes);
+  const serverPaged = Boolean(serverCounts);
+  const [navigating, startNav] = useTransition();
   const ordered = orderInterestSections(counts);
-  const [active, setActive] = useState<SectionId>(() => pickDefaultInterestSection(counts, only));
+  const [picked, setActive] = useState<SectionId>(() => pickDefaultInterestSection(counts, only));
+  const active = serverPaged ? (only ?? picked) : picked;
 
   useEffect(() => {
     if (only) setActive(only);
@@ -143,9 +151,14 @@ export function InboxBoard({
   }
 
   function selectTab(id: SectionId) {
+    if (serverPaged) {
+      if (id !== active) startNav(() => router.replace(sectionHref(id), { scroll: false }));
+      return;
+    }
     setActive(id);
     router.replace(sectionHref(id), { scroll: false });
   }
+  const pageHref = (next: number) => `/app/interests?s=${active}&page=${next}`;
 
   const actions: Partial<Record<SectionId, (note: InboxNote) => ReactNode>> = readOnly
     ? {}
@@ -206,7 +219,7 @@ export function InboxBoard({
           aria-labelledby={`interests-tab-${active}`}
           aria-describedby={`interests-context-${active}`}
         >
-          <article className="sx-board">
+          <article className="sx-board" aria-busy={navigating || undefined} style={navigating ? { opacity: 0.55 } : undefined}>
             <NoteList
               key={active}
               emptyTitle={section.emptyTitle}
@@ -216,6 +229,7 @@ export function InboxBoard({
               actions={actions[active]}
               openFrom={openFrom}
               deskBaseHref={deskBaseHref}
+              server={serverPaged ? { total: counts[active], page: serverPage, go: (next) => startNav(() => router.replace(pageHref(next), { scroll: false })) } : undefined}
             />
           </article>
         </div>
@@ -468,7 +482,9 @@ function NoteList({
   sectionId,
   openFrom = "likes",
   deskBaseHref,
+  server,
 }: {
+  server?: { total: number; page: number; go: (page: number) => void };
   notes: InboxNote[];
   emptyTitle: string;
   emptyLead: string;
@@ -479,11 +495,12 @@ function NoteList({
 }) {
   const router = useRouter();
   const [page, setPage] = useState(1);
-  const pages = pageCount(notes.length, DISCOVER_PAGE_SIZE);
-  const current = Math.min(page, pages);
+  const total = server ? server.total : notes.length;
+  const pages = pageCount(total, DISCOVER_PAGE_SIZE);
+  const current = Math.min(server ? server.page : page, pages);
   useEffect(() => {
-    if (current !== page) setPage(current);
-  }, [current, page]);
+    if (!server && current !== page) setPage(current);
+  }, [current, page, server]);
   if (!notes.length) {
     return (
       <div className="sx-empty inbox-lane-empty" role="status">
@@ -495,10 +512,11 @@ function NoteList({
       </div>
     );
   }
-  const shown = pageItems(notes, current, DISCOVER_PAGE_SIZE);
+  const shown = server ? notes : pageItems(notes, current, DISCOVER_PAGE_SIZE);
   const rangeStart = (current - 1) * DISCOVER_PAGE_SIZE + 1;
   const goTo = (next: number) => {
-    setPage(next);
+    if (server) server.go(next);
+    else setPage(next);
     scrollDiscoverPortToTop();
   };
 
@@ -512,7 +530,7 @@ function NoteList({
   return (
     <div>
       <p className="sx-note" data-testid="interests-range">
-        Showing {rangeStart}–{rangeStart + shown.length - 1} of {notes.length} {notes.length === 1 ? "profile" : "profiles"}
+        Showing {rangeStart}–{rangeStart + shown.length - 1} of {total} {total === 1 ? "profile" : "profiles"}
       </p>
       <ul className="sx-grid is-results-list inbox-list">
         {shown.map((note) => {

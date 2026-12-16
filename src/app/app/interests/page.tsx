@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { InboxSwitcher, InboxSwitcherNav } from "@/components/inbox-switcher";
 import { LikesSeen } from "@/components/likes-seen";
-import { InboxBoard } from "@/app/app/interests/inbox-board";
-import { SECTIONS, type SectionId } from "@/lib/match/likes-sections";
+import { InboxBoard, type InboxNote } from "@/app/app/interests/inbox-board";
+import { pickDefaultInterestSection, SECTIONS, type SectionId } from "@/lib/match/likes-sections";
 import { expireStaleInterestsForMember } from "@/lib/match/expire-interests";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
@@ -15,7 +15,8 @@ import {
   isHistoryStatus,
   type InterestStatus,
 } from "@/lib/match/interest-status";
-import { publicMediaUrl } from "@/lib/match/inbox-card";
+import { pageCount, pageItems, publicMediaUrl } from "@/lib/match/inbox-card";
+import { DISCOVER_PAGE_SIZE } from "@/lib/match/browse-query";
 import { yearsFromDob } from "@/lib/profile/completeness";
 import { formatHeightImperial } from "@/lib/profile/match-compare";
 import { displayFirstName } from "@/lib/profile/options";
@@ -118,11 +119,14 @@ function InterestsOpeningFallback() {
 async function InterestsBody({ searchParams }: { searchParams: Promise<InterestSearch> }) {
   const query = await searchParams;
   const section = SECTIONS.find((item) => item.id === query.s)?.id;
-  return <InterestsView only={section} feedback={interestFeedback(query)} />;
+  const raw = Number(Array.isArray(query.page) ? query.page[0] : query.page);
+  const page = Number.isInteger(raw) && raw > 0 ? raw : 1;
+  return <InterestsView only={section} page={page} feedback={interestFeedback(query)} />;
 }
 
-export async function InterestsView({ only, feedback }: {
+export async function InterestsView({ only, page = 1, feedback }: {
   only?: SectionId;
+  page?: number;
   feedback?: ReturnType<typeof interestFeedback>;
 } = {}) {
   return (
@@ -132,7 +136,7 @@ export async function InterestsView({ only, feedback }: {
         <ProfileFinishBanner />
       </Suspense>
       <Suspense fallback={<InterestsBoardSkeleton />}>
-        <InterestsReady only={only} feedback={feedback} />
+        <InterestsReady only={only} page={page} feedback={feedback} />
       </Suspense>
     </div>
   );
@@ -140,9 +144,11 @@ export async function InterestsView({ only, feedback }: {
 
 async function InterestsReady({
   only,
+  page,
   feedback,
 }: {
   only?: SectionId;
+  page: number;
   feedback?: ReturnType<typeof interestFeedback>;
 }) {
   const { supabase, user } = await getAuth();
@@ -175,6 +181,7 @@ async function InterestsReady({
       <LikesSeen />
       <InterestsBoardSection
         only={only}
+        page={page}
         meId={me.id}
         myId={myId}
         db={supabase}
@@ -195,6 +202,7 @@ function InterestsBoardSkeleton() {
 
 async function InterestsBoardSection({
   only,
+  page,
   meId,
   myId,
   db,
@@ -202,6 +210,7 @@ async function InterestsBoardSection({
   marriageLocked,
 }: {
   only?: SectionId;
+  page: number;
   meId: string;
   myId: string;
   db: NonNullable<Awaited<ReturnType<typeof getAuth>>["supabase"]>;
@@ -248,8 +257,15 @@ async function InterestsBoardSection({
     ...visits.map((v) => v.viewed_profile_id),
   ])];
 
-  // Profiles + photos in parallel; privacy filters photos when building cards.
-  const loadProfiles = () => collectInterestBatches<ProfileSnap>(otherIds, async (batch) => {
+  // Light status lookup for every counterpart; full cards load only for the visible page.
+  const lightStatus = await collectInterestBatches<{ id: string; status?: string | null }>(otherIds, (batch) =>
+    db.from("profiles").select("id, status").in("id", batch));
+  const statusMap = new Map(lightStatus.data.map((profile) => [profile.id, profile.status]));
+  const listed = (id: string) => isListedProfileStatus(statusMap.get(id));
+  let profileMap = new Map<string, ProfileSnap>();
+  let photoLists = new Map<string, string[]>();
+
+  const loadProfiles = (ids: string[]) => collectInterestBatches<ProfileSnap>(ids, async (batch) => {
     const rich = await db.from("profiles")
       .select("id, subject_full_name, status, date_of_birth, current_city, current_state, native_state, hide_photo_until_accept, height_cm, qualification, occupation, religions(name), communities(name)")
       .in("id", batch);
@@ -258,7 +274,7 @@ async function InterestsBoardSection({
     if (!basic.error) return basic;
     return db.from("profiles").select("id, subject_full_name, status").in("id", batch);
   });
-  const loadPhotos = () => collectInterestBatches(otherIds, async (batch) => {
+  const loadPhotos = (ids: string[]) => collectInterestBatches(ids, async (batch) => {
     const read = <Columns extends string,>(columns: Columns, primaryOnly: boolean) => {
       const query = mediaClient.from("media").select(columns).eq("kind", "photo").eq("status", "approved")
         .in("profile_id", batch).order("created_at").order("id").limit(batch.length * 3);
@@ -271,15 +287,13 @@ async function InterestsBoardSection({
     if (!rich.error && (rich.data?.length ?? 0) > 0) return rich;
     return read("profile_id, storage_path, is_primary", false);
   });
-  const [profiles, photos] = await Promise.all([loadProfiles(), loadPhotos()]);
-  const profileMap = new Map(profiles.data.map((profile) => [profile.id, profile]));
 
   function otherId(row: InterestRow) {
     return row.to_profile_id === myId ? row.from_profile_id : row.to_profile_id;
   }
 
   function resolveStatus(row: InterestRow): InterestStatus {
-    if (!isListedProfileStatus(profileMap.get(otherId(row))?.status)) return "deleted";
+    if (!listed(otherId(row))) return "deleted";
     return effectiveInterestStatus(row.status, row.created_at);
   }
 
@@ -290,7 +304,6 @@ async function InterestsBoardSection({
     live.filter((row) => rowStatus(row) === "accepted").map(otherId),
   );
   const photoPrivacy = (id: string) => interestPhotoVisibility(profileMap.get(id), acceptedPartnerIds.has(id));
-  const photoLists = interestPhotoAlbums(photos.data);
 
   function cardFor(
     profileId: string,
@@ -302,7 +315,7 @@ async function InterestsBoardSection({
       reason?: string | null;
       openable?: boolean;
     },
-  ) {
+  ): InboxNote {
     const profile = profileMap.get(profileId);
     const other = isListedProfileStatus(profile?.status) ? profile : undefined;
     const { visible, held } = photoPrivacy(profileId);
@@ -337,14 +350,28 @@ async function InterestsBoardSection({
     };
   }
 
-  const inbox = received.filter((row) => {
+  type Entry = { profileId?: string; card: () => InboxNote };
+  const openEntry = (row: InterestRow, sentByMe: boolean): Entry => {
+    const expired = rowStatus(row) === "expired";
+    const at = expired ? (row.responded_at ?? row.created_at) : row.created_at;
+    return {
+      profileId: otherId(row),
+      card: () => cardFor(otherId(row), {
+        id: row.id,
+        when: formatInboxWhen(at),
+        whenLabel: expired ? "Expired" : sentByMe ? "Sent" : "Received",
+        status: expired ? interestStatusLabel("expired") : undefined,
+        reason: expired
+          ? interestHistoryReason("expired", { sentByMe })
+          : interestExpireHint(row.created_at),
+        openable: true,
+      }),
+    };
+  };
+  const isOpen = (row: InterestRow) => {
     const status = rowStatus(row);
     return status === "pending" || status === "expired";
-  });
-  const sentOpen = sent.filter((row) => {
-    const status = rowStatus(row);
-    return status === "pending" || status === "expired";
-  });
+  };
   const accepted = live
     .filter((row) => rowStatus(row) === "accepted")
     .map((row) => ({ row, id: row.id, at: row.responded_at ?? row.created_at }))
@@ -363,13 +390,15 @@ async function InterestsBoardSection({
     return [{
       at,
       id,
-      card: {
-        id,
-        name: displayFirstName(other.name || "Removed profile"),
-        when: formatInboxWhen(at),
-        status: interestStatusLabel("deleted"),
-        reason: interestHistoryReason("deleted", { sentByMe }),
-      },
+      entry: {
+        card: (): InboxNote => ({
+          id,
+          name: displayFirstName(other.name || "Removed profile"),
+          when: formatInboxWhen(at),
+          status: interestStatusLabel("deleted"),
+          reason: interestHistoryReason("deleted", { sentByMe }),
+        }),
+      } as Entry,
     }];
   });
   const history = [
@@ -380,20 +409,45 @@ async function InterestsBoardSection({
       return {
         at,
         id: row.id,
-        card: cardFor(otherId(row), {
-          id: row.id,
-          when: formatInboxWhen(at),
-          status: interestStatusLabel(status),
-          reason: interestHistoryReason(status, {
-            sentByMe,
-            declineReason: row.decline_reason,
+        entry: {
+          profileId: otherId(row),
+          card: () => cardFor(otherId(row), {
+            id: row.id,
+            when: formatInboxWhen(at),
+            status: interestStatusLabel(status),
+            reason: interestHistoryReason(status, { sentByMe, declineReason: row.decline_reason }),
           }),
-        }),
+        } as Entry,
       };
     }),
     ...archivedHistory,
   ].sort(newestInterestFirst);
-  const incompleteLoad = [rec, sen, archivedQuery, viewsResult, visitsResult, profiles, photos, blocks].some((result) => result.error);
+  const viewEntry = (profileId: string, viewedAt: string, whenLabel: string): Entry => ({
+    profileId,
+    card: () => cardFor(profileId, { id: profileId, when: formatInboxWhen(viewedAt), whenLabel }),
+  });
+
+  const entries: Record<SectionId, Entry[]> = {
+    received: received.filter(isOpen).map((row) => openEntry(row, false)),
+    sent: sent.filter(isOpen).map((row) => openEntry(row, true)),
+    accepted: accepted.map(({ row, at }) => ({
+      profileId: otherId(row),
+      card: () => cardFor(otherId(row), { id: row.id, when: formatInboxWhen(at), whenLabel: "Accepted" }),
+    })),
+    history: history.map(({ entry }) => entry),
+    viewed: views.filter((v) => listed(v.viewer_profile_id)).map((v) => viewEntry(v.viewer_profile_id, v.viewed_at, "Viewed you")),
+    visited: visits.filter((v) => listed(v.viewed_profile_id)).map((v) => viewEntry(v.viewed_profile_id, v.viewed_at, "You viewed")),
+  };
+  const counts = Object.fromEntries(SECTIONS.map((item) => [item.id, entries[item.id].length])) as Record<SectionId, number>;
+  const active = pickDefaultInterestSection(counts, only);
+  const current = Math.min(Math.max(1, page), pageCount(counts[active], DISCOVER_PAGE_SIZE));
+  const visible = pageItems(entries[active], current, DISCOVER_PAGE_SIZE);
+  const visibleIds = [...new Set(visible.flatMap((entry) => (entry.profileId ? [entry.profileId] : [])))];
+  const [profiles, photos] = await Promise.all([loadProfiles(visibleIds), loadPhotos(visibleIds)]);
+  profileMap = new Map(profiles.data.map((profile) => [profile.id, profile]));
+  photoLists = interestPhotoAlbums(photos.data);
+  const cards = visible.map((entry) => entry.card());
+  const incompleteLoad = [rec, sen, archivedQuery, viewsResult, visitsResult, lightStatus, profiles, photos, blocks].some((result) => result.error);
 
   return (
     <>
@@ -405,63 +459,15 @@ async function InterestsBoardSection({
         holdLocked={holdLocked}
         marriageLocked={marriageLocked}
         holdProfileHref={`/app/profiles/${myId}`}
-        only={only}
-        received={inbox.map((i) => {
-          const status = rowStatus(i);
-          const expired = status === "expired";
-          const at = expired ? (i.responded_at ?? i.created_at) : i.created_at;
-          return cardFor(i.from_profile_id, {
-            id: i.id,
-            when: formatInboxWhen(at),
-            whenLabel: expired ? "Expired" : "Received",
-            status: expired ? interestStatusLabel("expired") : undefined,
-            reason: expired
-              ? interestHistoryReason("expired", { sentByMe: false })
-              : interestExpireHint(i.created_at),
-            openable: true,
-          });
-        })}
-        sent={sentOpen.map((i) => {
-          const status = rowStatus(i);
-          const expired = status === "expired";
-          const at = expired ? (i.responded_at ?? i.created_at) : i.created_at;
-          return cardFor(otherId(i), {
-            id: i.id,
-            when: formatInboxWhen(at),
-            whenLabel: expired ? "Expired" : "Sent",
-            status: expired ? interestStatusLabel("expired") : undefined,
-            reason: expired
-              ? interestHistoryReason("expired", { sentByMe: true })
-              : interestExpireHint(i.created_at),
-            openable: true,
-          });
-        })}
-        accepted={accepted.map(({ row, at }) =>
-          cardFor(otherId(row), {
-            id: row.id,
-            when: formatInboxWhen(at),
-            whenLabel: "Accepted",
-          }),
-        )}
-        history={history.map(({ card }) => card)}
-        viewed={views
-          .filter((v) => isListedProfileStatus(profileMap.get(v.viewer_profile_id)?.status))
-          .map((v) =>
-            cardFor(v.viewer_profile_id, {
-              id: v.viewer_profile_id,
-              when: formatInboxWhen(v.viewed_at),
-              whenLabel: "Viewed you",
-            }),
-          )}
-        visited={visits
-          .filter((v) => isListedProfileStatus(profileMap.get(v.viewed_profile_id)?.status))
-          .map((v) =>
-            cardFor(v.viewed_profile_id, {
-              id: v.viewed_profile_id,
-              when: formatInboxWhen(v.viewed_at),
-              whenLabel: "You viewed",
-            }),
-          )}
+        only={active}
+        counts={counts}
+        page={current}
+        received={active === "received" ? cards : []}
+        sent={active === "sent" ? cards : []}
+        accepted={active === "accepted" ? cards : []}
+        history={active === "history" ? cards : []}
+        viewed={active === "viewed" ? cards : []}
+        visited={active === "visited" ? cards : []}
       />
     </>
   );
