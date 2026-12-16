@@ -16,7 +16,7 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
   const router = useRouter();
   const mounted = useIsClient();
   const [near, setNear] = useState<Neighbours>(null);
-  const [pending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
 
   useEffect(() => {
     const found = readProfileNeighbours(profileId);
@@ -98,14 +98,14 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
   if (!mounted || !near || disabled) return null;
   const move = (href: string | null) => href && startTransition(() => router.replace(href, { scroll: false }));
   return createPortal(
-    <div className={`pv-swipe-layer${pending ? " is-loading" : ""}`} role="group" aria-label="Browse profiles">
+    <div className="pv-swipe-layer" role="group" aria-label="Browse profiles">
       <button type="button" className="pv-swipe-arrow is-prev" disabled={!near.prev} aria-label="Previous profile" onClick={() => move(near.prev)}>
         ‹
       </button>
       <button type="button" className="pv-swipe-arrow is-next" disabled={!near.next} aria-label="Next profile" onClick={() => move(near.next)}>
         ›
       </button>
-      <span className="pv-swipe-count" aria-live="polite">{pending ? "Opening…" : `${near.index + 1} of ${near.total}`}</span>
+      <span className="pv-swipe-count" aria-live="polite">{`${near.index + 1} of ${near.total}`}</span>
     </div>,
     document.body,
   );
