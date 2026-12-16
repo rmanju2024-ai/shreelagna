@@ -6,10 +6,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 export function CategoryTabStrip({
   label,
   activeId,
+  scrollbar = false,
   children,
 }: {
   label: string;
   activeId: string;
+  /** On phones, hide the arrow buttons and show a draggable scrollbar instead. */
+  scrollbar?: boolean;
   children: ReactNode;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -64,7 +67,7 @@ export function CategoryTabStrip({
   }
 
   return (
-    <div className={`sx-category-tabs${canPrev ? " has-prev" : ""}${canNext ? " has-next" : ""}`}>
+    <div className={`sx-category-tabs${canPrev ? " has-prev" : ""}${canNext ? " has-next" : ""}${scrollbar ? " is-bar" : ""}`}>
       <button
         type="button"
         className="sx-category-tab-arrow is-left"

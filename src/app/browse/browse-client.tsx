@@ -612,6 +612,7 @@ export function BrowseClient({
                 <div className="sx-discover-toolbar">
                   <CategoryTabStrip
                     label="Match categories"
+                    scrollbar
                     activeId={filterTabOn ? "discover-tab-filter" : allOn ? "discover-tab-all" : `discover-tab-${selectedCategory.id}`}
                   >
                     {PREVIEW_VIEWS.map((item) => {
