@@ -622,7 +622,7 @@ export function ProfileForm({
             label={self ? "Your full name" : "Their full name"}
             required
             className="form-span-all"
-            help="From your sign-in. Editable."
+            help="Taken from your sign-in. You can change it."
           >
             <input
               name="subject_full_name"
@@ -672,7 +672,7 @@ export function ProfileForm({
           <Field
             label="Mother tongue"
             required
-            help="First language spoken at home."
+            help="The language spoken at home. Other languages go in the next box."
           >
             <Select3d
               name="mother_tongue"
@@ -689,7 +689,7 @@ export function ProfileForm({
           <HopePicker
             className="form-span-all"
             label="Languages known"
-            help="Other languages spoken or read."
+            help="Other languages you can speak or read."
             name="known_languages"
             options={lists.tongues}
             selected={languagesKnown(values)}
@@ -847,7 +847,7 @@ export function ProfileForm({
           ) : (
             <Field
               label="Grew up in"
-              help="Only if different from native place."
+              help="Fill only if you grew up somewhere other than your native place."
               className="form-span-all"
             >
               <input
@@ -861,7 +861,7 @@ export function ProfileForm({
           )}
           <Field
             label="Residency status"
-            help="Citizen, visa, or other."
+            help="Are you a citizen, or living there on a visa or other permit?"
           >
             <Select3d name="citizenship" defaultValue={values?.citizenship ?? ""} className={inputClass}>
               <option value="">Not mentioned</option>
@@ -872,7 +872,7 @@ export function ProfileForm({
           </Field>
           <Field
             label="Living arrangement"
-            help="Own home, with parents, or rented."
+            help="Do you live in your own house, with parents, or in a rented house?"
           >
             <Select3d name="living_arrangement" defaultValue={values?.living_arrangement ?? ""} className={inputClass}>
               <option value="">Not mentioned</option>
@@ -930,7 +930,7 @@ export function ProfileForm({
           </Field>
           <Field
             label="Employed in"
-            help="Private, government, business, etc."
+            help="Type of workplace: private company, government, business, and so on."
           >
             <Select3d
               name="employed_in"
@@ -963,8 +963,8 @@ export function ProfileForm({
             </Select3d>
           </Field>
           <Field
-            label="Settle abroad?"
-            help="Yes, No, or Open."
+            label="Want to settle abroad?"
+            help="Yes to live outside India, No to stay in India, or Open if either is fine."
           >
             <Select3d name="settle_abroad" defaultValue={values?.settle_abroad ?? ""} className={inputClass}>
               <option value="">Not mentioned</option>
@@ -977,7 +977,7 @@ export function ProfileForm({
           </Field>
           <Field
             label="Future ambition"
-            help="Optional. One line."
+            help="Optional. One line about a goal you have."
           >
             <input
               name="future_ambition"
@@ -1012,7 +1012,7 @@ export function ProfileForm({
           </Field>
           <Field
             label="Disability"
-            help="Share only if relevant."
+            help="Share only if there is a physical disability."
           >
             <Select3d
               name="physical_status"
@@ -1030,7 +1030,7 @@ export function ProfileForm({
           <Field
             label="Health status"
             className="form-span-all"
-            help="Optional. Any condition to mention."
+            help="Optional. Mention any health issue, such as BP, sugar or thyroid."
           >
             <textarea
               name="health_notes"
@@ -1077,7 +1077,7 @@ export function ProfileForm({
           </Field>
           <Field
             label="Community"
-            help="Community or caste, if you wish to share."
+            help="Your community or caste, if you wish to share it."
           >
             <Select3d
               name="community_id"
@@ -1098,7 +1098,7 @@ export function ProfileForm({
           </Field>
           <Field
             label="Sub-community"
-            help="Optional."
+            help="Optional. A smaller group within your community."
           >
             <input
               name="sub_community"
@@ -1110,7 +1110,7 @@ export function ProfileForm({
           </Field>
           <Field
             label="Gothra"
-            help="Optional. Not applicable or Dont Know allowed."
+            help="Optional. You may choose Not applicable or Dont Know."
           >
             <Select3d
               name="gotra"
@@ -1287,7 +1287,7 @@ export function ProfileForm({
         <div className="form-fields is-dense mt-4">
           <Field
             label="Family type"
-            help="Nuclear or joint."
+            help="Nuclear: parents and children only. Joint: many relatives live together."
           >
             <Select3d
               name="family_type"
@@ -1368,14 +1368,14 @@ export function ProfileForm({
             name="father_occupation"
             options={PARENT_PROFESSION_OPTIONS}
             selected={parseParentTags(values?.father_occupation)}
-            help="Tick all that apply."
+            help="You can tick more than one. Choose Dont Know if unsure."
           />
           <HopePicker
             label="Mother's profession"
             name="mother_occupation"
             options={PARENT_PROFESSION_OPTIONS}
             selected={parseParentTags(values?.mother_occupation)}
-            help="Tick all that apply."
+            help="You can tick more than one. Choose Dont Know if unsure."
           />
           <div className="field-3d form-span-all">
             <span className="field-3d-label">
@@ -1526,7 +1526,7 @@ export function ProfileForm({
             selected={indiaPlace ? prefStates : [HOPE_ANY.state]}
             onChange={setPrefStates}
             disabled={!indiaPlace}
-            disabledHint="Used only when India is selected."
+            disabledHint="Used only when India is chosen as a country."
           />
           <HopePicker
             key={!indiaPlace ? "city-abroad" : anyPrefState ? "city-any-state" : `city-${[...prefStates].sort().join("|")}`}
@@ -1546,13 +1546,13 @@ export function ProfileForm({
             disabled={!indiaPlace || anyPrefState}
             disabledHint={
               !indiaPlace
-                ? "Used only when India is selected."
-                : "Choose specific states to pick cities."
+                ? "Used only when India is chosen as a country."
+                : "To choose cities, first choose one or more states instead of Any."
             }
           />
           <Field
             label="Is horoscopic match preferred?"
-            help="Does kundali matching matter?"
+            help="Do you want horoscope (kundali) matching?"
           >
             <Select3d
               name="pref_horoscope"
@@ -1585,7 +1585,7 @@ export function ProfileForm({
           />
           <HopePicker
             label="Annual income"
-            help="Minimum income expected."
+            help="The lowest yearly income you expect, for example above ₹10 lakh."
             name="pref_incomes"
             anyValue={HOPE_ANY.income}
             anyLabel="Any"
