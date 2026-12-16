@@ -7,7 +7,7 @@ import { rememberDiscoverPort } from "@/lib/ui/discover-scrollport";
 import { saveProfileTrail } from "@/lib/ui/profile-trail";
 
 export const BROWSE_PHOTO_ROTATE_MS = 10_000;
-export const FEATURED_MATCH_FLOOR = 80;
+const NEW_PROFILE_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type BrowseCardNote = {
   id: string;
@@ -36,6 +36,8 @@ export type BrowseCardNote = {
   last_seen_at?: string | null;
   subscribed?: boolean;
   complete?: boolean;
+  /** Per-tab Kundali label such as "Kundali 24/36"; set only for Kundali-qualified rows. */
+  kundali?: string | null;
   reviewing?: boolean;
   interestNote?: string | null;
   staff?: {
@@ -59,10 +61,17 @@ export function browseCardAlbum(note: BrowseCardNote): string[] {
 
 /** Soft highlight only — never a filter or gate. */
 export function isFeaturedBrowseCard(note: BrowseCardNote): boolean {
-  if (note.staff || note.reviewing) return false;
-  if (note.subscribed || note.complete) return true;
-  const percent = note.matchPercent ?? matchPercent(note.score);
-  return percent != null && percent >= FEATURED_MATCH_FLOOR;
+  return !note.staff && !note.reviewing && note.subscribed === true;
+}
+
+/** One corner tag per card: the first that applies of Featured, New, then Kundali. */
+export function browseCardTag(note: BrowseCardNote, now = Date.now()): { kind: "featured" | "new" | "kundali"; text: string } | null {
+  if (note.staff || note.reviewing) return null;
+  if (isFeaturedBrowseCard(note)) return { kind: "featured", text: "Featured" };
+  const created = note.created_at ? Date.parse(note.created_at) : NaN;
+  if (Number.isFinite(created) && now - created >= 0 && now - created <= NEW_PROFILE_MS) return { kind: "new", text: "New" };
+  if (note.kundali) return { kind: "kundali", text: note.kundali };
+  return null;
 }
 
 function chips(note: BrowseCardNote): string[] {
@@ -78,20 +87,12 @@ function chips(note: BrowseCardNote): string[] {
   ].filter(Boolean);
 }
 
-function matchPercent(score?: string | null): number | null {
-  const match = score?.match(/(\d+)\s*\/\s*(\d+)/);
-  if (!match) return null;
-  return Math.max(1, Math.min(100, Math.round((Number(match[1]) / Number(match[2])) * 100)));
-}
-
 function CardPhoto({
   note,
   priority,
-  featured,
 }: {
   note: BrowseCardNote;
   priority: boolean;
-  featured: boolean;
 }) {
   const album = browseCardAlbum(note);
   const photoRef = useRef<HTMLDivElement>(null);
@@ -128,6 +129,7 @@ function CardPhoto({
   }, [album.length]);
   const shown = album[index] ?? album[0];
   const staffPct = note.staff?.completePct;
+  const tag = browseCardTag(note);
   return (
     <div className="sx-photo" ref={photoRef}>
       {shown ? (
@@ -145,7 +147,7 @@ function CardPhoto({
         <span className="sx-initial">{note.name.slice(0, 1)}</span>
       )}
       {staffPct != null ? <b className="sx-badge">{`${staffPct}% profile`}</b> : null}
-      {featured ? <em className="sx-featured">Featured</em> : null}
+      {tag ? <em className={`sx-featured is-${tag.kind}`}>{tag.text}</em> : null}
       {album.length > 1 ? (
         <span className="sx-photo-dots" aria-hidden>
           {album.map((src, i) => (
@@ -199,7 +201,7 @@ export function BrowseCard({ note, priority = false }: { note: BrowseCardNote; p
           }
         }}
       >
-        <CardPhoto note={note} priority={priority} featured={featured} />
+        <CardPhoto note={note} priority={priority} />
         <div className="sx-body">
           <div className="sx-card-identity">
             <h3 className="sx-card-name">{note.name}</h3>
