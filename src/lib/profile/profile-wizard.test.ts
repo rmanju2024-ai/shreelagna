@@ -32,7 +32,7 @@ describe("guided profile creation contract", () => {
     expect(form).toContain("optional || ready");
     expect(form).toContain("Fields marked");
     expect(form).toContain("are mandatory");
-    expect(form).toContain("Fill every * field before Next turns green");
+    expect(form).toContain("Fill every * field before Save & Next turns green");
     expect(form).toContain("GateStayTip");
     expect(form).toContain("stepReason");
     expect(form).toContain("Unlocks after the main photo");

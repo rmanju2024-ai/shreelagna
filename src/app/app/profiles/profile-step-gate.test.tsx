@@ -67,13 +67,13 @@ describe("create / edit / desk save gates", () => {
         />,
       ),
     ).not.toThrow();
-    expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^exit$/i })).toBeTruthy();
   });
 
   it("create Personal: Next stays grey, Skip is not offered", async () => {
     render(<ProfileForm {...shared} mode="create" startStep={2} />);
-    await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).toBe("true"));
-    fireEvent.click(gate(/^next$/i));
+    await waitFor(() => expect(gate(/^save & next$/i).getAttribute("aria-disabled")).toBe("true"));
+    fireEvent.click(gate(/^save & next$/i));
     expect(screen.getByRole("status").textContent).toMatch(/fill /i);
     expect(screen.getByRole("button", { name: /^close$/i })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^skip$/i })).toBeNull();
@@ -81,7 +81,7 @@ describe("create / edit / desk save gates", () => {
 
   it("create Introduction: Next stays grey until a way is confirmed and filled", async () => {
     render(<ProfileForm {...shared} mode="create" startStep={3} />);
-    await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).toBe("true"));
+    await waitFor(() => expect(gate(/^save & next$/i).getAttribute("aria-disabled")).toBe("true"));
     expect(screen.queryByRole("button", { name: /^skip$/i })).toBeNull();
     expect((screen.getByRole("button", { name: /^confirm$/i }) as HTMLButtonElement).disabled).toBe(true);
   });
@@ -95,20 +95,20 @@ describe("create / edit / desk save gates", () => {
     const { container } = render(
       <ProfileForm {...shared} lists={listsWithJobs} mode="create" startStep={4} />,
     );
-    await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).toBe("true"));
+    await waitFor(() => expect(gate(/^save & next$/i).getAttribute("aria-disabled")).toBe("true"));
     const panel = container.querySelector(".wizard-panel.is-current") as HTMLElement;
     const [qual, occ] = [...panel.querySelectorAll(".select-3d")] as HTMLElement[];
     fireEvent.click(within(qual).getByRole("button"));
     fireEvent.click(screen.getByRole("option", { name: /^b\.e\.$/i }));
     fireEvent.click(within(occ).getByRole("button"));
     fireEvent.click(screen.getByRole("option", { name: /^engineer$/i }));
-    await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).not.toBe("true"));
-    expect(gate(/^next$/i)).toHaveProperty("formNoValidate", true);
+    await waitFor(() => expect(gate(/^save & next$/i).getAttribute("aria-disabled")).not.toBe("true"));
+    expect(gate(/^save & next$/i)).toHaveProperty("formNoValidate", true);
   });
 
   it("create Education: Next stays grey, Skip is not offered", async () => {
     render(<ProfileForm {...shared} mode="create" startStep={4} />);
-    await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).toBe("true"));
+    await waitFor(() => expect(gate(/^save & next$/i).getAttribute("aria-disabled")).toBe("true"));
     expect(screen.queryByRole("button", { name: /^skip$/i })).toBeNull();
   });
 
@@ -119,24 +119,24 @@ describe("create / edit / desk save gates", () => {
 
   it("create Faith: Next stays grey, Skip is not offered", async () => {
     render(<ProfileForm {...shared} mode="create" startStep={6} />);
-    await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).toBe("true"));
+    await waitFor(() => expect(gate(/^save & next$/i).getAttribute("aria-disabled")).toBe("true"));
     expect(screen.queryByRole("button", { name: /^skip$/i })).toBeNull();
   });
 
   it("create Faith: Next turns green after religion is picked", async () => {
     const { container } = render(<ProfileForm {...shared} mode="create" startStep={6} />);
-    await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).toBe("true"));
+    await waitFor(() => expect(gate(/^save & next$/i).getAttribute("aria-disabled")).toBe("true"));
     const panel = container.querySelector(".wizard-panel.is-current") as HTMLElement;
     fireEvent.click(within(panel).getAllByRole("button", { name: /select/i })[0]);
     fireEvent.click(screen.getByRole("option", { name: /^hindu$/i }));
-    await waitFor(() => expect(gate(/^next$/i).getAttribute("aria-disabled")).not.toBe("true"));
-    expect(gate(/^next$/i)).toHaveProperty("formNoValidate", true);
+    await waitFor(() => expect(gate(/^save & next$/i).getAttribute("aria-disabled")).not.toBe("true"));
+    expect(gate(/^save & next$/i)).toHaveProperty("formNoValidate", true);
   });
 
-  it("create Partner: last optional page shows Save profile, not Skip", async () => {
+  it("create Partner: last optional page shows Save & Finish, not Skip", async () => {
     render(<ProfileForm {...shared} mode="create" startStep={7} />);
     expect(screen.queryByRole("button", { name: /^skip$/i })).toBeNull();
-    await waitFor(() => expect(screen.getByRole("button", { name: /^save profile$/i })).toHaveProperty("disabled", false));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^save & finish$/i })).toHaveProperty("disabled", false));
   });
 
   it("member edit Personal: Save is visible and stays grey until required fields are filled", async () => {
@@ -150,7 +150,7 @@ describe("create / edit / desk save gates", () => {
       />,
     );
     await waitFor(() => expect(gate(/^save$/i).getAttribute("aria-disabled")).toBe("true"));
-    expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^exit$/i })).toBeTruthy();
   });
 
   it("desk/admin edit uses the same Save gate on Personal", async () => {
@@ -163,7 +163,7 @@ describe("create / edit / desk save gates", () => {
       />,
     );
     await waitFor(() => expect(gate(/^save$/i).getAttribute("aria-disabled")).toBe("true"));
-    expect(screen.queryByRole("link", { name: /^done$/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^exit$/i })).toBeNull();
   });
 
   it("desk edit Partner (all optional): Save turns on after a change", async () => {

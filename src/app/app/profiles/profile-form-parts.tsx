@@ -233,10 +233,10 @@ export function WizardStepBar({
             {pending
               ? "Please wait"
               : optional
-                ? "Nothing on this page is required — Skip or Next"
+                ? "Nothing on this page is required. Skip or Save & Next"
                 : ready
                   ? "Required fields are filled"
-                  : nextHint || "Fill every * field before Next turns green"}
+                  : nextHint || "Fill every * field before Save & Next turns green"}
           </small>
         </span>
         {step < total ? (
@@ -261,7 +261,7 @@ export function WizardStepBar({
                   event.preventDefault();
                 }}
               >
-                {pending ? "Saving…" : "Next"}
+                {pending ? "Saving…" : "Save & Next"}
               </button>
             </GateStayTip>
           </span>

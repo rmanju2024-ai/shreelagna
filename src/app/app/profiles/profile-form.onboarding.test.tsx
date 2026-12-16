@@ -89,7 +89,7 @@ describe("profile onboarding", { timeout: 20_000 }, () => {
     );
     expect(container.querySelector('[name="family_consent"]')).toBeNull();
     expect(screen.getByText("Partner preference", { selector: ".form-3d-title" })).toBeTruthy();
-    expect(screen.getByText("Save profile", { selector: "button" })).toBeTruthy();
+    expect(screen.getByText("Save & Finish", { selector: "button" })).toBeTruthy();
   });
 
   it("preserves previously saved Kundali fields on the open faith panel", () => {

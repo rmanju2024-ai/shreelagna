@@ -1646,7 +1646,7 @@ export function ProfileForm({
           ) : null}
           {cancelHref ? (
             <Link href={cancelHref} replace className={`${btnHeroGhost} form-3d-cancel`}>
-              {mode === "edit" && !editDirty ? "Done" : "Cancel"}
+              {mode === "edit" && !editDirty ? "Exit" : "Cancel"}
             </Link>
           ) : null}
           {wizard ? (
@@ -1658,17 +1658,17 @@ export function ProfileForm({
             <p className="form-3d-hint">Fill every * field on this page, then Save turns green.</p>
           ) : null}
           {wizard && wizardStep === lastWizardStep && !stepReady && !stepOptional ? (
-            <p className="form-3d-hint">Fill every * field on this page, then Save profile turns green.</p>
+            <p className="form-3d-hint">Fill every * field on this page, then Save & Finish turns green.</p>
           ) : null}
           <SaveButton
-            label={wizard ? "Save profile" : mode === "edit" ? "Save" : undefined}
+            label={wizard ? "Save & Finish" : mode === "edit" ? "Save" : undefined}
             enabled={
               (wizard && wizardStep === lastWizardStep && (stepReady || stepOptional)) ||
               (mode === "edit" && editDirty && (stepReady || stepOptional))
             }
             reason={
               mode === "edit" && !editDirty
-                ? "Nothing changed. Tap Done to leave."
+                ? "Nothing changed. Tap Exit to leave."
                 : stepReason || "Fill the empty * field."
             }
           />

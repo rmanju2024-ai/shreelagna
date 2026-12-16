@@ -114,7 +114,7 @@ describe("profile form surface — create / edit look the same", () => {
         cancelHref="/app/profiles/p1"
       />,
     );
-    expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^exit$/i })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^save$/i }).getAttribute("aria-disabled")).toBe("true");
 
     const blood = container.querySelector('select[name="blood_group"]')?.closest(".select-3d");
@@ -154,7 +154,7 @@ describe("profile form surface — create / edit look the same", () => {
       />,
     );
     expect(screen.getByRole("button", { name: /^save$/i }).getAttribute("aria-disabled")).toBe("true");
-    expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^exit$/i })).toBeTruthy();
   });
 
   it("unhappy: no field change keeps Done as leave link (nothing to save)", () => {
@@ -167,7 +167,7 @@ describe("profile form surface — create / edit look the same", () => {
         cancelHref="/app/profiles/p1"
       />,
     );
-    expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^exit$/i })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^save$/i }).getAttribute("aria-disabled")).toBe("true");
   });
 
@@ -183,7 +183,7 @@ describe("profile form surface — create / edit look the same", () => {
         saved
       />,
     );
-    expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^exit$/i })).toBeTruthy();
 
     const blood = container.querySelector('select[name="blood_group"]')?.closest(".select-3d");
     fireEvent.click(within(blood as HTMLElement).getByRole("button"));
@@ -210,7 +210,7 @@ describe("profile form surface — create / edit look the same", () => {
         cancelHref="/app/profiles/p1"
       />,
     );
-    expect(screen.getByRole("link", { name: /^done$/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /^exit$/i })).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: /choose/i })[0]);
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByText(/^never married$/i));
