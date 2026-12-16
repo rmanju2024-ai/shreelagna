@@ -460,9 +460,7 @@ export function BrowseClient({
     scrollDiscoverTop();
   }, [resultsKey]);
 
-  // Re-applying identical filters keeps the same results, so show them right away.
-  function onFilterApplied(href: string) {
-    if (typeof window === "undefined" || href !== `${window.location.pathname}${window.location.search}`) return;
+  function onFilterApplied() {
     setFilterOpen(false);
     requestAnimationFrame(scrollDiscoverTop);
   }
