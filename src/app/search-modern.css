@@ -4658,3 +4658,5 @@ button.pv-lightbox-close {
 }
 .sx-filter-sheet .sx-filter-actions { position: sticky; bottom: -1.4rem; z-index: 3; margin: 1.2rem -0.5rem -0.6rem; padding: 0.8rem 0.5rem calc(0.8rem + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--surface, #fff) 80%, transparent); }
 @media (max-width: 640px) { .sx-filter-modal { padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom)); } .sx-filter-sheet { max-height: 94dvh; } .sx-filter-sheet .sx-filter-actions { bottom: -1.1rem; } }
+.select-3d-scrim.select-3d-scrim { z-index: 14590; }
+.select-3d-menu.select-3d-menu { z-index: 14600; }
