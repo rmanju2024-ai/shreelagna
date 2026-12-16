@@ -1,6 +1,6 @@
 import { citiesWithinKm, kmApart, nearbyLabel, sameCommunity } from "@/lib/geo/city-distance";
 import {
-  browseRank, compareSmartEvidence, emptyBrowseBuckets, smartPreferenceMatch, type BrowseScoreRow, type BrowseView,
+  browseRank, compareSmartEvidence, emptyBrowseBuckets, meetsCorePreferences, smartPreferenceMatch, type BrowseScoreRow, type BrowseView,
 } from "@/lib/match/browse-match";
 import { activityTier, compareBrowsePriority, incomeRank, isSubscribedRow, UNKNOWN_NEARBY_KM } from "@/lib/match/browse-priority";
 import {
@@ -97,6 +97,7 @@ function rankDiscoverRows({
     const community = browseName(row.communities);
     const theirSelf = self(row);
     const smart = smartPreferenceMatch(mine, row, mySelf, theirSelf);
+    const fitsCore = meetsCorePreferences(mine, theirSelf);
     let included = false;
     for (const key of rankedViews) {
       let score: string | null = null;
@@ -104,6 +105,8 @@ function rankDiscoverRows({
       if (key === "smart" && smart.pass) {
         score = smart.label;
         evidence.set(row.id, smart);
+      } else if (!fitsCore) {
+        continue;
       } else if (key === "kundali") {
         const rank = canCompareKundali ? browseRank("kundali", mine, row, mySelf, theirSelf) : null;
         const fresh = isNewProfile(row.created_at, now);

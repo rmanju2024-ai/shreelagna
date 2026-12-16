@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { browseRank, compareSmartEvidence, parseBrowseView, preferenceEvidence, smartPreferenceMatch } from "./browse-match";
+import { browseRank, compareSmartEvidence, meetsCorePreferences, parseBrowseView, preferenceEvidence, smartPreferenceMatch } from "./browse-match";
 import type { MatchSelf } from "@/lib/profile/match-compare";
 
 const me: MatchSelf = {
@@ -113,5 +113,13 @@ describe("browse match views", () => {
     const chart = { ...kundali, birth_time: undefined };
     expect(browseRank("kundali", kundali, { ...chart, has_birth_time: true }, me, them).pass).toBe(true);
     expect(browseRank("kundali", kundali, { ...chart, has_birth_time: false }, me, them).score).toBeNull();
+  });
+
+  it("requires age, marital status and mother tongue to fit the owner for Kundali, Nearby and Community", () => {
+    expect(meetsCorePreferences(myPrefs, them)).toBe(true);
+    expect(meetsCorePreferences(myPrefs, { ...them, ageYears: 50 })).toBe(false);
+    expect(meetsCorePreferences(myPrefs, { ...them, maritalStatus: "divorced" })).toBe(false);
+    expect(meetsCorePreferences({ ...myPrefs, pref_tongues: ["Kannada"] }, { ...them, motherTongue: "Tamil" })).toBe(false);
+    expect(meetsCorePreferences({}, { ...them, ageYears: 50 })).toBe(true);
   });
 });

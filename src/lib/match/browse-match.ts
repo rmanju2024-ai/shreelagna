@@ -88,17 +88,40 @@ export function preferenceEvidence(
     if (min != null && max != null && min <= max) add(rangeFits(actual, min, max) === true, label);
   }
   for (const [key, any, primary, legacy] of FACETS) {
-    const saved = asStringList(owner[primary]);
-    const previous = legacy && !saved.length ? asStringList(owner[legacy]) : [];
-    const values = saved.length ? saved : previous.length ? previous : legacyBag[primary] ?? [];
-    if (!values.length || values.some((value) =>
-      ["any", any, key === "employedIn" ? "Any employment" : any].some((option) =>
-        value.localeCompare(option, "en", { sensitivity: "base" }) === 0,
-      )
-    )) continue;
-    add(listedFits(details[key], values, any), FACET_LABELS[key]);
+    const values = restrictedValues(owner, key, any, primary, legacy, legacyBag);
+    if (values) add(listedFits(details[key], values, any), FACET_LABELS[key]);
   }
   return score;
+}
+
+/** The owner's saved choices for a facet, or null when unset or "any". */
+function restrictedValues(
+  owner: Record<string, unknown>, key: string, any: string, primary: string, legacy: string | undefined,
+  legacyBag: Record<string, string[]>,
+): string[] | null {
+  const saved = asStringList(owner[primary]);
+  const previous = legacy && !saved.length ? asStringList(owner[legacy]) : [];
+  const values = saved.length ? saved : previous.length ? previous : legacyBag[primary] ?? [];
+  if (!values.length || values.some((value) =>
+    ["any", any, key === "employedIn" ? "Any employment" : any].some((option) =>
+      value.localeCompare(option, "en", { sensitivity: "base" }) === 0,
+    )
+  )) return null;
+  return values;
+}
+
+/** Kundali, Nearby and Same community only list people who fit the owner's age, marital status and mother tongue. */
+export function meetsCorePreferences(owner: Record<string, unknown>, details: MatchSelf): boolean {
+  const min = rangeBound(owner.pref_age_min);
+  const max = rangeBound(owner.pref_age_max);
+  if (min != null && max != null && min <= max && rangeFits(details.ageYears, min, max) !== true) return false;
+  const legacyBag = unpackHopeBag(owner.pref_community_mode);
+  for (const [key, any, primary, legacy] of FACETS) {
+    if (key !== "maritalStatus" && key !== "motherTongue") continue;
+    const values = restrictedValues(owner, key, any, primary, legacy, legacyBag);
+    if (values && !listedFits(details[key], values, any)) return false;
+  }
+  return true;
 }
 
 function qualifies(score: PreferenceEvidence): boolean {
