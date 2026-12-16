@@ -123,12 +123,16 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
   const move = (href: string | null) => href && startTransition(() => router.replace(href, { scroll: false }));
   return createPortal(
     <div className={hint ? "pv-swipe-layer is-hint" : "pv-swipe-layer"} role="group" aria-label="Browse profiles">
-      <button type="button" className="pv-swipe-arrow is-prev" disabled={!near.prev} aria-label="Previous profile" onClick={() => move(near.prev)}>
-        ‹
-      </button>
-      <button type="button" className="pv-swipe-arrow is-next" disabled={!near.next} aria-label="Next profile" onClick={() => move(near.next)}>
-        ›
-      </button>
+      {near.prev ? (
+        <button type="button" className="pv-swipe-arrow is-prev" aria-label="Previous profile" onClick={() => move(near.prev)}>
+          ‹
+        </button>
+      ) : null}
+      {near.next ? (
+        <button type="button" className="pv-swipe-arrow is-next" aria-label="Next profile" onClick={() => move(near.next)}>
+          ›
+        </button>
+      ) : null}
       {near.warm.slice(0, deepFor === profileId ? undefined : 3).map((href) => (
         <Link key={href} href={href} prefetch replace scroll={false} tabIndex={-1} aria-hidden className="pv-swipe-preload">
           .
