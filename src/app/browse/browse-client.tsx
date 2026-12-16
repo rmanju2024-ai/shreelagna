@@ -28,7 +28,6 @@ import {
   DISCOVER_EXACT_MAX_ROWS,
   DISCOVER_FEED_LIMIT,
   DISCOVER_PAGE_SIZE,
-  DISCOVER_VIEW_ALL_CAP,
   type DiscoverFeedInfo,
   type DiscoverPageInfo,
 } from "@/lib/match/browse-query";

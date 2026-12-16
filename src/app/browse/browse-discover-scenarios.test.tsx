@@ -15,7 +15,6 @@ import type { BrowseScoreRow } from "@/lib/match/browse-match";
 import { canBrowseDiscover, canSearchFamilies, canViewProfile } from "@/lib/profile/visibility";
 import { browseSectionHref, browseSectionHrefWithSearch, discoverResultsReturnHref } from "@/lib/ui/dismiss";
 import { BackLink } from "@/components/back-link";
-import { DISCOVER_VIEW_ALL_CAP } from "@/lib/match/browse-query";
 import { browseFilterSummary, discoverFiltersPayload as filtersPayload } from "@/lib/match/browse-filters";
 
 const routerMocks = vi.hoisted(() => ({

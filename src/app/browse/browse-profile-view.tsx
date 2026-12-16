@@ -1,8 +1,7 @@
 import { ProfileRedesign, type ProfileData } from "@/app/browse/profile-redesign";
 import { ProfileViewBeacon } from "@/app/browse/profile-view-beacon";
 import { discoverResultsReturnHref, isStaffProfilePreview, profileLeaveTarget, profileOpenHref, withDiscoverResultsReturn } from "@/lib/ui/dismiss";
-import { profileViewedCopy } from "@/lib/match/alert-copy";
-import { contactMayRelease, parseContactReleaseMode, shouldDeliverProfileViewAlert } from "@/lib/match/profile-settings";
+import { contactMayRelease, parseContactReleaseMode } from "@/lib/match/profile-settings";
 import { displayFirstName, profileCreatorInfo } from "@/lib/profile/options";
 import { parentSentence } from "@/lib/profile/parent-line";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
