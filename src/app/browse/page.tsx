@@ -15,7 +15,7 @@ import { loadFaithCatalog } from "@/lib/profile/load-form-lists";
 import { formatHeightImperial } from "@/lib/profile/match-compare";
 import { displayFirstName, profileKindLabel } from "@/lib/profile/options";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
-import { canBrowseDiscover, listingLockAccessCopy, listingLockKind, oppositeType } from "@/lib/profile/visibility";
+import { canBrowseDiscover, listingLockAccessCopy, listingLockKind, matchingToolsLocked, oppositeType } from "@/lib/profile/visibility";
 import { syncSingleActiveProfile, workingProfileId } from "@/lib/profile/working-profile";
 import { profileOpenHref } from "@/lib/ui/dismiss";
 import { Suspense } from "react";
@@ -193,7 +193,7 @@ async function BrowseFeed({
     }
   }
 
-  const ownerGate = mine ? ownerGateLine({
+  const ownerGate = mine && !matchingToolsLocked(typeof mine.status === "string" ? mine.status : null) ? ownerGateLine({
     mobile: !mine.phone_otp_verified_at,
     details: mine.is_complete !== true,
     held: mine.status === "on_hold",
