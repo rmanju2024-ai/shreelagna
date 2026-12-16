@@ -4680,7 +4680,8 @@ button.pv-lightbox-close {
 }
 .pv-swipe-arrow.is-prev { left: max(0.35rem, env(safe-area-inset-left)); }
 .pv-swipe-arrow.is-next { right: max(0.35rem, env(safe-area-inset-right)); }
-.pv-swipe-arrow:disabled { opacity: 0.3; cursor: default; }
+.pv-swipe-arrow { color: #fff8e7; font-weight: 800; border: 2px solid #fff8e7; background: linear-gradient(180deg, #c45258, #6f1d1b); box-shadow: 0 4px 0 #4a1210, 0 10px 22px -6px rgb(0 0 0 / 60%); }
+.pv-swipe-arrow:disabled { opacity: 0.35; cursor: default; }
 .pv-swipe-arrow:active:not(:disabled) { transform: translateY(-50%) scale(0.94); }
 .pv-swipe-count {
   position: absolute; left: 50%; bottom: max(0.8rem, env(safe-area-inset-bottom)); transform: translateX(-50%);
@@ -4690,8 +4691,10 @@ button.pv-lightbox-close {
 .pv-swipe-layer.is-loading .pv-swipe-arrow { opacity: 0.55; }
 .pv-shell, .portrait-peek-modal { touch-action: pan-y pinch-zoom; }
 @media (max-width: 640px) {
-  .pv-swipe-arrow { width: 2.9rem; height: 2.9rem; font-size: 2.1rem; opacity: 0.88; }
+  .pv-swipe-arrow { width: 3.3rem; height: 3.3rem; font-size: 2.6rem; }
 }/* Corner tag variants: Featured (gold), New (green), Kundali (maroon) */
 .sx-featured.is-new { color: #fff; background: linear-gradient(180deg, #4fae7a, #1f7a4d); box-shadow: 0 6px 12px -8px rgb(20 90 50 / 70%); }
 .sx-featured.is-kundali { color: #fff8e7; text-transform: none; background: linear-gradient(180deg, #c45258, #6f1d1b); box-shadow: 0 6px 12px -8px rgb(111 29 27 / 70%); }
 .pv-swipe-preload { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+.pv-lightbox-nav.pv-lightbox-nav { width: 3.2rem; height: 3.2rem; margin-top: -1.6rem; font-size: 2.2rem; line-height: 1; padding: 0 0 0.2rem; color: #fff8e7; border: 2px solid #fff8e7; background: linear-gradient(180deg, #c45258, #6f1d1b); box-shadow: 0 3px 0 #4a1210, 0 8px 18px -4px rgb(0 0 0 / 65%); touch-action: manipulation; z-index: 5; }
+.pv-lightbox-nav:active { transform: scale(0.94); }
