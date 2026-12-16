@@ -115,7 +115,7 @@ describe("Discover feed", () => {
   it("shows categories as tabs and lists the active tab only", () => {
     show();
     expect(screen.getByRole("tablist", { name: "Match categories" })).toBeTruthy();
-    for (const label of ["Smart picks", "Kundali match", "Nearby", "Same community", "Advanced filter"]) {
+    for (const label of ["Smart picks", "Kundali match", "Nearby", "Same community"]) {
       expect(screen.getByRole("tab", { name: new RegExp(label, "i") })).toBeTruthy();
     }
     expect(screen.getByRole("tab", { name: /smart picks/i }).getAttribute("aria-selected")).toBe("true");
@@ -162,11 +162,11 @@ describe("Discover feed", () => {
     const { catalog, rows } = makeProfiles(3, "c");
     show({ catalog, lists: { ...emptyLists(), smart: rows }, religions: ["Hindu"], communities: ["Iyer"] });
     expect(screen.queryByRole("button", { name: /^apply$/i })).toBeNull();
-    fireEvent.click(screen.getByRole("tab", { name: /advanced filter/i }));
-    expect(screen.getByRole("tab", { name: /advanced filter/i }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByRole("tab", { name: /advanced filter/i })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^filter$/i }));
+    expect(screen.getByRole("dialog", { name: /advanced filter/i })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^apply$/i })).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: /smart picks/i }));
-    expect(screen.getByRole("tab", { name: /smart picks/i }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: /close filter/i }));
     expect(screen.queryByRole("button", { name: /^apply$/i })).toBeNull();
     expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
   });

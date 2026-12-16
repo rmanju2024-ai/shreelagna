@@ -90,7 +90,7 @@ describe("Discover happy path", () => {
     show();
     expect(screen.getByRole("heading", { level: 1, name: /Find your Groom/i })).toBeTruthy();
     expect(screen.getByRole("tablist", { name: "Match categories" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: /advanced filter/i }).tagName).toBe("BUTTON");
+    expect(screen.getByRole("button", { name: /^filter$/i }).tagName).toBe("BUTTON");
     expect(screen.getByRole("navigation", { name: "Your Discover journey" })).toBeTruthy();
   });
 
@@ -109,7 +109,7 @@ describe("Discover happy path", () => {
     vi.stubGlobal("location", { ...window.location, assign });
     const { catalog, rows } = makeProfiles(2);
     show({ catalog, lists: { ...emptyLists(), smart: rows }, religions: ["Hindu"], communities: ["Iyer"] });
-    fireEvent.click(screen.getByRole("tab", { name: /advanced filter/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^filter$/i }));
     expect(screen.getByRole("button", { name: /^apply$/i })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /smart picks/i }));
     expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
@@ -173,7 +173,7 @@ describe("Discover happy path", () => {
       feedInfo: { sampled: 20, counts: { smart: 11, kundali: 0, nearby: 1, community: 3 } },
     });
     expect(screen.getByRole("tab", { name: /smart picks/i }).textContent).toMatch(/11/);
-    fireEvent.click(screen.getByRole("tab", { name: /advanced filter/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^filter$/i }));
     expect(screen.getByRole("button", { name: /^apply$/i })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /smart picks/i }).textContent).toMatch(/11/);
     expect(screen.getByRole("tab", { name: /nearby/i }).textContent).toMatch(/1/);
@@ -210,18 +210,6 @@ describe("Discover happy path", () => {
     });
     expect(screen.getByText(/^25–32 yrs, Bengaluru$/i)).toBeTruthy();
     expect(screen.getByText(/no one matches these filters/i)).toBeTruthy();
-  });
-
-  it("ranked View all explains the 300-profile scan cap", () => {
-    const { catalog, rows } = makeProfiles(3);
-    show({
-      catalog,
-      lists: { ...emptyLists(), smart: rows },
-      initialView: "smart",
-      fullResults: true,
-      serverResults: { page: 1, pageSize: 10, total: 3 },
-    });
-    expect(screen.getByText(new RegExp(`up to ${DISCOVER_VIEW_ALL_CAP}`))).toBeTruthy();
   });
 
   it("filter Apply stays on Discover with view=custom", () => {
@@ -424,7 +412,7 @@ describe("Discover responsive surfaces", () => {
     expect(window.innerWidth).toBe(width);
     expect(window.innerHeight).toBe(height);
     expect(screen.getByRole("tablist", { name: "Match categories" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: /advanced filter/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^filter$/i })).toBeTruthy();
     expect(within(container).getAllByRole("link", { name: /name \d/i }).length).toBeGreaterThan(0);
   });
 

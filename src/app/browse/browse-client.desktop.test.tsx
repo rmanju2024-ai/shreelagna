@@ -68,8 +68,7 @@ describe("laptop Discover browsing", () => {
     show();
     expect(screen.getByRole("heading", { level: 1, name: "Find your Bride" })).toBeTruthy();
     expect(screen.getByRole("tablist", { name: "Match categories" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: /advanced filter/i }).tagName).toBe("BUTTON");
-    expect(screen.getByText("Advanced filter")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^filter$/i }).tagName).toBe("BUTTON");
     expect(screen.getByRole("navigation", { name: "Your Discover journey" })).toBeTruthy();
     const shortlist = screen.getByRole("link", { name: /shortlist — saved to revisit/i });
     const blocklist = screen.getByRole("link", { name: /blocklist — hidden from discover/i });
@@ -141,7 +140,7 @@ describe("laptop Discover browsing", () => {
     expect(screen.getByRole("tablist", { name: "Match categories" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /smart picks/i }).getAttribute("aria-selected")).toBe("true");
     expect(screen.queryByRole("link", { name: /preview/i })).toBeNull();
-    expect(screen.getByRole("tab", { name: /advanced filter/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^filter$/i })).toBeTruthy();
     expect(screen.getByText("Page 1 of 2")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Next$/i }));
     expect(screen.getByRole("link", { name: /name 10/i })).toBeTruthy();

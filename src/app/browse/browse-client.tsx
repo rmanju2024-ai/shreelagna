@@ -164,8 +164,8 @@ function DiscoverLaneEmpty({
 function DiscoverAllNudge({ label, href }: { label: string; href: string }) {
   return (
     <div className="sx-discover-actions">
-      <Link className="sx-view-all" href={href} prefetch scroll={false}>
-        That’s all in {label}. Browse all profiles <span aria-hidden>→</span>
+      <Link className="sx-view-all is-3d" href={href} prefetch scroll={false} title={`End of ${label}`}>
+        All profiles <span aria-hidden>→</span>
       </Link>
     </div>
   );
@@ -496,11 +496,10 @@ export function BrowseClient({
     : undefined;
   const feedGate = viewNotes?.[activeFeed.id];
   const feedMore = feedHasMore(feedNotes, feedTotal, feedGate);
-  const filterSelected = filterOpen;
   const customResults = fullResults && currentView.id === "custom";
   const filtersOn = browseFiltersActive(initialFilters);
-  const allOn = !filterOpen && customResults && !filtersOn;
-  const filterTabOn = filterOpen || (customResults && filtersOn);
+  const allOn = customResults;
+  const filterTabOn = false;
   const allHref = discoverResultsHref("custom");
   const rescue = { allHref, clearHref: customResults && filtersOn ? allHref : undefined };
   const showFilterPanel = filterOpen;
@@ -511,17 +510,16 @@ export function BrowseClient({
   const rangeStart = (currentPage - 1) * pageSize + 1;
   const rangeLabel = `Showing ${rangeStart}–${rangeStart + shown.length - 1} of ${
     profilesLabel(softResults || currentPage >= pages ? resultCount : currentPage * pageSize, !countIsExact)}`;
-  const panelId = filterSelected ? "filter" : fullResults ? activeResultsView.id : activeFeed.id;
-  const panelTone = filterSelected ? "filter" : panelId;
+  const panelId = fullResults ? activeResultsView.id : activeFeed.id;
+  const panelTone = panelId;
   const panelLead = (() => {
-    if (showFilterPanel) return viewMeta("custom").hint;
     if (customResults) {
       return filtersOn ? browseFilterSummary(initialFilters) : "Everyone eligible";
     }
     if (fullResults) return activeResultsView.hint;
     return activeFeed.hint;
   })();
-  const showEditFilters = !showFilterPanel;
+  const showEditFilters = true;
 
   const router = useRouter();
   const [, startNav] = useTransition();
@@ -570,7 +568,6 @@ export function BrowseClient({
 
   function openFilterTab() {
     setFilterOpen(true);
-    setFeedTab("custom");
     if (typeof window !== "undefined" && !fullResults) {
       window.history.replaceState(window.history.state, "", discoverFilterFeedHref());
     }
@@ -675,24 +672,6 @@ export function BrowseClient({
                         <b>All profiles</b>
                       </span>
                     </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      id="discover-tab-filter"
-                      data-tab-id="discover-tab-filter"
-                      aria-selected={filterTabOn}
-                      aria-controls="discover-panel-filter"
-                      aria-label={`Advanced filter. ${viewMeta("custom").hint}`}
-                      tabIndex={filterTabOn ? 0 : -1}
-                      className={`sx-tab is-3d sx-tab-filter is-filter${filterTabOn ? " is-on" : ""}`}
-                      data-tone="filter"
-                      onClick={openFilterTab}
-                    >
-                      <span className="sx-tab-glow" aria-hidden />
-                      <span className="sx-tab-copy">
-                        <b>Advanced filter</b>
-                      </span>
-                    </button>
                   </CategoryTabStrip>
                 </div>
                 <div className={`discover-lane-lead-row is-${panelTone}`} data-tone={panelTone}>
@@ -708,13 +687,9 @@ export function BrowseClient({
               </div>
 
               {showFilterPanel ? (
-                <div
-                  className="sx-discover-panel"
-                  role="tabpanel"
-                  id="discover-panel-filter"
-                  aria-labelledby="discover-tab-filter"
-                  aria-describedby="discover-context-filter"
-                >
+                <div className="sx-filter-modal" role="dialog" aria-modal="true" aria-label="Advanced filter" onClick={(event) => { if (event.target === event.currentTarget) setFilterOpen(false); }}>
+                  <div className="sx-filter-sheet">
+                    <button type="button" className="sx-filter-close" aria-label="Close filter" onClick={() => setFilterOpen(false)}>×</button>
                   <BrowseFilterDesk
                     key={filterHref(initialFilters)}
                     discover
@@ -725,8 +700,10 @@ export function BrowseClient({
                     fromProfile={fromProfile}
                     onApplied={onFilterApplied}
                   />
+                  </div>
                 </div>
-              ) : (
+              ) : null}
+              {(
                 <div
                   key={panelId}
                   className="sx-discover-panel"
@@ -738,11 +715,6 @@ export function BrowseClient({
                 >
                   {fullResults ? (
                     <>
-                      {activeResultsView.id !== "custom" && !viewNotes?.[activeResultsView.id] ? (
-                        <p className="sx-note">
-                          Ranked from the newest eligible profiles (up to {DISCOVER_VIEW_ALL_CAP}).
-                        </p>
-                      ) : null}
                       {viewNotes?.[activeResultsView.id] && shown.length ? (
                         <p className="sx-note">{viewNotes[activeResultsView.id]}</p>
                       ) : null}
