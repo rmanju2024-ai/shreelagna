@@ -12,6 +12,7 @@ import {
   isProfileEditSection,
   portraitTabForSection,
   PROFILE_SECTION_NAV,
+  nextEditTab,
   type ProfileEditTarget,
 } from "@/lib/profile/sections";
 import { btnHero, btnHeroGhost } from "@/lib/ui/classes";
@@ -68,6 +69,8 @@ export async function ProfileEditScreen({
   const albumPhotos = jsonPlain(photos ?? []);
   const watermark = watermarkLine(displayFirstName(headingName));
   const current = section && EDIT_TABS.some((tab) => tab.id === section) ? section : "album";
+  const followTab = nextEditTab(current);
+  const nextTabHref = followTab ? tabHref(followTab) : undefined;
   const formSection = isProfileEditSection(current) && current !== "about" ? current : undefined;
   const needLists = Boolean(formSection);
   let religions: { id: string; name: string }[] = [];
@@ -156,11 +159,13 @@ export async function ProfileEditScreen({
             </div>
             <div className="form-3d-actions mt-6">
               <Link href={cancelHref} replace className={`${btnHeroGhost} form-3d-cancel`}>
-                Cancel
+                Exit
               </Link>
-              <Link href={cancelHref} replace className={`${btnHero} form-3d-save`}>
-                Done
-              </Link>
+              {nextTabHref ? (
+                <Link href={nextTabHref} replace className={`${btnHero} form-3d-save`}>
+                  Next
+                </Link>
+              ) : null}
             </div>
           </section>
         ) : null}
@@ -177,6 +182,7 @@ export async function ProfileEditScreen({
             audio={audio}
             self={profile.creator_relationship === "self"}
             cancelHref={cancelHref}
+            nextTabHref={nextTabHref}
             watermark={watermark}
           />
         ) : null}
@@ -188,6 +194,7 @@ export async function ProfileEditScreen({
             section={formSection}
             cancelHref={cancelHref}
             nextHref={nextHref}
+            nextTabHref={nextTabHref}
             omitAbout
             allowMobileOtp={profile.created_by === me.id}
             values={formValues}

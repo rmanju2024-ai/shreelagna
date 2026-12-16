@@ -20,6 +20,7 @@ export function IntroductionEditor({
   audio,
   self,
   cancelHref,
+  nextTabHref,
   watermark,
 }: {
   profileId: string;
@@ -32,6 +33,7 @@ export function IntroductionEditor({
   audio: Clip | null;
   self: boolean;
   cancelHref?: string;
+  nextTabHref?: string;
   watermark?: string;
 }) {
   const [gate, setGate] = useState<IntroGate>({
@@ -117,6 +119,11 @@ export function IntroductionEditor({
         >
           {saving ? "Saving…" : "Save"}
         </button>
+        {nextTabHref ? (
+          <Link href={nextTabHref} replace className={`${btnHero} form-3d-save`}>
+            Next
+          </Link>
+        ) : null}
       </div>
     </section>
   );

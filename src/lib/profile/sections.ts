@@ -25,6 +25,12 @@ export const PROFILE_SECTION_NAV = [
 
 export type ProfileNavId = (typeof PROFILE_SECTION_NAV)[number]["id"];
 
+/** The tab after `current` in edit order, or null on the last one. */
+export function nextEditTab(current: string): ProfileNavId | null {
+  const at = PROFILE_SECTION_NAV.findIndex((tab) => tab.id === current);
+  return at >= 0 ? (PROFILE_SECTION_NAV[at + 1]?.id ?? null) : null;
+}
+
 const CREATE_STEP_HINTS: Record<ProfileNavId, string> = {
   album: "Album of up to two photos — a face photo is required before the next page",
   personal: "Who, identity and contact",

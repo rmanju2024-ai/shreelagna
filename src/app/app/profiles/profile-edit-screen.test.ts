@@ -29,8 +29,8 @@ describe("amend profile tabs", () => {
 
   it("keeps Save and Cancel on album and form chapters", () => {
     expect(screen).toContain("BackToMyProfile");
-    expect(screen).toContain("Cancel");
-    expect(screen).toMatch(/\n\s+Done\r?\n/);
+    expect(screen).toContain("Exit");
+    expect(screen).toContain("nextTabHref");
     expect(screen).toContain("cancelHref");
     expect(screen).toContain("section={formSection}");
     // Section tabs replace history so Close is not a stack of Personal → About → …

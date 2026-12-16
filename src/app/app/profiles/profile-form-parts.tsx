@@ -170,10 +170,14 @@ export function SaveButton({
   label = "Save",
   enabled = true,
   reason = null,
+  intent,
+  ghost = false,
 }: {
   label?: string;
   enabled?: boolean;
   reason?: string | null;
+  intent?: string;
+  ghost?: boolean;
 }) {
   const { pending } = useFormStatus();
   const blocked = !enabled && !pending;
@@ -181,8 +185,10 @@ export function SaveButton({
     <GateStayTip reason={blocked ? reason : null}>
       <button
         type={enabled ? "submit" : "button"}
+        name={intent ? "save_intent" : undefined}
+        value={intent}
         formNoValidate
-        className={`${enabled ? btnHero : btnHeroGhost} form-3d-save`}
+        className={`${enabled && !ghost ? btnHero : btnHeroGhost} form-3d-save`}
         disabled={pending}
         aria-disabled={!enabled}
       >

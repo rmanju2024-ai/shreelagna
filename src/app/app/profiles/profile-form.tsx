@@ -33,6 +33,7 @@ import { Select3d } from "@/components/select3d";
 import { btnHero, btnHeroGhost, inputClass } from "@/lib/ui/classes";
 import {
   clampWizardStep,
+  nextEditTab,
   PROFILE_CREATE_STEPS,
   PROFILE_WIZARD_STEP_COUNT,
   type ProfileEditSection,
@@ -73,6 +74,7 @@ export function ProfileForm({
   loginEmail,
   cancelHref,
   nextHref,
+  nextTabHref,
   omitAbout = false,
   allowMobileOtp = true,
   another = false,
@@ -99,6 +101,8 @@ export function ProfileForm({
   audio?: { id: string; kind: string; storage_path: string } | null;
   cancelHref?: string;
   nextHref?: string;
+  /** Edit mode: link to the following tab, so a member can move on without using the tab bar. */
+  nextTabHref?: string;
   omitAbout?: boolean;
   allowMobileOtp?: boolean;
   another?: boolean;
@@ -384,6 +388,9 @@ export function ProfileForm({
       {nextHref ? <input type="hidden" name="next" value={nextHref} /> : null}
       {values?.member_code ? <input type="hidden" name="member_code" value={values.member_code} /> : null}
       {activeSection ? <input type="hidden" name="section" value={activeSection} /> : null}
+      {mode === "edit" && nextTabHref && activeSection && nextEditTab(activeSection) ? (
+        <input type="hidden" name="next_section" value={nextEditTab(activeSection) ?? ""} />
+      ) : null}
       {values?.member_code ? (
         <p className="atelier-seal">
           Profile <strong>{values.member_code}</strong>
@@ -1660,7 +1667,22 @@ export function ProfileForm({
           {wizard && wizardStep === lastWizardStep && !stepReady && !stepOptional ? (
             <p className="form-3d-hint">Fill every * field on this page, then Save & Finish turns green.</p>
           ) : null}
+          {mode === "edit" && nextTabHref ? (
+            editDirty ? (
+              <SaveButton
+                label="Save & Next"
+                intent="next"
+                enabled={stepReady || stepOptional}
+                reason={stepReason || "Fill the empty * field."}
+              />
+            ) : (
+              <Link href={nextTabHref} replace className={`${btnHero} form-3d-save`}>
+                Next
+              </Link>
+            )
+          ) : null}
           <SaveButton
+            ghost={mode === "edit" && Boolean(nextTabHref)}
             label={wizard ? "Save & Finish" : mode === "edit" ? "Save" : undefined}
             enabled={
               (wizard && wizardStep === lastWizardStep && (stepReady || stepOptional)) ||

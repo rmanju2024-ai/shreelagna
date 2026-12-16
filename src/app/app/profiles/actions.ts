@@ -35,6 +35,7 @@ import { parseProfileForm } from "@/lib/validation/profile";
 import {
   clampWizardStep,
   isProfileEditSection,
+  isProfileEditTarget,
   pickSectionRecord,
   SECTION_FORM_KEYS,
 } from "@/lib/profile/sections";
@@ -630,13 +631,15 @@ export async function saveProfile(formData: FormData) {
     revalidatePath("/desk/profiles");
     revalidatePath("/desk/people");
   }
+  const gotoRaw = String(formData.get("next_section") ?? "");
+  const landOn = section && saveIntent === "next" && isProfileEditTarget(gotoRaw) ? gotoRaw : section;
   const desk = profileId
-    ? deskPeopleEditReturn(formData, profileId, { saved: "1", section, error: undefined })
+    ? deskPeopleEditReturn(formData, profileId, { saved: "1", section: landOn, error: undefined })
     : null;
   if (desk) redirect(desk);
-  // Create / full save: open My Profile view. Section edits stay on the edit chapter.
-  if (section) {
-    const stay = new URLSearchParams({ edit: "1", saved: "1", section });
+  // Create / full save: open My Profile view. Section edits stay on the edit chapter (or move on with Save & Next).
+  if (section && landOn) {
+    const stay = new URLSearchParams({ edit: "1", saved: "1", section: landOn });
     redirect(`/app/profiles/${profileId}?${stay.toString()}`);
   }
   redirect(`/app/profiles/${profileId}`);
