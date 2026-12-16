@@ -132,17 +132,17 @@ describe("Likes sections", () => {
 
   it("repages when the active page disappears and resets when a different section is selected", () => {
     const board = (only: "sent" | "received", count: number) =>
-      <InboxBoard only={only} received={many(21)} sent={many(count)} accepted={[]} history={[]} />;
-    const { rerender } = render(board("sent", 21));
+      <InboxBoard only={only} received={many(11)} sent={many(count)} accepted={[]} history={[]} />;
+    const { rerender } = render(board("sent", 11));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("Page 2 of 2")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Name n20" })).toBeTruthy();
-    rerender(board("sent", 20));
+    expect(screen.getByRole("link", { name: "Name n10" })).toBeTruthy();
+    rerender(board("sent", 10));
     expect(screen.queryByRole("navigation", { name: "Profile pages" })).toBeNull();
-    rerender(board("sent", 21));
+    rerender(board("sent", 11));
     expect(screen.getByText("Page 1 of 2")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    rerender(board("received", 21));
+    rerender(board("received", 11));
     expect(screen.getByText("Page 1 of 2")).toBeTruthy();
   });
 

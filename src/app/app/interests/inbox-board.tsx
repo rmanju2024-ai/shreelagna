@@ -13,12 +13,14 @@ import {
   sectionMeta,
   type SectionId,
 } from "@/lib/match/likes-sections";
-import { pageCount, pageItems, PROFILE_PAGE_SIZE } from "@/lib/match/inbox-card";
+import { pageCount, pageItems } from "@/lib/match/inbox-card";
+import { DISCOVER_PAGE_SIZE } from "@/lib/match/browse-query";
 import { CategoryTabStrip } from "@/components/category-tab-strip";
 import { PROFILE_FINISH_LINE } from "@/components/owner-gate";
 import { marriageFixedAccessCopy } from "@/lib/profile/visibility";
 import { btnGhost, btnPrimary } from "@/lib/ui/classes";
 import { withProfileFrom } from "@/lib/ui/dismiss";
+import { scrollDiscoverPortToTop } from "@/lib/ui/discover-scrollport";
 
 function deskHref(base: string, extra: Record<string, string | undefined>) {
   const q = new URLSearchParams(base.split("?")[1] ?? "");
@@ -162,7 +164,7 @@ export function InboxBoard({
       <section className="sx-discover-tabs inbox-modern" aria-label="Interest categories">
         <div className="sx-discover-stick">
           <div className="sx-discover-toolbar">
-            <CategoryTabStrip label="Interest categories" activeId={`interests-tab-${active}`}>
+            <CategoryTabStrip label="Interest categories" scrollbar activeId={`interests-tab-${active}`}>
               {ordered.map((id) => {
                 const item = sectionMeta(id);
                 const selected = id === active;
@@ -477,7 +479,7 @@ function NoteList({
 }) {
   const router = useRouter();
   const [page, setPage] = useState(1);
-  const pages = pageCount(notes.length);
+  const pages = pageCount(notes.length, DISCOVER_PAGE_SIZE);
   const current = Math.min(page, pages);
   useEffect(() => {
     if (current !== page) setPage(current);
@@ -493,7 +495,12 @@ function NoteList({
       </div>
     );
   }
-  const shown = pageItems(notes, current);
+  const shown = pageItems(notes, current, DISCOVER_PAGE_SIZE);
+  const rangeStart = (current - 1) * DISCOVER_PAGE_SIZE + 1;
+  const goTo = (next: number) => {
+    setPage(next);
+    scrollDiscoverPortToTop();
+  };
 
   function openProfile(event: MouseEvent, href?: string) {
     if (!href) return;
@@ -504,6 +511,9 @@ function NoteList({
 
   return (
     <div>
+      <p className="sx-note" data-testid="interests-range">
+        Showing {rangeStart}–{rangeStart + shown.length - 1} of {notes.length} {notes.length === 1 ? "profile" : "profiles"}
+      </p>
       <ul className="sx-grid is-results-list inbox-list">
         {shown.map((note) => {
           const href = profileHref(note, openFrom, deskBaseHref);
@@ -526,14 +536,11 @@ function NoteList({
       </ul>
       {pages > 1 ? (
         <nav className="sx-pager" aria-label="Profile pages">
-          <button type="button" className={btnGhost} disabled={current <= 1} onClick={() => setPage(current - 1)}>
+          <button type="button" className={btnGhost} disabled={current <= 1} onClick={() => goTo(current - 1)}>
             Previous
           </button>
-          <p aria-live="polite">
-            Page {current} of {pages}
-            <span className="inbox-pager-size"> · {PROFILE_PAGE_SIZE} per page</span>
-          </p>
-          <button type="button" className={btnGhost} disabled={current >= pages} onClick={() => setPage(current + 1)}>
+          <p aria-live="polite">Page {current} of {pages}</p>
+          <button type="button" className={btnGhost} disabled={current >= pages} onClick={() => goTo(current + 1)}>
             Next
           </button>
         </nav>
