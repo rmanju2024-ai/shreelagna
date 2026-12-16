@@ -104,8 +104,8 @@ function viewMeta(id: BrowseView): ViewItem {
   return ALL_VIEWS.find((item) => item.id === id) ?? ALL_VIEWS[0];
 }
 
-function profilesLabel(count: number, more = false) {
-  return `${count}${more ? "+" : ""} ${count === 1 && !more ? "profile" : "profiles"}`;
+function profilesLabel(count: number) {
+  return `${count} ${count === 1 ? "profile" : "profiles"}`;
 }
 
 function emptyCopy(view: BrowseView, houseCount: number, filtered: boolean): { title: string; lead: string } {
@@ -505,13 +505,13 @@ export function BrowseClient({
   const allHref = discoverResultsHref("custom");
   const rescue = { allHref, clearHref: customResults && filtersOn ? allHref : undefined };
   const showFilterPanel = filterOpen;
-  // Every tab reports the same way; a trailing "+" means the count is a lower bound.
+  // Every tab reports the same way; a total is shown only when it is exact.
   const countIsExact = softResults
     ? !serverResults?.inexact?.includes(activeResultsView.id)
     : currentPage >= pages;
   const rangeStart = (currentPage - 1) * pageSize + 1;
-  const rangeLabel = `Showing ${rangeStart}–${rangeStart + shown.length - 1} of ${
-    profilesLabel(softResults || currentPage >= pages ? resultCount : currentPage * pageSize, !countIsExact)}`;
+  const rangeLabel = `Showing ${rangeStart}–${rangeStart + shown.length   - 1}${countIsExact ? ` of ${
+      profilesLabel(softResults || currentPage >= pages ? resultCount : currentPage * pageSize)}` : " profiles"}`;
   const panelId = fullResults ? activeResultsView.id : activeFeed.id;
   const panelTone = panelId;
   const panelLead = (() => {
@@ -630,10 +630,10 @@ export function BrowseClient({
                       });
                       const count = tab.count;
                       const lowerBound = tab.preview || (softResults && Boolean(serverResults?.inexact?.includes(item.id)));
-                      const plus = count != null && lowerBound ? "+" : "";
+                      const exact = count != null && !lowerBound;
                       const selected = !filterTabOn && !allOn && item.id === selectedCategory.id;
                       const countLabel =
-                        count == null ? "" : ` · ${count}${plus} ${count === 1 && !plus ? "profile" : "profiles"}`;
+                        count == null || !exact ? "" : ` · ${count} ${count === 1 ? "profile" : "profiles"}`;
                       return (
                         <button
                           key={item.id}
@@ -653,7 +653,7 @@ export function BrowseClient({
                           <span className="sx-tab-copy">
                             <b>{item.label}</b>
                           </span>
-                          {count != null ? <em>{count}{plus}</em> : null}
+                          {exact ? <em>{count}</em> : null}
                         </button>
                       );
                     })}
@@ -808,7 +808,7 @@ export function BrowseClient({
                       {feedGate && feedNotes.length ? <p className="sx-note">{feedGate}</p> : null}
                       {feedNotes.length ? (
                         <p className="sx-note" data-testid="discover-range">
-                          {`Showing 1–${feedNotes.length} of ${feedTotal == null ? `${feedNotes.length}+` : feedTotal} profiles`}
+                          {`Showing 1–${feedNotes.length}${feedTotal == null ? "" : ` of ${feedTotal}`} profiles`}
                         </p>
                       ) : null}
                       {feedNotes.length ? (
