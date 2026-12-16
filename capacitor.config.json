@@ -3,7 +3,8 @@
   "appName": "Marriage Connect",
   "webDir": "public",
   "server": {
-    "url": "https://www.marriageconnect.in",
+    "url": "https://marriageconnect.in",
+    "allowNavigation": ["marriageconnect.in", "www.marriageconnect.in"],
     "androidScheme": "https",
     "cleartext": false
   }

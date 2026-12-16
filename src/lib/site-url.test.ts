@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  canonicalSiteUrl,
   fixOAuthStartUrl,
   isVercelPreviewHost,
   publicSiteOrigin,
@@ -16,13 +15,6 @@ describe("site url", () => {
   it("treats vercel.app hosts as the test copy", () => {
     expect(isVercelPreviewHost("www.marriageconnect.in")).toBe(false);
     expect(isVercelPreviewHost("shreelagna-manju-cbbd.vercel.app")).toBe(true);
-  });
-
-  it("keeps vercel.app on itself and only folds the bare live domain onto www", () => {
-    expect(canonicalSiteUrl("/browse", "shreelagna.vercel.app")).toBeNull();
-    expect(canonicalSiteUrl("/browse", "shreelagna-manju-cbbd.vercel.app")).toBeNull();
-    expect(canonicalSiteUrl("/browse", "www.marriageconnect.in")).toBeNull();
-    expect(canonicalSiteUrl("/browse", "marriageconnect.in")).toBe("https://www.marriageconnect.in/browse");
   });
 
   it("keeps Google sign-in on the vercel host that was opened", () => {

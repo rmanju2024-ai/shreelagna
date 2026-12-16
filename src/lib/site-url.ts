@@ -89,11 +89,3 @@ export function isVercelPreviewHost(host: string | null | undefined): boolean {
   const name = String(host ?? "").split(":")[0].toLowerCase();
   return name.endsWith(".vercel.app");
 }
-
-/** Stay on the host the visitor opened. Only fold the bare domain onto www. */
-export function canonicalSiteUrl(pathAndQuery: string, host?: string | null): string | null {
-  const name = String(host ?? "").split(":")[0].toLowerCase();
-  if (name !== "marriageconnect.in") return null;
-  const path = pathAndQuery.startsWith("/") ? pathAndQuery : `/${pathAndQuery}`;
-  return `https://www.marriageconnect.in${path}`;
-}
