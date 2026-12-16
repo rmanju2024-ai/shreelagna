@@ -101,6 +101,7 @@ describe("browse filters", () => {
     expect(browseFilterSummary(parseBrowseFilters({ age_min: "25", age_max: "32", city: "Bengaluru" }))).toBe(
       "25–32 yrs, Bengaluru",
     );
+    expect(browseFilterSummary({ ...EMPTY_BROWSE_FILTERS, education: ["A", "B", "C", "D", "E"] })).toBe("5 filters applied");
     expect(discoverFiltersPayload(parseBrowseFilters({ city: "Mysuru" }))).toEqual({
       ...EMPTY_BROWSE_FILTERS,
       city: ["Mysuru"],

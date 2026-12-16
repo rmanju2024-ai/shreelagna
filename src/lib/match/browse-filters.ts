@@ -139,7 +139,8 @@ export function browseFilterSummary(filters: BrowseFilters): string {
   for (const key of ["city", "state", "country", "community", "religion", "lifestyle", "education", "income"] as const) {
     for (const value of filters[key]) parts.push(value);
   }
-  return parts.slice(0, 4).join(", ") || "Custom filters";
+  if (parts.length > 4) return `${parts.length} filters applied`;
+  return parts.join(", ") || "Custom filters";
 }
 
 export function namedBrowseFilter(name: string, filters: BrowseFilters, id?: string): SavedBrowseFilter | null {
