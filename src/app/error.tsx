@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { isNextNavigationError } from "@/lib/next/navigation-error";
 import { recoverFromResumeFault, retryAfterError } from "@/lib/ui/resume-recovery";
 
-export default function RouteError({ error }: { error: Error & { digest?: string } }) {
+export default function RouteError({ error }: { error: Error & { digest?: string }; reset?: () => void }) {
   useEffect(() => {
     if (isNextNavigationError(error)) return;
     if (recoverFromResumeFault(error)) return;

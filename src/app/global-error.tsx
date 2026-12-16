@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { recoverFromResumeFault, retryAfterError } from "@/lib/ui/resume-recovery";
 
-export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
+export default function GlobalError({ error }: { error: Error & { digest?: string }; reset?: () => void }) {
   useEffect(() => {
     recoverFromResumeFault(error);
     return retryAfterError();
