@@ -198,7 +198,7 @@ export function BrowseFilterDesk({
                 : "Choose filters, then Apply."}
           </p>
         </div>
-        {discover ? null : actions}
+        {actions}
       </div>
       <div className="sx-fields">
         {discover ? (
@@ -488,7 +488,6 @@ export function BrowseFilterDesk({
           </label>
         ) : null}
       </div>
-      {discover ? actions : null}
     </form>
   );
 }

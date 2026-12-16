@@ -69,7 +69,7 @@ it("submits edited filters to the server results route and keeps the selected ci
   fireEvent.change(screen.getByRole("spinbutton", { name: "Age from" }), { target: { value: "25" } });
   const apply = screen.getByRole("button", { name: "Apply" });
   const fields = screen.getByRole("spinbutton", { name: "Age to" });
-  expect(fields.compareDocumentPosition(apply) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(fields.compareDocumentPosition(apply) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
   const form = apply.closest("form")!;
   expect(form.getAttribute("action")).toBe("/browse");
   expect(form.method).toBe("get");
