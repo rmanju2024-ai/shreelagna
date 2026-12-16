@@ -1,5 +1,5 @@
--- Discover honours the viewer's age and marital preferences on every tab (an explicit filter
--- overrides them), adds a Marital filter, and supports sorting custom results.
+-- Discover tabs (Smart, Kundali / New, Nearby, Community) honour the viewer's age and marital
+-- preferences. Filter results and All profiles (p_exact) do not. Adds a Marital filter, and supports sorting custom results.
 
 create or replace function public.discover_page(
   p_mine uuid,
@@ -28,9 +28,9 @@ as $$
   ),
   me as (
     select
-      case when s.age_min is null and s.age_max is null then m.pref_age_min end as pref_age_min,
-      case when s.age_min is null and s.age_max is null then m.pref_age_max end as pref_age_max,
-      case when jsonb_typeof(s.filters->'marital') = 'array' and jsonb_array_length(s.filters->'marital') > 0 then null
+      case when not p_exact then m.pref_age_min end as pref_age_min,
+      case when not p_exact then m.pref_age_max end as pref_age_max,
+      case when p_exact then null
         else (
           select array_agg(lower(regexp_replace(btrim(v), '[\s-]+', '_', 'g')))
           from unnest(coalesce(nullif(m.pref_maritals, '{}'::text[]),
