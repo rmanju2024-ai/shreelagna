@@ -6,7 +6,7 @@ import { readProfileNeighbours } from "@/lib/ui/profile-trail";
 
 type Neighbours = ReturnType<typeof readProfileNeighbours>;
 
-const BLOCKED = "input, textarea, select, button, a, video, audio, [data-no-swipe], .pv-lightbox, [role=dialog]";
+const BLOCKED = "input, textarea, select, video, audio, [data-no-swipe], .pv-lightbox, [role=dialog]";
 
 /** Swipe left/right moves to the next/previous profile in the list the member came from. */
 export function ProfileSwipe({ profileId, disabled = false }: { profileId: string; disabled?: boolean }) {
@@ -33,16 +33,28 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
       startX = event.touches[0]?.clientX ?? 0;
       startY = event.touches[0]?.clientY ?? 0;
     };
-    const onEnd = (event: TouchEvent) => {
+    const finish = (x: number, y: number) => {
       if (!tracking) return;
       tracking = false;
-      const touch = event.changedTouches[0];
-      if (!touch) return;
-      const dx = touch.clientX - startX;
-      const dy = touch.clientY - startY;
-      if (Math.abs(dx) < 80 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+      const dx = x - startX;
+      const dy = y - startY;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
       go(dx < 0 ? near.next : near.prev);
     };
+    const onEnd = (event: TouchEvent) => {
+      const touch = event.changedTouches[0];
+      if (touch) finish(touch.clientX, touch.clientY);
+    };
+    const onCancel = () => {
+      tracking = false;
+    };
+    const onDown = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      tracking = event.button === 0 && !target?.closest(BLOCKED);
+      startX = event.clientX;
+      startY = event.clientY;
+    };
+    const onUp = (event: MouseEvent) => finish(event.clientX, event.clientY);
     const onKey = (event: KeyboardEvent) => {
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest("input, textarea, select, [contenteditable]")) return;
@@ -52,10 +64,16 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
 
     document.addEventListener("touchstart", onStart, { passive: true });
     document.addEventListener("touchend", onEnd, { passive: true });
+    document.addEventListener("touchcancel", onCancel, { passive: true });
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("mouseup", onUp);
     window.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("touchstart", onStart);
       document.removeEventListener("touchend", onEnd);
+      document.removeEventListener("touchcancel", onCancel);
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("mouseup", onUp);
       window.removeEventListener("keydown", onKey);
     };
   }, [near, disabled, router]);
