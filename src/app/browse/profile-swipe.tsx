@@ -11,6 +11,8 @@ type Neighbours = ReturnType<typeof readProfileNeighbours>;
 
 const BLOCKED = "input, textarea, select, video, audio, [data-no-swipe], .pv-lightbox";
 const MIN_DX = 60;
+const HINT_KEY = "mc-swipe-hint";
+const HINT_TIMES = 3;
 
 /** Big side arrows plus swipe: next/previous profile in the list the member came from. */
 export function ProfileSwipe({ profileId, disabled = false }: { profileId: string; disabled?: boolean }) {
@@ -19,6 +21,21 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
   const [near, setNear] = useState<Neighbours>(null);
   const [, startTransition] = useTransition();
   const [deepFor, setDeepFor] = useState<string | null>(null);
+  const [hint, setHint] = useState(false);
+
+  useEffect(() => {
+    if (!near || disabled) return;
+    try {
+      const seen = Number(localStorage.getItem(HINT_KEY) ?? 0);
+      if (seen >= HINT_TIMES) return;
+      localStorage.setItem(HINT_KEY, String(seen + 1));
+    } catch {
+      return;
+    }
+    setHint(true);
+    const timer = window.setTimeout(() => setHint(false), 3600);
+    return () => window.clearTimeout(timer);
+  }, [near === null, disabled]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const found = readProfileNeighbours(profileId);
@@ -105,7 +122,7 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
   if (!mounted || !near || disabled) return null;
   const move = (href: string | null) => href && startTransition(() => router.replace(href, { scroll: false }));
   return createPortal(
-    <div className="pv-swipe-layer" role="group" aria-label="Browse profiles">
+    <div className={hint ? "pv-swipe-layer is-hint" : "pv-swipe-layer"} role="group" aria-label="Browse profiles">
       <button type="button" className="pv-swipe-arrow is-prev" disabled={!near.prev} aria-label="Previous profile" onClick={() => move(near.prev)}>
         ‹
       </button>
@@ -117,6 +134,7 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
           .
         </Link>
       ))}
+      {hint ? <span className="pv-swipe-tip" aria-hidden>‹ Swipe to see more profiles ›</span> : null}
       <span className="pv-swipe-count" aria-live="polite">{`${near.index + 1} of ${near.total}`}</span>
     </div>,
     document.body,
