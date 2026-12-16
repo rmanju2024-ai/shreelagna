@@ -88,19 +88,28 @@ describe("Discover photos", () => {
 describe("Discover paging", () => {
   const rows = Array.from({ length: 250 }, (_, index) => ({ id: `${index}`, created_at: "2020-01-01" }));
 
-  it("loads past one full batch with a tied timestamp and full keyset cursor, but bounds preview to one batch", async () => {
+  it("loads View all pages in parallel after the first, and bounds preview to one batch", async () => {
+    const rpc = vi.fn(async (_name: string, args: { p_page?: number }) => {
+      const page = args.p_page ?? 1;
+      return { data: { rows: rows.slice((page - 1) * 100, page * 100) }, error: null };
+    });
+    const visit = vi.fn();
+    expect(await loadDiscoverCandidates(rpc, "me", true, visit)).toBe(true);
+    expect(visit.mock.calls.flat(2)).toEqual(rows);
+    expect(rpc).toHaveBeenCalledWith("discover_page", { p_mine: "me", p_limit: 100, p_page: 2 });
+  });
+
+  it("falls back to the keyset scan when the database ignores p_page", async () => {
     const rpc = vi.fn()
+      .mockResolvedValueOnce({ data: { rows: rows.slice(0, 100) }, error: null })
       .mockResolvedValueOnce({ data: { rows: rows.slice(0, 100) }, error: null })
       .mockResolvedValueOnce({ data: { rows: rows.slice(100, 200) }, error: null })
       .mockResolvedValueOnce({ data: { rows: rows.slice(200) }, error: null });
     const visit = vi.fn();
     expect(await loadDiscoverCandidates(rpc, "me", true, visit)).toBe(true);
-    expect(visit.mock.calls.flat(2)).toEqual(rows);
-    expect(rpc.mock.calls[1]).toEqual(["discover_page", {
-      p_mine: "me", p_limit: 100, p_after_created: "2020-01-01", p_after_id: "99",
-    }]);
+    expect(visit.mock.calls.flat(2).map((row: { id: string }) => row.id)).toEqual(rows.map((row) => row.id));
     expect(rpc.mock.calls[2]).toEqual(["discover_page", {
-      p_mine: "me", p_limit: 100, p_after_created: "2020-01-01", p_after_id: "199",
+      p_mine: "me", p_limit: 100, p_after_created: "2020-01-01", p_after_id: "99",
     }]);
     rpc.mockClear().mockResolvedValueOnce({ data: { rows: rows.slice(0, 48) }, error: null });
     expect(await loadDiscoverCandidates(rpc, "me", false, visit)).toBe(true);

@@ -97,6 +97,39 @@ export async function scanDiscover(
   let after: DiscoverRow | undefined;
   let batches = 0;
   const size = scanAll ? DISCOVER_SCAN_BATCH_SIZE : DISCOVER_BATCH_SIZE;
+  const extra = filters ? { p_filters: filters } : {};
+  const fetchBatch = async (args: Record<string, unknown>) => {
+    const { data, error } = (await rpc("discover_page", { p_mine: mine, p_limit: size, ...extra, ...args })) ?? {};
+    const rows = object(data)?.rows;
+    return !error && Array.isArray(rows) && rows.length <= size && rows.every(isDiscoverRow) ? rows : null;
+  };
+  if (scanAll) {
+    // Page 1, then the remaining pages together. If the database ignores p_page (older schema),
+    // page 2 repeats page 1 and the sequential keyset loop below takes over.
+    const first = await fetchBatch({});
+    if (!first) return { ok: false, capped: false };
+    visit(first);
+    batches = 1;
+    if (first.length < size) return { ok: true, capped: false };
+    const probe = await fetchBatch({ p_page: 2 });
+    if (!probe) return { ok: false, capped: false };
+    const seen = new Set(first.map((row) => row.id));
+    if (probe.length && !probe.some((row) => seen.has(row.id))) {
+      visit(probe);
+      if (probe.length < size) return { ok: true, capped: false };
+      const rest = await Promise.all(
+        Array.from({ length: DISCOVER_SCAN_MAX_BATCHES - 2 }, (_, i) => fetchBatch({ p_page: i + 3 })),
+      );
+      if (rest.some((rows) => !rows)) return { ok: false, capped: false };
+      for (const rows of rest) {
+        visit(rows!);
+        if (rows!.length < size) return { ok: true, capped: false };
+      }
+      return { ok: true, capped: true };
+    }
+    batches = 2;
+    after = first.at(-1);
+  }
   do {
     const { data, error } = await rpc("discover_page", {
       p_mine: mine, p_limit: size,

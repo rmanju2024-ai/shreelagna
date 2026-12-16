@@ -470,7 +470,41 @@ export async function BrowseProfileView({
     db.from("profiles").select("*, religions(name), communities(name)").eq("created_by", me.id),
     db.from("profile_verification_cases").select("document_type, status").eq("profile_id", id),
   ]);
+  const pickMine = (list: Record<string, unknown>[]) => {
+    const workingId = workingProfileId(me.active_profile_id, list.map((row) => String(row.id)));
+    return (
+      list.find((row) => row.id === workingId) ??
+      (list.length === 1
+        ? list.find((row) => isListedProfileStatus(typeof row.status === "string" ? row.status : null)) ?? list[0]
+        : null) ??
+      null
+    );
+  };
+  // Relationship lookups depend only on the viewer's own profile, so they also overlap the profile fetch.
+  const links = early.then(([workingMembership, myList]) => {
+    const viewer = pickMine((myList.data ?? []) as Record<string, unknown>[]);
+    if (!viewer || String(viewer.id) === id) return null;
+    const viewerId = String(viewer.id);
+    return Promise.all([
+      db
+        .from("interests")
+        .select("id, from_profile_id, to_profile_id, status, created_at, responded_at, decline_reason")
+        .or(interestPairOrFilter(viewerId, id)),
+      loadInterestQuota(db, me, workingMembership.access, [viewerId]),
+      db
+        .from("member_blocks")
+        .select("blocker_profile_id")
+        .or(
+          `and(blocker_profile_id.eq.${viewerId},blocked_profile_id.eq.${id}),and(blocker_profile_id.eq.${id},blocked_profile_id.eq.${viewerId})`,
+        )
+        .limit(1),
+      db.from("contact_views").select("id").eq("viewer_profile_id", viewerId).eq("viewed_profile_id", id).maybeSingle(),
+      db.from("profile_shortlists").select("owner_profile_id").eq("owner_profile_id", viewerId).eq("shortlisted_profile_id", id).maybeSingle(),
+      db.from("media").select("kind, status").eq("profile_id", viewerId),
+    ]);
+  });
   early.catch(() => undefined);
+  links.catch(() => undefined);
 
   const loadProfileBundle = async (client: typeof reader) => {
     const [profileJoin, mediaRes] = await Promise.all([
@@ -544,49 +578,13 @@ export async function BrowseProfileView({
   if (!own && !isStaff && (!owner || myProfilesRes.error)) return unavailable();
   const mineList = (myProfilesRes.data ?? []) as Record<string, unknown>[];
   if (!own && !isStaff && mineList.length === 0) redirect("/app/profiles/new");
-  const workingId = workingProfileId(
-    me.active_profile_id,
-    mineList.map((row) => String(row.id)),
-  );
-  const mine =
-    mineList.find((row) => row.id === workingId) ??
-    (mineList.length === 1
-      ? mineList.find((row) => isListedProfileStatus(typeof row.status === "string" ? row.status : null)) ??
-        mineList[0]
-      : null) ??
-    null;
+  const mine = pickMine(mineList);
   let chatThreadId: string | null = null;
   let chatNotes: { id: string; sender_profile_id: string; body: string; created_at: string; read_at?: string | null }[] = [];
 
   if (mine && String(mine.id) !== id) {
     const workingMineId = String(mine.id);
-    const [interestRes, quota, blockRes, viewedRes, shortRes, mineMediaRes] = await Promise.all([
-      db
-        .from("interests")
-        .select("id, from_profile_id, to_profile_id, status, created_at, responded_at, decline_reason")
-        .or(interestPairOrFilter(workingMineId, id)),
-      loadInterestQuota(db, me, access, [String(mine.id)]),
-      db
-        .from("member_blocks")
-        .select("blocker_profile_id")
-        .or(
-          `and(blocker_profile_id.eq.${String(mine.id)},blocked_profile_id.eq.${id}),and(blocker_profile_id.eq.${id},blocked_profile_id.eq.${String(mine.id)})`,
-        )
-        .limit(1),
-      db
-        .from("contact_views")
-        .select("id")
-        .eq("viewer_profile_id", String(mine.id))
-        .eq("viewed_profile_id", id)
-        .maybeSingle(),
-      db
-        .from("profile_shortlists")
-        .select("owner_profile_id")
-        .eq("owner_profile_id", String(mine.id))
-        .eq("shortlisted_profile_id", id)
-        .maybeSingle(),
-      db.from("media").select("kind, status").eq("profile_id", String(mine.id)),
-    ]);
+    const [interestRes, quota, blockRes, viewedRes, shortRes, mineMediaRes] = (await links)!;
     if (!isStaff && (blockRes.error || !Array.isArray(blockRes.data) || blockRes.data.length)) {
       return unavailable();
     }
