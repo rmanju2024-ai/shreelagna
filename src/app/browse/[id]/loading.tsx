@@ -1,19 +1,14 @@
+import { ProfilePeek } from "@/app/browse/profile-peek";
+import { ProfilePeekSkeleton } from "@/app/browse/profile-peek-skeleton";
 import { InnerShell as PageShell } from "@/components/chrome-layout";
-import { BrandCrest } from "@/components/brand-crest";
 
-/** Hard-nav wait for `/browse/[id]` — same heart + copy as the soft peek. */
+/** Full-load wait for `/browse/[id]` — same popup as the soft open, so a profile only ever opens one way. */
 export default function BrowseProfileLoading() {
   return (
     <PageShell>
-      <div className="pv-hard-loading" aria-busy="true" aria-live="polite">
-        <div className="pv-hard-loading-card" role="status">
-          <span className="pv-hard-loading-crest" aria-hidden>
-            <BrandCrest />
-          </span>
-          <p className="pv-hard-loading-title">Opening this profile…</p>
-          <p className="pv-hard-loading-note">Please wait a moment</p>
-        </div>
-      </div>
+      <ProfilePeek>
+        <ProfilePeekSkeleton />
+      </ProfilePeek>
     </PageShell>
   );
 }

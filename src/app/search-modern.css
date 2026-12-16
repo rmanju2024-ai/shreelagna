@@ -1597,51 +1597,6 @@ a.sx-tab.is-3d.sx-tab-filter {
   font-weight: 600;
   letter-spacing: 0.01em;
 }
-.pv-hard-loading {
-  display: grid;
-  place-items: center;
-  min-height: min(70vh, 32rem);
-  padding: 1.5rem 1rem 2.5rem;
-}
-.pv-hard-loading-card {
-  display: grid;
-  gap: 0.3rem;
-  justify-items: center;
-  width: min(100%, 20rem);
-  padding: 1.35rem 1.4rem 1.45rem;
-  border-radius: 1.25rem;
-  text-align: center;
-  background:
-    linear-gradient(165deg, #fffdf8 0%, #f8ebda 100%);
-  border: 1px solid rgb(184 137 76 / 28%);
-  box-shadow: 0 18px 40px rgb(74 32 18 / 12%);
-}
-.pv-hard-loading-crest {
-  display: grid;
-  place-items: center;
-  width: 3.1rem;
-  height: 2.9rem;
-  margin-bottom: 0.35rem;
-}
-.pv-hard-loading-crest .brand-crest,
-.pv-hard-loading-crest .brand-crest svg {
-  width: 100%;
-  height: 100%;
-}
-.pv-hard-loading-title {
-  margin: 0;
-  font-family: var(--font-display), ui-serif, serif;
-  font-size: clamp(1.15rem, 3vw, 1.4rem);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: #5c2418;
-}
-.pv-hard-loading-note {
-  margin: 0;
-  color: #8a5a2b;
-  font-size: 0.9rem;
-  font-weight: 600;
-}
 .pv-peek-skeleton-copy { display: grid; gap: 0.45rem; padding: 0 0.15rem; }
 .pv-peek-skeleton-line {
   display: block;
