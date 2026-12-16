@@ -22,3 +22,11 @@ export function recoverFromResumeFault(error: { name?: string; message?: string 
   window.location.reload();
   return true;
 }
+
+/** Retry for an error screen: a full reload, because reset() alone re-renders the same failed result. Also reloads by itself once the connection returns. */
+export function retryAfterError(): () => void {
+  if (typeof window === "undefined") return () => {};
+  const reload = () => window.location.reload();
+  window.addEventListener("online", reload, { once: true });
+  return () => window.removeEventListener("online", reload);
+}

@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { recoverFromResumeFault } from "@/lib/ui/resume-recovery";
+import { recoverFromResumeFault, retryAfterError } from "@/lib/ui/resume-recovery";
 
-export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
   useEffect(() => {
     recoverFromResumeFault(error);
+    return retryAfterError();
   }, [error]);
 
   return (
@@ -17,7 +18,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           <p style={{ color: "#6a574c" }}>Something went wrong. Please try again.</p>
           <button
             type="button"
-            onClick={reset}
+            onClick={() => window.location.reload()}
             style={{ border: 0, borderRadius: 999, minHeight: 44, width: "100%", padding: "0.8rem 1.6rem", color: "#fff", background: "linear-gradient(135deg,#8c2a27,#ff5d8f)", fontWeight: 700, cursor: "pointer" }}
           >
             Try again
