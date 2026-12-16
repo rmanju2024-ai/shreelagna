@@ -13,6 +13,8 @@ import { btnClose, btnGhost, btnPrimary } from "@/lib/ui/classes";
 import { useIsClient } from "@/lib/ui/use-is-client";
 
 export type ExpertAlertPopup = {
+  kicker?: string;
+  title?: string;
   note: string;
   profileName: string;
   memberCode: string;
@@ -63,14 +65,14 @@ function ExpertNoteDialog({
         aria-labelledby="expert-note-title"
         onClick={(event) => event.stopPropagation()}
       >
-        <p className="expert-note-kicker">House review</p>
-        <h2 id="expert-note-title">Expert&apos;s note</h2>
+        <p className="expert-note-kicker">{note.kicker ?? "House review"}</p>
+        <h2 id="expert-note-title">{note.title ?? "Expert's note"}</h2>
         {identity ? <p className="expert-note-profile">{identity}</p> : null}
         <blockquote className="expert-note-body">{note.note}</blockquote>
         <div className="expert-note-actions">
           {note.profileHref ? (
             <Link href={note.profileHref} className={btnPrimary} onClick={onClose}>
-              Open profile
+              Go to profile
             </Link>
           ) : null}
           <button type="button" className={btnClose} onClick={onClose}>
@@ -93,7 +95,15 @@ function AlertCard({
 }) {
   const isNew = note.unread || newOnEntry;
   const className = `alert-card${isNew ? " is-new" : ""}`;
-  const openLabel = note.expertPopup ? "Read note →" : note.href ? "Open →" : null;
+  const popup: ExpertAlertPopup | null = note.expertPopup ?? (note.href ? {
+    kicker: "Alert",
+    title: note.name,
+    note: note.detail,
+    profileName: "",
+    memberCode: "",
+    profileHref: note.href,
+  } : null);
+  const openLabel = note.expertPopup ? "Read note →" : note.href ? "View →" : null;
   const content = (
     <>
       <AlertKindIcon kind={note.kind} />
@@ -107,21 +117,16 @@ function AlertCard({
     </>
   );
 
-  if (note.expertPopup) {
+  if (popup) {
     return (
-      <button
-        type="button"
-        className={`${className} is-button`}
-        onClick={() => onOpenExpert(note.expertPopup!)}
-      >
+      <button type="button" className={`${className} is-button`} onClick={() => onOpenExpert(popup)}>
         {content}
       </button>
     );
   }
 
-  return note.href ? <Link href={note.href} className={className}>{content}</Link> : <div className={className}>{content}</div>;
+  return <div className={className}>{content}</div>;
 }
-
 export function AlertsList({
   profileId, alerts, loadFailed = false,
 }: { profileId: string; alerts: AlertRow[]; loadFailed?: boolean }) {
@@ -134,6 +139,19 @@ export function AlertsList({
   const [retry, setRetry] = useState(0);
   const [readError, setReadError] = useState(false);
   const [expertNote, setExpertNote] = useState<ExpertAlertPopup | null>(null);
+  const scrollBefore = useRef(0);
+  const openNote = (popup: ExpertAlertPopup) => {
+    scrollBefore.current = window.scrollY;
+    setExpertNote(popup);
+  };
+  const closeNote = () => {
+    setExpertNote(null);
+    const y = scrollBefore.current;
+    requestAnimationFrame(() => {
+      window.scrollTo(0, y);
+      requestAnimationFrame(() => window.scrollTo(0, y));
+    });
+  };
   const [acknowledging, startAcknowledgement] = useTransition();
   const [newOnEntry] = useState(() => new Map(alerts.filter((row) => row.unread).map(({ id, createdAt }) => [id, createdAt])));
   const unread = useMemo(() => alerts.filter((row) => row.unread).map(({ id, createdAt }) => ({ id, createdAt })), [alerts]);
@@ -204,7 +222,7 @@ export function AlertsList({
               <AlertCard
                 note={note}
                 newOnEntry={newOnEntry.get(note.id) === note.createdAt}
-                onOpenExpert={setExpertNote}
+                onOpenExpert={openNote}
               />
             </li>
           ))}
@@ -226,7 +244,7 @@ export function AlertsList({
         </nav>
       ) : null}
       {mounted && expertNote
-        ? createPortal(<ExpertNoteDialog note={expertNote} onClose={() => setExpertNote(null)} />, document.body)
+        ? createPortal(<ExpertNoteDialog note={expertNote} onClose={closeNote} />, document.body)
         : null}
     </div>
   );

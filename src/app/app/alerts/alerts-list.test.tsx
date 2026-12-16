@@ -78,7 +78,9 @@ describe("member Alerts", () => {
     expect(document.activeElement).toBe(screen.getByRole("list", { name: "Recent alerts" }));
     rerender(<AlertsList profileId="mine" alerts={alerts} />);
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
-    expect(screen.getByRole("link", { name: /Member 21/ }).getAttribute("href")).toBe("/browse/member-21?from=alerts");
+    fireEvent.click(screen.getByRole("button", { name: /Member 21/ }));
+    expect(screen.getByRole("link", { name: "Go to profile" }).getAttribute("href")).toBe("/browse/member-21?from=alerts");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Previous" }));
@@ -91,7 +93,7 @@ describe("member Alerts", () => {
 
   it("does not invite opening an alert with no destination", () => {
     render(<AlertsList profileId="mine" alerts={[row(1, { href: null })]} />);
-    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Member 1/ })).toBeNull();
     expect(screen.queryByText("Open →")).toBeNull();
     expect(screen.getByText("Member 1")).toBeTruthy();
   });
@@ -121,7 +123,7 @@ describe("member Alerts", () => {
     const dialog = await screen.findByRole("dialog", { name: /Expert's note/i });
     expect(dialog.textContent).toMatch(/Jayesh · SL010003/);
     expect(dialog.textContent).toMatch(/Your profile looks very good/);
-    expect(screen.getByRole("link", { name: "Open profile" }).getAttribute("href")).toBe("/app/profiles/mine");
+    expect(screen.getByRole("link", { name: "Go to profile" }).getAttribute("href")).toBe("/app/profiles/mine");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
