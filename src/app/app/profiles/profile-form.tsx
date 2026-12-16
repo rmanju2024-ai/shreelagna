@@ -1482,6 +1482,7 @@ export function ProfileForm({
             label="Mother tongue"
             name="pref_tongues"
             anyValue={HOPE_ANY.language}
+            anyLabel="Any"
             options={lists.tongues}
             prefer={values?.mother_tongue ? [values.mother_tongue] : []}
             selected={hopeValues(values, "pref_tongues")}
@@ -1490,6 +1491,7 @@ export function ProfileForm({
             label="Religion"
             name="pref_religions"
             anyValue={HOPE_ANY.religion}
+            anyLabel="Any"
             options={faiths.map((r) => r.name)}
             prefer={faiths.filter((r) => r.id === religionId).map((r) => r.name)}
             selected={hopeValues(values, "pref_religions")}
@@ -1498,6 +1500,7 @@ export function ProfileForm({
             label="Community / caste"
             name="pref_communities"
             anyValue={HOPE_ANY.community}
+            anyLabel="Any"
             options={casteNames}
             prefer={communities.filter((c) => c.id === values?.community_id).map((c) => c.name)}
             selected={hopeValues(values, "pref_communities")}
@@ -1506,6 +1509,7 @@ export function ProfileForm({
             label="Country living in"
             name="pref_countries"
             anyValue={HOPE_ANY.country}
+            anyLabel="Any"
             options={lists.hopeCountries}
             prefer={[currentCountry, nativeCountry]}
             selected={prefCountries}
@@ -1516,6 +1520,7 @@ export function ProfileForm({
             label="State living in"
             name="pref_states"
             anyValue={HOPE_ANY.state}
+            anyLabel="Any"
             options={lists.states}
             prefer={[currentState, nativeState]}
             selected={indiaPlace ? prefStates : [HOPE_ANY.state]}
@@ -1528,6 +1533,7 @@ export function ProfileForm({
             label="City / district"
             name="pref_cities"
             anyValue={HOPE_ANY.city}
+            anyLabel="Any"
             options={prefCityOptions}
             prefer={[currentCity, nativeCity]}
             selected={
@@ -1563,6 +1569,7 @@ export function ProfileForm({
             label="Education"
             name="pref_educations"
             anyValue={HOPE_ANY.education}
+            anyLabel="Any"
             options={lists.educations}
             prefer={values?.qualification ? [values.qualification] : []}
             selected={hopeValues(values, "pref_educations", "pref_education")}
@@ -1571,23 +1578,17 @@ export function ProfileForm({
             label="Working as"
             name="pref_occupations"
             anyValue={HOPE_ANY.occupation}
+            anyLabel="Any"
             options={lists.occupations}
             prefer={values?.occupation ? [values.occupation] : []}
             selected={hopeValues(values, "pref_occupations", "pref_occupation")}
-          />
-          <HopePicker
-            label="Employed in"
-            name="pref_employed"
-            anyValue={HOPE_ANY.employed}
-            options={lists.employedIn}
-            prefer={values?.employed_in ? [values.employed_in] : []}
-            selected={hopeValues(values, "pref_employed")}
           />
           <HopePicker
             label="Annual income"
             help="A floor they hope the match earns — for example greater than ₹10 lakh — not a closed band."
             name="pref_incomes"
             anyValue={HOPE_ANY.income}
+            anyLabel="Any"
             options={lists.hopeIncomes}
             prefer={values?.income_band ? [values.income_band] : []}
             selected={hopeValues(values, "pref_incomes")}
@@ -1597,6 +1598,7 @@ export function ProfileForm({
             label="Diet"
             name="pref_diets"
             anyValue={HOPE_ANY.diet}
+            anyLabel="Any"
             options={lists.diets}
             prefer={values?.diet ? [values.diet] : []}
             selected={hopeValues(values, "pref_diets")}

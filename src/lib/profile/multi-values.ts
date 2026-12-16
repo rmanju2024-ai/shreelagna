@@ -115,7 +115,8 @@ export function joinDisplay(values: string[] | null | undefined, empty = "—"):
 export function hopeDisplay(value: unknown, anyLabel: string, fallback?: unknown): string {
   const list = asStringList(value);
   const extra = asStringList(fallback);
-  return joinDisplay(list.length ? list : extra.length ? extra : [anyLabel]);
+  const shown = list.length ? list : extra.length ? extra : [anyLabel];
+  return joinDisplay(shown.map((item) => (/^any\b/i.test(item) ? "Any" : item)));
 }
 
 export function formList(formData: FormData, key: string): string[] {

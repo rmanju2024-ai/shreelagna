@@ -251,11 +251,6 @@ export function preferenceSheetRows(
       match: compared.occupation.match,
     },
     {
-      k: "Employed in",
-      v: listedLine(hopeValues(their, "pref_employed"), HOPE_ANY.employed),
-      match: compared.employed.match,
-    },
-    {
       k: "Annual Income",
       v: listedLine(hopeValues(their, "pref_incomes"), HOPE_ANY.income),
       match: compared.income.match,

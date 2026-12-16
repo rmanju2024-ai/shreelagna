@@ -396,7 +396,6 @@ function matchBanner(mine: Record<string, unknown>, theirs: Record<string, unkno
     { key: "city", label: "city", set: (row) => hopeIsSet(row, ["pref_cities"], HOPE_ANY.city) },
     { key: "education", label: "education", set: (row) => hopeIsSet(row, ["pref_educations", "pref_education"], HOPE_ANY.education) },
     { key: "occupation", label: "work", set: (row) => hopeIsSet(row, ["pref_occupations", "pref_occupation"], HOPE_ANY.occupation) },
-    { key: "employed", label: "employment", set: (row) => hopeIsSet(row, ["pref_employed"], HOPE_ANY.employed) },
     { key: "income", label: "income", set: (row) => hopeIsSet(row, ["pref_incomes"], HOPE_ANY.income) },
   ];
   for (const axis of axes) {
@@ -1105,7 +1104,7 @@ export async function BrowseProfileView({
     Age: "age",
     Height: "height",
     "Marital status": "marital",
-    Languages: "tongue",
+    "Mother tongue": "tongue",
     Religion: "religion",
     Community: "community",
     Country: "country",
@@ -1113,7 +1112,6 @@ export async function BrowseProfileView({
     City: "city",
     Education: "education",
     Occupation: "occupation",
-    "Employed in": "employed",
     Income: "income",
     Diet: "diet",
     Horoscope: "horoscope",
@@ -1128,7 +1126,7 @@ export async function BrowseProfileView({
         "Any",
       ),
     },
-    { k: "Languages", v: hopeDisplay(hopeValues(profile, "pref_tongues"), "Any") },
+    { k: "Mother tongue", v: hopeDisplay(hopeValues(profile, "pref_tongues"), "Any") },
     { k: "Religion", v: hopeDisplay(hopeValues(profile, "pref_religions"), "Any") },
     { k: "Community", v: hopeDisplay(hopeValues(profile, "pref_communities"), "Any") },
     { k: "Country", v: hopeDisplay(hopeValues(profile, "pref_countries"), "Any") },
@@ -1136,7 +1134,6 @@ export async function BrowseProfileView({
     { k: "City", v: hopeDisplay(hopeValues(profile, "pref_cities"), "Any") },
     { k: "Education", v: hopeDisplay(hopeValues(profile, "pref_educations"), "Any") },
     { k: "Occupation", v: hopeDisplay(hopeValues(profile, "pref_occupations"), "Any") },
-    { k: "Employed in", v: hopeDisplay(hopeValues(profile, "pref_employed"), "Any") },
     { k: "Income", v: hopeDisplay(hopeValues(profile, "pref_incomes"), "Any") },
     { k: "Diet", v: hopeDisplay(hopeValues(profile, "pref_diets"), "Any") },
     {

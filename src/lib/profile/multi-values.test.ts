@@ -18,7 +18,7 @@ describe("multi values", () => {
   });
 
   it("shows the Any label when a hope list is empty", () => {
-    expect(hopeDisplay([], "Any religion")).toBe("Any religion");
+    expect(hopeDisplay([], "Any religion")).toBe("Any");
     expect(hopeDisplay(["Hindu"], "Any religion")).toBe("Hindu");
   });
 

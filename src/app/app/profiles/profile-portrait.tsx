@@ -340,7 +340,6 @@ export function ProfilePortrait({
           "Working as",
           hopeDisplay(hopeValues(profile, "pref_occupations", "pref_occupation"), HOPE_ANY.occupation),
         ),
-        hopeFact("Employed in", hopeDisplay(hopeValues(profile, "pref_employed"), HOPE_ANY.employed)),
         hopeFact("Annual income", hopeDisplay(hopeValues(profile, "pref_incomes"), HOPE_ANY.income)),
       ],
     },

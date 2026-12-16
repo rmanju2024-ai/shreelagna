@@ -79,7 +79,7 @@ describe("match compare", () => {
       22,
     );
     expect(Object.keys(fifteen)).toHaveLength(15);
-    expect(preferenceFitScore(Object.values(fifteen)).total).toBe(15);
+    expect(preferenceFitScore(Object.values(fifteen))    .total).toBe(15);
   });
 
   it("prints height as feet and centimetres", () => {
@@ -120,13 +120,12 @@ describe("match compare", () => {
       "City Living in",
       "Qualification",
       "Working as",
-      "Employed in",
       "Annual Income",
     ]);
     expect(rows[0]).toMatchObject({ k: "Age", match: true });
     expect(rows.find((r) => r.k === "Religion")?.match).toBe(true);
     expect(rows.find((r) => r.k === "State Living in")?.match).toBe(false);
-    expect(preferenceMatchCount(rows).total).toBe(15);
+    expect(preferenceMatchCount(rows).total).toBe(14);
     expect(preferenceFitScore(rows)).toEqual(preferenceMatchCount(rows));
   });
 
