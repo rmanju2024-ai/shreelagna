@@ -18,7 +18,7 @@ const nextConfig: NextConfig = {
       allowedOrigins: [siteHost, "www.marriageconnect.in", "marriageconnect.in", "localhost:3000"],
     },
     staleTimes: {
-      dynamic: 60,
+      dynamic: 300,
       static: 300,
     },
   },

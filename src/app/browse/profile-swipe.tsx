@@ -105,7 +105,7 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
       <button type="button" className="pv-swipe-arrow is-next" disabled={!near.next} aria-label="Next profile" onClick={() => move(near.next)}>
         ›
       </button>
-      {[near.next, near.prev].map((href) => href && (
+      {near.warm.map((href) => (
         <Link key={href} href={href} prefetch replace scroll={false} tabIndex={-1} aria-hidden className="pv-swipe-preload">
           .
         </Link>

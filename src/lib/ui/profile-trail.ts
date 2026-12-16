@@ -21,7 +21,7 @@ export function saveProfileTrail(hrefs: string[]) {
   }
 }
 
-export function readProfileNeighbours(profileId: string): { prev: string | null; next: string | null; index: number; total: number } | null {
+export function readProfileNeighbours(profileId: string): { prev: string | null; next: string | null; warm: string[]; index: number; total: number } | null {
   try {
     const raw = window.sessionStorage.getItem(KEY);
     if (!raw) return null;
@@ -33,6 +33,7 @@ export function readProfileNeighbours(profileId: string): { prev: string | null;
     return {
       prev: index > 0 ? hrefs[index - 1] : null,
       next: index < hrefs.length - 1 ? hrefs[index + 1] : null,
+      warm: [hrefs[index + 1], hrefs[index + 2], hrefs[index - 1]].filter((href): href is string => Boolean(href)),
       index,
       total: hrefs.length,
     };

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { InboxSwitcher, InboxSwitcherNav } from "@/components/inbox-switcher";
 import { LikesSeen } from "@/components/likes-seen";
+import { LiveRefresh } from "@/components/live-refresh";
 import { InboxBoard, type InboxNote } from "@/app/app/interests/inbox-board";
 import { pickDefaultInterestSection, SECTIONS, type SectionId } from "@/lib/match/likes-sections";
 import { expireStaleInterestsForMember } from "@/lib/match/expire-interests";
@@ -131,6 +132,7 @@ export async function InterestsView({ only, page = 1, feedback }: {
 } = {}) {
   return (
     <div className="sx-stage">
+      <LiveRefresh tables={["interests"]} debounceMs={300} />
       <h1 className="sr-only">Interests</h1>
       <Suspense fallback={null}>
         <ProfileFinishBanner />
