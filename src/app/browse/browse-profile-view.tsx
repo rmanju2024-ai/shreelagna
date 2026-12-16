@@ -1,4 +1,5 @@
 import { ProfileRedesign, type ProfileData } from "@/app/browse/profile-redesign";
+import { ProfileViewBeacon } from "@/app/browse/profile-view-beacon";
 import { discoverResultsReturnHref, isStaffProfilePreview, profileLeaveTarget, profileOpenHref, withDiscoverResultsReturn } from "@/lib/ui/dismiss";
 import { profileViewedCopy } from "@/lib/match/alert-copy";
 import { contactMayRelease, parseContactReleaseMode, shouldDeliverProfileViewAlert } from "@/lib/match/profile-settings";
@@ -31,11 +32,8 @@ import {
   type ProfileType,
   type ProfileUnavailableReason,
 } from "@/lib/profile/visibility";
-import { recordAndDeliverNotice } from "@/lib/notify/house-notice";
-import { revalidateInterestViews, upsertProfileView } from "@/lib/match/profile-view";
 import { createServiceClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 import { HardNavLink } from "@/components/hard-nav-link";
 import { btnGhost } from "@/lib/ui/classes";
 import {
@@ -745,60 +743,7 @@ export async function BrowseProfileView({
     contact = undefined;
   }
 
-  if (!isStaff && !staffPreview && !own && mine && String(mine.id) !== id) {
-    const viewerId = String(mine.id);
-    const viewedAt = new Date().toISOString();
-    const viewedMine = mine;
-    const viewedOwner = owner;
-    const viewedProfile = profile;
-    // Recording the view and alerting the owner must not delay the profile response.
-    after(async () => {
-    try {
-    const saved = await upsertProfileView(db, viewerId, id, viewedAt);
-    if (saved.ok) revalidateInterestViews();
-    const ownerId = typeof viewedProfile.created_by === "string" ? viewedProfile.created_by : null;
-    const [{ data: alertPref }, { data: viewerRow }] = await Promise.all([
-      db.from("profiles").select("notify_profile_views, status").eq("id", id).maybeSingle(),
-      db.from("profiles").select("id, subject_full_name").eq("id", viewerId).maybeSingle(),
-    ]);
-    const viewedStatus =
-      typeof alertPref?.status === "string"
-        ? alertPref.status
-        : typeof viewedProfile.status === "string"
-          ? viewedProfile.status
-          : null;
-    if (
-      ownerId &&
-      ownerId !== me.id &&
-      shouldDeliverProfileViewAlert({
-        notifyPref: alertPref?.notify_profile_views ?? viewedProfile.notify_profile_views,
-        profileStatus: viewedStatus,
-        ownerRole: viewedOwner?.role,
-      })
-    ) {
-      const viewerName = displayFirstName(
-        typeof viewerRow?.subject_full_name === "string"
-          ? viewerRow.subject_full_name
-          : typeof viewedMine.subject_full_name === "string"
-            ? viewedMine.subject_full_name
-            : "Someone",
-      );
-      const copy = profileViewedCopy(viewerName);
-      await recordAndDeliverNotice(db, {
-        userId: ownerId,
-        kind: copy.kind,
-        title: copy.title,
-        body: copy.body,
-        href: `/browse/${viewedMine.id}`,
-        matchProfileId: String(viewedMine.id),
-        forProfileId: id,
-      });
-    }
-    } catch {
-      // View tracking is best effort.
-    }
-    });
-  }
+  const trackView = !isStaff && !staffPreview && !own && Boolean(mine) && String(mine!.id) !== id;
 
   const mediaRows = media.error ? [] : (media.data ?? []);
   const mayReviewMedia = own || isStaff;
@@ -1307,6 +1252,7 @@ export async function BrowseProfileView({
   return (
     <div className="browse-profile-view">
       <ProfileRedesign {...props} />
+      {trackView ? <ProfileViewBeacon profileId={id} /> : null}
     </div>
   );
 }

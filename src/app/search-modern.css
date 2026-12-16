@@ -4738,3 +4738,4 @@ button.pv-lightbox-close {
 }/* Corner tag variants: Featured (gold), New (green), Kundali (maroon) */
 .sx-featured.is-new { color: #fff; background: linear-gradient(180deg, #4fae7a, #1f7a4d); box-shadow: 0 6px 12px -8px rgb(20 90 50 / 70%); }
 .sx-featured.is-kundali { color: #fff8e7; text-transform: none; background: linear-gradient(180deg, #c45258, #6f1d1b); box-shadow: 0 6px 12px -8px rgb(111 29 27 / 70%); }
+.pv-swipe-preload { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }

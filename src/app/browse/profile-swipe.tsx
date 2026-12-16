@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { readProfileNeighbours } from "@/lib/ui/profile-trail";
 import { useIsClient } from "@/lib/ui/use-is-client";
@@ -21,11 +22,10 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
   useEffect(() => {
     const found = readProfileNeighbours(profileId);
     setNear(found);
-    for (const href of [found?.next, found?.prev]) if (href) router.prefetch(href);
     for (const el of document.querySelectorAll<HTMLElement>(".portrait-peek-modal, .portrait-peek-modal .portrait-sheet")) {
       el.scrollTop = 0;
     }
-  }, [profileId, router]);
+  }, [profileId]);
 
   useEffect(() => {
     if (!near || disabled) return;
@@ -105,6 +105,11 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
       <button type="button" className="pv-swipe-arrow is-next" disabled={!near.next} aria-label="Next profile" onClick={() => move(near.next)}>
         ›
       </button>
+      {[near.next, near.prev].map((href) => href && (
+        <Link key={href} href={href} prefetch replace scroll={false} tabIndex={-1} aria-hidden className="pv-swipe-preload">
+          .
+        </Link>
+      ))}
       <span className="pv-swipe-count" aria-live="polite">{`${near.index + 1} of ${near.total}`}</span>
     </div>,
     document.body,
