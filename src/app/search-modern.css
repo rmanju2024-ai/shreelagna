@@ -4722,3 +4722,28 @@ button.pv-lightbox-close {
 @media (prefers-reduced-motion: reduce) {
   .pv-swipe-layer.is-hint .pv-swipe-arrow { animation: none; }
 }
+
+/* Interests cards: calmer, roomier layout. */
+.inbox-card-face .sx-body { gap: 0.4rem; padding-block: 0.8rem; }
+.inbox-card-face .sx-photo.inbox-photo { margin: 0.6rem 0 0.6rem 0.6rem; border-radius: 0.9rem; overflow: hidden; align-self: stretch; }
+.inbox-card-face .sx-tags { gap: 0.35rem; margin-top: 0.1rem; }
+.inbox-event-box { gap: 0.4rem; margin-top: 0.5rem; padding-top: 0.55rem; border-top: 1px dashed rgb(184 137 76 / 40%); }
+.inbox-card-face .inbox-event-box .sx-event {
+  background: none;
+  box-shadow: none;
+  color: #7a2a2a;
+  padding: 0;
+  text-align: left;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.inbox-card-face .inbox-event-box .sx-event.is-expired { background: none; color: #8c2033; }
+.inbox-card-face .inbox-event-box .sx-interest-tip {
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #7c5a3a;
+}
