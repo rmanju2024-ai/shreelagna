@@ -1,5 +1,6 @@
 "use client";
 
+import { saveProfileTrail } from "@/lib/ui/profile-trail";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -432,7 +433,19 @@ function CardFace({
   return (
     <div className={`sx-card-link inbox-card-face${closed ? " is-closed" : ""}`}>
       {href ? (
-        <a href={href} className="sx-photo inbox-photo inbox-open" aria-label={note.name}>
+        <a
+          href={href}
+          className="sx-photo inbox-photo inbox-open"
+          aria-label={note.name}
+          onPointerDown={(event) => {
+            const list = event.currentTarget.closest("ul");
+            if (list) {
+              saveProfileTrail(
+                Array.from(list.querySelectorAll<HTMLAnchorElement>("a.inbox-open"), (a) => a.getAttribute("href") ?? ""),
+              );
+            }
+          }}
+        >
           {photo}
         </a>
       ) : (
