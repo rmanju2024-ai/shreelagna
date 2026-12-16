@@ -1,21 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { readProfileNeighbours } from "@/lib/ui/profile-trail";
+import { useIsClient } from "@/lib/ui/use-is-client";
 
 type Neighbours = ReturnType<typeof readProfileNeighbours>;
 
-const BLOCKED = "input, textarea, select, video, audio, [data-no-swipe], .pv-lightbox, [role=dialog]";
+const BLOCKED = "input, textarea, select, video, audio, [data-no-swipe], .pv-lightbox";
+const MIN_DX = 60;
 
-/** Swipe left/right moves to the next/previous profile in the list the member came from. */
+/** Big side arrows plus swipe: next/previous profile in the list the member came from. */
 export function ProfileSwipe({ profileId, disabled = false }: { profileId: string; disabled?: boolean }) {
   const router = useRouter();
+  const mounted = useIsClient();
   const [near, setNear] = useState<Neighbours>(null);
+  const [pending, startTransition] = useTransition();
 
   useEffect(() => {
-    setNear(readProfileNeighbours(profileId));
-  }, [profileId]);
+    const found = readProfileNeighbours(profileId);
+    setNear(found);
+    for (const href of [found?.next, found?.prev]) if (href) router.prefetch(href);
+    for (const el of document.querySelectorAll<HTMLElement>(".portrait-peek-modal, .portrait-peek-modal .portrait-sheet")) {
+      el.scrollTop = 0;
+    }
+  }, [profileId, router]);
 
   useEffect(() => {
     if (!near || disabled) return;
@@ -25,7 +35,7 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
 
     const go = (href: string | null) => {
       if (!href) return;
-      router.replace(href, { scroll: true });
+      startTransition(() => router.replace(href, { scroll: false }));
     };
     const onStart = (event: TouchEvent) => {
       const target = event.target instanceof Element ? event.target : null;
@@ -33,28 +43,33 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
       startX = event.touches[0]?.clientX ?? 0;
       startY = event.touches[0]?.clientY ?? 0;
     };
-    const finish = (x: number, y: number) => {
+    const decide = (x: number, y: number) => {
       if (!tracking) return;
-      tracking = false;
       const dx = x - startX;
       const dy = y - startY;
-      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      if (Math.abs(dx) < MIN_DX || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      tracking = false;
       go(dx < 0 ? near.next : near.prev);
+    };
+    const onMove = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (touch) decide(touch.clientX, touch.clientY);
     };
     const onEnd = (event: TouchEvent) => {
       const touch = event.changedTouches[0];
-      if (touch) finish(touch.clientX, touch.clientY);
-    };
-    const onCancel = () => {
+      if (touch) decide(touch.clientX, touch.clientY);
       tracking = false;
     };
     const onDown = (event: MouseEvent) => {
       const target = event.target instanceof Element ? event.target : null;
-      tracking = event.button === 0 && !target?.closest(BLOCKED);
+      tracking = event.button === 0 && !target?.closest(`${BLOCKED}, a, button`);
       startX = event.clientX;
       startY = event.clientY;
     };
-    const onUp = (event: MouseEvent) => finish(event.clientX, event.clientY);
+    const onUp = (event: MouseEvent) => {
+      decide(event.clientX, event.clientY);
+      tracking = false;
+    };
     const onKey = (event: KeyboardEvent) => {
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest("input, textarea, select, [contenteditable]")) return;
@@ -63,43 +78,35 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
     };
 
     document.addEventListener("touchstart", onStart, { passive: true });
+    document.addEventListener("touchmove", onMove, { passive: true });
     document.addEventListener("touchend", onEnd, { passive: true });
-    document.addEventListener("touchcancel", onCancel, { passive: true });
+    document.addEventListener("touchcancel", onEnd, { passive: true });
     document.addEventListener("mousedown", onDown);
     document.addEventListener("mouseup", onUp);
     window.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("touchstart", onStart);
+      document.removeEventListener("touchmove", onMove);
       document.removeEventListener("touchend", onEnd);
-      document.removeEventListener("touchcancel", onCancel);
+      document.removeEventListener("touchcancel", onEnd);
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("mouseup", onUp);
       window.removeEventListener("keydown", onKey);
     };
   }, [near, disabled, router]);
 
-  if (!near) return null;
-  return (
-    <div className="pv-swipe" role="group" aria-label="Browse profiles">
-      <button
-        type="button"
-        className="pv-swipe-btn"
-        disabled={!near.prev}
-        aria-label="Previous profile"
-        onClick={() => near.prev && router.replace(near.prev, { scroll: true })}
-      >
+  if (!mounted || !near || disabled) return null;
+  const move = (href: string | null) => href && startTransition(() => router.replace(href, { scroll: false }));
+  return createPortal(
+    <div className={`pv-swipe-layer${pending ? " is-loading" : ""}`} role="group" aria-label="Browse profiles">
+      <button type="button" className="pv-swipe-arrow is-prev" disabled={!near.prev} aria-label="Previous profile" onClick={() => move(near.prev)}>
         ‹
       </button>
-      <span className="pv-swipe-count">{`${near.index + 1} of ${near.total}`}</span>
-      <button
-        type="button"
-        className="pv-swipe-btn"
-        disabled={!near.next}
-        aria-label="Next profile"
-        onClick={() => near.next && router.replace(near.next, { scroll: true })}
-      >
+      <button type="button" className="pv-swipe-arrow is-next" disabled={!near.next} aria-label="Next profile" onClick={() => move(near.next)}>
         ›
       </button>
-    </div>
+      <span className="pv-swipe-count" aria-live="polite">{pending ? "Opening…" : `${near.index + 1} of ${near.total}`}</span>
+    </div>,
+    document.body,
   );
 }
