@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { IntroductionPath, type IntroGate } from "@/app/app/profiles/introduction-path";
 import { removeUnpickedIntros, saveAboutIntro, saveIntroChoice } from "@/app/app/profiles/actions";
 import { aboutPlainText } from "@/lib/profile/about-html";
@@ -45,6 +46,7 @@ export function IntroductionEditor({
   const [error, setError] = useState<string | null>(null);
   const [storedMessage, setStoredMessage] = useState<string | null>(null);
   const onGate = useCallback((next: IntroGate) => setGate(next), []);
+  const router = useRouter();
 
   async function save() {
     if (saving || !gate.ready) return;
@@ -84,6 +86,7 @@ export function IntroductionEditor({
       }
     }
     setSaving(false);
+    router.refresh();
     setStoredMessage((current) => current ?? "Saved. You can keep editing, or go back when you are done.");
   }
 

@@ -13,6 +13,7 @@ vi.mock("@/app/app/profiles/actions", () => ({
   saveIntroChoice: (...args: unknown[]) => saveIntroChoice(...args),
   removeUnpickedIntros: (...args: unknown[]) => removeUnpickedIntros(...args),
 }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/app/app/profiles/media-studio", () => ({
   IntroStudio: () => <div data-testid="intro-studio" />,
 }));

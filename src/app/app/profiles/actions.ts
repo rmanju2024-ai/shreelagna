@@ -1272,6 +1272,8 @@ export async function removeUnpickedIntros(
       if (!result.ok && !/already removed/.test(result.error)) return result;
     }
   }
+  revalidatePath(`/browse/${profileId}`);
+  revalidatePath("/");
   return { ok: true };
 }
 
