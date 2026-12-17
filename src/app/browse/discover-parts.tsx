@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FocusEvent, type MouseEvent } from "react";
+import { useEffect, useState, type ComponentProps, type FocusEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
+import { BrowseFilterDesk } from "@/app/browse/browse-filter-desk";
 import { NavGlyph } from "@/components/nav-icons";
 import { btnGhost } from "@/lib/ui/classes";
 
@@ -135,5 +136,65 @@ export function DiscoverJourney() {
           )
         : null}
     </>
+  );
+}
+
+export function DiscoverPager({
+  page,
+  pages,
+  hrefFor,
+  onStep,
+}: {
+  page: number;
+  pages: number;
+  hrefFor: (page: number) => string;
+  /** When set, paging stays on the client instead of navigating. */
+  onStep?: (page: number) => void;
+}) {
+  function step(target: number, label: string) {
+    return onStep ? (
+      <button type="button" className={btnGhost} onClick={() => onStep(target)}>
+        {label}
+      </button>
+    ) : (
+      <Link className={btnGhost} href={hrefFor(target)} prefetch scroll={false}>{label}</Link>
+    );
+  }
+  return (
+    <nav className="sx-pager" aria-label="Search pages">
+      {page > 1 ? step(page - 1, "Previous") : <span />}
+      <p>Page {page} of {pages}</p>
+      {page < pages ? step(page + 1, "Next") : <span />}
+    </nav>
+  );
+}
+
+type FilterDeskProps = ComponentProps<typeof BrowseFilterDesk>;
+
+export function DiscoverFilterModal({
+  filters,
+  religions,
+  communities,
+  fromProfile,
+  onApplied,
+  onClose,
+}: Pick<FilterDeskProps, "filters" | "religions" | "communities" | "fromProfile" | "onApplied"> & {
+  onClose: () => void;
+}) {
+  return (
+    <div className="sx-filter-modal" role="dialog" aria-modal="true" aria-label="Advanced filter">
+      <div className="sx-filter-sheet">
+        <button type="button" className="sx-filter-close" aria-label="Close filter" onClick={onClose}>×</button>
+        <BrowseFilterDesk
+          discover
+          searchAction="/browse"
+          filters={filters}
+          religions={religions}
+          communities={communities}
+          fromProfile={fromProfile}
+          onApplied={onApplied}
+        />
+      </div>
+    </div>
   );
 }

@@ -2,53 +2,22 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition, type FocusEvent, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { BrowseCard, type BrowseCardNote } from "@/app/browse/browse-card";
-import { BrowseFilterDesk } from "@/app/browse/browse-filter-desk";
 import { DiscoverScrollport } from "@/app/browse/discover-scrollport";
 import { scrollDiscoverPortToTop } from "@/lib/ui/discover-scrollport";
-import {
-  browseFiltersActive,
-  browseFilterSummary,
-  EMPTY_BROWSE_FILTERS,
-  type BrowseFilters,
-} from "@/lib/match/browse-filters";
+import { browseFiltersActive, browseFilterSummary, type BrowseFilters } from "@/lib/match/browse-filters";
 import { type BrowseScoreRow, type BrowseView } from "@/lib/match/browse-match";
-import {
-  DISCOVER_FEED_COUNTS_KEY,
-  discoverCategoryTab,
-  discoverCountsFromLengths,
-  mergeDiscoverFeedCounts,
-  readDiscoverFeedCounts,
-  writeDiscoverFeedCounts,
-  type DiscoverFeedCounts,
-} from "@/lib/match/discover-feed-counts";
-import {
-  DISCOVER_EXACT_MAX_ROWS,
-  DISCOVER_FEED_LIMIT,
-  DISCOVER_PAGE_SIZE,
-  type DiscoverFeedInfo,
-  type DiscoverPageInfo,
-} from "@/lib/match/browse-query";
+import { DISCOVER_FEED_COUNTS_KEY, discoverCategoryTab, discoverCountsFromLengths, mergeDiscoverFeedCounts, readDiscoverFeedCounts, writeDiscoverFeedCounts, type DiscoverFeedCounts } from "@/lib/match/discover-feed-counts";
+import { DISCOVER_EXACT_MAX_ROWS, DISCOVER_FEED_LIMIT, DISCOVER_PAGE_SIZE, type DiscoverFeedInfo, type DiscoverPageInfo } from "@/lib/match/browse-query";
 import { pageCount, pageItems } from "@/lib/match/inbox-card";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 import { profileOpenHref, withDiscoverResultsReturn } from "@/lib/ui/dismiss";
 import { CategoryTabStrip } from "@/components/category-tab-strip";
-import { NavGlyph } from "@/components/nav-icons";
 import { OwnerGate } from "@/components/owner-gate";
-import { DiscoverAllNudge, DiscoverJourney, DiscoverLaneEmpty } from "@/app/browse/discover-parts";
-import {
-  ALL_VIEWS,
-  emptyCopy,
-  filterHref,
-  notesFor,
-  PREVIEW_VIEWS,
-  profilesLabel,
-  discoverResultsHref,
-  discoverFeedHref,
-  discoverFilterFeedHref,
-} from "@/app/browse/browse-views";
+import { DiscoverAllNudge, DiscoverFilterModal, DiscoverJourney, DiscoverLaneEmpty, DiscoverPager } from "@/app/browse/discover-parts";
+import { ALL_VIEWS, emptyCopy, filterHref, notesFor, PREVIEW_VIEWS, profilesLabel, discoverResultsHref, discoverFeedHref, discoverFilterFeedHref } from "@/app/browse/browse-views";
 
 /** Feed preview size — kept as an alias so existing tests stay stable. */
 export const DISCOVER_PREVIEW_LIMIT = DISCOVER_FEED_LIMIT;
@@ -457,21 +426,15 @@ export function BrowseClient({
               </div>
 
               {showFilterPanel && mounted ? createPortal(
-                <div className="sx-filter-modal" role="dialog" aria-modal="true" aria-label="Advanced filter">
-                  <div className="sx-filter-sheet">
-                    <button type="button" className="sx-filter-close" aria-label="Close filter" onClick={() => setFilterOpen(false)}>×</button>
-                  <BrowseFilterDesk
-                    key={filterHref(initialFilters)}
-                    discover
-                    searchAction="/browse"
-                    filters={initialFilters}
-                    religions={religions}
-                    communities={communities}
-                    fromProfile={fromProfile}
-                    onApplied={onFilterApplied}
-                  />
-                  </div>
-                </div>,
+                <DiscoverFilterModal
+                  key={filterHref(initialFilters)}
+                  filters={initialFilters}
+                  religions={religions}
+                  communities={communities}
+                  fromProfile={fromProfile}
+                  onApplied={onFilterApplied}
+                  onClose={() => setFilterOpen(false)}
+                />,
                 document.body,
               ) : null}
               {(
@@ -521,47 +484,15 @@ export function BrowseClient({
                         <DiscoverAllNudge label={activeResultsView.label} href={allHref} />
                       ) : null}
                       {pages > 1 ? (
-                        <nav className="sx-pager" aria-label="Search pages">
-                          {currentPage > 1 ? (
-                            softResults ? (
-                              <button
-                                type="button"
-                                className={btnGhost}
-                                onClick={() => {
-                                  const next = currentPage - 1;
-                                  setPage(next);
-                                  syncResultsUrl(activeResultsView.id, next);
-                                }}
-                              >
-                                Previous
-                              </button>
-                            ) : (
-                              <Link className={btnGhost} href={pageHref(currentPage - 1)} prefetch scroll={false}>Previous</Link>
-                            )
-                          ) : (
-                            <span />
-                          )}
-                          <p>Page {currentPage} of {pages}</p>
-                          {currentPage < pages ? (
-                            softResults ? (
-                              <button
-                                type="button"
-                                className={btnGhost}
-                                onClick={() => {
-                                  const next = currentPage + 1;
-                                  setPage(next);
-                                  syncResultsUrl(activeResultsView.id, next);
-                                }}
-                              >
-                                Next
-                              </button>
-                            ) : (
-                              <Link className={btnGhost} href={pageHref(currentPage + 1)} prefetch scroll={false}>Next</Link>
-                            )
-                          ) : (
-                            <span />
-                          )}
-                        </nav>
+                        <DiscoverPager
+                          page={currentPage}
+                          pages={pages}
+                          hrefFor={pageHref}
+                          onStep={softResults ? (next) => {
+                            setPage(next);
+                            syncResultsUrl(activeResultsView.id, next);
+                          } : undefined}
+                        />
                       ) : null}
                     </>
                   ) : (
