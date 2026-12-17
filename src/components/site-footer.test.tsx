@@ -28,10 +28,7 @@ describe("site footer", () => {
     expect(footer.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["About", "/about"],
       ["Sign in to view plans", "/login?next=/app/plans"],
-      ["FAQs", "/about?tab=faq"],
       ["Contact support", "/about?tab=help"],
-      ["Your Requests", "/about?tab=requests"],
-      ["care.marriageconnect@gmail.com", "mailto:care.marriageconnect@gmail.com"],
       ["Community Rules & Safety", "/community-rules"],
       ["Terms of Use", "/terms"],
       ["Privacy Policy", "/privacy"],
@@ -47,7 +44,6 @@ describe("site footer", () => {
       "https://udyamregistration.gov.in",
     );
     expect(screen.getByText("MarriageConnect Matrimonial Service")).toBeTruthy();
-    expect(screen.getByText(/Micro · Bengaluru, Karnataka/)).toBeTruthy();
     expect(screen.getByText("Bride profiles: 18+ · Groom profiles: 21+").closest(".site-footer-legal")).toBeTruthy();
     expect(screen.getByText("MarriageConnect Matrimonial Service").closest(".site-footer-legal")).toBeTruthy();
     expect(auth.ensureAppUser).not.toHaveBeenCalled();
@@ -67,12 +63,9 @@ describe("site footer", () => {
     expect(footer.queryByRole("link", { name: "Account" })).toBeNull();
     if (role === "member") {
       expect(footer.getByRole("link", { name: "About" }).getAttribute("href")).toBe("/app/help");
-      expect(footer.getByRole("link", { name: "FAQs" }).getAttribute("href")).toBe("/app/help?tab=faq");
       expect(footer.getByRole("link", { name: "Contact support" }).getAttribute("href")).toBe("/app/help?tab=help");
-      expect(footer.getByRole("link", { name: "Your Requests" }).getAttribute("href")).toBe("/app/help?tab=requests");
       expect(footer.queryByRole("link", { name: "Desk Tickets" })).toBeNull();
     } else {
-      expect(footer.queryByRole("link", { name: "Your Requests" })).toBeNull();
       expect(footer.queryByRole("link", { name: "Contact support" })).toBeNull();
       expect(footer.getByRole("link", { name: "Desk Tickets" }).getAttribute("href")).toBe("/desk/tickets?status=all");
     }
@@ -86,6 +79,6 @@ describe("site footer", () => {
 
     expect(footer.queryByRole("link", { name: "Inbox" })).toBeNull();
     expect(footer.queryByRole("link", { name: "Account" })).toBeNull();
-    expect(footer.getByRole("link", { name: "Your Requests" }).getAttribute("href")).toBe("/app/help?tab=requests");
+    expect(footer.getByRole("link", { name: "Contact support" }).getAttribute("href")).toBe("/app/help?tab=help");
   });
 });

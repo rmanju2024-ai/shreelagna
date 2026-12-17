@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand-mark";
-import { SITE_BRAND, SUPPORT_EMAIL } from "@/lib/brand";
+import { SITE_BRAND } from "@/lib/brand";
 import { BrandCrest } from "@/components/brand-crest";
 import { SiteName } from "@/components/site-name";
 import { LiveClock } from "@/components/live-clock";
@@ -189,18 +189,11 @@ export async function SiteFooter({ glass = false }: { glass?: boolean }) {
           <div>
             <h2>Support</h2>
             <ul>
-              <li><Link href={user && !staff ? "/app/help?tab=faq" : "/about?tab=faq"}>FAQs</Link></li>
               {staff ? (
                 <li><Link href="/desk/tickets?status=all" prefetch={false}>Desk Tickets</Link></li>
               ) : (
-                <>
-                  <li><Link href={user ? "/app/help?tab=help" : "/about?tab=help"}>Contact support</Link></li>
-                  <li><Link href={user ? "/app/help?tab=requests" : "/about?tab=requests"} prefetch={false}>Your Requests</Link></li>
-                </>
+                <li><Link href={user ? "/app/help?tab=help" : "/about?tab=help"}>Contact support</Link></li>
               )}
-              <li>
-                <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
-              </li>
             </ul>
           </div>
           <div>
@@ -218,7 +211,7 @@ export async function SiteFooter({ glass = false }: { glass?: boolean }) {
           <p className="site-footer-age">Bride profiles: 18+ · Groom profiles: 21+</p>
           <p className="site-footer-legal-name">MarriageConnect Matrimonial Service</p>
           <p className="site-footer-legal-line">
-            Udyam{" "}
+            Udyam No:{" "}
             <a
               className="site-footer-udyam"
               href="https://udyamregistration.gov.in"
@@ -228,7 +221,6 @@ export async function SiteFooter({ glass = false }: { glass?: boolean }) {
               UDYAM-KR-03-0776717
             </a>
           </p>
-          <p className="site-footer-legal-line">Micro · Bengaluru, Karnataka</p>
         </div>
       </div>
     </footer>
