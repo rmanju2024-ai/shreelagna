@@ -35,6 +35,8 @@ export type DiscoverPageInfo = {
 export type DiscoverFeedInfo = {
   sampled: number;
   counts?: Partial<Record<import("@/lib/match/browse-match").BrowseView, number>>;
+  /** Every ranked profile id per category, so swiping can cover more than the 10 shown. */
+  trails?: Partial<Record<import("@/lib/match/browse-match").BrowseView, string[]>>;
 };
 export type DiscoverRow = Record<string, unknown> & { id: string; created_at: string };
 export type DiscoverRpc = (name: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;

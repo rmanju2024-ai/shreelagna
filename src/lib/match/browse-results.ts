@@ -143,6 +143,7 @@ function rankDiscoverRows({
   let info: DiscoverPageInfo | undefined;
   const sampled = rows.length;
   const counts: DiscoverFeedInfo["counts"] = !full && sampled < DISCOVER_BATCH_SIZE ? {} : undefined;
+  const trails: DiscoverFeedInfo["trails"] = counts ? {} : undefined;
   for (const key of rankedViews) {
     const ranked = lists[key].sort((a, b) => {
       const aEvidence = evidence.get(a.id);
@@ -157,6 +158,7 @@ function rankDiscoverRows({
       shown[key] = ranked.map(({ id, score }) => ({ id, score }));
     } else {
       if (counts) counts[key] = ranked.length;
+      if (trails) trails[key] = ranked.map(({ id }) => id);
       shown[key] = ranked.slice(0, DISCOVER_FEED_LIMIT).map(({ id, score }) => ({ id, score }));
     }
   }
@@ -168,12 +170,15 @@ function rankDiscoverRows({
   }
   if (counts) {
     for (const key of views) {
-      if (viewNotes[key]) counts[key] = 0;
+      if (viewNotes[key]) {
+        counts[key] = 0;
+        if (trails) delete trails[key];
+      }
     }
   }
   const visible = new Set(rankedViews.flatMap((key) => shown[key].map((row) => row.id)));
   for (const id of cards.keys()) if (!visible.has(id)) cards.delete(id);
-  return { cards, lists: shown, info, feedInfo: full ? undefined : { sampled, counts }, viewNotes };
+  return { cards, lists: shown, info, feedInfo: full ? undefined : { sampled, counts, trails }, viewNotes };
 }
 
 /** Warm-instance cache of the View all scan so tab and page changes skip the 10 sequential RPC batches. */

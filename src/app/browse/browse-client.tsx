@@ -33,7 +33,7 @@ import {
 } from "@/lib/match/browse-query";
 import { pageCount, pageItems } from "@/lib/match/inbox-card";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
-import { withDiscoverResultsReturn } from "@/lib/ui/dismiss";
+import { profileOpenHref, withDiscoverResultsReturn } from "@/lib/ui/dismiss";
 import { CategoryTabStrip } from "@/components/category-tab-strip";
 import { NavGlyph } from "@/components/nav-icons";
 import { OwnerGate } from "@/components/owner-gate";
@@ -500,6 +500,10 @@ export function BrowseClient({
     ? feedInfo.counts[activeFeed.id]
     : undefined;
   const feedGate = viewNotes?.[activeFeed.id];
+  const feedTrailIds = feedInfo?.trails?.[activeFeed.id];
+  const feedTrail = feedTrailIds && feedTrailIds.length > feedNotes.length
+    ? feedTrailIds.map((id) => profileOpenHref(id, "discover"))
+    : undefined;
   const feedMore = feedHasMore(feedNotes, feedTotal, feedGate);
   const customResults = fullResults && currentView.id === "custom";
   const filtersOn = browseFiltersActive(initialFilters);
@@ -821,7 +825,7 @@ export function BrowseClient({
                       {feedNotes.length ? (
                         <ul className="sx-grid is-results-list">
                           {feedNotes.map((note, index) => (
-                            <BrowseCard key={`${activeFeed.id}-${note.id}`} note={note} priority={index < 3} />
+                            <BrowseCard key={`${activeFeed.id}-${note.id}`} note={note} priority={index < 3} trail={feedTrail} />
                           ))}
                         </ul>
                       ) : feedGate ? (
