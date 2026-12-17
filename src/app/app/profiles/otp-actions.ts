@@ -8,6 +8,7 @@ import { channelOperatorHint, notifyConfigured, sendChannelOtp } from "@/lib/not
 import { isUniqueViolation, missingPayloadColumn } from "@/lib/profile/db-errors";
 import { findProfileUsingMobile, MOBILE_IN_USE } from "@/lib/profile/mobile-unique";
 import { writeAudit } from "@/lib/desk/audit";
+import { createServiceClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 
 export type OtpActionResult = { ok: true; preview?: string } | { ok: false; error: string };
@@ -141,17 +142,19 @@ export async function verifyMobileOtp(
     phone_otp_verified_at: new Date().toISOString(),
     trust_tier: "mobile_confirmed",
   };
-  let { error } = await db.from("profiles").update(payload).eq("id", profile.id).eq("created_by", me.id);
+  // Trust fields are locked for member sessions in the database; only the server may stamp them.
+  const trusted = (createServiceClient() ?? db) as unknown as LooseDb;
+  let { error } = await trusted.from("profiles").update(payload).eq("id", profile.id).eq("created_by", me.id);
   if (error && missingPayloadColumn(error, payload)) {
     delete payload.trust_tier;
-    const retry = await db.from("profiles").update(payload).eq("id", profile.id).eq("created_by", me.id);
+    const retry = await trusted.from("profiles").update(payload).eq("id", profile.id).eq("created_by", me.id);
     error = retry.error;
   }
   if (error) {
     if (isUniqueViolation(error)) {
       const again = await findProfileUsingMobile(db, display, profile.id);
       if (!again) {
-        await db
+        await trusted
           .from("profiles")
           .update({ phone_otp_verified_at: new Date().toISOString() })
           .eq("id", profile.id)
