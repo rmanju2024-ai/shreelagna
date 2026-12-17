@@ -1,4 +1,5 @@
 import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { requestScrollRestore } from "@/lib/ui/scroll-memory";
 
 /** Login/auth pages left in history after OAuth must not trap Close. */
 export function isAuthDeadEndPath(pathWithSearch: string) {
@@ -12,6 +13,7 @@ export function dismissTo(
   fallback: string,
   options?: { preferFallback?: boolean },
 ) {
+  if (typeof window !== "undefined") requestScrollRestore();
   if (typeof window === "undefined" || options?.preferFallback) {
     router.replace(fallback, { scroll: false });
     return;

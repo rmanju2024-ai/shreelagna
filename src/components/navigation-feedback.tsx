@@ -6,6 +6,7 @@ import { NAV_PROGRESS_DONE, NAV_PROGRESS_START } from "@/lib/nav/progress";
 import { isBrowseProfilePath, isBrowseSurfacePath, shouldScrollNavToTop } from "@/lib/nav/scroll-policy";
 import { unfreezeDiscoverPort } from "@/lib/ui/discover-scrollport";
 import { hasOpenOverlay } from "@/lib/ui/page-resume";
+import { rememberScroll, requestScrollRestore, restoreScroll, takeScrollRestore } from "@/lib/ui/scroll-memory";
 
 export function NavigationFeedback() {
   const pathname = usePathname();
@@ -13,6 +14,23 @@ export function NavigationFeedback() {
   const query = search.toString();
   const [loading, setLoading] = useState(false);
   const previousPath = useRef<string | null>(null);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = () => {
+      clearTimeout(timer);
+      timer = setTimeout(rememberScroll, 120);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("pointerdown", rememberScroll, true);
+    window.addEventListener("popstate", requestScrollRestore);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("pointerdown", rememberScroll, true);
+      window.removeEventListener("popstate", requestScrollRestore);
+    };
+  }, []);
 
   useEffect(() => {
     setLoading(false);
@@ -41,6 +59,12 @@ export function NavigationFeedback() {
     }
     if (!hasOpenOverlay() && !isBrowseProfilePath(pathname)) {
       unfreezeDiscoverPort();
+    }
+
+    const back = takeScrollRestore();
+    if (back !== null) {
+      restoreScroll(back);
+      return;
     }
 
     if (!shouldScrollNavToTop(prev, pathname)) return;
