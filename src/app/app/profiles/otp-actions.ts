@@ -14,6 +14,7 @@ import { revalidatePath } from "next/cache";
 export type OtpActionResult = { ok: true; preview?: string } | { ok: false; error: string };
 
 const PENDING_PURPOSE = "verify_mobile_ok";
+const OTP_MAX_ATTEMPTS = 5;
 
 async function memberDb() {
   const gate = await loadMemberGate();
@@ -119,7 +120,7 @@ export async function verifyMobileOtp(
 
   let lookup = db
     .from("whatsapp_otps")
-    .select("id, code_hash, expires_at, mobile")
+    .select("id, code_hash, expires_at, mobile, attempts")
     .eq("user_id", me.id)
     .eq("mobile", mobile)
     .eq("purpose", "verify_mobile")
@@ -127,7 +128,16 @@ export async function verifyMobileOtp(
     .limit(1);
   if (profile?.id) lookup = lookup.eq("profile_id", profile.id);
   const { data: row } = await lookup.maybeSingle();
+  if (row && Number(row.attempts ?? 0) >= OTP_MAX_ATTEMPTS) {
+    return { ok: false, error: "Too many wrong codes. Request a new code." };
+  }
   if (!row || otpExpired(row.expires_at) || !otpMatches(mobile, code, row.code_hash)) {
+    if (row) {
+      await (createServiceClient() ?? db)
+        .from("whatsapp_otps")
+        .update({ attempts: Number(row.attempts ?? 0) + 1 })
+        .eq("id", row.id);
+    }
     return { ok: false, error: "That code is wrong or has expired." };
   }
 
