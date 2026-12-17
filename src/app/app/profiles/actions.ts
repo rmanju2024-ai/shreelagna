@@ -90,7 +90,8 @@ async function loadEditableProfile(
   me: { id: string; role?: string | null },
   profileId: string,
 ) {
-  const { data } = await supabase.from("profiles").select("*").eq("id", profileId).maybeSingle();
+  // Server key: the member session cannot read subject_mobile. Ownership is checked right below.
+  const { data } = await (createServiceClient() ?? supabase).from("profiles").select("*").eq("id", profileId).maybeSingle();
   if (!data) return null;
   if (data.created_by === me.id) {
     // Marriage-fixed / Closed member profiles stay view-only; desk can still edit.
@@ -145,7 +146,7 @@ async function writeCompleteness(
     .in("kind", ["video", "audio"])
     .neq("status", "rejected");
 
-  const { data: saved } = await supabase.from("profiles").select("*").eq("id", profileId).maybeSingle();
+  const { data: saved } = await (createServiceClient() ?? supabase).from("profiles").select("*").eq("id", profileId).maybeSingle();
 
   if (!saved) return;
   const complete = isMandatoryReadyFromRecord(saved as Record<string, unknown>, {
@@ -429,7 +430,7 @@ export async function saveProfile(formData: FormData) {
   let ownedBeforeCreate = 0;
 
   if (editingId) {
-    const { data: row } = await supabase
+    const { data: row } = await (createServiceClient() ?? supabase)
       .from("profiles")
       .select("*")
       .eq("id", editingId)
@@ -504,7 +505,7 @@ export async function saveProfile(formData: FormData) {
     }
   }
   if (editingId && typeof payload.subject_mobile === "string") {
-    const { data: currentMobile } = await supabase
+    const { data: currentMobile } = await (createServiceClient() ?? supabase)
       .from("profiles")
       .select("subject_mobile")
       .eq("id", editingId)
@@ -786,13 +787,13 @@ export async function sendInterest(formData: FormData): Promise<{
     return { ok: false, error: quota.dailyLeft === 0 && quota.left !== 0 ? "daily" : "quota" };
   }
 
-  let { data: target } = await supabase
+  let { data: target } = await (createServiceClient() ?? supabase)
     .from("profiles")
     .select("id, status, created_by, subject_full_name, notify_interest, subject_mobile")
     .eq("id", toId)
     .maybeSingle();
   if (!target) {
-    const retry = await supabase
+    const retry = await (createServiceClient() ?? supabase)
       .from("profiles")
       .select("id, status, created_by, subject_full_name, subject_mobile")
       .eq("id", toId)

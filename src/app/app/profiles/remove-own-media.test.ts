@@ -108,6 +108,10 @@ describe("removeOwnMedia", () => {
       storage: { from: () => ({ remove: mocks.storageRemove }) },
     };
 
+    mocks.createServiceClient.mockReturnValue({
+      from: supabase.from,
+      storage: { from: () => ({ remove: mocks.storageRemove }) },
+    });
     mocks.loadMemberGate.mockResolvedValue({
       ok: true,
       supabase,
@@ -151,6 +155,10 @@ describe("removeOwnMedia", () => {
       }),
     };
 
+    mocks.createServiceClient.mockReturnValue({
+      from: supabase.from,
+      storage: { from: () => ({ remove: mocks.storageRemove }) },
+    });
     mocks.loadMemberGate.mockResolvedValue({
       ok: true,
       supabase,

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { extrasFromMedia, isMandatoryReadyFromRecord } from "@/lib/profile/completeness";
+import { createServiceClient } from "@/lib/supabase/server";
 
 /** Columns completeness needs — avoid select("*") on every interest/chat/contact gate. */
 export const HOUSE_READY_SELECT =
@@ -11,7 +12,7 @@ export async function loadHouseReady(
   emailOtpVerified: boolean,
 ) {
   const [{ data: row }, { data: media }] = await Promise.all([
-    supabase.from("profiles").select(HOUSE_READY_SELECT).eq("id", profileId).maybeSingle(),
+    (createServiceClient() ?? supabase).from("profiles").select(HOUSE_READY_SELECT).eq("id", profileId).maybeSingle(),
     supabase.from("media").select("kind, status").eq("profile_id", profileId),
   ]);
   if (!row) return null;

@@ -32,6 +32,7 @@ import {
   type ProfileUnavailableReason,
 } from "@/lib/profile/visibility";
 import { createServiceClient } from "@/lib/supabase/server";
+import { PROFILE_COLUMNS, PROFILE_COLUMNS_WITH_JOINS } from "@/lib/profile/read-columns";
 import { redirect } from "next/navigation";
 import { HardNavLink } from "@/components/hard-nav-link";
 import { btnGhost } from "@/lib/ui/classes";
@@ -547,14 +548,18 @@ export async function BrowseProfileView({
   links.catch(() => undefined);
 
   const loadProfileBundle = async (client: typeof reader) => {
+    // Member sessions cannot read subject_mobile, so they ask for the explicit list instead of "*".
+    const memberRead = client !== db;
+    const joinSelect: string = memberRead ? PROFILE_COLUMNS_WITH_JOINS : "*, religions(name), communities(name)";
+    const plainSelect: string = memberRead ? PROFILE_COLUMNS : "*";
     const [profileJoin, mediaRes] = await Promise.all([
-      client.from("profiles").select("*, religions(name), communities(name)").eq("id", id).maybeSingle(),
+      client.from("profiles").select(joinSelect).eq("id", id).maybeSingle(),
       client.from("media").select("id, kind, storage_path, status, is_primary").eq("profile_id", id).order("created_at"),
     ]);
-    let row = profileJoin.data;
+    let row = profileJoin.data as Record<string, unknown> | null;
     if (!row) {
-      const plain = await client.from("profiles").select("*").eq("id", id).maybeSingle();
-      row = plain.data;
+      const plain = await client.from("profiles").select(plainSelect).eq("id", id).maybeSingle();
+      row = plain.data as Record<string, unknown> | null;
     }
     return { profile: row, media: mediaRes };
   };
@@ -575,7 +580,11 @@ export async function BrowseProfileView({
   if (!profile) return unavailable("gone");
 
   const own = me.id === profile.created_by;
-  // Member JWT can SELECT the row via RLS; never surface contact numbers except to owner/staff.
+  // Owners get their own number back through the server key; nobody else is shown it here.
+  if (own && !("subject_mobile" in profile) && db !== supabase) {
+    const { data: ownMobile } = await db.from("profiles").select("subject_mobile").eq("id", id).maybeSingle();
+    profile = { ...profile, subject_mobile: ownMobile?.subject_mobile ?? null };
+  }
   if (!own && !isStaff && "subject_mobile" in profile) {
     profile = { ...profile, subject_mobile: null };
   }

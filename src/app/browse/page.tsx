@@ -10,6 +10,7 @@ import { DISCOVER_MINE_SELECT, loadDiscoverPhotos, parseDiscoverPage, type Disco
 import { browseName, browseSubscribed, browseText, discoverResults } from "@/lib/match/browse-results";
 import { inboxLastOnlineNow, publicMediaUrl } from "@/lib/match/inbox-card";
 import { timed } from "@/lib/perf";
+import { createServiceClient } from "@/lib/supabase/server";
 import { yearsFromDob } from "@/lib/profile/completeness";
 import { loadFaithCatalog } from "@/lib/profile/load-form-lists";
 import { formatHeightImperial } from "@/lib/profile/match-compare";
@@ -144,7 +145,7 @@ async function BrowseFeed({
           .maybeSingle();
         if (!owner.error) return owner.data as Record<string, unknown> | null;
         // Prefer the slim Discover select; fall back if a column drifts in production.
-        const fallback = await supabase
+        const fallback = await (createServiceClient() ?? supabase)
           .from("profiles")
           .select("*, religions(name), communities(name)")
           .eq("id", mineId)

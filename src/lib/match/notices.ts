@@ -1,4 +1,5 @@
 import type { LooseDb } from "@/lib/db/loose-db";
+import { PROFILE_COLUMNS_WITH_JOINS } from "@/lib/profile/read-columns";
 import { recordAndDeliverNotice } from "@/lib/notify/house-notice";
 import { matchFoundCopy } from "@/lib/match/alert-copy";
 import { matchSelfFromProfile, preferenceFits } from "@/lib/profile/match-compare";
@@ -23,7 +24,7 @@ export async function recordMatchNotices(
   const client = supabase as LooseDb;
   const { data: mine } = await client
     .from("profiles")
-    .select("*, religions(name), communities(name)")
+    .select(PROFILE_COLUMNS_WITH_JOINS)
     .eq("id", profileId)
     .maybeSingle();
   if (!mine) return;
@@ -33,7 +34,7 @@ export async function recordMatchNotices(
   const want = oppositeType(type);
   const { data: others } = await client
     .from("profiles")
-    .select("*, religions(name), communities(name)")
+    .select(PROFILE_COLUMNS_WITH_JOINS)
     .in("status", ["active", "pending_review"])
     .eq("is_complete", true)
     .eq("profile_type", want)

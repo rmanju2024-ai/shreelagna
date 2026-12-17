@@ -7,6 +7,7 @@ import { parkHouseProfiles } from "@/lib/profile/house-account";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { loadFaithCatalog, loadFormLists } from "@/lib/profile/load-form-lists";
 import { redirect } from "next/navigation";
+import { createServiceClient } from "@/lib/supabase/server";
 import { FirstProfileGate, firstProfileFrom } from "@/components/home/first-profile-gate";
 import {
   defaultProfileName,
@@ -52,7 +53,7 @@ export default async function NewProfilePage({
     redirect(listed[0]?.id ? `/app/profiles/${listed[0].id}` : "/");
   }
   const draftPromise = draftId
-    ? supabase.from("profiles").select("*").eq("id", draftId).eq("created_by", me.id).maybeSingle()
+    ? (createServiceClient() ?? supabase).from("profiles").select("*").eq("id", draftId).eq("created_by", me.id).maybeSingle()
     : Promise.resolve({ data: null });
   const photosPromise = draftId
     ? supabase
