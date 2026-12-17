@@ -6,10 +6,12 @@ import { IntroductionEditor } from "./introduction-editor";
 
 const saveAboutIntro = vi.fn();
 const saveIntroChoice = vi.fn();
+const removeUnpickedIntros = vi.fn(async () => ({ ok: true }));
 
 vi.mock("@/app/app/profiles/actions", () => ({
   saveAboutIntro: (...args: unknown[]) => saveAboutIntro(...args),
   saveIntroChoice: (...args: unknown[]) => saveIntroChoice(...args),
+  removeUnpickedIntros: (...args: unknown[]) => removeUnpickedIntros(...args),
 }));
 vi.mock("@/app/app/profiles/media-studio", () => ({
   IntroStudio: () => <div data-testid="intro-studio" />,

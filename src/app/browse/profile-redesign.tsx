@@ -859,6 +859,7 @@ export function ProfileRedesign(props: ProfileData) {
         <BackLink
           fallback={props.own ? (props.closeHref ?? "/") : (props.closeHref ?? "/browse")}
           className={`pv-close ${btnClose}`}
+          preferFallback={props.own}
         >
           {props.own ? "Close" : (props.closeLabel ?? "Close")}
         </BackLink>

@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { IntroductionPath, type IntroGate } from "@/app/app/profiles/introduction-path";
-import { saveAboutIntro, saveIntroChoice } from "@/app/app/profiles/actions";
+import { removeUnpickedIntros, saveAboutIntro, saveIntroChoice } from "@/app/app/profiles/actions";
 import { aboutPlainText } from "@/lib/profile/about-html";
 import { btnHero, btnHeroGhost } from "@/lib/ui/classes";
 
@@ -63,6 +63,17 @@ export function IntroductionEditor({
     }
     const videoOn = document.querySelector<HTMLInputElement>('input[name="intro_lane"][value="video"]:checked');
     const voiceOn = document.querySelector<HTMLInputElement>('input[name="intro_lane"][value="voice"]:checked');
+    const unpicked: ("video" | "audio")[] = [];
+    if (!videoOn) unpicked.push("video");
+    if (!voiceOn) unpicked.push("audio");
+    if (unpicked.length) {
+      const cleared = await removeUnpickedIntros(profileId, unpicked);
+      if (!cleared.ok) {
+        setError(cleared.error);
+        setSaving(false);
+        return;
+      }
+    }
     const shown = videoOn ? "video" : voiceOn ? "audio" : null;
     if (shown) {
       const choice = await saveIntroChoice(profileId, shown);

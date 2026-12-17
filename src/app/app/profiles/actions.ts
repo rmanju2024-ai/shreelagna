@@ -1255,6 +1255,26 @@ export async function logMemberMediaChange(profileId: string, kind: "photo" | "v
  * Runs on the server (service client when available) so browser storage RLS
  * and silent zero-row deletes cannot leave the old file on screen.
  */
+export async function removeUnpickedIntros(
+  profileId: string,
+  kinds: ("video" | "audio")[],
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  for (const kind of kinds) {
+    const gate = await loadMemberGate();
+    if (!gate.ok) return { ok: false, error: "Sign in again to save." };
+    const { data: rows } = await gate.supabase
+      .from("media")
+      .select("id")
+      .eq("profile_id", profileId)
+      .eq("kind", kind);
+    for (const row of rows ?? []) {
+      const result = await removeOwnMedia(profileId, String(row.id), { silent: true });
+      if (!result.ok && !/already removed/.test(result.error)) return result;
+    }
+  }
+  return { ok: true };
+}
+
 export async function removeOwnMedia(
   profileId: string,
   mediaId: string,

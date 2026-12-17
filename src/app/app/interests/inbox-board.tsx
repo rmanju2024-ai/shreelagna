@@ -549,6 +549,12 @@ function NoteList({
     if (!href) return;
     const target = event.target as HTMLElement;
     if (target.closest(".inbox-actions, a.inbox-open")) return;
+    const list = (event.currentTarget as HTMLElement).closest("ul");
+    if (list) {
+      saveProfileTrail(
+        Array.from(list.querySelectorAll<HTMLAnchorElement>("a.inbox-open"), (a) => a.getAttribute("href") ?? ""),
+      );
+    }
     router.push(href);
   }
 
