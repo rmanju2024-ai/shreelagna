@@ -141,20 +141,24 @@ export function BrowseClient({
 
   const softResults = fullResults && initialView !== "custom";
 
-  useEffect(() => {
-    // Persist real totals only — never freeze a feed preview length as the category total.
+  // Persist real totals only — never freeze a feed preview length as the category total.
+  const countsPatch = useMemo(() => {
     const fromSoftResults = softResults
       ? discoverCountsFromLengths((view) => rankedByView[view]?.length ?? 0)
       : {};
-    const patch = mergeDiscoverFeedCounts(feedInfo?.counts ?? {}, fromSoftResults);
-    if (!Object.keys(patch).length) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to an external event (URL, timer, storage or form result)
-    setRememberedCounts((prev) => {
-      const next = mergeDiscoverFeedCounts(prev, patch);
-      storeFeedCounts(next);
-      return next;
-    });
+    return mergeDiscoverFeedCounts(feedInfo?.counts ?? {}, fromSoftResults);
   }, [feedInfo, rankedByView, softResults]);
+  const [seenPatch, setSeenPatch] = useState<typeof countsPatch | null>(null);
+  if (seenPatch !== countsPatch) {
+    setSeenPatch(countsPatch);
+    if (Object.keys(countsPatch).length) {
+      setRememberedCounts((prev) => mergeDiscoverFeedCounts(prev, countsPatch));
+    }
+  }
+
+  useEffect(() => {
+    storeFeedCounts(rememberedCounts);
+  }, [rememberedCounts]);
 
   const resultsSyncKey = `${fullResults}|${initialView}|${serverResults?.page ?? 1}`;
   const [seenResultsSync, setSeenResultsSync] = useState(resultsSyncKey);

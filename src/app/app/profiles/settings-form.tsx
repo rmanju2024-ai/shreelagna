@@ -127,15 +127,6 @@ export function SettingsForm({
     return () => form?.removeEventListener("reset", keepDraft);
   }, []);
 
-  useEffect(() => {
-    const next = cloneSettings(values);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to an external event (URL, timer, storage or form result)
-    setDraft(next);
-    setBaseline(next);
-    setPauseEdit(null);
-    setDismissed(null);
-    savedResult.current = null;
-  }, [profileId]); // eslint-disable-line react-hooks/exhaustive-deps -- reload only when the working profile changes
 
   useEffect(() => {
     if (!feedback || feedback.kind !== "saved" || savedResult.current === feedback) return;

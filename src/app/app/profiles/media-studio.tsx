@@ -1,7 +1,7 @@
 "use client";
 
 import { useMounted } from "@/lib/ui/use-mounted";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
 import { logMemberMediaChange, refreshProfileCompleteness, removeOwnMedia, saveIntroChoice } from "@/app/app/profiles/actions";
@@ -658,10 +658,12 @@ export function IntroStudio({
     };
   }, [recording]);
 
+  const stopAtLimit = useEffectEvent(() => stopRecording());
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to an external event (URL, timer, storage or form result)
-    if (recording && elapsed >= MAX_INTRO_SECONDS) stopRecording();
-  }, [recording, elapsed]);
+    if (!recording) return;
+    const limit = window.setTimeout(stopAtLimit, MAX_INTRO_SECONDS * 1000);
+    return () => window.clearTimeout(limit);
+  }, [recording]);
 
   async function remove(item: Clip) {
     if (!editable || busy) return;

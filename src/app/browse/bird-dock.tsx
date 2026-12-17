@@ -318,11 +318,11 @@ export function BirdDock({
     return () => window.clearInterval(id);
   }, []);
 
+  if (open && badge !== 0) setBadge(0);
+
   useEffect(() => {
     const unread = peekChatUnreadCount(notes, chat?.myProfileId);
     if (open) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to an external event (URL, timer, storage or form result)
-      setBadge(0);
       inbound.current = unread;
       return;
     }
@@ -337,17 +337,14 @@ export function BirdDock({
     inbound.current = unread;
   }, [notes, chat?.myProfileId, open]);
 
+  const reduceMotion = mounted && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduceMotion && phase === "enter") setPhase("idle");
+
   useEffect(() => {
-    if (!mounted) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to an external event (URL, timer, storage or form result)
-      setPhase("idle");
-      return;
-    }
+    if (!mounted || reduceMotion) return;
     const land = window.setTimeout(() => setPhase("idle"), 1000);
     return () => window.clearTimeout(land);
-  }, [mounted]);
+  }, [mounted, reduceMotion]);
 
   useEffect(() => {
     if (phase !== "idle" || acted.current) return;

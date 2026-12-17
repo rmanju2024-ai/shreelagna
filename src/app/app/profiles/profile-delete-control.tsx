@@ -85,14 +85,11 @@ export function ProfileDeleteControl({
     window.location.replace("/desk/profiles");
   }, [staff, deskState.ok]);
 
+  if (staff && !deskPending && submitted && !deskState.ok && deskState.error) setSubmitted(false);
+
   useEffect(() => {
-    if (!staff || deskPending || !submitted) return;
-    if (!deskState.ok && deskState.error) {
-      started.current = false;
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to an external event (URL, timer, storage or form result)
-      setSubmitted(false);
-    }
-  }, [staff, deskPending, submitted, deskState]);
+    if (!submitted) started.current = false;
+  }, [submitted]);
 
   const error = staff && !deskPending && !deskState.ok ? deskState.error : "";
 
