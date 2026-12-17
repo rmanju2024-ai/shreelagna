@@ -103,6 +103,49 @@ function dash(value: unknown): string {
   return text === "—" || text === "null" || text === "undefined" ? "—" : text;
 }
 
+/** Reads naturally after "works as <role>"; null means the sector replaces the sentence. */
+function workPlace(value: unknown): { place: string } | { status: string } {
+  const text = dash(value).trim();
+  const key = text.toLowerCase();
+  const places: Record<string, string> = {
+    "private company": "in a private company",
+    private: "in the private sector",
+    "private sector": "in the private sector",
+    "public sector": "in the public sector",
+    government: "in government service",
+    defence: "in the defence services",
+    startup: "at a startup",
+    "overseas employer": "with an overseas employer",
+    "non-profit / ngo": "in a non-profit organisation",
+    "business / self-employed": "in their own business",
+    "family business": "in the family business",
+    "freelance / contract": "on a freelance or contract basis",
+    "professional practice": "in their own professional practice",
+    "work from home": "from home",
+  };
+  const statuses: Record<string, string> = {
+    "not working": "is currently not working",
+    retired: "is retired",
+    student: "is a student",
+  };
+  if (statuses[key]) return { status: statuses[key] };
+  return { place: places[key] ?? `in the ${key} sector` };
+}
+
+function workSentence(who: string, profile: Record<string, unknown>): string | null {
+  const job = hasValue(profile.occupation) ? `**${dash(profile.occupation)}**` : null;
+  const employer = hasValue(profile.employer_name) ? `**${dash(profile.employer_name)}**` : null;
+  const where = hasValue(profile.employed_in) ? workPlace(profile.employed_in) : null;
+  if (where && "status" in where) return `${who} ${where.status}`;
+  const place = where && "place" in where ? where.place : null;
+  if (job && employer && place) return `${who} works as ${job} at ${employer}, ${place}`;
+  if (job && employer) return `${who} works as ${job} at ${employer}`;
+  if (job && place) return `${who} works as ${job} ${place}`;
+  if (job) return `${who} works as ${job}`;
+  if (employer) return `${who} works at ${employer}${place ? `, ${place}` : ""}`;
+  return place ? `${who} works ${place}` : null;
+}
+
 function hasValue(value: unknown): boolean {
   const text = dash(value);
   return text !== "—";
@@ -874,17 +917,7 @@ export async function BrowseProfileView({
             : hasValue(profile.college_name)
               ? `${who} studied at ${dash(profile.college_name)}`
               : null,
-        hasValue(profile.occupation) && hasValue(profile.employer_name) && hasValue(profile.employed_in)
-          ? `${who} works as **${dash(profile.occupation)}** at **${dash(profile.employer_name)}**, ${dash(profile.employed_in).toLowerCase()}`
-          : hasValue(profile.occupation) && hasValue(profile.employed_in)
-            ? `${who} works as **${dash(profile.occupation)}** in a ${dash(profile.employed_in).toLowerCase()}`
-            : hasValue(profile.occupation) && hasValue(profile.employer_name)
-              ? `${who} works as **${dash(profile.occupation)}** at **${dash(profile.employer_name)}**`
-              : hasValue(profile.occupation)
-                ? `${who} works as **${dash(profile.occupation)}**`
-                : hasValue(profile.employed_in)
-                  ? `${who} is employed in a ${dash(profile.employed_in).toLowerCase()}`
-                  : null,
+        workSentence(who, profile),
       ),
       items: factsOf(
         fact("Income", profile.income_band),
