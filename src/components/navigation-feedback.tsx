@@ -32,8 +32,14 @@ export function NavigationFeedback() {
     };
   }, []);
 
-  useEffect(() => {
+  const navKey = `${pathname}?${query}`;
+  const [seenNavKey, setSeenNavKey] = useState(navKey);
+  if (seenNavKey !== navKey) {
+    setSeenNavKey(navKey);
     setLoading(false);
+  }
+
+  useEffect(() => {
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
     const prev = previousPath.current;
     previousPath.current = pathname;

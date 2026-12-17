@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -32,29 +32,38 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
   const [near, setNear] = useState<Neighbours>(null);
   const [, startTransition] = useTransition();
   const [hint, setHint] = useState(false);
-  const me = useRef(0);
-  if (!me.current) me.current = ++seq;
-  const live = useSyncExternalStore(subscribe, () => owner === me.current, () => false);
+  const [me] = useState(() => ++seq);
+  const live = useSyncExternalStore(subscribe, () => owner === me, () => false);
 
   useLayoutEffect(() => {
-    const id = me.current;
+    const id = me;
     setOwner(id);
     return () => {
       if (owner === id) setOwner(0);
     };
-  }, [profileId]);
+  }, [profileId, me]);
+
+  const hintActive = near !== null && !disabled && live;
+  const [seenHintActive, setSeenHintActive] = useState(false);
+  if (seenHintActive !== hintActive) {
+    setSeenHintActive(hintActive);
+    if (hintActive) setHint(true);
+  }
 
   useEffect(() => {
-    if (!near || disabled || !live) return;
-    setHint(true);
+    if (!hint) return;
     const timer = window.setTimeout(() => setHint(false), 7000);
     return () => window.clearTimeout(timer);
-  }, [near === null, disabled, live]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [hint]);
+
+  const [seenProfile, setSeenProfile] = useState<string | null>(null);
+  if (mounted && seenProfile !== profileId) {
+    setSeenProfile(profileId);
+    setNear(readProfileNeighbours(profileId));
+    setHint(false);
+  }
 
   useEffect(() => {
-    const found = readProfileNeighbours(profileId);
-    setNear(found);
-    setHint(false);
     for (const el of document.querySelectorAll<HTMLElement>(".portrait-peek-modal, .portrait-peek-modal .portrait-sheet")) {
       el.scrollTop = 0;
     }

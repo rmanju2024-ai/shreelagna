@@ -121,6 +121,8 @@ export function HomeBannerArtwork({
   const motion = useSyncExternalStore(subscribeToMotion, allowsMotion, stillOnly);
   const [videoReady, setVideoReady] = useState(false);
 
+  if (!(video && motion) && videoReady) setVideoReady(false);
+
   useEffect(() => {
     const saveData = Boolean(
       (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData,
@@ -132,7 +134,6 @@ export function HomeBannerArtwork({
         saveData,
       })
     ) {
-      setVideoReady(false);
       return;
     }
     let cancelled = false;

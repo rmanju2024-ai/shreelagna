@@ -123,12 +123,12 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
   /** After this, offer manual Chrome how-to if the native install event never arrived. */
   const [promptFallback, setPromptFallback] = useState(false);
 
-  const clearFinishWait = useEffectEvent(() => {
+  const clearFinishWait = () => {
     if (finishTimer.current != null) {
       window.clearTimeout(finishTimer.current);
       finishTimer.current = null;
     }
-  });
+  };
 
   const markInstalled = useEffectEvent(() => {
     clearFinishWait();
@@ -170,11 +170,21 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
     };
   }, []);
 
+  const iosEligible = mounted && ios && !standalone && !installed;
+  const [seenIosEligible, setSeenIosEligible] = useState(iosEligible);
+  if (seenIosEligible !== iosEligible) {
+    setSeenIosEligible(iosEligible);
+    if (!iosEligible) setIosBanner(false);
+  }
+  const fallbackEligible = mounted && !ios && !standalone && !installed && !prompt;
+  const [seenFallbackEligible, setSeenFallbackEligible] = useState(fallbackEligible);
+  if (seenFallbackEligible !== fallbackEligible) {
+    setSeenFallbackEligible(fallbackEligible);
+    if (!fallbackEligible) setPromptFallback(false);
+  }
+
   useEffect(() => {
-    if (!mounted || !ios || standalone || installed) {
-      setIosBanner(false);
-      return;
-    }
+    if (!iosEligible) return;
     let hide = false;
     try {
       hide = localStorage.getItem(IOS_HINT_KEY) === "hide";
@@ -184,16 +194,13 @@ export function InstallAppRoot({ children }: { children?: React.ReactNode }) {
     if (hide) return;
     const timer = window.setTimeout(() => setIosBanner(true), IOS_BANNER_MS);
     return () => window.clearTimeout(timer);
-  }, [mounted, ios, standalone, installed]);
+  }, [iosEligible]);
 
   useEffect(() => {
-    if (!mounted || ios || standalone || installed || prompt) {
-      setPromptFallback(false);
-      return;
-    }
+    if (!fallbackEligible) return;
     const timer = window.setTimeout(() => setPromptFallback(true), PROMPT_FALLBACK_MS);
     return () => window.clearTimeout(timer);
-  }, [mounted, ios, standalone, installed, prompt]);
+  }, [fallbackEligible]);
 
   useEffect(() => {
     if (phase !== "done" && phase !== "help") return;

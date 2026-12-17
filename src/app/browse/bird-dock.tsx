@@ -204,9 +204,13 @@ export function BirdDock({
   const [flash, setFlash] = useState<string | null>(null);
   const viewerId = chat?.myProfileId ?? null;
   const [localThread, setLocalThread] = useState(() => mergePeerThread(thread, readPeerThread(profileId, viewerId)));
+  const threadKey = `${profileId}|${thread}|${viewerId}`;
+  const [seenThreadKey, setSeenThreadKey] = useState(threadKey);
+  if (seenThreadKey !== threadKey) {
+    setSeenThreadKey(threadKey);
+    setLocalThread(mergePeerThread(thread, readPeerThread(profileId, viewerId)));
+  }
   useEffect(() => {
-    const next = mergePeerThread(thread, readPeerThread(profileId, viewerId));
-    setLocalThread(next);
     if (thread !== "none") rememberPeerThread(profileId, thread, viewerId);
   }, [profileId, thread, viewerId]);
   const acted = useRef(false);
@@ -301,9 +305,12 @@ export function BirdDock({
     return () => cleanup();
   }, [threadId, myProfileId]);
 
-  useEffect(() => {
+  const lineKey = `${localThread}|${needPlan}|${needQuota}|${needDaily}|${canSend}|${awaitingReview}`;
+  const [seenLineKey, setSeenLineKey] = useState(lineKey);
+  if (seenLineKey !== lineKey) {
+    setSeenLineKey(lineKey);
     setLine(0);
-  }, [localThread, needPlan, needQuota, needDaily, canSend, awaitingReview]);
+  }
 
   useEffect(() => {
     const id = window.setInterval(() => setLine((n) => n + 1), 6500);

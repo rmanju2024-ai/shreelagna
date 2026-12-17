@@ -46,6 +46,9 @@ function fromItems(items: string[]): Item[] {
 }
 
 /** First letter used for A–Z jump (skip "More than", currency marks, etc.). */
+let signalSeq = 0;
+const nextSignal = () => ++signalSeq;
+
 export function selectLetterKey(label: string): string {
   const cleaned = label
     .replace(/^(more|greater)\s+than\s+/i, "")
@@ -154,21 +157,35 @@ export function Select3d({
   const richMenu = multiple || showFind || showLetters;
 
 
-  useEffect(() => {
+  const [seenValue, setSeenValue] = useState(value);
+  if (seenValue !== value) {
+    setSeenValue(value);
     if (value != null) setInner(String(value));
-  }, [value]);
+  }
 
-  useEffect(() => {
+  const [seenValues, setSeenValues] = useState(values);
+  if (seenValues !== values) {
+    setSeenValues(values);
     if (values) setInnerList(values);
-  }, [values]);
+  }
 
-  useEffect(() => {
-    if (!open) {
+  const [seenOpen, setSeenOpen] = useState(open);
+  if (seenOpen !== open) {
+    setSeenOpen(open);
+    if (open) {
+      setActive(0);
+    } else {
       setLetter("");
       setQuery("");
-      return;
     }
-    setActive(0);
+  }
+  if (!open && (menuStyle || sheet)) {
+    setMenuStyle(undefined);
+    setSheet(false);
+  }
+
+  useEffect(() => {
+    if (!open) return;
     function onDoc(event: MouseEvent) {
       const node = event.target as Node;
       if (triggerRef.current?.contains(node) || menuRef.current?.contains(node)) return;
@@ -190,11 +207,7 @@ export function Select3d({
   }, [open]);
 
   useLayoutEffect(() => {
-    if (!open) {
-      setMenuStyle(undefined);
-      setSheet(false);
-      return;
-    }
+    if (!open) return;
     function place() {
       const el = triggerRef.current;
       if (!el) return;
@@ -230,7 +243,7 @@ export function Select3d({
       probe.dataset.select3dSignal = "1";
       root.appendChild(probe);
     }
-    probe.value = String(Date.now());
+    probe.value = String(nextSignal());
     probe.dispatchEvent(new Event("input", { bubbles: true }));
     probe.dispatchEvent(new Event("change", { bubbles: true }));
   }

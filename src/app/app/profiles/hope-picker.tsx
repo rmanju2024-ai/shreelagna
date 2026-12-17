@@ -180,12 +180,13 @@ export function HopePicker({
     };
   }, [open, draft]);
 
+  if (!open && (panelStyle || sheet)) {
+    setPanelStyle(undefined);
+    setSheet(false);
+  }
+
   useLayoutEffect(() => {
-    if (!open) {
-      setPanelStyle(undefined);
-      setSheet(false);
-      return;
-    }
+    if (!open) return;
     function place() {
       const el = triggerRef.current;
       if (!el) return;
