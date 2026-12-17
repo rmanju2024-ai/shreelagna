@@ -1,0 +1,255 @@
+"use client";
+
+import Link from "next/link";
+import { BrowseCard, type BrowseCardNote } from "@/app/browse/browse-card";
+import { DiscoverAllNudge, DiscoverLaneEmpty, DiscoverPager } from "@/app/browse/discover-parts";
+import { emptyCopy, discoverResultsHref, PREVIEW_VIEWS } from "@/app/browse/browse-views";
+import { type BrowseView } from "@/lib/match/browse-match";
+import { discoverCategoryTab, type DiscoverFeedCounts } from "@/lib/match/discover-feed-counts";
+import { pageCount } from "@/lib/match/inbox-card";
+import { btnGhost } from "@/lib/ui/classes";
+import { withDiscoverResultsReturn } from "@/lib/ui/dismiss";
+
+type Rescue = { allHref: string; clearHref?: string };
+
+export function DiscoverTabButtons({
+  rankedByView,
+  softResults,
+  activeViewId,
+  resultCount,
+  feedCounts,
+  rememberedCounts,
+  inexact,
+  filterTabOn,
+  tapped,
+  allOn,
+  tabAllOn,
+  selectedId,
+  onOpenCategory,
+  onOpenAll,
+}: {
+  rankedByView: Record<BrowseView, BrowseCardNote[]>;
+  softResults: boolean;
+  activeViewId: BrowseView;
+  resultCount: number;
+  feedCounts: DiscoverFeedCounts | undefined;
+  rememberedCounts: DiscoverFeedCounts;
+  inexact: BrowseView[] | undefined;
+  filterTabOn: boolean;
+  tapped: BrowseView | null;
+  allOn: boolean;
+  tabAllOn: boolean;
+  selectedId: BrowseView;
+  onOpenCategory: (id: BrowseView) => void;
+  onOpenAll: () => void;
+}) {
+  return (
+    <>
+      {PREVIEW_VIEWS.map((item) => {
+        const notes = rankedByView[item.id] ?? [];
+        const tab = discoverCategoryTab({
+          fullResults: softResults,
+          activeView: activeViewId,
+          itemId: item.id,
+          resultCount,
+          notesLength: notes.length,
+          feedCounts,
+          rememberedCounts,
+        });
+        const count = tab.count;
+        const lowerBound = tab.preview || (softResults && Boolean(inexact?.includes(item.id)));
+        const exact = count != null && !lowerBound;
+        const selected = !filterTabOn && (tapped ? item.id === tapped : !allOn && item.id === selectedId);
+        const countLabel =
+          count == null || !exact ? "" : ` · ${count} ${count === 1 ? "profile" : "profiles"}`;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            id={`discover-tab-${item.id}`}
+            data-tab-id={`discover-tab-${item.id}`}
+            aria-selected={selected}
+            aria-controls={`discover-panel-${item.id}`}
+            aria-label={`${item.label}${countLabel}. ${item.hint}`}
+            tabIndex={selected ? 0 : -1}
+            className={`sx-tab is-3d is-${item.id}${selected ? " is-on" : ""}`}
+            data-tone={item.id}
+            onClick={() => onOpenCategory(item.id)}
+          >
+            <span className="sx-tab-glow" aria-hidden />
+            <span className="sx-tab-copy">
+              <b>{item.label}</b>
+            </span>
+            {exact ? <em>{count}</em> : null}
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        role="tab"
+        id="discover-tab-all"
+        data-tab-id="discover-tab-all"
+        aria-selected={tabAllOn}
+        aria-controls="discover-panel-custom"
+        aria-label="All profiles. Everyone eligible."
+        tabIndex={tabAllOn ? 0 : -1}
+        className={`sx-tab is-3d is-smart${tabAllOn ? " is-on" : ""}`}
+        data-tone="smart"
+        onClick={onOpenAll}
+      >
+        <span className="sx-tab-glow" aria-hidden />
+        <span className="sx-tab-copy">
+          <b>All profiles</b>
+        </span>
+      </button>
+    </>
+  );
+}
+
+export function DiscoverResultsPanel({
+  view,
+  viewNote,
+  shown,
+  rangeLabel,
+  linkReturn,
+  pageHref,
+  currentPage,
+  pages,
+  trail,
+  houseCount,
+  filtersOn,
+  rescue,
+  allHref,
+  onStep,
+}: {
+  view: { id: BrowseView; label: string };
+  viewNote: string | undefined;
+  shown: BrowseCardNote[];
+  rangeLabel: string;
+  linkReturn: boolean;
+  pageHref: (page: number) => string;
+  currentPage: number;
+  pages: number;
+  trail: string[] | undefined;
+  houseCount: number;
+  filtersOn: boolean;
+  rescue: Rescue;
+  allHref: string;
+  onStep: ((page: number) => void) | undefined;
+}) {
+  return (
+    <>
+      {viewNote && shown.length ? (
+        <p className="sx-note">{viewNote}</p>
+      ) : null}
+      {shown.length ? (
+        <p className="sx-note" data-testid="discover-range">{rangeLabel}</p>
+      ) : null}
+      {shown.length ? (
+        <ul className="sx-grid is-results-list">
+          {shown.map((note, index) => (
+            <BrowseCard
+              key={`${view.id}-${note.id}`}
+              note={linkReturn
+                ? { ...note, href: withDiscoverResultsReturn(note.href, pageHref(currentPage)) }
+                : note}
+              priority={index < 3}
+              trail={trail}
+            />
+          ))}
+        </ul>
+      ) : viewNote ? (
+        <DiscoverLaneEmpty title="Nothing in this list" lead={viewNote} />
+      ) : (
+        <DiscoverLaneEmpty
+          {...emptyCopy(
+            view.id,
+            houseCount,
+            view.id === "custom" && filtersOn,
+          )}
+          rescue={view.id === "custom" && !filtersOn ? undefined : rescue}
+        />
+      )}
+      {shown.length && currentPage >= pages && view.id !== "custom" ? (
+        <DiscoverAllNudge label={view.label} href={allHref} />
+      ) : null}
+      {pages > 1 ? (
+        <DiscoverPager
+          page={currentPage}
+          pages={pages}
+          hrefFor={pageHref}
+          onStep={onStep}
+        />
+      ) : null}
+    </>
+  );
+}
+
+export function DiscoverFeedPanel({
+  activeFeed,
+  feedNotes,
+  feedTotal,
+  feedGate,
+  feedMore,
+  feedTrail,
+  houseCount,
+  pageSize,
+  rescue,
+  allHref,
+}: {
+  activeFeed: { id: BrowseView; label: string };
+  feedNotes: BrowseCardNote[];
+  feedTotal: number | undefined;
+  feedGate: string | undefined;
+  feedMore: boolean;
+  feedTrail: string[] | undefined;
+  houseCount: number;
+  pageSize: number;
+  rescue: Rescue;
+  allHref: string;
+}) {
+  return (
+    <>
+      {feedMore ? (
+        <div className="sx-discover-actions">
+          <Link className="sx-view-all" href={discoverResultsHref(activeFeed.id)} prefetch scroll={false}>
+            View all{feedTotal == null ? "" : ` ${feedTotal}`} profiles <span aria-hidden>→</span>
+          </Link>
+        </div>
+      ) : null}
+      {feedGate && feedNotes.length ? <p className="sx-note">{feedGate}</p> : null}
+      {feedNotes.length ? (
+        <p className="sx-note" data-testid="discover-range">
+          {`Showing 1–${feedNotes.length}${feedTotal == null ? "" : ` of ${feedTotal}`} profiles`}
+        </p>
+      ) : null}
+      {feedNotes.length ? (
+        <ul className="sx-grid is-results-list">
+          {feedNotes.map((note, index) => (
+            <BrowseCard key={`${activeFeed.id}-${note.id}`} note={note} priority={index < 3} trail={feedTrail} />
+          ))}
+        </ul>
+      ) : feedGate ? (
+        <DiscoverLaneEmpty title="Nothing in this preview" lead={feedGate} />
+      ) : feedMore ? (
+        <DiscoverLaneEmpty
+          title="Preview is empty"
+          lead="Open View all for the full list."
+        />
+      ) : (
+        <DiscoverLaneEmpty {...emptyCopy(activeFeed.id, houseCount, false)} rescue={rescue} />
+      )}
+      {feedNotes.length && !feedMore && activeFeed.id !== "custom" ? (
+        <DiscoverAllNudge label={activeFeed.label} href={allHref} />
+      ) : null}
+      {feedNotes.length && feedMore ? (
+        <nav className="sx-pager" aria-label="Search pages">
+          <span />
+          <p>Page 1{feedTotal == null ? "" : ` of ${pageCount(feedTotal, pageSize)}`}</p>
+          <Link className={btnGhost} href={`${discoverResultsHref(activeFeed.id)}&page=2`} prefetch scroll={false}>Next</Link>
+        </nav>
+      ) : null}
+    </>
+  );
+}
