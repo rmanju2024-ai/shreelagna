@@ -1,5 +1,6 @@
 "use client";
 
+import { useMounted } from "@/lib/ui/use-mounted";
 import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -191,7 +192,7 @@ export function BirdDock({
     seen: string | null;
   };
 }) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [phase, setPhase] = useState<Phase>("enter");
   const [open, setOpen] = useState(false);
   const [badge, setBadge] = useState(0);
@@ -213,7 +214,7 @@ export function BirdDock({
   const dockRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const openedAt = useRef(0);
-  const [host, setHost] = useState<HTMLElement | null>(null);
+  const host = mounted ? chatRoot() : null;
   const chatOpenable = !holdTip && (localThread === "sent" || localThread === "received" || localThread === "accepted");
   const chatTip = holdTip
     ? holdTip
@@ -299,11 +300,6 @@ export function BirdDock({
     });
     return () => cleanup();
   }, [threadId, myProfileId]);
-
-  useEffect(() => {
-    setMounted(true);
-    setHost(chatRoot());
-  }, []);
 
   useEffect(() => {
     setLine(0);
