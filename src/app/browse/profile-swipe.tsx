@@ -31,7 +31,6 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
   const mounted = useIsClient();
   const [near, setNear] = useState<Neighbours>(null);
   const [, startTransition] = useTransition();
-  const [deepFor, setDeepFor] = useState<string | null>(null);
   const [hint, setHint] = useState(false);
   const me = useRef(0);
   if (!me.current) me.current = ++seq;
@@ -59,12 +58,6 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
     for (const el of document.querySelectorAll<HTMLElement>(".portrait-peek-modal, .portrait-peek-modal .portrait-sheet")) {
       el.scrollTop = 0;
     }
-  }, [profileId]);
-
-  // The closest profiles load first; the rest follow once the open one has settled.
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDeepFor(profileId), 1500);
-    return () => window.clearTimeout(timer);
   }, [profileId]);
 
   useEffect(() => {
@@ -149,7 +142,7 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
           ›
         </button>
       ) : null}
-      {near.warm.slice(0, deepFor === profileId ? undefined : 3).map((href) => (
+      {near.warm.slice(0, 2).map((href) => (
         <Link key={href} href={href} prefetch replace scroll={false} tabIndex={-1} aria-hidden className="pv-swipe-preload">
           .
         </Link>
