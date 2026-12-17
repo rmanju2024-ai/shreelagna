@@ -37,6 +37,7 @@ export default function SafetyError({
         <button type="button" className={btnPrimary} onClick={recover}>
           Try again
         </button>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full reload clears a broken page */}
         <a className={btnGhost} href="/desk/tickets">
           Open Cases
         </a>

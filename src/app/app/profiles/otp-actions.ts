@@ -1,5 +1,6 @@
 "use server";
 
+import type { LooseDb } from "@/lib/db/loose-db";
 import { loadMemberGate } from "@/lib/auth/member-gate";
 import { digitsCode, hashOtp, makeOtpCode, OTP_RESEND_MS, OTP_TTL_MS, otpExpired, otpMatches } from "@/lib/notify/otp";
 import { toArattaiMobile } from "@/lib/notify/arattai";
@@ -19,7 +20,7 @@ async function memberDb() {
   return { db: gate.supabase, me: gate.me };
 }
 
-async function ownProfile(db: { from: (table: string) => any }, meId: string, profileId: string | null) {
+async function ownProfile(db: LooseDb, meId: string, profileId: string | null) {
   if (!profileId) return null;
   const { data: profile } = await db
     .from("profiles")
@@ -182,7 +183,7 @@ export async function verifyMobileOtp(
 }
 
 export async function consumePendingMobileVerification(
-  db: { from: (table: string) => any },
+  db: LooseDb,
   userId: string,
   mobileRaw: string,
 ): Promise<boolean> {

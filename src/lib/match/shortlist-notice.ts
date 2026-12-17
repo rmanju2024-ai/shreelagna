@@ -1,10 +1,11 @@
+import type { LooseDb } from "@/lib/db/loose-db";
 import { profileShortlistedCopy } from "@/lib/match/alert-copy";
 
 export async function upsertShortlistNotice(
   supabase: { from: (table: string) => unknown },
   input: { ownerUserId: string; ownerProfileId?: string; viewerProfileId: string; viewerName: string },
 ) {
-  const client = supabase as { from: (table: string) => any };
+  const client = supabase as LooseDb;
   const copy = profileShortlistedCopy(input.viewerName);
   const now = new Date().toISOString();
   const href = `/browse/${input.viewerProfileId}`;

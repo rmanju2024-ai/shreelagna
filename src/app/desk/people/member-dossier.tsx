@@ -1,3 +1,4 @@
+import type { LooseDb } from "@/lib/db/loose-db";
 import { canReviewMemberProfile, isStaffRole } from "@/lib/desk/access";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { safetyCategoryLabel } from "@/lib/desk/safety-cases";
@@ -49,7 +50,7 @@ export async function MemberDossier({
   id,
   fileHref,
 }: {
-  db: { from: (table: string) => any };
+  db: LooseDb;
   id: string;
   fileHref: string;
 }) {

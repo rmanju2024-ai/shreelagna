@@ -27,6 +27,7 @@ export default function ProfileRouteError({
           <button type="button" className="btn-3d btn-3d-maroon" onClick={reset}>
             Try again
           </button>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full reload clears a broken page */}
           <a href="/" className="btn-3d btn-3d-ivory">
             Home
           </a>

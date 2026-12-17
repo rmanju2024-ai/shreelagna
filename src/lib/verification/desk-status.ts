@@ -50,7 +50,7 @@ export function deskVerifyFilterLabel(filter: DeskVerifyFilter) {
 }
 
 /** Apply the desk queue filter onto a Supabase cases query. */
-export function applyDeskVerifyFilter<T extends { eq: Function; in: Function; or: Function }>(
+export function applyDeskVerifyFilter<T extends { eq: (column: string, value: string) => unknown; in: (column: string, values: string[]) => unknown }>(
   query: T,
   filter: DeskVerifyFilter,
 ): T {

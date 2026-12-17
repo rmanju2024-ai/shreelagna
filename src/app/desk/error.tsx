@@ -40,6 +40,7 @@ export default function DeskError({
         <a className={btnGhost} href="/desk/profiles">
           Open Queue
         </a>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full reload clears a broken page */}
         <a className={btnGhost} href="/desk/tickets">
           Open Cases
         </a>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMounted } from "@/lib/ui/use-mounted";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal, useFormStatus } from "react-dom";
@@ -181,9 +182,9 @@ export function ActingAsBarClient({
             );
           })}
           <li>
-            <a className="acting-as-bar-home" href="/?pick=1" onClick={() => setOpen(false)}>
+            <Link className="acting-as-bar-home" href="/?pick=1" onClick={() => setOpen(false)}>
               Manage on Home
-            </a>
+            </Link>
           </li>
         </ul>
       </div>

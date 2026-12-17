@@ -1,3 +1,4 @@
+import type { LooseDb } from "@/lib/db/loose-db";
 import { digitsOnly, indiaMobileDisplay, toWhatsAppNumber } from "@/lib/notify/phone";
 
 export const MOBILE_IN_USE = "This mobile is already used on another profile. Enter a different number.";
@@ -30,7 +31,7 @@ export async function findProfileUsingMobile(
   const key = mobileKey(mobile);
   const variants = mobileLookupValues(mobile);
   if (!key || !variants.length) return null;
-  const client = db as { from: (table: string) => any };
+  const client = db as LooseDb;
   const { data } = await client.from("profiles").select("id, subject_mobile").in("subject_mobile", variants);
   const hit = ((data ?? []) as { id: string; subject_mobile?: string | null }[]).find((row) => {
     if (exceptProfileId && row.id === exceptProfileId) return false;

@@ -1,3 +1,4 @@
+import type { LooseDb } from "@/lib/db/loose-db";
 import { recordAndDeliverNotice } from "@/lib/notify/house-notice";
 import { matchFoundCopy } from "@/lib/match/alert-copy";
 import { matchSelfFromProfile, preferenceFits } from "@/lib/profile/match-compare";
@@ -19,7 +20,7 @@ export async function recordMatchNotices(
   profileId: string,
   userId: string,
 ) {
-  const client = supabase as { from: (table: string) => any };
+  const client = supabase as LooseDb;
   const { data: mine } = await client
     .from("profiles")
     .select("*, religions(name), communities(name)")

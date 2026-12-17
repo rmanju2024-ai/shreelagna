@@ -27,6 +27,7 @@ describe("NavigationFeedback", () => {
     render(
       <>
         <NavigationFeedback />
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full reload clears a broken page */}
         <a href="/browse">Discover</a>
       </>,
     );

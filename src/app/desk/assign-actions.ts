@@ -1,5 +1,6 @@
 "use server";
 
+import type { LooseDb } from "@/lib/db/loose-db";
 import { requireDesk } from "@/lib/desk/access";
 import { writeAudit } from "@/lib/desk/audit";
 import { canClaimDeskWork, type DeskClaimKind } from "@/lib/desk/claim";
@@ -16,7 +17,7 @@ const TABLES = {
 type ClaimResult = "claimed" | "assigned" | "changed" | "failed";
 
 async function isAssignableStaff(
-  db: { from: (table: string) => { select: Function } },
+  db: LooseDb,
   id: string,
 ) {
   const { data, error } = await db.from("app_users")

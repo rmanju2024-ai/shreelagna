@@ -1,3 +1,4 @@
+import type { LooseDb } from "@/lib/db/loose-db";
 export function staleMediaRows<T extends { id: string; storage_path?: string | null }>(
   rows: T[],
   keepIds: Iterable<string>,
@@ -7,7 +8,7 @@ export function staleMediaRows<T extends { id: string; storage_path?: string | n
 }
 
 export async function removeStaleMedia(
-  supabase: { from: (table: string) => any; storage: { from: (bucket: string) => { remove: (paths: string[]) => Promise<unknown> } } },
+  supabase: LooseDb & { storage: { from: (bucket: string) => { remove: (paths: string[]) => Promise<unknown> } } },
   rows: { id: string; storage_path?: string | null }[],
 ) {
   const stale = rows.filter((row) => row.id && row.storage_path);

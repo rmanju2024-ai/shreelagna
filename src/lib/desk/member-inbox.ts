@@ -1,9 +1,10 @@
+import type { LooseDb } from "@/lib/db/loose-db";
 import { chatStamp, latestByThread, previewText } from "@/lib/match/chat-ui";
 import { pickPrimaryPhotoMap, publicMediaUrl } from "@/lib/match/inbox-card";
 import { displayFirstName } from "@/lib/profile/options";
 import { buildSalonRows, type SalonMsg } from "@/lib/match/salon-thread";
 
-type TicketClient = { from: (table: string) => any };
+type TicketClient = LooseDb;
 
 export type StaffInboxThread = {
   id: string;

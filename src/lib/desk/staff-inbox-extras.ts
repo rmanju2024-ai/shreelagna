@@ -1,3 +1,4 @@
+import type { LooseDb } from "@/lib/db/loose-db";
 import type { InboxNote } from "@/app/app/interests/inbox-board";
 import { alertHeadline } from "@/lib/match/alert-copy";
 import { collapseNotices } from "@/lib/match/collapse-notices";
@@ -13,7 +14,7 @@ import {
 } from "@/lib/match/interest-status";
 import { formatHeightImperial } from "@/lib/profile/match-compare";
 import { displayFirstName } from "@/lib/profile/options";
-type Db = { from: (table: string) => any };
+type Db = LooseDb;
 
 export type StaffAlert = {
   id: string;

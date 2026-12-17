@@ -1,3 +1,4 @@
+import type { LooseDb } from "@/lib/db/loose-db";
 import Link from "next/link";
 import { ChatIcon } from "@/components/chat-icon";
 import { ChatAvatar } from "@/app/app/chat/chat-avatar";
@@ -35,7 +36,7 @@ export async function StaffInboxPreview({
   section,
   baseHref,
 }: {
-  db: { from: (table: string) => any };
+  db: LooseDb;
   profileId: string;
   ownerId: string;
   tab?: string | null;
@@ -155,7 +156,7 @@ async function StaffChatPane({
   baseHref,
   inspectHref,
 }: {
-  db: { from: (table: string) => any };
+  db: LooseDb;
   inbox: Awaited<ReturnType<typeof loadStaffInbox>>;
   threadId?: string | null;
   baseHref: string;
