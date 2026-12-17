@@ -1,0 +1,139 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState, type FocusEvent, type MouseEvent } from "react";
+import { createPortal } from "react-dom";
+import { NavGlyph } from "@/components/nav-icons";
+import { btnGhost } from "@/lib/ui/classes";
+
+export function DiscoverLaneEmpty({
+  title,
+  lead,
+  rescue,
+}: {
+  title: string;
+  lead: string;
+  rescue?: { allHref: string; clearHref?: string };
+}) {
+  return (
+    <div className="sx-empty discover-lane-empty" role="status">
+      <span aria-hidden>✦</span>
+      <div>
+        <h3>{title}</h3>
+        <p>{lead}</p>
+        {rescue ? (
+          <div className="sx-discover-actions">
+            <Link className="sx-view-all" href={rescue.allHref} prefetch scroll={false}>
+              Show all profiles <span aria-hidden>→</span>
+            </Link>
+            {rescue.clearHref ? (
+              <Link className={btnGhost} href={rescue.clearHref} scroll={false}>Clear filters</Link>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** End-of-list nudge so a profile outside every category is still one tap away. */
+export function DiscoverAllNudge({ label, href }: { label: string; href: string }) {
+  return (
+    <div className="sx-discover-actions">
+      <Link className="sx-view-all is-3d" href={href} prefetch scroll={false} title={`End of ${label}`}>
+        All profiles <span aria-hidden>→</span>
+      </Link>
+    </div>
+  );
+}
+
+const JOURNEY_LINKS = [
+  {
+    href: "/app/shortlist",
+    icon: "shortlist",
+    tip: "Shortlist — saved to revisit",
+  },
+  {
+    href: "/app/blocked",
+    icon: "block",
+    tip: "Blocklist — hidden from Discover",
+  },
+] as const;
+
+type JourneyTip = {
+  text: string;
+  left: number;
+  top: number;
+  place: "above" | "below";
+};
+
+export function DiscoverJourney() {
+  const [mounted, setMounted] = useState(false);
+  const [tip, setTip] = useState<JourneyTip | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!tip) return;
+    const clear = () => setTip(null);
+    window.addEventListener("scroll", clear, true);
+    window.addEventListener("resize", clear);
+    return () => {
+      window.removeEventListener("scroll", clear, true);
+      window.removeEventListener("resize", clear);
+    };
+  }, [tip]);
+
+  function showTip(el: HTMLElement, text: string) {
+    const r = el.getBoundingClientRect();
+    const gap = 8;
+    const place: JourneyTip["place"] = r.top > 56 ? "above" : "below";
+    setTip({
+      text,
+      left: Math.min(Math.max(12, r.right), window.innerWidth - 12),
+      top: place === "above" ? r.top - gap : r.bottom + gap,
+      place,
+    });
+  }
+
+  function onEnter(event: MouseEvent<HTMLAnchorElement> | FocusEvent<HTMLAnchorElement>, text: string) {
+    showTip(event.currentTarget, text);
+  }
+
+  return (
+    <>
+      <nav className="sx-journey" aria-label="Your Discover journey">
+        {JOURNEY_LINKS.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="sx-journey-ico"
+            aria-label={item.tip}
+            aria-describedby={tip?.text === item.tip ? "sx-journey-tip-live" : undefined}
+            onMouseEnter={(event) => onEnter(event, item.tip)}
+            onMouseLeave={() => setTip(null)}
+            onFocus={(event) => onEnter(event, item.tip)}
+            onBlur={() => setTip(null)}
+          >
+            <NavGlyph name={item.icon} />
+          </Link>
+        ))}
+      </nav>
+      {mounted && tip
+        ? createPortal(
+            <span
+              id="sx-journey-tip-live"
+              role="tooltip"
+              className={`sx-journey-tip is-portal is-${tip.place}`}
+              style={{ left: tip.left, top: tip.top }}
+            >
+              {tip.text}
+            </span>,
+            document.body,
+          )
+        : null}
+    </>
+  );
+}
