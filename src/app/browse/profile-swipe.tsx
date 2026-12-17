@@ -12,7 +12,6 @@ type Neighbours = ReturnType<typeof readProfileNeighbours>;
 const BLOCKED = "input, textarea, select, video, audio, [data-no-swipe], .pv-lightbox";
 const MIN_DX = 60;
 const HINT_KEY = "mc-swipe-hint";
-const HINT_TIMES = 5;
 
 /** Big side arrows plus swipe: next/previous profile in the list the member came from. */
 export function ProfileSwipe({ profileId, disabled = false }: { profileId: string; disabled?: boolean }) {
@@ -26,9 +25,8 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
   useEffect(() => {
     if (!near || disabled) return;
     try {
-      const seen = Number(localStorage.getItem(HINT_KEY) ?? 0);
-      if (seen >= HINT_TIMES) return;
-      localStorage.setItem(HINT_KEY, String(seen + 1));
+      if (sessionStorage.getItem(HINT_KEY)) return;
+      sessionStorage.setItem(HINT_KEY, "1");
     } catch {
       return;
     }

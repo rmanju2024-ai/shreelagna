@@ -372,8 +372,10 @@ function CardFace({
   sectionId,
   openFrom = "likes",
   deskBaseHref,
+  trail = [],
 }: {
   note: InboxNote;
+  trail?: string[];
   actions?: ReactNode;
   sectionId?: SectionId;
   openFrom?: "likes" | "desk";
@@ -450,12 +452,7 @@ function CardFace({
           className="sx-photo inbox-photo inbox-open"
           aria-label={note.name}
           onPointerDown={(event) => {
-            const list = event.currentTarget.closest("ul");
-            if (list) {
-              saveProfileTrail(
-                Array.from(list.querySelectorAll<HTMLAnchorElement>("a.inbox-open"), (a) => a.getAttribute("href") ?? ""),
-              );
-            }
+            saveProfileTrail(trail);
           }}
         >
           {photo}
@@ -538,6 +535,7 @@ function NoteList({
     );
   }
   const shown = server ? notes : pageItems(notes, current, DISCOVER_PAGE_SIZE);
+  const allHrefs = notes.map((note) => profileHref(note, openFrom, deskBaseHref)).filter((item): item is string => Boolean(item));
   const rangeStart = (current - 1) * DISCOVER_PAGE_SIZE + 1;
   const goTo = (next: number) => {
     if (server) server.go(next);
@@ -549,12 +547,7 @@ function NoteList({
     if (!href) return;
     const target = event.target as HTMLElement;
     if (target.closest(".inbox-actions, a.inbox-open")) return;
-    const list = (event.currentTarget as HTMLElement).closest("ul");
-    if (list) {
-      saveProfileTrail(
-        Array.from(list.querySelectorAll<HTMLAnchorElement>("a.inbox-open"), (a) => a.getAttribute("href") ?? ""),
-      );
-    }
+    saveProfileTrail(allHrefs);
     router.push(href);
   }
 
@@ -574,6 +567,7 @@ function NoteList({
           >
             <CardFace
               note={note}
+              trail={allHrefs}
               actions={actions ? actions(note) : null}
               sectionId={sectionId}
               openFrom={openFrom}
