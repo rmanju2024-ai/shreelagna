@@ -10,7 +10,6 @@ import { DiscoverScrollport } from "@/app/browse/discover-scrollport";
 import { scrollDiscoverPortToTop } from "@/lib/ui/discover-scrollport";
 import { browseFiltersActive, browseFilterSummary, type BrowseFilters } from "@/lib/match/browse-filters";
 import { type BrowseScoreRow, type BrowseView } from "@/lib/match/browse-match";
-import { DISCOVER_FEED_COUNTS_KEY, discoverCountsFromLengths, mergeDiscoverFeedCounts, readDiscoverFeedCounts, writeDiscoverFeedCounts, type DiscoverFeedCounts } from "@/lib/match/discover-feed-counts";
 import { DISCOVER_EXACT_MAX_ROWS, DISCOVER_FEED_LIMIT, DISCOVER_PAGE_SIZE, type DiscoverFeedInfo, type DiscoverPageInfo } from "@/lib/match/browse-query";
 import { pageCount, pageItems } from "@/lib/match/inbox-card";
 import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
@@ -19,6 +18,7 @@ import { CategoryTabStrip } from "@/components/category-tab-strip";
 import { OwnerGate } from "@/components/owner-gate";
 import { DiscoverFilterModal, DiscoverJourney } from "@/app/browse/discover-parts";
 import { DiscoverFeedPanel, DiscoverResultsPanel, DiscoverTabButtons } from "@/app/browse/discover-panels";
+import { useFilterPanel, useRememberedFeedCounts } from "@/app/browse/browse-state";
 import { ALL_VIEWS, filterHref, notesFor, PREVIEW_VIEWS, profilesLabel, discoverResultsHref, discoverFeedHref, discoverFilterFeedHref } from "@/app/browse/browse-views";
 
 /** Feed preview size — kept as an alias so existing tests stay stable. */
@@ -42,27 +42,12 @@ function feedHasMore(
   return notes.length >= DISCOVER_PREVIEW_LIMIT;
 }
 
-function readStoredFeedCounts(): DiscoverFeedCounts {
-  try {
-    return readDiscoverFeedCounts(sessionStorage.getItem(DISCOVER_FEED_COUNTS_KEY));
-  } catch {
-    return {};
-  }
-}
-
-function storeFeedCounts(counts: DiscoverFeedCounts) {
-  try {
-    sessionStorage.setItem(DISCOVER_FEED_COUNTS_KEY, writeDiscoverFeedCounts(counts));
-  } catch {
-    /* private mode */
-  }
-}
-
 export function BrowseClient({
   lookingFor,
   notice,
   noticeKind,
-  noticeTitle = null,  ownerGate = null,
+  noticeTitle = null,
+  ownerGate = null,
   ownerHref = "/app",
   user,
   error,
@@ -83,7 +68,8 @@ export function BrowseClient({
   lookingFor: string | null;
   notice: string | null;
   noticeKind?: DiscoverNotice;
-  noticeTitle?: string | null;  ownerGate?: string | null;
+  noticeTitle?: string | null;
+  ownerGate?: string | null;
   ownerHref?: string;
   user: boolean;
   error?: string;
@@ -117,7 +103,6 @@ export function BrowseClient({
       : PREVIEW_VIEWS.some((item) => item.id === initialView)
         ? initialView
         : "smart";
-  const [filterOpen, setFilterOpen] = useState(filterPage || startOnFilter);
   const mounted = useMounted();
   const [feedTab, setFeedTab] = useState<BrowseView>(startingFeed);
   const [shownStartingFeed, setShownStartingFeed] = useState(startingFeed);
@@ -129,7 +114,6 @@ export function BrowseClient({
     PREVIEW_VIEWS.some((item) => item.id === initialView) ? initialView : "smart",
   );
   const [page, setPage] = useState(serverResults?.page ?? 1);
-  const [rememberedCounts, setRememberedCounts] = useState<DiscoverFeedCounts>(readStoredFeedCounts);
 
   const rankedByView = useMemo(() => {
     const next = {} as Record<BrowseView, BrowseCardNote[]>;
@@ -140,25 +124,7 @@ export function BrowseClient({
   }, [catalog, lists]);
 
   const softResults = fullResults && initialView !== "custom";
-
-  // Persist real totals only — never freeze a feed preview length as the category total.
-  const countsPatch = useMemo(() => {
-    const fromSoftResults = softResults
-      ? discoverCountsFromLengths((view) => rankedByView[view]?.length ?? 0)
-      : {};
-    return mergeDiscoverFeedCounts(feedInfo?.counts ?? {}, fromSoftResults);
-  }, [feedInfo, rankedByView, softResults]);
-  const [seenPatch, setSeenPatch] = useState<typeof countsPatch | null>(null);
-  if (seenPatch !== countsPatch) {
-    setSeenPatch(countsPatch);
-    if (Object.keys(countsPatch).length) {
-      setRememberedCounts((prev) => mergeDiscoverFeedCounts(prev, countsPatch));
-    }
-  }
-
-  useEffect(() => {
-    storeFeedCounts(rememberedCounts);
-  }, [rememberedCounts]);
+  const rememberedCounts = useRememberedFeedCounts(feedInfo, softResults, rankedByView);
 
   const resultsSyncKey = `${fullResults}|${initialView}|${serverResults?.page ?? 1}`;
   const [seenResultsSync, setSeenResultsSync] = useState(resultsSyncKey);
@@ -170,20 +136,8 @@ export function BrowseClient({
     }
   }
 
-  const wantsFilter = Boolean(filterPage || startOnFilter);
-  const [seenWantsFilter, setSeenWantsFilter] = useState(false);
-  if (seenWantsFilter !== wantsFilter) {
-    setSeenWantsFilter(wantsFilter);
-    if (wantsFilter) setFilterOpen(true);
-  }
-
-  // Applying a filter navigates to new results; close the panel so they are shown.
   const resultsKey = fullResults && !filterPage ? `${initialView}|${filterHref(initialFilters)}` : "";
-  const [shownResultsKey, setShownResultsKey] = useState(resultsKey);
-  if (shownResultsKey !== resultsKey) {
-    setShownResultsKey(resultsKey);
-    if (resultsKey) setFilterOpen(false);
-  }
+  const { filterOpen, setFilterOpen } = useFilterPanel(Boolean(filterPage || startOnFilter), resultsKey);
 
   const houseCount = feedInfo?.sampled ?? notesFor(catalog, lists.custom).length;
   const firstResultsKey = useRef(resultsKey);
