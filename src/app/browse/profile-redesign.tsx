@@ -231,6 +231,7 @@ export function ProfileRedesign(props: ProfileData) {
       window.clearTimeout(toastTimer.current);
       toastTimer.current = window.setTimeout(() => setShortlistMsg(null), 3200);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on arrival to show the URL result
   }, []);
 
   function flashShortlist(text: string) {

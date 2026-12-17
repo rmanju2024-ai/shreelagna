@@ -170,7 +170,7 @@ export function ActingAsBarClient({
           {others.map((profile) => {
             const formId = `${menuId}-${profile.id}`;
             return (
-              <li key={profile.id} role="option">
+              <li key={profile.id} role="option" aria-selected={false}>
                 <button
                   type="submit"
                   form={formId}

@@ -107,6 +107,7 @@ export function ReviewComment({
                     key={item.label}
                     type="button"
                     role="option"
+                    aria-selected={hover === item.label}
                     className={hover === item.label ? "is-on" : ""}
                     onMouseEnter={() => setHover(item.label)}
                     onMouseLeave={() => setHover(null)}

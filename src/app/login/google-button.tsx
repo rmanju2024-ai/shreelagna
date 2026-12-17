@@ -62,7 +62,8 @@ export function GoogleSignIn({
       onClick={(event) => {
         if (fromApp || !runningInApkWebView()) return;
         event.preventDefault();
-        window.location.assign(`/auth/google?next=${encodeURIComponent(dest)}&app=1`);
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full page load is intended here
+        window.location.href = `/auth/google?next=${encodeURIComponent(dest)}&app=1`;
       }}
     >
       {mark === "google" ? <GoogleMark /> : <GmailMark />}

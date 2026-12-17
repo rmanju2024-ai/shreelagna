@@ -223,6 +223,7 @@ export function AlbumViewer({
       document.body.style.overflow = prev;
       window.removeEventListener("keydown", onKey);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- go only reads state through functional updates
   }, [lit, total]);
 
   async function uploadFiles(files: FileList | null, replace?: Photo | null) {

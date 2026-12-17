@@ -178,6 +178,7 @@ export function HopePicker({
       window.removeEventListener("keydown", onKey);
       document.removeEventListener("mousedown", onDoc);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- apply reads draft, which is already a dependency
   }, [open, draft]);
 
   if (!open && (panelStyle || sheet)) {

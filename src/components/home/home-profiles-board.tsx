@@ -353,6 +353,7 @@ async function HomeProfilesBoardInner({ pick, using = "" }: { pick?: boolean; us
               <div className="home-family-photo-col">
                 <Link href={profileHref} className="home-family-pic" aria-label={`Open ${name} profile`}>
                   {photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- small signed thumbnail, already sized
                     <img src={photo} alt="" width={120} height={148} />
                   ) : (
                     <span aria-hidden>{name.slice(0, 1)}</span>

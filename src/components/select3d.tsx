@@ -365,7 +365,6 @@ export function Select3d({
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-label={ariaLabel}
-        aria-multiselectable={multiple || undefined}
         onClick={() => {
           if (disabled) return;
           setOpen((next) => !next);

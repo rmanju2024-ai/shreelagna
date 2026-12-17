@@ -303,6 +303,7 @@ export function BirdDock({
       cleanup = () => void supabase.removeChannel(channel);
     });
     return () => cleanup();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the channel is tied to the thread, not the profile
   }, [threadId, myProfileId]);
 
   const lineKey = `${localThread}|${needPlan}|${needQuota}|${needDaily}|${canSend}|${awaitingReview}`;

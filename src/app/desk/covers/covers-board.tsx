@@ -2,7 +2,7 @@
 
 import { useMounted } from "@/lib/ui/use-mounted";
 import { createPortal } from "react-dom";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { GrantPlanForm } from "@/app/desk/plans/plan-action-forms";
 import { grantPlan, updatePlanMembership, type PlanActionState } from "@/app/desk/plans/actions";
