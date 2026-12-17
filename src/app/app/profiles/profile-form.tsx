@@ -321,7 +321,7 @@ export function ProfileForm({
     }
     if (saved.error) setPhotoError(saved.error);
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full page load is intended here
-    window.location.href = `/app/profiles/new?draft=${result.id}&step=1`;
+    window.location.assign(`/app/profiles/new?draft=${result.id}&step=1`);
   }
 
   function markEditDirty() {
