@@ -54,7 +54,8 @@ export function IntroductionEditor({
     const text = area ? String(area.value ?? "") : about;
     setSaving(true);
     setError(null);
-    if (aboutPlainText(text).length) {
+    const wordsOn = document.querySelector<HTMLInputElement>('input[name="intro_lane"][value="words"]:checked');
+    if (wordsOn && aboutPlainText(text).length) {
       const words = await saveAboutIntro(profileId, text);
       if (!words.ok) {
         setError(words.error);
@@ -65,7 +66,8 @@ export function IntroductionEditor({
     }
     const videoOn = document.querySelector<HTMLInputElement>('input[name="intro_lane"][value="video"]:checked');
     const voiceOn = document.querySelector<HTMLInputElement>('input[name="intro_lane"][value="voice"]:checked');
-    const unpicked: ("video" | "audio")[] = [];
+    const unpicked: ("video" | "audio" | "about")[] = [];
+    if (!wordsOn) unpicked.push("about");
     if (!videoOn) unpicked.push("video");
     if (!voiceOn) unpicked.push("audio");
     if (unpicked.length) {

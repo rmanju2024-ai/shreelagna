@@ -1257,11 +1257,18 @@ export async function logMemberMediaChange(profileId: string, kind: "photo" | "v
  */
 export async function removeUnpickedIntros(
   profileId: string,
-  kinds: ("video" | "audio")[],
+  kinds: ("video" | "audio" | "about")[],
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   for (const kind of kinds) {
     const gate = await loadMemberGate();
     if (!gate.ok) return { ok: false, error: "Sign in again to save." };
+    if (kind === "about") {
+      const mine = await loadEditableProfile(gate.supabase, gate.me, profileId);
+      if (!mine) return { ok: false, error: "This profile could not be saved just now." };
+      const { error } = await gate.supabase.from("profiles").update({ about: null }).eq("id", profileId);
+      if (error) return { ok: false, error: saveErrorMessage(error) };
+      continue;
+    }
     const { data: rows } = await gate.supabase
       .from("media")
       .select("id")
