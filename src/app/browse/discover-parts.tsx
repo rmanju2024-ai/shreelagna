@@ -1,5 +1,6 @@
 "use client";
 
+import { useMounted } from "@/lib/ui/use-mounted";
 import Link from "next/link";
 import { useEffect, useState, type ComponentProps, type FocusEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
@@ -69,12 +70,9 @@ type JourneyTip = {
 };
 
 export function DiscoverJourney() {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [tip, setTip] = useState<JourneyTip | null>(null);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     if (!tip) return;

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useMounted } from "@/lib/ui/use-mounted";
+import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { btnGhost } from "@/lib/ui/classes";
@@ -19,11 +20,8 @@ export function DeskPeek({
   children: ReactNode;
 }) {
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {

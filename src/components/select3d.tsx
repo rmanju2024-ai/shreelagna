@@ -1,5 +1,6 @@
 "use client";
 
+import { useMounted } from "@/lib/ui/use-mounted";
 import {
   Children,
   isValidElement,
@@ -122,7 +123,7 @@ export function Select3d({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [menuStyle, setMenuStyle] = useState<CSSProperties>();
   const [sheet, setSheet] = useState(false);
   const [active, setActive] = useState(0);
@@ -152,9 +153,6 @@ export function Select3d({
     letters === true || (letters !== false && choiceCount >= LETTER_THRESHOLD && liveBands.length >= 2);
   const richMenu = multiple || showFind || showLetters;
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     if (value != null) setInner(String(value));

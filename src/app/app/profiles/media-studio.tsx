@@ -1,5 +1,6 @@
 "use client";
 
+import { useMounted } from "@/lib/ui/use-mounted";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createClient } from "@/lib/supabase/client";
@@ -329,7 +330,7 @@ export function IntroStudio({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<"video" | "audio" | null>(null);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [clipVideo, setClipVideo] = useState<Clip | null>(video);
   const [clipAudio, setClipAudio] = useState<Clip | null>(audio);
   const [preview, setPreview] = useState<{ kind: "video" | "audio"; url: string } | null>(null);
@@ -342,9 +343,6 @@ export function IntroStudio({
   const [note, setNote] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     return () => {

@@ -3,7 +3,9 @@ import { houseRoleMark } from "@/lib/desk/access";
 import { isNextNavigationError } from "@/lib/next/navigation-error";
 import { BannerGreetingTagline } from "./banner-greeting-card";
 
-export async function BannerGreeting({ asMember = false, holdName = false }: { asMember?: boolean; holdName?: boolean } = {}) {
+type Greeting = { name: string; mark: "member" | "staff" | "admin"; holdName: boolean };
+
+async function loadGreeting(asMember: boolean, holdName: boolean): Promise<Greeting | null> {
   try {
     const { user, supabase } = await getAuth();
     if (!user || !supabase) return null;
@@ -14,7 +16,7 @@ export async function BannerGreeting({ asMember = false, holdName = false }: { a
     const mark = asMember ? "member" : houseRoleMark(me.role) ?? "member";
     if (holdName || (!asMember && (me.role === "admin" || me.role === "service"))) {
       const label = mark === "admin" ? "Admin" : mark === "staff" ? "Staff" : "there";
-      return <BannerGreetingTagline name={label} mark={mark === "member" ? "member" : mark} holdName />;
+      return { name: label, mark, holdName: true };
     }
 
     const { data: profile } = me.active_profile_id
@@ -39,9 +41,14 @@ export async function BannerGreeting({ asMember = false, holdName = false }: { a
 
     const firstName = fullName.split(/\s+/)[0];
 
-    return <BannerGreetingTagline name={firstName} mark={mark} holdName={holdName} />;
+    return { name: firstName, mark, holdName };
   } catch (error) {
     if (isNextNavigationError(error)) throw error;
     return null;
   }
+}
+
+export async function BannerGreeting({ asMember = false, holdName = false }: { asMember?: boolean; holdName?: boolean } = {}) {
+  const greeting = await loadGreeting(asMember, holdName);
+  return greeting ? <BannerGreetingTagline name={greeting.name} mark={greeting.mark} holdName={greeting.holdName} /> : null;
 }

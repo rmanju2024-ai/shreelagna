@@ -1,5 +1,6 @@
 "use client";
 
+import { useMounted } from "@/lib/ui/use-mounted";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -45,14 +46,11 @@ export function ReviewComment({
   };
   const [open, setOpen] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
+  const ready = useMounted();
   const pickId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    setReady(true);
-  }, []);
 
   useEffect(() => {
     const onOther = (event: Event) => {

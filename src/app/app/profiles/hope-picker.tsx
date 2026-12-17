@@ -1,5 +1,6 @@
 "use client";
 
+import { useMounted } from "@/lib/ui/use-mounted";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 
@@ -70,16 +71,13 @@ export function HopePicker({
   const [query, setQuery] = useState("");
   const [letter, setLetter] = useState("");
   const [draft, setDraft] = useState<string[]>(start);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [panelStyle, setPanelStyle] = useState<CSSProperties>();
   const [sheet, setSheet] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const draftSet = useMemo(() => new Set(draft), [draft]);
   const needle = query.trim().toLowerCase();

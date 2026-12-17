@@ -1,5 +1,6 @@
 "use client";
 
+import { useMounted } from "@/lib/ui/use-mounted";
 import { createPortal } from "react-dom";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -332,12 +333,11 @@ export function CoversBoard({
   const router = useRouter();
   const path = usePathname() ?? "/desk/covers";
   const params = useSearchParams();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [, startOpening] = useTransition();
   const openId = params.get("open");
   const openRow = rows.find((row) => row.id === openId) ?? null;
 
-  useEffect(() => setMounted(true), []);
 
   function go(href: string) {
     try {

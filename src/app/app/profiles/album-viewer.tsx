@@ -1,5 +1,6 @@
 "use client";
 
+import { useMounted } from "@/lib/ui/use-mounted";
 import { logMemberMediaChange, refreshProfileCompleteness, removeOwnMedia } from "@/app/app/profiles/actions";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -168,7 +169,7 @@ export function AlbumViewer({
   const [note, setNote] = useState<string | null>(null);
   const [lit, setLit] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [album, setAlbum] = useState(() => (photos ?? []).slice(0, MAX_PHOTOS_PER_PROFILE));
   const photoSrc = (photo: Photo) =>
     photo.previewUrl || publicMediaUrl(photo.storage_path) || "";
@@ -205,9 +206,6 @@ export function AlbumViewer({
     });
   }
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     if (!lit) return;

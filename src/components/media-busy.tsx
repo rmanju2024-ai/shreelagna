@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMounted } from "@/lib/ui/use-mounted";
 import { createPortal } from "react-dom";
 
 /** Let the busy panel paint before a heavy upload or watermark starts. */
@@ -13,8 +13,7 @@ export function yieldToPaint() {
 }
 
 export function MediaBusy({ label }: { label: string | null }) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
+  const ready = useMounted();
   if (!label || !ready) return null;
   return createPortal(
     <div className="media-busy" role="status" aria-live="assertive">

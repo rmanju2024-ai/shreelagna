@@ -1,5 +1,6 @@
 "use client";
 
+import { useMounted } from "@/lib/ui/use-mounted";
 import { useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { blockProfile } from "@/app/app/safety/actions";
@@ -24,11 +25,8 @@ export function SafetyProfileControl({
   const [saving, setSaving] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const [warn, setWarn] = useState<string | null>(null);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     if (!flash) return;

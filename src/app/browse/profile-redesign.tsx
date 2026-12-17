@@ -1,5 +1,6 @@
 "use client";
 
+import { useMounted } from "@/lib/ui/use-mounted";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
@@ -142,7 +143,7 @@ export function ProfileRedesign(props: ProfileData) {
   const router = useRouter();
   const [shortlistMsg, setShortlistMsg] = useState<string | null>(null);
   const [listed, setListed] = useState(props.shortlisted);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const shortlistGen = useRef(0);
   const toastTimer = useRef(0);
   const [lightbox, setLightbox] = useState<number | null>(null);
@@ -207,9 +208,6 @@ export function ProfileRedesign(props: ProfileData) {
     />
   ) : null;
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
