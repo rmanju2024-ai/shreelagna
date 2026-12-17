@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMounted } from "@/lib/ui/use-mounted";
 import { oauthClientLooksLikeApk } from "@/lib/auth/oauth-in-app";
 import { safeNextPath } from "@/lib/auth/safe-next";
 
@@ -47,10 +47,8 @@ export function GoogleSignIn({
   mark?: "gmail" | "google";
 }) {
   const dest = safeNextPath(next);
-  const [fromApp, setFromApp] = useState(false);
-  useEffect(() => {
-    if (runningInApkWebView()) setFromApp(true);
-  }, []);
+  const mounted = useMounted();
+  const fromApp = mounted && runningInApkWebView();
   const href = `/auth/google?next=${encodeURIComponent(dest)}${fromApp ? "&app=1" : ""}`;
   const className = [
     tone === "ivory" ? "btn-3d btn-3d-ivory" : "btn-3d btn-3d-maroon",

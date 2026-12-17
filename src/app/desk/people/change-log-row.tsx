@@ -1,5 +1,6 @@
 "use client";
 
+import { useMounted } from "@/lib/ui/use-mounted";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -50,9 +51,8 @@ function ChangeLogDialog({
   to: string;
   onClose: () => void;
 }) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   useEffect(() => {
-    setMounted(true);
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };

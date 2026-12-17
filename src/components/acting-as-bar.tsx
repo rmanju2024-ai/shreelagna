@@ -1,5 +1,6 @@
 "use client";
 
+import { useMounted } from "@/lib/ui/use-mounted";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal, useFormStatus } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -39,7 +40,7 @@ export function ActingAsBarClient({
   const [switchingTo, setSwitchingTo] = useState<string | null>(null);
   const [shownActive, setShownActive] = useState(active);
   const [shownOthers, setShownOthers] = useState(others);
-  const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
+  const portalHost = useMounted() ? document.body : null;
   const [menuBox, setMenuBox] = useState<{ top: number; right: number; width: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -54,10 +55,6 @@ export function ActingAsBarClient({
   );
 
   const busy = Boolean(switchingTo);
-
-  useEffect(() => {
-    setPortalHost(document.body);
-  }, []);
 
   useEffect(() => {
     setShownActive(active);

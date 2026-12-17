@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMounted } from "@/lib/ui/use-mounted";
 import { SITE_DAY_LINE } from "@/lib/brand";
 
 type GreetingMark = "sunrise" | "sun" | "dusk" | "spark";
@@ -80,8 +80,7 @@ export function BannerGreetingTagline({
   mark: "admin" | "staff" | "member";
   holdName?: boolean;
 }) {
-  const [g, setG] = useState<Greeting | null>(null);
-  useEffect(() => { setG(getGreeting()); }, []);
+  const g: Greeting | null = useMounted() ? getGreeting() : null;
 
   const roleLabel = mark === "admin" ? "Admin" : mark === "staff" ? "Staff" : "Member";
 

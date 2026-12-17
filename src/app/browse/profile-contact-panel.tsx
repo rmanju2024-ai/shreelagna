@@ -1,5 +1,6 @@
 "use client";
 
+import { useMounted } from "@/lib/ui/use-mounted";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -167,13 +168,9 @@ export function ContactPanel({
 
 export function HeldMark({ tip }: { tip: string }) {
   const [open, setOpen] = useState(false);
-  const [host, setHost] = useState<HTMLElement | null>(null);
+  const host = useMounted() ? document.body : null;
   const btnRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setHost(document.body);
-  }, []);
 
   useEffect(() => {
     if (!open) return;
