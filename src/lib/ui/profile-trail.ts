@@ -33,7 +33,7 @@ export function readProfileNeighbours(profileId: string): { prev: string | null;
     return {
       prev: index > 0 ? hrefs[index - 1] : null,
       next: index < hrefs.length - 1 ? hrefs[index + 1] : null,
-      warm: [...hrefs.slice(index + 1, index + 3), ...hrefs.slice(Math.max(0, index - 1), index)],
+      warm: [...hrefs.slice(index + 1, index + 4), ...hrefs.slice(Math.max(0, index - 1), index)],
       index,
       total: hrefs.length,
     };

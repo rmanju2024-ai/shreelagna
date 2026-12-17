@@ -142,7 +142,7 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
           ›
         </button>
       ) : null}
-      {near.warm.slice(0, 2).map((href) => (
+      {near.warm.slice(0, 4).map((href) => (
         <Link key={href} href={href} prefetch replace scroll={false} tabIndex={-1} aria-hidden className="pv-swipe-preload">
           .
         </Link>
