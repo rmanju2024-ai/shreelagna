@@ -113,7 +113,7 @@ describe("shared mobile CSS contract", () => {
   });
 
   it("fits Help tabs on phones and keeps the request dialog above the dock", () => {
-    expect(css).toMatch(/@media \(max-width: 640px\) \{\s*\.about-tabs-bar \{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
+    expect(css).toMatch(/@media \(max-width: 640px\) \{\s*\.about-tabs-bar \{[^}]*repeat\(3, minmax\(0, 1fr\)\)/);
     expect(css).toMatch(/@media \(max-width: 820px\), \(max-height: 540px\) \{\s*\.help-request-layer \{[^}]*env\(safe-area-inset-bottom\)[^}]*\}\s*\.help-request-modal \{[^}]*max-height: min\(100%, 42rem\)/);
     expect(css).toMatch(/\.help-request-modal \{[^}]*overflow: auto;/);
     const dialogZ = Number(css.match(/\.help-request-layer \{ z-index: (\d+); \}/)?.[1]);
