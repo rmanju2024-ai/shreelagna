@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { FieldHelp } from "@/app/app/profiles/field-help";
 import { FieldMark } from "@/app/app/profiles/field-mark";
@@ -136,9 +136,7 @@ export function GateStayTip({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!reason) setOpen(false);
-  }, [reason]);
+  if (!reason && open) setOpen(false);
   function show() {
     if (reason) setOpen(true);
   }

@@ -57,17 +57,23 @@ export function ActingAsBarClient({
 
   const busy = Boolean(switchingTo);
 
-  useEffect(() => {
+  const [seenActing, setSeenActing] = useState({ active, others });
+  if (seenActing.active !== active || seenActing.others !== others) {
+    setSeenActing({ active, others });
     setShownActive(active);
     setShownOthers(others);
     setSwitchingTo(null);
     setOpen(false);
+  }
+  useEffect(() => {
     endNavProgress();
   }, [active, others]);
 
-  useEffect(() => {
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    setSeenPath(pathname);
     setOpen(false);
-  }, [pathname]);
+  }
 
   // Warm the post-switch destination while the menu is open.
   useEffect(() => {
@@ -79,11 +85,10 @@ export function ActingAsBarClient({
     }
   }, [open, busy, next, router]);
 
+  if (!open && menuBox) setMenuBox(null);
+
   useLayoutEffect(() => {
-    if (!open) {
-      setMenuBox(null);
-      return;
-    }
+    if (!open) return;
     function place() {
       const node = toggleRef.current;
       if (!node) return;

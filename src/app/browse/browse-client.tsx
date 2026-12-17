@@ -154,15 +154,22 @@ export function BrowseClient({
     });
   }, [feedInfo, rankedByView, softResults]);
 
-  useEffect(() => {
-    if (!fullResults || initialView === "custom") return;
-    setResultsTab(initialView);
-    setPage(serverResults?.page ?? 1);
-  }, [fullResults, initialView, serverResults?.page]);
+  const resultsSyncKey = `${fullResults}|${initialView}|${serverResults?.page ?? 1}`;
+  const [seenResultsSync, setSeenResultsSync] = useState(resultsSyncKey);
+  if (seenResultsSync !== resultsSyncKey) {
+    setSeenResultsSync(resultsSyncKey);
+    if (fullResults && initialView !== "custom") {
+      setResultsTab(initialView);
+      setPage(serverResults?.page ?? 1);
+    }
+  }
 
-  useEffect(() => {
-    if (filterPage || startOnFilter) setFilterOpen(true);
-  }, [filterPage, startOnFilter]);
+  const wantsFilter = Boolean(filterPage || startOnFilter);
+  const [seenWantsFilter, setSeenWantsFilter] = useState(false);
+  if (seenWantsFilter !== wantsFilter) {
+    setSeenWantsFilter(wantsFilter);
+    if (wantsFilter) setFilterOpen(true);
+  }
 
   // Applying a filter navigates to new results; close the panel so they are shown.
   const resultsKey = fullResults && !filterPage ? `${initialView}|${filterHref(initialFilters)}` : "";
@@ -190,7 +197,11 @@ export function BrowseClient({
     requestAnimationFrame(scrollDiscoverTop);
   }
   const [tapped, setTapped] = useState<BrowseView | null>(null);
-  useEffect(() => setTapped(null), [initialView]);
+  const [seenView, setSeenView] = useState(initialView);
+  if (seenView !== initialView) {
+    setSeenView(initialView);
+    setTapped(null);
+  }
   const currentView = ALL_VIEWS.find((item) => item.id === initialView) ?? ALL_VIEWS[0];
   const resultsView = ALL_VIEWS.find((item) => item.id === resultsTab) ?? currentView;
   const activeResultsView = softResults ? resultsView : currentView;

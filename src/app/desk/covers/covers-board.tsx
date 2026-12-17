@@ -88,27 +88,27 @@ function CoverDialog({
   const canDecide = row.status === "pending";
   const canExchange = admin && Boolean(row.member_code) && canMoney;
 
-  useEffect(() => {
+  const [seenAction, setSeenAction] = useState({ pending, state });
+  if (seenAction.pending !== pending || seenAction.state !== state) {
+    setSeenAction({ pending, state });
     if (pending) {
       setFlash("Updating membership…");
-      return;
-    }
-    if (state) {
+    } else if (state) {
       setFlash(state.ok ? state.message : state.error);
       if (state.ok) setPanel("menu");
     }
-  }, [pending, state]);
+  }
 
-  useEffect(() => {
+  const [seenGrant, setSeenGrant] = useState({ grantPending, grantState });
+  if (seenGrant.grantPending !== grantPending || seenGrant.grantState !== grantState) {
+    setSeenGrant({ grantPending, grantState });
     if (grantPending) {
       setFlash("Updating membership…");
-      return;
-    }
-    if (grantState) {
+    } else if (grantState) {
       setFlash(grantState.ok ? grantState.message : grantState.error);
       if (grantState.ok) setPanel("menu");
     }
-  }, [grantPending, grantState]);
+  }
 
   return createPortal(
     <div className="desk-ticket-layer" role="presentation" onClick={onClose}>

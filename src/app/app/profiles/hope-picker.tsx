@@ -31,6 +31,9 @@ function toOptions(options: Option[] | string[], alphabetize = true, prefer: rea
   return preferListedItems(alphabetize ? items.sort((a, b) => compareLabel(a.label, b.label)) : items, prefer, alphabetize);
 }
 
+let signalSeq = 0;
+const nextSignal = () => ++signalSeq;
+
 export function HopePicker({
   label,
   name,
@@ -109,7 +112,7 @@ export function HopePicker({
       probe.dataset.hopeSignal = "1";
       root.appendChild(probe);
     }
-    probe.value = String(Date.now());
+    probe.value = String(nextSignal());
     probe.dispatchEvent(new Event("input", { bubbles: true }));
     probe.dispatchEvent(new Event("change", { bubbles: true }));
   }

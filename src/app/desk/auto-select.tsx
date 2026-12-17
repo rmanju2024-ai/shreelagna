@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { inputClass } from "@/lib/ui/classes";
 
 export function AutoSelect({
@@ -15,9 +15,11 @@ export function AutoSelect({
   options: { id: string; label: string }[];
 }) {
   const [current, setCurrent] = useState(value);
-  useEffect(() => {
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
     setCurrent(value);
-  }, [value]);
+  }
 
   return (
     <label className="desk-auto-select">

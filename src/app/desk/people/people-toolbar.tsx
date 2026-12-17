@@ -3,7 +3,7 @@
 import { DeskFilterForm } from "@/app/desk/desk-filter-form";
 import { PEOPLE_SORTS, type PeopleSortId } from "@/lib/desk/people-sort";
 import { btnPrimary, inputClass } from "@/lib/ui/classes";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const PEOPLE_STATES = [
   { id: "", label: "All statuses" },
@@ -28,9 +28,11 @@ function SoftSelect({
   options: readonly { id: string; label: string }[];
 }) {
   const [current, setCurrent] = useState(value);
-  useEffect(() => {
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
     setCurrent(value);
-  }, [value]);
+  }
   return (
     <label>
       {label}

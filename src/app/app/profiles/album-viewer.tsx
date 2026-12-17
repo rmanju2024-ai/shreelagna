@@ -186,7 +186,9 @@ export function AlbumViewer({
     onPhotosChange?.(clipped);
   }
 
-  useEffect(() => {
+  const [seenPhotos, setSeenPhotos] = useState(photos);
+  if (seenPhotos !== photos) {
+    setSeenPhotos(photos);
     const incoming = (photos ?? []).slice(0, MAX_PHOTOS_PER_PROFILE);
     setAlbum((prev) => {
       if (incoming.length === 0 && prev.length > 0) return prev;
@@ -195,7 +197,7 @@ export function AlbumViewer({
         return kept?.previewUrl ? { ...row, previewUrl: kept.previewUrl } : row;
       });
     });
-  }, [photos]);
+  }
 
   function go(delta: number) {
     if (!total) return;

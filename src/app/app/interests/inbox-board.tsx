@@ -142,10 +142,12 @@ export function InboxBoard({
   const [tapped, setTapped] = useState<SectionId | null>(null);
   const tabOn = tapped ?? active;
 
-  useEffect(() => {
+  const [seenOnly, setSeenOnly] = useState(only);
+  if (seenOnly !== only) {
+    setSeenOnly(only);
     if (only) setActive(only);
     setTapped(null);
-  }, [only]);
+  }
 
   useEffect(() => {
     if (!serverPaged) return;
@@ -523,9 +525,7 @@ function NoteList({
   const total = server ? server.total : notes.length;
   const pages = pageCount(total, DISCOVER_PAGE_SIZE);
   const current = Math.min(server ? server.page : page, pages);
-  useEffect(() => {
-    if (!server && current !== page) setPage(current);
-  }, [current, page, server]);
+  if (!server && current !== page) setPage(current);
   if (!notes.length) {
     return (
       <div className="sx-empty inbox-lane-empty" role="status">
