@@ -475,6 +475,9 @@ export function BrowseClient({
   const currentPage = softResults ? Math.min(page, pages) : (serverResults?.page ?? 1);
   const shown = softResults ? pageItems(ranked, currentPage, pageSize) : ranked;
   const pageHref = (next: number) => `${discoverResultsHref(activeResultsView.id, initialFilters)}&page=${next}`;
+  const trail = softResults
+    ? ranked.map((note) => withDiscoverResultsReturn(note.href, pageHref(currentPage)))
+    : undefined;
   const stageHref = filterPage ? filterHref(initialFilters) : fullResults ? pageHref(currentPage) : "/browse";
   const gate = noticeKind ?? (user ? "new_profile" : "sign_in");
   const guidance = {
@@ -737,6 +740,7 @@ export function BrowseClient({
                                 ? { ...note, href: withDiscoverResultsReturn(note.href, pageHref(currentPage)) }
                                 : note}
                               priority={index < 3}
+                              trail={trail}
                             />
                           ))}
                         </ul>

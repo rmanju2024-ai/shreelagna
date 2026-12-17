@@ -179,7 +179,7 @@ function StaffFacts({ staff }: { staff: NonNullable<BrowseCardNote["staff"]> }) 
   );
 }
 
-export function BrowseCard({ note, priority = false }: { note: BrowseCardNote; priority?: boolean }) {
+export function BrowseCard({ note, priority = false, trail }: { note: BrowseCardNote; priority?: boolean; trail?: string[] }) {
   const place = [note.city, note.state].filter(Boolean).join(", ");
   const facts = [note.age, note.height].filter(Boolean).join(" · ");
   const featured = isFeaturedBrowseCard(note);
@@ -194,7 +194,9 @@ export function BrowseCard({ note, priority = false }: { note: BrowseCardNote; p
         onPointerDown={(event) => {
           rememberDiscoverPort();
           const list = event.currentTarget.closest("ul");
-          if (list) {
+          if (trail?.length) {
+            saveProfileTrail(trail);
+          } else if (list) {
             saveProfileTrail(
               Array.from(list.querySelectorAll<HTMLAnchorElement>("a.sx-card-link"), (a) => a.getAttribute("href") ?? ""),
             );

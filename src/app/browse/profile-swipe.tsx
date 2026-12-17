@@ -11,7 +11,6 @@ type Neighbours = ReturnType<typeof readProfileNeighbours>;
 
 const BLOCKED = "input, textarea, select, video, audio, [data-no-swipe], .pv-lightbox";
 const MIN_DX = 60;
-const HINT_KEY = "mc-swipe-hint";
 
 /** Big side arrows plus swipe: next/previous profile in the list the member came from. */
 export function ProfileSwipe({ profileId, disabled = false }: { profileId: string; disabled?: boolean }) {
@@ -24,12 +23,6 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
 
   useEffect(() => {
     if (!near || disabled) return;
-    try {
-      if (sessionStorage.getItem(HINT_KEY)) return;
-      sessionStorage.setItem(HINT_KEY, "1");
-    } catch {
-      return;
-    }
     setHint(true);
     const timer = window.setTimeout(() => setHint(false), 7000);
     return () => window.clearTimeout(timer);
@@ -136,7 +129,7 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
           .
         </Link>
       ))}
-      {hint ? <span className="pv-swipe-tip" aria-hidden>‹ Swipe to see more profiles ›</span> : null}
+      {hint ? <span className="pv-swipe-tip" aria-hidden>‹ Swipe left or right to view the next profile ›</span> : null}
       <span className="pv-swipe-count" aria-live="polite">{`${near.index + 1} of ${near.total}`}</span>
     </div>,
     document.body,

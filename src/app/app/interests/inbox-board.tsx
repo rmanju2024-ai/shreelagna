@@ -102,6 +102,7 @@ export function InboxBoard({
   visited = [],
   only,
   counts: serverCounts,
+  trailHrefs,
   page: serverPage = 1,
   readOnly = false,
   holdLocked = false,
@@ -113,6 +114,7 @@ export function InboxBoard({
   only?: SectionId;
   /** Server-paged mode: notes hold only the active section's current page. */
   counts?: Record<SectionId, number>;
+  trailHrefs?: string[];
   page?: number;
   readOnly?: boolean;
   holdLocked?: boolean;
@@ -238,6 +240,7 @@ export function InboxBoard({
               emptyTitle={section.emptyTitle}
               emptyLead={section.emptyLead}
               notes={notes[active]}
+              trailHrefs={trailHrefs}
               sectionId={active}
               actions={actions[active]}
               openFrom={openFrom}
@@ -505,7 +508,9 @@ function NoteList({
   openFrom = "likes",
   deskBaseHref,
   server,
+  trailHrefs,
 }: {
+  trailHrefs?: string[];
   server?: { total: number; page: number; go: (page: number) => void };
   notes: InboxNote[];
   emptyTitle: string;
@@ -535,7 +540,9 @@ function NoteList({
     );
   }
   const shown = server ? notes : pageItems(notes, current, DISCOVER_PAGE_SIZE);
-  const allHrefs = notes.map((note) => profileHref(note, openFrom, deskBaseHref)).filter((item): item is string => Boolean(item));
+  const allHrefs = trailHrefs?.length
+    ? trailHrefs
+    : notes.map((note) => profileHref(note, openFrom, deskBaseHref)).filter((item): item is string => Boolean(item));
   const rangeStart = (current - 1) * DISCOVER_PAGE_SIZE + 1;
   const goTo = (next: number) => {
     if (server) server.go(next);

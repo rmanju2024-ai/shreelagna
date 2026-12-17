@@ -449,6 +449,7 @@ async function InterestsBoardSection({
   profileMap = new Map(profiles.data.map((profile) => [profile.id, profile]));
   photoLists = interestPhotoAlbums(photos.data);
   const cards = visible.map((entry) => entry.card());
+  const trailHrefs = entries[active].flatMap((entry) => (entry.profileId ? [`/browse/${entry.profileId}?from=likes`] : []));
   const incompleteLoad = [rec, sen, archivedQuery, viewsResult, visitsResult, lightStatus, profiles, photos, blocks].some((result) => result.error);
 
   return (
@@ -463,6 +464,7 @@ async function InterestsBoardSection({
         holdProfileHref={`/app/profiles/${myId}`}
         only={active}
         counts={counts}
+        trailHrefs={trailHrefs}
         page={current}
         received={active === "received" ? cards : []}
         sent={active === "sent" ? cards : []}
