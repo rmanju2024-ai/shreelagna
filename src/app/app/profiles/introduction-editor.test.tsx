@@ -6,7 +6,7 @@ import { IntroductionEditor } from "./introduction-editor";
 
 const saveAboutIntro = vi.fn();
 const saveIntroChoice = vi.fn();
-const removeUnpickedIntros = vi.fn(async () => ({ ok: true }));
+const removeUnpickedIntros = vi.fn().mockResolvedValue({ ok: true });
 
 vi.mock("@/app/app/profiles/actions", () => ({
   saveAboutIntro: (...args: unknown[]) => saveAboutIntro(...args),
@@ -21,6 +21,8 @@ afterEach(() => {
   cleanup();
   saveAboutIntro.mockReset();
   saveIntroChoice.mockReset();
+  removeUnpickedIntros.mockReset();
+  removeUnpickedIntros.mockResolvedValue({ ok: true });
   sessionStorage.clear();
 });
 
