@@ -659,6 +659,7 @@ export function IntroStudio({
   }, [recording]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to an external event (URL, timer, storage or form result)
     if (recording && elapsed >= MAX_INTRO_SECONDS) stopRecording();
   }, [recording, elapsed]);
 

@@ -69,7 +69,7 @@ export async function fetchPaidMembership(
   const live = await membershipRow(db, userId, "active", profileId);
   if (live) return live;
   try {
-    let query = asDb(db)
+    const query = asDb(db)
       .from("memberships")
       .select("plan_code, status, starts_at, ends_at, profile_id")
       .eq("user_id", userId)

@@ -24,7 +24,7 @@ export function isIndiaMobile(value: string | null | undefined): boolean {
 
 /** Keep the form as 10 digits; strip a pasted +91 only when the value is 12 digits. */
 export function indiaMobileInput(value: string): string {
-  let digits = digitsOnly(value).slice(0, 12);
+  const digits = digitsOnly(value).slice(0, 12);
   if (digits.length === 12 && digits.startsWith("91") && isTenDigitMobile(digits.slice(2))) {
     return digits.slice(2);
   }

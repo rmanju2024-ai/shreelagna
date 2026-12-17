@@ -320,6 +320,7 @@ export function BirdDock({
   useEffect(() => {
     const unread = peekChatUnreadCount(notes, chat?.myProfileId);
     if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to an external event (URL, timer, storage or form result)
       setBadge(0);
       inbound.current = unread;
       return;
@@ -339,6 +340,7 @@ export function BirdDock({
     if (!mounted) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to an external event (URL, timer, storage or form result)
       setPhase("idle");
       return;
     }

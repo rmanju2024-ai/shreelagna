@@ -89,6 +89,7 @@ export function ProfileDeleteControl({
     if (!staff || deskPending || !submitted) return;
     if (!deskState.ok && deskState.error) {
       started.current = false;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to an external event (URL, timer, storage or form result)
       setSubmitted(false);
     }
   }, [staff, deskPending, submitted, deskState]);

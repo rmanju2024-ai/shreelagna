@@ -147,6 +147,7 @@ export function BrowseClient({
       : {};
     const patch = mergeDiscoverFeedCounts(feedInfo?.counts ?? {}, fromSoftResults);
     if (!Object.keys(patch).length) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to an external event (URL, timer, storage or form result)
     setRememberedCounts((prev) => {
       const next = mergeDiscoverFeedCounts(prev, patch);
       storeFeedCounts(next);

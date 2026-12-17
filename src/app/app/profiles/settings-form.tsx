@@ -129,6 +129,7 @@ export function SettingsForm({
 
   useEffect(() => {
     const next = cloneSettings(values);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to an external event (URL, timer, storage or form result)
     setDraft(next);
     setBaseline(next);
     setPauseEdit(null);

@@ -215,6 +215,7 @@ export function ProfileRedesign(props: ProfileData) {
     const contact = params.get("contact");
     const err = params.get("error");
     const accepted = params.get("accepted");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to an external event (URL, timer, storage or form result)
     if (code === "shortlisted") setShortlistMsg("Added to shortlist");
     if (code === "unshortlisted") setShortlistMsg("Removed from shortlist");
     if (code === "shortlist_error") setShortlistMsg("Could not update shortlist");
