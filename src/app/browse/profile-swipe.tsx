@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,6 +12,19 @@ type Neighbours = ReturnType<typeof readProfileNeighbours>;
 const BLOCKED = "input, textarea, select, video, audio, [data-no-swipe], .pv-lightbox";
 const MIN_DX = 60;
 
+// Only the newest mounted copy owns the arrows and swipe; a leftover copy from an earlier profile stays silent.
+let owner = 0;
+let seq = 0;
+const listeners = new Set<() => void>();
+const setOwner = (value: number) => {
+  owner = value;
+  listeners.forEach((fn) => fn());
+};
+const subscribe = (fn: () => void) => {
+  listeners.add(fn);
+  return () => void listeners.delete(fn);
+};
+
 /** Big side arrows plus swipe: next/previous profile in the list the member came from. */
 export function ProfileSwipe({ profileId, disabled = false }: { profileId: string; disabled?: boolean }) {
   const router = useRouter();
@@ -20,13 +33,17 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
   const [, startTransition] = useTransition();
   const [deepFor, setDeepFor] = useState<string | null>(null);
   const [hint, setHint] = useState(false);
-  const [live, setLive] = useState(false);
+  const me = useRef(0);
+  if (!me.current) me.current = ++seq;
+  const live = useSyncExternalStore(subscribe, () => owner === me.current, () => false);
 
-  // A cached, hidden copy of an earlier profile must not keep its arrows or swipe handlers.
   useLayoutEffect(() => {
-    setLive(true);
-    return () => setLive(false);
-  }, []);
+    const id = me.current;
+    setOwner(id);
+    return () => {
+      if (owner === id) setOwner(0);
+    };
+  }, [profileId]);
 
   useEffect(() => {
     if (!near || disabled || !live) return;
