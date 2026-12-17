@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,17 +20,25 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
   const [, startTransition] = useTransition();
   const [deepFor, setDeepFor] = useState<string | null>(null);
   const [hint, setHint] = useState(false);
+  const [live, setLive] = useState(false);
+
+  // A cached, hidden copy of an earlier profile must not keep its arrows or swipe handlers.
+  useLayoutEffect(() => {
+    setLive(true);
+    return () => setLive(false);
+  }, []);
 
   useEffect(() => {
-    if (!near || disabled) return;
+    if (!near || disabled || !live) return;
     setHint(true);
     const timer = window.setTimeout(() => setHint(false), 7000);
     return () => window.clearTimeout(timer);
-  }, [near === null, disabled]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [near === null, disabled, live]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const found = readProfileNeighbours(profileId);
     setNear(found);
+    setHint(false);
     for (const el of document.querySelectorAll<HTMLElement>(".portrait-peek-modal, .portrait-peek-modal .portrait-sheet")) {
       el.scrollTop = 0;
     }
@@ -43,7 +51,7 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
   }, [profileId]);
 
   useEffect(() => {
-    if (!near || disabled) return;
+    if (!near || disabled || !live) return;
     let startX = 0;
     let startY = 0;
     let tracking = false;
@@ -108,9 +116,9 @@ export function ProfileSwipe({ profileId, disabled = false }: { profileId: strin
       document.removeEventListener("mouseup", onUp);
       window.removeEventListener("keydown", onKey);
     };
-  }, [near, disabled, router]);
+  }, [near, disabled, live, router]);
 
-  if (!mounted || !near || disabled) return null;
+  if (!mounted || !live || !near || disabled) return null;
   const move = (href: string | null) => href && startTransition(() => router.replace(href, { scroll: false }));
   return createPortal(
     <div className={hint ? "pv-swipe-layer is-hint" : "pv-swipe-layer"} role="group" aria-label="Browse profiles">
