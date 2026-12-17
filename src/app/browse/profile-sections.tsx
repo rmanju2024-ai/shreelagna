@@ -218,7 +218,6 @@ export function ProfileMediaColumn({
         ) : visiblePhotos.length ? (
           visiblePhotos.map((src, i) => (
             <button key={src + i} type="button" className="pv-frame" onClick={() => onOpenPhoto(i)} aria-label={`Enlarge photo ${i + 1}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={src} alt="" />
               {props.own && props.photoNote && i === 0 ? <em>Hidden</em> : null}
             </button>
@@ -352,7 +351,6 @@ export function ProfileOverlays({
               >
                 ‹
               </button>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={visiblePhotos[lightbox]} alt={`${props.name} photo ${lightbox + 1}`} />
               <button
                 type="button"

@@ -297,7 +297,6 @@ export function AlbumViewer({
               {photo ? (
                 <>
                   <figure className="album-stage album-slot-stage">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={photoSrc(photo) || undefined}
                       alt=""
@@ -377,7 +376,6 @@ export function AlbumViewer({
                   <button type="button" className="media-lightbox-side is-prev" onClick={() => go(-1)} aria-label="Previous">
                     ‹
                   </button>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={photoSrc(current) || undefined} alt="" />
                   <button type="button" className="media-lightbox-side is-next" onClick={() => go(1)} aria-label="Next">
                     ›
@@ -401,7 +399,6 @@ export function AlbumViewer({
       {current ? (
         <>
           <figure className={`album-stage${extraGated ? " is-gated" : ""}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={photoSrc(current) || undefined}
               alt=""
@@ -459,7 +456,6 @@ export function AlbumViewer({
                 <button type="button" className="media-lightbox-side is-prev" onClick={() => go(-1)} aria-label="Previous">
                   ‹
                 </button>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={photoSrc(current) || undefined} alt="" />
                 <button type="button" className="media-lightbox-side is-next" onClick={() => go(1)} aria-label="Next">
                   ›

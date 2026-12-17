@@ -413,7 +413,6 @@ function CardFace({
           {album.map((src) =>
             deskBaseHref ? (
               // Staff peek: next/image host checks can crash the desk route.
-              // eslint-disable-next-line @next/next/no-img-element
               <img
                 key={src}
                 src={src}

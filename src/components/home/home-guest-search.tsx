@@ -22,7 +22,6 @@ export function GuestCard({ card }: { card: GuestPreviewCard }) {
       <div className="home-guest-card-inner">
         <div className={`home-guest-photo${card.photoHidden || !card.photoUrl ? " is-held" : ""}`}>
           {card.photoUrl && !card.photoHidden ? (
-            // eslint-disable-next-line @next/next/no-img-element
             <img src={card.photoUrl} alt="" />
           ) : (
             <span aria-hidden="true">Photo locked</span>

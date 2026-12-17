@@ -244,7 +244,6 @@ function VerificationDialog({
             </header>
             <div className="desk-verify-preview-body">
               {previewKind === "image" ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img src={preview.url} alt={preview.label} className="desk-verify-preview-media" />
               ) : previewKind === "pdf" ? (
                 <iframe title={preview.label} src={preview.url} className="desk-verify-preview-frame" />

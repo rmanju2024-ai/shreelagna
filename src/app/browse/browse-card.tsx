@@ -135,7 +135,6 @@ function CardPhoto({
       {shown ? (
         <span className="sx-photo-album">
           {/* Same plain image as Interests. The optimizer was leaving these cards blank. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img key={shown} src={shown} alt="" className="is-on" loading={priority ? "eager" : "lazy"} decoding="async" />
         </span>
       ) : note.photoHidden ? (

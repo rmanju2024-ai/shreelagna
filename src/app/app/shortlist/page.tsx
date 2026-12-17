@@ -65,7 +65,6 @@ export default async function ShortlistPage({ searchParams }: { searchParams: Pr
                 <>
                   <span className="list-card-photo">
                     {photo ? (
-                      // eslint-disable-next-line @next/next/no-img-element
                       <img src={photo} alt="" loading="lazy" />
                     ) : (
                       <b aria-hidden="true">{profile ? name.slice(0, 1) : "—"}</b>

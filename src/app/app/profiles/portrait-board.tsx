@@ -356,7 +356,6 @@ function PrefPhoto({ src, label }: { src?: string | null; label: string }) {
     return <span className="pref-photo pref-photo-empty" aria-label={label} />;
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element
     <img className="pref-photo" src={src} alt="" />
   );
 }

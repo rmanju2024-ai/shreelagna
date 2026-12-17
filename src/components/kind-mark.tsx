@@ -12,10 +12,8 @@ export function KindMark({
   return (
     <span className={`kind-mark${groom ? " is-groom" : " is-bride"}${className ? ` ${className}` : ""}`} role="img" aria-label={label} title={label}>
       {groom ? (
-        // eslint-disable-next-line @next/next/no-img-element -- tiny static badge
         <img src="/graphics/groom-rose.jpg" alt="" />
       ) : (
-        // eslint-disable-next-line @next/next/no-img-element -- tiny static badge
         <img src="/graphics/bride-rose.jpg" alt="" />
       )}
       <b>{label}</b>
