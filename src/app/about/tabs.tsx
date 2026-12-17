@@ -10,7 +10,7 @@ import { ContactForm } from "@/app/contact/contact-form";
 import { contactTopic } from "@/lib/desk/contact-topics";
 import { isOpenTicket, type MemberSupportRequest } from "@/lib/desk/tickets";
 import { TrustPromisePanel } from "@/components/trust-promise";
-import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
+import { btnGhost, cardClass } from "@/lib/ui/classes";
 
 type Tab = "about" | "help" | "faq";
 type SupportView = "help" | "requests";

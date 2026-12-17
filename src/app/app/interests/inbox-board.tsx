@@ -454,9 +454,7 @@ function CardFace({
           href={href}
           className="sx-photo inbox-photo inbox-open"
           aria-label={note.name}
-          onPointerDown={(event) => {
-            saveProfileTrail(trail);
-          }}
+          onPointerDown={() => saveProfileTrail(trail)}
         >
           {photo}
         </a>
