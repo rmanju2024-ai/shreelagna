@@ -20,6 +20,8 @@ export function DiscoverTabButtons({
   feedCounts,
   rememberedCounts,
   inexact,
+  allCount,
+  allLowerBound,
   filterTabOn,
   tapped,
   allOn,
@@ -35,6 +37,8 @@ export function DiscoverTabButtons({
   feedCounts: DiscoverFeedCounts | undefined;
   rememberedCounts: DiscoverFeedCounts;
   inexact: BrowseView[] | undefined;
+  allCount: number | undefined;
+  allLowerBound: boolean;
   filterTabOn: boolean;
   tapped: BrowseView | null;
   allOn: boolean;
@@ -57,7 +61,7 @@ export function DiscoverTabButtons({
           rememberedCounts,
         });
         const count = tab.count;
-        const lowerBound = tab.preview || (softResults && Boolean(inexact?.includes(item.id)));
+        const lowerBound = tab.preview || Boolean(inexact?.includes(item.id));
         const shownCount = count == null ? "" : `${count}${lowerBound ? "+" : ""}`;
         const selected = !filterTabOn && (tapped ? item.id === tapped : !allOn && item.id === selectedId);
         const countLabel =
@@ -92,7 +96,7 @@ export function DiscoverTabButtons({
         data-tab-id="discover-tab-all"
         aria-selected={tabAllOn}
         aria-controls="discover-panel-custom"
-        aria-label="All profiles. Everyone eligible."
+        aria-label={`All profiles${allCount == null ? "" : ` · ${allCount}${allLowerBound ? "+" : ""} profiles`}. Everyone eligible.`}
         tabIndex={tabAllOn ? 0 : -1}
         className={`sx-tab is-3d is-smart${tabAllOn ? " is-on" : ""}`}
         data-tone="smart"
@@ -102,6 +106,7 @@ export function DiscoverTabButtons({
         <span className="sx-tab-copy">
           <b>All profiles</b>
         </span>
+        {allCount != null ? <em>{`${allCount}${allLowerBound ? "+" : ""}`}</em> : null}
       </button>
     </>
   );
@@ -190,6 +195,7 @@ export function DiscoverFeedPanel({
   activeFeed,
   feedNotes,
   feedTotal,
+  feedTotalLower = false,
   feedGate,
   feedMore,
   feedTrail,
@@ -201,6 +207,7 @@ export function DiscoverFeedPanel({
   activeFeed: { id: BrowseView; label: string };
   feedNotes: BrowseCardNote[];
   feedTotal: number | undefined;
+  feedTotalLower?: boolean;
   feedGate: string | undefined;
   feedMore: boolean;
   feedTrail: string[] | undefined;
@@ -214,14 +221,14 @@ export function DiscoverFeedPanel({
       {feedMore ? (
         <div className="sx-discover-actions">
           <Link className="sx-view-all" href={discoverResultsHref(activeFeed.id)} prefetch scroll={false}>
-            View all{feedTotal == null ? "" : ` ${feedTotal}`} profiles <span aria-hidden>→</span>
+            View all{feedTotal == null ? "" : ` ${feedTotal}${feedTotalLower ? "+" : ""}`} profiles <span aria-hidden>→</span>
           </Link>
         </div>
       ) : null}
       {feedGate && feedNotes.length ? <p className="sx-note">{feedGate}</p> : null}
       {feedNotes.length ? (
         <p className="sx-note" data-testid="discover-range">
-          {`Showing 1–${feedNotes.length}${feedTotal == null ? "" : ` of ${feedTotal}`} profiles`}
+          {`Showing 1–${feedNotes.length}${feedTotal == null ? "" : ` of ${feedTotal}${feedTotalLower ? "+" : ""}`} profiles`}
         </p>
       ) : null}
       {feedNotes.length ? (
@@ -246,7 +253,7 @@ export function DiscoverFeedPanel({
       {feedNotes.length && feedMore ? (
         <nav className="sx-pager" aria-label="Search pages">
           <span />
-          <p>Page 1{feedTotal == null ? "" : ` of ${pageCount(feedTotal, pageSize)}`}</p>
+          <p>Page 1{feedTotal == null ? "" : ` of ${pageCount(feedTotal, pageSize)}${feedTotalLower ? "+" : ""}`}</p>
           <Link className={btnGhost} href={`${discoverResultsHref(activeFeed.id)}&page=2`} prefetch scroll={false}>Next</Link>
         </nav>
       ) : null}

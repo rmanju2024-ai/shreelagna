@@ -82,6 +82,9 @@ export function discoverCategoryTab(opts: Parameters<typeof discoverCategoryTabC
   const live = feedCounts?.[itemId];
   if (typeof live === "number") return { count: live, preview: false };
 
+  // View all ranks every category from one scan, so a tab with nothing in it is a real 0.
+  if (fullResults) return { count: notesLength, preview: false };
+
   // A remembered full count beats a preview length, so the badge does not flip between the two.
   const remembered = rememberedCounts?.[itemId];
   if (typeof remembered === "number" && remembered >= notesLength) return { count: remembered, preview: false };

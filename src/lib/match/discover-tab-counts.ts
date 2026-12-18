@@ -1,0 +1,46 @@
+import { parseBrowseFilters } from "@/lib/match/browse-filters";
+import type { BrowseView } from "@/lib/match/browse-match";
+import { DISCOVER_EXACT_MAX_ROWS, loadDiscoverCustom, type DiscoverRpc } from "@/lib/match/browse-query";
+import { discoverResults } from "@/lib/match/browse-results";
+
+export type DiscoverTabCounts = {
+  counts: Partial<Record<BrowseView, number>>;
+  /** Tabs whose number is a lower bound because the scan hit its cap. */
+  inexact: BrowseView[];
+};
+
+const TABS = ["smart", "kundali", "nearby", "community"] as const;
+const TTL_MS = 5 * 60_000;
+const MAX_ENTRIES = 500;
+const cache = new Map<string, { at: number; value: DiscoverTabCounts }>();
+
+/** One count per Discover tab, so every tab can show its size without loading its full list. */
+export async function discoverTabCounts(
+  rpc: DiscoverRpc,
+  mineId: string,
+  mine: Record<string, unknown>,
+): Promise<DiscoverTabCounts | null> {
+  const hit = cache.get(mineId);
+  if (hit && Date.now() - hit.at < TTL_MS) return hit.value;
+
+  const filters = parseBrowseFilters({});
+  const [ranked, all] = await Promise.all([
+    discoverResults({ rpc, mine, mineId, filters, full: true, showCustom: false, view: "smart", page: 1 }),
+    loadDiscoverCustom(rpc, mineId, filters, 1),
+  ]);
+  if (!ranked) return null;
+
+  const counts: DiscoverTabCounts["counts"] = {};
+  for (const tab of TABS) counts[tab] = ranked.lists[tab].length;
+  const inexact: BrowseView[] = [...(ranked.info?.inexact ?? [])];
+  if (all) {
+    counts.custom = all.info.total;
+    if (all.info.total >= DISCOVER_EXACT_MAX_ROWS) inexact.push("custom");
+  }
+
+  const value = { counts, inexact };
+  cache.delete(mineId);
+  cache.set(mineId, { at: Date.now(), value });
+  while (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value as string);
+  return value;
+}

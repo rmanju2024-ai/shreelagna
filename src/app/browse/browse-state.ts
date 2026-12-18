@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { DISCOVER_FEED_COUNTS_KEY, discoverCountsFromLengths, mergeDiscoverFeedCounts, readDiscoverFeedCounts, writeDiscoverFeedCounts, type DiscoverFeedCounts } from "@/lib/match/discover-feed-counts";
-import type { DiscoverFeedInfo } from "@/lib/match/browse-query";
+import type { DiscoverTabCounts } from "@/lib/match/discover-tab-counts";
 import type { BrowseCardNote } from "@/app/browse/browse-card";
 import type { BrowseView } from "@/lib/match/browse-match";
 
@@ -22,8 +22,25 @@ function storeFeedCounts(counts: DiscoverFeedCounts) {
   }
 }
 
+/** Tab sizes from the server, fetched once after the page paints (not part of the first render). */
+export function useDiscoverTabCounts(enabled: boolean): DiscoverTabCounts | null {
+  const [tabCounts, setTabCounts] = useState<DiscoverTabCounts | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    const abort = new AbortController();
+    fetch("/api/discover/counts", { credentials: "same-origin", signal: abort.signal })
+      .then((res) => (res.ok && res.status !== 204 ? res.json() : null))
+      .then((data: DiscoverTabCounts | null) => {
+        if (data && typeof data === "object" && data.counts) setTabCounts({ counts: data.counts, inexact: data.inexact ?? [] });
+      })
+      .catch(() => {});
+    return () => abort.abort();
+  }, [enabled]);
+  return tabCounts;
+}
+
 export function useRememberedFeedCounts(
-  feedInfo: DiscoverFeedInfo | undefined,
+  knownCounts: DiscoverFeedCounts | undefined,
   softResults: boolean,
   rankedByView: Record<BrowseView, BrowseCardNote[]>,
 ) {
@@ -33,8 +50,8 @@ export function useRememberedFeedCounts(
     const fromSoftResults = softResults
       ? discoverCountsFromLengths((view) => rankedByView[view]?.length ?? 0)
       : {};
-    return mergeDiscoverFeedCounts(feedInfo?.counts ?? {}, fromSoftResults);
-  }, [feedInfo, rankedByView, softResults]);
+    return mergeDiscoverFeedCounts(knownCounts ?? {}, fromSoftResults);
+  }, [knownCounts, rankedByView, softResults]);
   const [seenPatch, setSeenPatch] = useState<typeof countsPatch | null>(null);
   if (seenPatch !== countsPatch) {
     setSeenPatch(countsPatch);

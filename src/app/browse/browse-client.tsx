@@ -18,7 +18,7 @@ import { CategoryTabStrip } from "@/components/category-tab-strip";
 import { OwnerGate } from "@/components/owner-gate";
 import { DiscoverFilterModal, DiscoverJourney } from "@/app/browse/discover-parts";
 import { DiscoverFeedPanel, DiscoverResultsPanel, DiscoverTabButtons } from "@/app/browse/discover-panels";
-import { useFilterPanel, useRememberedFeedCounts } from "@/app/browse/browse-state";
+import { useDiscoverTabCounts, useFilterPanel, useRememberedFeedCounts } from "@/app/browse/browse-state";
 import { ALL_VIEWS, filterHref, notesFor, PREVIEW_VIEWS, profilesLabel, discoverResultsHref, discoverFeedHref, discoverFilterFeedHref } from "@/app/browse/browse-views";
 
 /** Feed preview size — kept as an alias so existing tests stay stable. */
@@ -124,7 +124,12 @@ export function BrowseClient({
   }, [catalog, lists]);
 
   const softResults = fullResults && initialView !== "custom";
-  const rememberedCounts = useRememberedFeedCounts(feedInfo, softResults, rankedByView);
+  const fetchedTabs = useDiscoverTabCounts(user && !notice);
+  const knownCounts = useMemo(() => {
+    const merged = { ...fetchedTabs?.counts, ...feedInfo?.counts };
+    return Object.keys(merged).length ? merged : undefined;
+  }, [fetchedTabs, feedInfo]);
+  const rememberedCounts = useRememberedFeedCounts(knownCounts, softResults, rankedByView);
 
   const resultsSyncKey = `${fullResults}|${initialView}|${serverResults?.page ?? 1}`;
   const [seenResultsSync, setSeenResultsSync] = useState(resultsSyncKey);
@@ -192,10 +197,9 @@ export function BrowseClient({
         ? (PREVIEW_VIEWS.find((item) => item.id === currentView.id) ?? activeFeed)
         : activeFeed;
   const feedNotes = rankedByView[activeFeed.id] ?? [];
-  // View-all needs a true total from the server map — preview length is not the catalogue size.
-  const feedTotal = typeof feedInfo?.counts?.[activeFeed.id] === "number"
-    ? feedInfo.counts[activeFeed.id]
-    : undefined;
+  // View-all needs a true total from the server — preview length is not the catalogue size.
+  const feedTotal = knownCounts?.[activeFeed.id];
+  const feedTotalLower = feedInfo?.counts?.[activeFeed.id] === undefined && Boolean(fetchedTabs?.inexact.includes(activeFeed.id));
   const feedGate = viewNotes?.[activeFeed.id];
   const feedTrailIds = feedInfo?.trails?.[activeFeed.id];
   const feedTrail = feedTrailIds && feedTrailIds.length > feedNotes.length
@@ -216,6 +220,8 @@ export function BrowseClient({
   const rangeStart = (currentPage - 1) * pageSize + 1;
   const rangeLabel = `Showing ${rangeStart}–${rangeStart + shown.length   - 1}${countIsExact ? ` of ${
       profilesLabel(softResults || customResults || currentPage >= pages ? resultCount : currentPage * pageSize)}` : ` of ${resultCount}+ profiles`}`;
+  const allCount = customResults && !filtersOn ? resultCount : knownCounts?.custom ?? rememberedCounts.custom;
+  const allLowerBound = customResults && !filtersOn ? !countIsExact : Boolean(fetchedTabs?.inexact.includes("custom"));
   const panelId = fullResults ? activeResultsView.id : activeFeed.id;
   const panelTone = panelId;
   const panelLead = (() => {
@@ -329,9 +335,11 @@ export function BrowseClient({
                       softResults={Boolean(softResults)}
                       activeViewId={activeResultsView.id}
                       resultCount={resultCount}
-                      feedCounts={feedInfo?.counts}
+                      feedCounts={knownCounts}
                       rememberedCounts={rememberedCounts}
-                      inexact={serverResults?.inexact}
+                      inexact={serverResults?.inexact ?? fetchedTabs?.inexact}
+                      allCount={allCount}
+                      allLowerBound={allLowerBound}
                       filterTabOn={filterTabOn}
                       tapped={tapped}
                       allOn={allOn}
@@ -401,6 +409,7 @@ export function BrowseClient({
                       activeFeed={activeFeed}
                       feedNotes={feedNotes}
                       feedTotal={feedTotal}
+                      feedTotalLower={feedTotalLower}
                       feedGate={feedGate}
                       feedMore={feedMore}
                       feedTrail={feedTrail}
