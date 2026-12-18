@@ -3,6 +3,7 @@ import { Geist, Playfair_Display, Source_Serif_4 } from "next/font/google";
 import { ChromeLayout } from "@/components/chrome-layout";
 import { OpeningSplash } from "@/components/opening-splash";
 import { WebVitals } from "@/components/web-vitals";
+import { DeployRefresh } from "@/components/deploy-refresh";
 import { SITE_BRAND, SITE_TAGLINE } from "@/lib/brand";
 import "./globals.css";
 import "./theme-genz.css";
@@ -111,6 +112,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <OpeningSplash />
         <ChromeLayout>{children}</ChromeLayout>
         <WebVitals />
+        <DeployRefresh />
       </body>
     </html>
   );

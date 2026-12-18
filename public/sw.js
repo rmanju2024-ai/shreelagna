@@ -43,8 +43,11 @@ self.addEventListener("fetch", (event) => {
 
   if (event.request.mode !== "navigate") return;
   // Keep member pages network-only. The fallback contains no account data.
-  event.respondWith(fetch(event.request).catch(() => new Response(`<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  event.respondWith(fetch(event.request).then((live) => {
+    if (live.status === 502 || live.status === 503 || live.status === 504) throw new Error("deploying");
+    return live;
+  }).catch(() => new Response(`<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="6"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fffaf2"><title>Marriage Connect · Connection unavailable</title>
 <style>
 body{margin:0;padding:1rem;min-height:calc(100vh - 2rem);display:grid;place-items:center;background:#fffaf2;color:#3f0e0d;font:1rem/1.5 system-ui,sans-serif}

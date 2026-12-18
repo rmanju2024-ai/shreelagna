@@ -8,7 +8,10 @@ const siteHost = process.env.NEXT_PUBLIC_SITE_URL
   ? process.env.NEXT_PUBLIC_SITE_URL.replace(/^https?:\/\//, "").replace(/\/$/, "")
   : "www.marriageconnect.in";
 
+const buildId = process.env.RENDER_GIT_COMMIT ?? String(Date.now());
+
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_BUILD_ID: buildId },
   poweredByHeader: false,
   compress: true,
   experimental: {
