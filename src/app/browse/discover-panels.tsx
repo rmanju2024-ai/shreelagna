@@ -58,10 +58,10 @@ export function DiscoverTabButtons({
         });
         const count = tab.count;
         const lowerBound = tab.preview || (softResults && Boolean(inexact?.includes(item.id)));
-        const exact = count != null && !lowerBound;
+        const shownCount = count == null ? "" : `${count}${lowerBound ? "+" : ""}`;
         const selected = !filterTabOn && (tapped ? item.id === tapped : !allOn && item.id === selectedId);
         const countLabel =
-          count == null || !exact ? "" : ` · ${count} ${count === 1 ? "profile" : "profiles"}`;
+          count == null ? "" : ` · ${shownCount} ${count === 1 && !lowerBound ? "profile" : "profiles"}`;
         return (
           <button
             key={item.id}
@@ -81,7 +81,7 @@ export function DiscoverTabButtons({
             <span className="sx-tab-copy">
               <b>{item.label}</b>
             </span>
-            {exact ? <em>{count}</em> : null}
+            {count != null ? <em>{shownCount}</em> : null}
           </button>
         );
       })}

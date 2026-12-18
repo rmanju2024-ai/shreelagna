@@ -215,7 +215,7 @@ export function BrowseClient({
     : customResults ? resultCount < DISCOVER_EXACT_MAX_ROWS : currentPage >= pages;
   const rangeStart = (currentPage - 1) * pageSize + 1;
   const rangeLabel = `Showing ${rangeStart}–${rangeStart + shown.length   - 1}${countIsExact ? ` of ${
-      profilesLabel(softResults || customResults || currentPage >= pages ? resultCount : currentPage * pageSize)}` : " profiles"}`;
+      profilesLabel(softResults || customResults || currentPage >= pages ? resultCount : currentPage * pageSize)}` : ` of ${resultCount}+ profiles`}`;
   const panelId = fullResults ? activeResultsView.id : activeFeed.id;
   const panelTone = panelId;
   const panelLead = (() => {
