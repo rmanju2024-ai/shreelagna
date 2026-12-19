@@ -15,8 +15,8 @@ describe("discover feed counts memory", () => {
   });
 
   it("round-trips finite non-negative counts only", () => {
-    const raw = writeDiscoverFeedCounts({ smart: 12, nearby: 0, kundali: 4 });
-    expect(readDiscoverFeedCounts(raw)).toEqual({ smart: 12, nearby: 0, kundali: 4 });
+    const raw = writeDiscoverFeedCounts({ smart: 12, nearby: 0, new: 4 });
+    expect(readDiscoverFeedCounts(raw)).toEqual({ smart: 12, nearby: 0, new: 4 });
     expect(readDiscoverFeedCounts(`{"smart":-1,"nearby":"x","community":3.2}`)).toEqual({ community: 3 });
     expect(readDiscoverFeedCounts("nope")).toEqual({});
   });
@@ -37,7 +37,7 @@ describe("discover feed counts memory", () => {
         itemId: "smart",
         resultCount: 0,
         notesLength: 0,
-        rememberedCounts: { smart: 11, nearby: 1, community: 3, kundali: 0 },
+        rememberedCounts: { smart: 11, nearby: 1, community: 3, new: 0 },
       }),
     ).toBe(11);
     expect(
@@ -47,17 +47,17 @@ describe("discover feed counts memory", () => {
         itemId: "nearby",
         resultCount: 0,
         notesLength: 0,
-        rememberedCounts: { smart: 11, nearby: 1, community: 3, kundali: 0 },
+        rememberedCounts: { smart: 11, nearby: 1, community: 3, new: 0 },
       }),
     ).toBe(1);
     expect(
       discoverCategoryTabCount({
         fullResults: false,
         activeView: "custom",
-        itemId: "kundali",
+        itemId: "new",
         resultCount: 0,
         notesLength: 0,
-        rememberedCounts: { smart: 11, nearby: 1, community: 3, kundali: 0 },
+        rememberedCounts: { smart: 11, nearby: 1, community: 3, new: 0 },
       }),
     ).toBe(0);
   });
@@ -74,11 +74,11 @@ describe("discover feed counts memory", () => {
       discoverCategoryTabCount({
         fullResults: false,
         activeView: "smart",
-        itemId: "kundali",
+        itemId: "new",
         resultCount: 11,
         notesLength: 0,
-        feedCounts: { smart: 11, kundali: 0, nearby: 1, community: 3 },
-        rememberedCounts: { kundali: 9 },
+        feedCounts: { smart: 11, new: 0, nearby: 1, community: 3 },
+        rememberedCounts: { new: 9 },
       }),
     ).toBe(0);
   });

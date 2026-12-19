@@ -5,7 +5,7 @@ export const DISCOVER_FEED_COUNTS_KEY = "mc-discover-feed-counts-v1";
 
 export type DiscoverFeedCounts = Partial<Record<BrowseView, number>>;
 
-const CATEGORY_VIEWS = ["smart", "kundali", "nearby", "community"] as const satisfies readonly BrowseView[];
+const CATEGORY_VIEWS = ["smart", "new", "nearby", "community", "open", "active"] as const satisfies readonly BrowseView[];
 
 export function readDiscoverFeedCounts(raw: string | null | undefined): DiscoverFeedCounts {
   if (!raw) return {};

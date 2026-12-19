@@ -33,8 +33,9 @@ describe("Discover server results", () => {
     expect(results?.info).toEqual({ total: 14, page: 2, pageSize: 10 });
     expect(results?.lists.smart.map((row) => row.id)).toEqual(rows.map((row) => row.id));
     expect(results?.cards.size).toBe(14);
-    const empty = await discoverResults({ ...base, rpc, mine: {} });
-    expect(empty?.info?.total).toBe(0);
+    // A viewer who states no preference is open to everyone who also fits them.
+    const open = await discoverResults({ ...base, rpc, mine: {} });
+    expect(open?.info?.total).toBe(14);
   });
 
   it("ranks every open category on View all, not only the active tab", async () => {
@@ -83,7 +84,7 @@ describe("Discover server results", () => {
     expect(calls.some((args) => (args.p_filters as { community?: string[] } | undefined)?.community?.[0] === "Iyer")).toBe(true);
     expect(calls.some((args) => (args.p_filters as { city?: string[] } | undefined)?.city?.includes("mysuru"))).toBe(true);
     expect(results?.lists.nearby.map((row) => row.id)).toContain("old-near");
-    expect(results?.info?.inexact).toEqual(["smart", "kundali"]);
+    expect(results?.info?.inexact).toEqual(["smart", "new", "open", "active"]);
     expect(results?.info?.more).toBeUndefined();
   });
 
@@ -112,8 +113,8 @@ describe("Discover server results", () => {
       rpc,
       mine: { ...mine, current_city: "Mysuru", communities: { name: "Iyer" } },
     });
-    expect(results?.lists.kundali).toEqual([{ id: "0", score: "New profile" }]);
-    expect(results?.feedInfo?.counts?.kundali).toBe(1);
+    expect(results?.lists.new).toEqual([{ id: "0", score: "Joined 12 days ago" }]);
+    expect(results?.feedInfo?.counts?.new).toBe(1);
     expect(results?.lists.smart.length).toBeGreaterThan(0);
   });
 
@@ -128,14 +129,14 @@ describe("Discover server results", () => {
       ...base, full: false, rpc, now: Date.parse("2025-12-30"),
       mine: { ...mine, current_city: "Mysuru", communities: { name: "Iyer" } },
     });
-    expect(results?.lists.kundali.map((row) => row.id)).toEqual(["newest", "newer"]);
+    expect(results?.lists.new.map((row) => row.id)).toEqual(["newest", "newer"]);
   });
 
   it("always reports a count for every feed tab, marking it a lower bound on a large catalogue", async () => {
     const rows = Array.from({ length: 48 }, (_, i) => ({ id: `${i}`, created_at: "2021-01-01" }));
     const rpc = vi.fn(async () => ({ data: { rows }, error: null }));
     const results = await discoverResults({ ...base, rpc, full: false, showCustom: false });
-    expect(results?.feedInfo?.counts).toEqual({ smart: 0, kundali: 0, nearby: 0, community: 0 });
-    expect(results?.feedInfo?.inexact).toEqual(["smart", "kundali"]);
+    expect(results?.feedInfo?.counts).toEqual({ smart: 0, new: 0, nearby: 0, community: 0, open: 0, active: 0 });
+    expect(results?.feedInfo?.inexact).toEqual(["smart", "new", "open", "active"]);
   });
 });

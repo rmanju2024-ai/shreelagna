@@ -1508,7 +1508,7 @@ export function ProfileForm({
             label="Community / caste"
             name="pref_communities"
             anyValue={HOPE_ANY.community}
-            anyLabel="Any"
+            anyLabel="Any community (Caste no bar)"
             options={casteNames}
             prefer={communities.filter((c) => c.id === values?.community_id).map((c) => c.name)}
             selected={hopeValues(values, "pref_communities")}

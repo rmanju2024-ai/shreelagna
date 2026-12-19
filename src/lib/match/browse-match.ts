@@ -9,9 +9,11 @@ export const BROWSE_VIEWS = [
   "smart",
   "fits",
   "prefers",
-  "kundali",
+  "new",
   "nearby",
   "community",
+  "open",
+  "active",
   "custom",
 ] as const;
 
@@ -24,9 +26,11 @@ export function emptyBrowseBuckets<T>(): Record<BrowseView, T[]> {
     smart: [],
     fits: [],
     prefers: [],
-    kundali: [],
+    new: [],
     nearby: [],
     community: [],
+    open: [],
+    active: [],
     custom: [],
   };
 }
@@ -34,6 +38,7 @@ export function emptyBrowseBuckets<T>(): Record<BrowseView, T[]> {
 export function parseBrowseView(raw?: string | string[] | null): BrowseView {
   if (Array.isArray(raw)) raw = raw[0];
   if (raw === "fits" || raw === "prefers") return "smart";
+  if (raw === "kundali") return "new";
   if (raw && (BROWSE_VIEWS as readonly string[]).includes(raw)) return raw as BrowseView;
   return "smart";
 }
@@ -121,6 +126,48 @@ export function meetsCorePreferences(owner: Record<string, unknown>, details: Ma
     const values = restrictedValues(owner, key, any, primary, legacy, legacyBag);
     if (values && !listedFits(details[key], values, any)) return false;
   }
+  return true;
+}
+
+function inRange(actual: number | null, min: unknown, max: unknown, unknownPasses: boolean): boolean {
+  const lo = rangeBound(min);
+  const hi = rangeBound(max);
+  if (lo == null || hi == null || lo > hi) return true;
+  if (actual == null) return unknownPasses;
+  return actual >= lo && actual <= hi;
+}
+
+const maritalKey = (value: string) => value.trim().toLowerCase().replace(/[\s-]+/g, "_");
+
+/** Does this owner's stated choice for the facet allow the value? Unset or "any" allows everyone. */
+function facetAllows(owner: Record<string, unknown>, key: "maritalStatus" | "religionName", value: string | null, unknownPasses: boolean): boolean {
+  const facet = FACETS.find((item) => item[0] === key);
+  if (!facet) return true;
+  const values = restrictedValues(owner, key, facet[1], facet[2], facet[3], unpackHopeBag(owner.pref_community_mode));
+  if (!values) return true;
+  if (!value) return unknownPasses;
+  if (key === "maritalStatus") return values.some((item) => maritalKey(item) === maritalKey(value));
+  return listedFits(value, values, facet[1]);
+}
+
+/**
+ * The hidden gate behind every Discover tab except All profiles: age, marital status, religion and height must be
+ * allowed by both profiles' stated choices, and mother tongue by the viewer's. Unset or "any" never restricts, and an
+ * unknown height never hides anyone.
+ */
+export function fitsBothWays(
+  mine: Record<string, unknown>,
+  their: Record<string, unknown>,
+  mySelf: MatchSelf,
+  theirSelf: MatchSelf,
+): boolean {
+  if (!meetsCorePreferences(mine, theirSelf)) return false;
+  if (!inRange(theirSelf.heightCm, mine.pref_height_min, mine.pref_height_max, true)) return false;
+  if (!facetAllows(mine, "religionName", theirSelf.religionName, false)) return false;
+  if (!inRange(mySelf.ageYears, their.pref_age_min, their.pref_age_max, true)) return false;
+  if (!inRange(mySelf.heightCm, their.pref_height_min, their.pref_height_max, true)) return false;
+  if (!facetAllows(their, "maritalStatus", mySelf.maritalStatus, true)) return false;
+  if (!facetAllows(their, "religionName", mySelf.religionName, true)) return false;
   return true;
 }
 

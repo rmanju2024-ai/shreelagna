@@ -38,6 +38,8 @@ export type BrowseCardNote = {
   complete?: boolean;
   /** Per-tab Kundali label such as "Kundali 24/36"; set only for Kundali-qualified rows. */
   kundali?: string | null;
+  /** One short line saying why this card is in the current tab, e.g. "92% match" or "12 km". */
+  reason?: string | null;
   reviewing?: boolean;
   interestNote?: string | null;
   staff?: {
@@ -214,6 +216,7 @@ export function BrowseCard({ note, priority = false, trail }: { note: BrowseCard
               <li key={item}>{item}</li>
             ))}
           </ul>
+          {note.reason ? <p className="sx-reason">{note.reason}</p> : null}
           {note.staff ? <StaffFacts staff={note.staff} /> : null}
           {note.interestNote ? <p className="sx-interest-tip">{note.interestNote}</p> : null}
           <div className="sx-foot">

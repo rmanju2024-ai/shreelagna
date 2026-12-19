@@ -1117,7 +1117,13 @@ export async function BrowseProfileView({
     },
     { k: "Mother tongue", v: hopeDisplay(hopeValues(profile, "pref_tongues"), "Any") },
     { k: "Religion", v: hopeDisplay(hopeValues(profile, "pref_religions"), "Any") },
-    { k: "Community", v: hopeDisplay(hopeValues(profile, "pref_communities"), "Any") },
+    {
+      k: "Community",
+      // Choosing "Any community" on purpose is a promise to consider every community; leaving it blank is not.
+      v: hopeValues(profile, "pref_communities").some((value) => /^any\b/i.test(value))
+        ? "Any (Caste no bar)"
+        : hopeDisplay(hopeValues(profile, "pref_communities"), "Any"),
+    },
     { k: "Country", v: hopeDisplay(hopeValues(profile, "pref_countries"), "Any") },
     { k: "State", v: hopeDisplay(hopeValues(profile, "pref_states"), "Any") },
     { k: "City", v: hopeDisplay(hopeValues(profile, "pref_cities"), "Any") },

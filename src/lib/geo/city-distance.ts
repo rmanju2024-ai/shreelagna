@@ -222,6 +222,16 @@ export function isWithinKm(
   return dist != null && dist <= km;
 }
 
+/** Same names as citiesWithinKm, nearest first, so the database can order the Nearby tab by distance. */
+export function citiesNearestFirst(city?: string | null, km = NEARBY_KM): string[] {
+  const home = normalizePlace(city);
+  const distance = (name: string) => kmApart({ city: home }, { city: name }) ?? 0;
+  const own = new Set([home, (city ?? "").trim().toLowerCase()]);
+  return citiesWithinKm(city, km)
+    .map((name) => name.toLowerCase())
+    .sort((a, b) => Number(own.has(b)) - Number(own.has(a)) || distance(a) - distance(b));
+}
+
 export function nearbyLabel(km: number): string {
   if (km < 1) return "Same city";
   return `${Math.round(km)} km`;

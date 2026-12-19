@@ -293,23 +293,61 @@
 /* Selected state stays the shared house maroon (see .is-3d.is-on above).
    Per-tab hues only tint idle tiles so click → load doesn’t jump colour. */
 
-.app-main .sx-tab.is-3d.is-kundali:not(.is-on),
-.sx-tab.is-3d.is-kundali:not(.is-on) {
+.app-main .sx-tab.is-3d.is-new:not(.is-on),
+.sx-tab.is-3d.is-new:not(.is-on) {
   border-color: rgb(72 110 160 / 42%);
   background: linear-gradient(165deg, #f4f8fc 0%, #dce8f4 48%, #b8cce0 100%);
   color: #1e3a5c;
 }
-.app-main .sx-tab.is-3d.is-kundali:not(.is-on) .sx-tab-hint,
-.sx-tab.is-3d.is-kundali:not(.is-on) .sx-tab-hint { color: #4a6a88; }
-.app-main .sx-tab.is-3d.is-kundali .sx-tab-glow,
-.sx-tab.is-3d.is-kundali .sx-tab-glow {
+.app-main .sx-tab.is-3d.is-new:not(.is-on) .sx-tab-hint,
+.sx-tab.is-3d.is-new:not(.is-on) .sx-tab-hint { color: #4a6a88; }
+.app-main .sx-tab.is-3d.is-new .sx-tab-glow,
+.sx-tab.is-3d.is-new .sx-tab-glow {
   background: radial-gradient(circle at 50% 20%, rgb(170 210 245 / 48%), transparent 68%);
 }
-.app-main .sx-tab.is-3d.is-kundali:not(.is-on) em,
-.sx-tab.is-3d.is-kundali:not(.is-on) em {
+.app-main .sx-tab.is-3d.is-new:not(.is-on) em,
+.sx-tab.is-3d.is-new:not(.is-on) em {
   color: #fffdf8;
   background: #244868;
   border-color: rgb(30 58 92 / 55%);
+}
+
+.app-main .sx-tab.is-3d.is-open:not(.is-on),
+.sx-tab.is-3d.is-open:not(.is-on) {
+  border-color: rgb(70 130 100 / 42%);
+  background: linear-gradient(165deg, #f4faf6 0%, #dcefe3 48%, #b4d6c2 100%);
+  color: #1d4a34;
+}
+.app-main .sx-tab.is-3d.is-open:not(.is-on) .sx-tab-hint,
+.sx-tab.is-3d.is-open:not(.is-on) .sx-tab-hint { color: #4a7a62; }
+.app-main .sx-tab.is-3d.is-open .sx-tab-glow,
+.sx-tab.is-3d.is-open .sx-tab-glow {
+  background: radial-gradient(circle at 50% 20%, rgb(170 235 200 / 48%), transparent 68%);
+}
+.app-main .sx-tab.is-3d.is-open:not(.is-on) em,
+.sx-tab.is-3d.is-open:not(.is-on) em {
+  color: #fffdf8;
+  background: #235c40;
+  border-color: rgb(30 92 60 / 55%);
+}
+
+.app-main .sx-tab.is-3d.is-active:not(.is-on),
+.sx-tab.is-3d.is-active:not(.is-on) {
+  border-color: rgb(190 140 50 / 42%);
+  background: linear-gradient(165deg, #fffaf0 0%, #f6e6c4 48%, #e6c98c 100%);
+  color: #5c3a0e;
+}
+.app-main .sx-tab.is-3d.is-active:not(.is-on) .sx-tab-hint,
+.sx-tab.is-3d.is-active:not(.is-on) .sx-tab-hint { color: #8a6a3a; }
+.app-main .sx-tab.is-3d.is-active .sx-tab-glow,
+.sx-tab.is-3d.is-active .sx-tab-glow {
+  background: radial-gradient(circle at 50% 20%, rgb(250 215 150 / 48%), transparent 68%);
+}
+.app-main .sx-tab.is-3d.is-active:not(.is-on) em,
+.sx-tab.is-3d.is-active:not(.is-on) em {
+  color: #fffdf8;
+  background: #7a5016;
+  border-color: rgb(122 80 22 / 55%);
 }
 
 .app-main .sx-tab.is-3d.is-nearby:not(.is-on),
@@ -536,7 +574,9 @@
   color: #6a5044;
 }
 .sx-discover-context.is-nearby,
-.sx-discover-context.is-kundali,
+.sx-discover-context.is-new,
+.sx-discover-context.is-open,
+.sx-discover-context.is-active,
 .sx-discover-context.is-smart,
 .sx-discover-context.is-community,
 .sx-discover-context.is-filter,
@@ -4696,6 +4736,15 @@ button.pv-lightbox-close {
   .pv-swipe-arrow { width: 3.3rem; height: 3.3rem; font-size: 2.6rem; }
 }/* Corner tag variants: Featured (gold), New (green), Kundali (maroon) */
 .sx-featured.is-new { color: #fff; background: linear-gradient(180deg, #4fae7a, #1f7a4d); box-shadow: 0 6px 12px -8px rgb(20 90 50 / 70%); }
+.sx-card .sx-reason {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #7a5a2a;
+}
+.sx-tab:active, .sx-tab.is-3d:active { transform: scale(0.97); transition: transform 60ms ease-out; }
+.sx-tab[aria-busy="true"] { opacity: 0.85; }
 .sx-featured.is-kundali { color: #fff8e7; text-transform: none; background: linear-gradient(180deg, #c45258, #6f1d1b); box-shadow: 0 6px 12px -8px rgb(111 29 27 / 70%); }
 .pv-swipe-preload { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
 .pv-lightbox-nav.pv-lightbox-nav { width: 3.2rem; height: 3.2rem; margin-top: -1.6rem; font-size: 2.2rem; line-height: 1; padding: 0 0 0.2rem; color: #fff8e7; border: 2px solid #fff8e7; background: linear-gradient(180deg, #c45258, #6f1d1b); box-shadow: 0 3px 0 #4a1210, 0 8px 18px -4px rgb(0 0 0 / 65%); touch-action: manipulation; z-index: 5; }

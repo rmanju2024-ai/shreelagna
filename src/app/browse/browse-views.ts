@@ -16,23 +16,23 @@ export const ALL_VIEWS: ViewItem[] = [
     id: "smart",
     label: "Smart picks",
     short: "Smart",
-    hint: "Closest to the preferences on your profile.",
+    hint: "Best two-way fit with the preferences on both profiles.",
     emptyTitle: "No smart picks yet",
-    emptyLead: "Try Nearby or Advanced filter.",
+    emptyLead: "Add preferences to your profile, or try All profiles.",
   },
   {
-    id: "kundali",
+    id: "new",
     label: "New",
     short: "New",
-    hint: "Profiles that joined in the last 30 days.",
+    hint: "Joined in the last 30 days.",
     emptyTitle: "No new profiles yet",
-    emptyLead: "Try Smart picks.",
+    emptyLead: "Try Smart picks or Recently active.",
   },
   {
     id: "nearby",
     label: "Nearby",
     short: "Nearby",
-    hint: "Profiles close to where you live.",
+    hint: "Lives within 100 km of you.",
     emptyTitle: "No nearby profiles yet",
     emptyLead: "Try Smart picks or change city in Filter.",
   },
@@ -40,15 +40,31 @@ export const ALL_VIEWS: ViewItem[] = [
     id: "community",
     label: "Same community",
     short: "Community",
-    hint: "People from your community and faith circle.",
+    hint: "Same community as yours.",
     emptyTitle: "No community matches yet",
-    emptyLead: "Try Smart picks or Advanced filter.",
+    emptyLead: "Try Caste no bar or Smart picks.",
+  },
+  {
+    id: "open",
+    label: "Caste no bar",
+    short: "Caste no bar",
+    hint: "Open to a partner from any community.",
+    emptyTitle: "No caste no bar profiles yet",
+    emptyLead: "Try Smart picks or Same community.",
+  },
+  {
+    id: "active",
+    label: "Recently active",
+    short: "Active",
+    hint: "Seen in the last 7 days.",
+    emptyTitle: "No recently active profiles yet",
+    emptyLead: "Try New or Smart picks.",
   },
   {
     id: "custom",
     label: "Advanced filter",
     short: "Filter",
-    hint: "Age, city, faith and more.",
+    hint: "Everyone eligible. Use Filter to narrow down.",
     emptyTitle: "No profiles match these choices",
     emptyLead: "Widen age or city, or clear filters.",
   },
@@ -60,8 +76,13 @@ export function viewMeta(id: BrowseView): ViewItem {
   return ALL_VIEWS.find((item) => item.id === id) ?? ALL_VIEWS[0];
 }
 
+/** 12,345 style grouping so a big total reads at a glance. */
+export function formatCount(count: number) {
+  return count.toLocaleString("en-IN");
+}
+
 export function profilesLabel(count: number) {
-  return `${count} ${count === 1 ? "profile" : "profiles"}`;
+  return `${formatCount(count)} ${count === 1 ? "profile" : "profiles"}`;
 }
 
 export function emptyCopy(view: BrowseView, houseCount: number, filtered: boolean): { title: string; lead: string } {
@@ -90,7 +111,9 @@ export function notesFor(catalog: Record<string, BrowseCardNote>, rows: BrowseSc
   const out: BrowseCardNote[] = [];
   for (const row of rows ?? []) {
     const card = catalog[row.id];
-    if (card) out.push(card);
+    if (!card) continue;
+    // The reason line belongs to the tab the row came from, so it rides on a copy.
+    out.push(row.score ? { ...card, reason: row.score } : card);
   }
   return out;
 }

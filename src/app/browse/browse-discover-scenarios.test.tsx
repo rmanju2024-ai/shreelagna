@@ -38,7 +38,7 @@ const VIEWPORTS = [
 ] as const;
 
 function emptyLists(): Record<BrowseView, BrowseScoreRow[]> {
-  return { smart: [], fits: [], prefers: [], kundali: [], nearby: [], community: [], custom: [] };
+  return { smart: [], fits: [], prefers: [], new: [], open: [], active: [], nearby: [], community: [], custom: [] };
 }
 
 function makeProfiles(count: number) {
@@ -99,7 +99,7 @@ describe("Discover happy path", () => {
     show({ catalog, lists });
     fireEvent.click(screen.getByRole("tab", { name: /nearby/i }));
     expect(screen.getByRole("tab", { name: /nearby/i }).getAttribute("aria-selected")).toBe("true");
-    expect(document.querySelector(".discover-lane-lead.is-nearby")?.textContent).toMatch(/Profiles close to where you live/i);
+    expect(document.querySelector(".discover-lane-lead.is-nearby")?.textContent).toMatch(/Lives within 100 km of you/i);
     expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(1);
   });
 
@@ -144,7 +144,7 @@ describe("Discover happy path", () => {
   });
 
   it("keeps Smart / Nearby feed counts after Advanced Filter instead of resetting to zero", () => {
-    sessionStorage.setItem("mc-discover-feed-counts-v1", JSON.stringify({ smart: 12, nearby: 5, kundali: 3 }));
+    sessionStorage.setItem("mc-discover-feed-counts-v1", JSON.stringify({ smart: 12, nearby: 5, new: 3 }));
     const { catalog, rows } = makeProfiles(2);
     show({
       catalog,
@@ -169,7 +169,7 @@ describe("Discover happy path", () => {
     show({
       catalog: { ...smart.catalog, ...nearby.catalog },
       lists: { ...emptyLists(), smart: smart.rows, nearby: nearby.rows },
-      feedInfo: { sampled: 20, counts: { smart: 11, kundali: 0, nearby: 1, community: 3 } },
+      feedInfo: { sampled: 20, counts: { smart: 11, new: 0, nearby: 1, community: 3 } },
     });
     expect(screen.getByRole("tab", { name: /smart picks/i }).textContent).toMatch(/11/);
     fireEvent.click(screen.getByRole("button", { name: /^filter$/i }));
@@ -183,7 +183,7 @@ describe("Discover happy path", () => {
   it("filter-only page still shows remembered category counts", () => {
     sessionStorage.setItem(
       "mc-discover-feed-counts-v1",
-      JSON.stringify({ smart: 11, kundali: 0, nearby: 1, community: 3 }),
+      JSON.stringify({ smart: 11, new: 0, nearby: 1, community: 3 }),
     );
     show({
       catalog: {},

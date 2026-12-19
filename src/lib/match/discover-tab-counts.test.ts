@@ -11,10 +11,11 @@ describe("Discover tab counts", () => {
       error: null,
     }));
     const result = await discoverTabCounts(rpc, "counts-mine", mine);
-    expect(result?.counts).toEqual({ smart: 2, kundali: 0, nearby: 0, community: 0, custom: 37 });
+    expect(result?.counts).toEqual({ smart: 2, new: 0, nearby: 0, community: 0, open: 0, active: 0, custom: 37 });
     expect(result?.inexact).toEqual([]);
+    const calls = rpc.mock.calls.length;
     await discoverTabCounts(rpc, "counts-mine", mine);
-    expect(rpc).toHaveBeenCalledTimes(2);
+    expect(rpc).toHaveBeenCalledTimes(calls);
   });
 
   it("still returns the All profiles total when the ranked scan fails, without remembering the partial answer", async () => {

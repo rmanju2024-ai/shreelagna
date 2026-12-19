@@ -32,7 +32,9 @@ function emptyLists(): Record<BrowseView, BrowseScoreRow[]> {
     smart: [],
     fits: [],
     prefers: [],
-    kundali: [],
+    new: [],
+    open: [],
+    active: [],
     nearby: [],
     community: [],
     custom: [],
@@ -119,7 +121,7 @@ describe("Discover feed", () => {
       expect(screen.getByRole("tab", { name: new RegExp(label, "i") })).toBeTruthy();
     }
     expect(screen.getByRole("tab", { name: /smart picks/i }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByText(/Closest to the preferences on your profile/i)).toBeTruthy();
+    expect(screen.getByText(/Best two-way fit with the preferences on both profiles/i)).toBeTruthy();
     expect(screen.queryByRole("link", { name: /view all/i })).toBeNull();
   });
 
@@ -133,7 +135,7 @@ describe("Discover feed", () => {
     expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /nearby/i }));
     expect(screen.getByRole("tab", { name: /nearby/i }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByText(/Profiles close to where you live/i)).toBeTruthy();
+    expect(screen.getByText(/Lives within 100 km of you/i)).toBeTruthy();
     expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(1);
     expect(screen.getByRole("link", { name: /name 0/i }).getAttribute("href")).toBe("/browse/n0");
   });
@@ -219,7 +221,7 @@ describe("Discover results", () => {
     expect(screen.getByRole("link", { name: /name 10/i })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /nearby/i }));
     expect(screen.getByRole("tab", { name: /nearby/i }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByText(/Profiles close to where you live/i)).toBeTruthy();
+    expect(screen.getByText(/Lives within 100 km of you/i)).toBeTruthy();
     expect(screen.getByRole("link", { name: /name 0/i }).getAttribute("href")).toContain("/browse/n0");
   });
 
@@ -227,7 +229,7 @@ describe("Discover results", () => {
     show({ notice: "Create a profile first, then search.", user: false });
     expect(screen.getByRole("heading", { name: /begin with a profile/i })).toBeTruthy();
     expect(screen.getByRole("link", { name: /sign in with google/i })).toBeTruthy();
-    expect(screen.queryByText(/Closest to the preferences on your profile/i)).toBeNull();
+    expect(screen.queryByText(/Best two-way fit with the preferences on both profiles/i)).toBeNull();
 
     cleanup();
     show({ error: "unavailable" });

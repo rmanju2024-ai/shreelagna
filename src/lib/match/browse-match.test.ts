@@ -54,7 +54,8 @@ describe("browse match views", () => {
     expect(parseBrowseView(undefined)).toBe("smart");
     expect(parseBrowseView("fits")).toBe("smart");
     expect(parseBrowseView("prefers")).toBe("smart");
-    expect(parseBrowseView("kundali")).toBe("kundali");
+    expect(parseBrowseView("kundali")).toBe("new");
+    expect(parseBrowseView("new")).toBe("new");
     expect(parseBrowseView("more")).toBe("smart");
     expect(parseBrowseView("nearby")).toBe("nearby");
     expect(parseBrowseView("community")).toBe("community");

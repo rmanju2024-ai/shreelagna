@@ -31,6 +31,12 @@ export type DiscoverPageInfo = {
   more?: boolean;
   /** Categories whose count is only a lower bound (their scan hit the cap). */
   inexact?: import("@/lib/match/browse-match").BrowseView[];
+  /** Server-paged tab: one page per request, total is exact. */
+  paged?: boolean;
+  /** The database counted every eligible profile, so total is exact (not a lower bound). */
+  exact?: boolean;
+  /** Only this many of the total can be paged through; the rest is reached by narrowing with Filter. */
+  browseCap?: number;
 };
 export type DiscoverFeedInfo = {
   sampled: number;

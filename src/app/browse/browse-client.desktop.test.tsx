@@ -19,7 +19,9 @@ function emptyLists(): Record<BrowseView, BrowseScoreRow[]> {
     smart: [],
     fits: [],
     prefers: [],
-    kundali: [],
+    new: [],
+    open: [],
+    active: [],
     nearby: [],
     community: [],
     custom: [],
@@ -85,7 +87,7 @@ describe("laptop Discover browsing", () => {
     const { catalog, rows } = makeProfiles(6);
     show({ catalog, lists: { ...emptyLists(), smart: rows } });
     expect(screen.getByRole("tab", { name: /smart picks/i }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByText(/Closest to the preferences on your profile/i)).toBeTruthy();
+    expect(screen.getByText(/Best two-way fit with the preferences on both profiles/i)).toBeTruthy();
     expect(screen.getByRole("tab", { name: /^new\b/i })).toBeTruthy();
     expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(6);
     expect(screen.queryByRole("link", { name: /view all/i })).toBeNull();
@@ -113,7 +115,7 @@ describe("laptop Discover browsing", () => {
       lists: {
         ...emptyLists(),
         smart: rows,
-        kundali: rows,
+        new: rows,
         nearby: rows,
         community: rows,
       },
@@ -123,9 +125,9 @@ describe("laptop Discover browsing", () => {
     expect(screen.getByText(/joined in the last 30 days/i)).toBeTruthy();
     expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /nearby/i }));
-    expect(screen.getByText(/Profiles close to where you live/i)).toBeTruthy();
+    expect(screen.getByText(/Lives within 100 km of you/i)).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /same community/i }));
-    expect(screen.getByText(/People from your community and faith circle/i)).toBeTruthy();
+    expect(screen.getByText(/Same community as yours/i)).toBeTruthy();
   });
 
   it("opens a tall results list with paging on a laptop", () => {
@@ -150,6 +152,6 @@ describe("laptop Discover browsing", () => {
     show({ user: false, notice: "Sign in and create a profile to search." });
     expect(screen.getByRole("link", { name: /sign in with google/i }).getAttribute("href")).toBe("/login?next=%2Fbrowse");
     expect(screen.queryByRole("navigation", { name: "Your Discover journey" })).toBeNull();
-    expect(screen.queryByText(/Closest to the preferences on your profile/i)).toBeNull();
+    expect(screen.queryByText(/Best two-way fit with the preferences on both profiles/i)).toBeNull();
   });
 });

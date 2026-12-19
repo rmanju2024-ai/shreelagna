@@ -19,7 +19,7 @@ import { OwnerGate } from "@/components/owner-gate";
 import { DiscoverFilterModal, DiscoverJourney } from "@/app/browse/discover-parts";
 import { DiscoverFeedPanel, DiscoverResultsPanel, DiscoverTabButtons } from "@/app/browse/discover-panels";
 import { useDiscoverTabCounts, useFilterPanel, useRememberedFeedCounts } from "@/app/browse/browse-state";
-import { ALL_VIEWS, filterHref, notesFor, PREVIEW_VIEWS, profilesLabel, discoverResultsHref, discoverFeedHref, discoverFilterFeedHref } from "@/app/browse/browse-views";
+import { ALL_VIEWS, filterHref, formatCount, notesFor, PREVIEW_VIEWS, profilesLabel, discoverResultsHref, discoverFeedHref, discoverFilterFeedHref } from "@/app/browse/browse-views";
 
 /** Feed preview size — kept as an alias so existing tests stay stable. */
 export const DISCOVER_PREVIEW_LIMIT = DISCOVER_FEED_LIMIT;
@@ -124,12 +124,17 @@ export function BrowseClient({
     return next;
   }, [catalog, lists]);
 
-  const softResults = fullResults && initialView !== "custom";
-  const fetchedTabs = useDiscoverTabCounts(user && !notice);
+  // A server-paged tab holds one page, so its tab switches go to the server; the old in-app list holds everything.
+  const softResults = fullResults && initialView !== "custom" && !serverResults?.paged;
+  // The feed already carries exact counts when the database did the counting; no second round trip then.
+  const feedCountsExact = feedInfo?.counts?.custom != null && !feedInfo.inexact?.length;
+  const fetchedTabs = useDiscoverTabCounts(user && !notice && !feedCountsExact);
   const knownCounts = useMemo(() => {
     const merged = { ...feedInfo?.counts, ...fetchedTabs?.counts };
+    // A page the database counted itself is the most exact number for its own tab.
+    if (serverResults?.paged && serverResults.exact && initialView !== "custom") merged[initialView] = serverResults.total;
     return Object.keys(merged).length ? merged : undefined;
-  }, [fetchedTabs, feedInfo]);
+  }, [fetchedTabs, feedInfo, serverResults, initialView]);
   const rememberedCounts = useRememberedFeedCounts(knownCounts, softResults, rankedByView);
 
   const resultsSyncKey = `${fullResults}|${initialView}|${serverResults?.page ?? 1}`;
@@ -174,7 +179,9 @@ export function BrowseClient({
   const ranked = rankedByView[activeResultsView.id] ?? [];
   const pageSize = serverResults?.pageSize ?? DISCOVER_RESULTS_PAGE_SIZE;
   const resultCount = softResults ? ranked.length : (serverResults?.total ?? ranked.length);
-  const pages = pageCount(resultCount, pageSize);
+  // Only the first 1,000 of a tab can be paged through; the count above it is still the real total.
+  const browsable = serverResults?.browseCap ? Math.min(resultCount, serverResults.browseCap) : resultCount;
+  const pages = pageCount(browsable, pageSize);
   const currentPage = softResults ? Math.min(page, pages) : (serverResults?.page ?? 1);
   const shown = softResults ? pageItems(ranked, currentPage, pageSize) : ranked;
   const pageHref = (next: number) => `${discoverResultsHref(activeResultsView.id, initialFilters)}&page=${next}`;
@@ -218,10 +225,14 @@ export function BrowseClient({
   // Every tab reports the same way; a total is shown only when it is exact.
   const countIsExact = softResults
     ? !serverResults?.inexact?.includes(activeResultsView.id)
+    : serverResults?.exact ? true
     : customResults ? resultCount < DISCOVER_EXACT_MAX_ROWS : currentPage >= pages;
   const rangeStart = (currentPage - 1) * pageSize + 1;
   const rangeLabel = `Showing ${rangeStart}–${rangeStart + shown.length   - 1}${countIsExact ? ` of ${
-      profilesLabel(softResults || customResults || currentPage >= pages ? resultCount : currentPage * pageSize)}` : ` of ${resultCount}+ profiles`}`;
+      profilesLabel(softResults || customResults || serverResults?.exact || currentPage >= pages ? resultCount : currentPage * pageSize)}` : ` of ${formatCount(resultCount)}+ profiles`}`;
+  const capNote = serverResults?.browseCap && resultCount > serverResults.browseCap
+    ? `Only the first ${formatCount(serverResults.browseCap)} can be paged through. Add a Filter to narrow down.`
+    : null;
   const allCount = customResults && !filtersOn ? resultCount : knownCounts?.custom ?? rememberedCounts.custom;
   const allLowerBound = customResults && !filtersOn ? !countIsExact : Boolean(lowerTabs?.includes("custom"));
   const panelId = fullResults ? activeResultsView.id : activeFeed.id;
@@ -237,7 +248,7 @@ export function BrowseClient({
 
   const router = useRouter();
   const tabAllOn = tapped ? tapped === "custom" : allOn;
-  const [, startNav] = useTransition();
+  const [navPending, startNav] = useTransition();
 
   useEffect(() => {
     const tabId = filterTabOn ? "discover-tab-filter" : allOn ? "discover-tab-all" : `discover-tab-${panelId}`;
@@ -401,6 +412,8 @@ export function BrowseClient({
                       filtersOn={filtersOn}
                       rescue={rescue}
                       allHref={allHref}
+                      pending={navPending && !softResults}
+                      capNote={capNote}
                       onStep={softResults ? (next) => {
                         setPage(next);
                         syncResultsUrl(activeResultsView.id, next);

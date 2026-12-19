@@ -21,7 +21,7 @@ describe("laptop website browsing layout", () => {
     expect(search).toContain("line-clamp: 2");
     expect(search).toContain("min-height: 4.15rem");
     expect(search).toContain(".sx-tab.is-3d.is-smart:not(.is-on)");
-    expect(search).toContain(".sx-tab.is-3d.is-kundali:not(.is-on)");
+    expect(search).toContain(".sx-tab.is-3d.is-new:not(.is-on)");
     expect(search).toContain(".sx-tab.is-3d.is-nearby:not(.is-on)");
     expect(search).toContain(".sx-tab.is-3d.is-community:not(.is-on)");
     expect(search).toContain(".sx-tab.is-3d.is-filter:not(.is-on)");

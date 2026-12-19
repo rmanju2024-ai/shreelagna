@@ -1,14 +1,18 @@
-import { citiesWithinKm, kmApart, nearbyLabel, sameCommunity } from "@/lib/geo/city-distance";
+import { citiesWithinKm, kmApart, sameCommunity } from "@/lib/geo/city-distance";
 import {
-  compareSmartEvidence, emptyBrowseBuckets, meetsCorePreferences, smartPreferenceMatch, type BrowseScoreRow, type BrowseView,
+  compareSmartEvidence, emptyBrowseBuckets, fitsBothWays, preferenceEvidence, smartPreferenceMatch, type BrowseScoreRow, type BrowseView,
 } from "@/lib/match/browse-match";
+import {
+  TAB_BROWSE_CAP, exactTabCounts, isActiveRow, isNewRow, isOpenToAnyCommunity, loadTabHome, loadTabPage,
+  nearCities, rememberTabCounts, tabPageInfo, tabReason, type TabHome, type TabPage,
+} from "@/lib/match/discover-tabs";
 import { activityTier, compareBrowsePriority, incomeRank, isSubscribedRow, UNKNOWN_NEARBY_KM } from "@/lib/match/browse-priority";
 import {
   DISCOVER_BATCH_SIZE, DISCOVER_FEED_LIMIT, discoverPageInfo, loadDiscoverCandidates, loadDiscoverCustom, scanDiscover,
   type DiscoverFeedInfo, type DiscoverPageInfo, type DiscoverRow, type DiscoverRpc,
 } from "@/lib/match/browse-query";
 import { matchSelfFromProfile } from "@/lib/profile/match-compare";
-import { type BrowseFilters } from "@/lib/match/browse-filters";
+import { browseFiltersActive, type BrowseFilters } from "@/lib/match/browse-filters";
 
 export function browseText(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
@@ -23,7 +27,7 @@ export function browseSubscribed(row: Record<string, unknown>): boolean {
   return row.paid === true || isSubscribedRow(row);
 }
 
-const FEED_VIEWS = ["smart", "kundali", "nearby", "community"] as const;
+const FEED_VIEWS = ["smart", "new", "nearby", "community", "open", "active"] as const;
 type RankedView = (typeof FEED_VIEWS)[number];
 type Ranked = BrowseScoreRow & { order: number };
 type ResultCard = { row: DiscoverRow; matchPercent: number | null };
@@ -35,13 +39,6 @@ export type DiscoverResults = {
   viewNotes: Partial<Record<BrowseView, string>>;
 };
 
-const NEW_PROFILE_MS = 30 * 24 * 60 * 60 * 1000;
-
-function isNewProfile(createdAt: unknown, now: number): boolean {
-  const t = typeof createdAt === "string" ? Date.parse(createdAt) : NaN;
-  return Number.isFinite(t) && now - t <= NEW_PROFILE_MS;
-}
-
 function emptyNotes(mine: Record<string, unknown>): DiscoverResults["viewNotes"] {
   const viewNotes: DiscoverResults["viewNotes"] = {};
   const myCommunity = browseName(mine.communities);
@@ -51,6 +48,57 @@ function emptyNotes(mine: Record<string, unknown>): DiscoverResults["viewNotes"]
   }
   if (!myCommunity) viewNotes.community = "Add your community on the profile to use this list.";
   return viewNotes;
+}
+
+function matchPercentOf(row: DiscoverRow): number | null {
+  return typeof row.match_pct === "number" && Number.isFinite(row.match_pct) ? row.match_pct : null;
+}
+
+/** The database's first page of every tab, with exact counts, shaped like the in-app ranking's result. */
+function resultsFromTabHome(home: TabHome, mine: Record<string, unknown>, notes: DiscoverResults["viewNotes"], now: number): DiscoverResults {
+  const myCity = browseText(mine.current_city);
+  const myState = browseText(mine.current_state);
+  const lists = emptyBrowseBuckets<BrowseScoreRow>();
+  const cards = new Map<string, ResultCard>();
+  const counts: NonNullable<DiscoverFeedInfo["counts"]> = {};
+  const trails: NonNullable<DiscoverFeedInfo["trails"]> = {};
+  for (const tab of FEED_VIEWS) {
+    if (notes[tab]) {
+      counts[tab] = 0;
+      continue;
+    }
+    counts[tab] = home.counts[tab] ?? 0;
+    const shownIds = home.shown[tab] ?? [];
+    lists[tab] = shownIds.flatMap((id) => {
+      const row = home.rows.get(id);
+      if (!row) return [];
+      const percent = matchPercentOf(row);
+      cards.set(id, { row, matchPercent: percent });
+      return [{ id, score: tabReason(tab, row, { now, myCity, myState, percent }) }];
+    });
+    const all = home.ids[tab] ?? [];
+    if (all.length > shownIds.length) trails[tab] = all;
+  }
+  counts.custom = home.counts.custom ?? 0;
+  return { cards, lists, viewNotes: notes, feedInfo: { sampled: counts.custom, counts, trails } };
+}
+
+/** One page of one tab from the database, with an exact total. */
+function resultsFromTabPage(
+  tab: RankedView, page: TabPage, mine: Record<string, unknown>, notes: DiscoverResults["viewNotes"], now: number,
+): DiscoverResults {
+  const myCity = browseText(mine.current_city);
+  const myState = browseText(mine.current_state);
+  const lists = emptyBrowseBuckets<BrowseScoreRow>();
+  const cards = new Map<string, ResultCard>();
+  lists[tab] = page.ids.flatMap((id) => {
+    const row = page.rows.get(id);
+    if (!row) return [];
+    const percent = matchPercentOf(row);
+    cards.set(id, { row, matchPercent: percent });
+    return [{ id, score: tabReason(tab, row, { now, myCity, myState, percent }) }];
+  });
+  return { cards, lists, info: tabPageInfo(page), viewNotes: notes };
 }
 
 function rankDiscoverRows({
@@ -95,29 +143,38 @@ function rankDiscoverRows({
     const community = browseName(row.communities);
     const theirSelf = self(row);
     const smart = smartPreferenceMatch(mine, row, mySelf, theirSelf);
-    const fitsCore = meetsCorePreferences(mine, theirSelf);
+    // Hidden gate on every tab: both profiles must allow each other on age, marital status, religion and height.
+    if (!fitsBothWays(mine, row, mySelf, theirSelf)) continue;
+    const viewerStatesNothing = preferenceEvidence(mine, theirSelf).total === 0;
+    const reason = (key: RankedView) => tabReason(key, row, { now, myCity: myPlace.city, myState: myPlace.state, percent: smart.percent });
     let included = false;
     for (const key of rankedViews) {
       let score: string | null = null;
       let order = 0;
-      if (key === "smart" && smart.pass) {
-        score = smart.label;
-        evidence.set(row.id, smart);
-      } else if (!fitsCore) {
-        continue;
-      } else if (key === "kundali") {
-        // The "kundali" list is the New tab: profiles from the last 30 days, newest first.
-        if (isNewProfile(row.created_at, now)) {
-          score = "New profile";
+      if (key === "smart") {
+        if (smart.pass || viewerStatesNothing) {
+          score = reason(key);
+          evidence.set(row.id, smart);
+        }
+      } else if (key === "new") {
+        if (isNewRow(row, now)) {
+          score = reason(key);
           order = -Date.parse(row.created_at);
         }
       } else if (key === "nearby") {
         if (km != null && km <= 100) {
-          score = nearbyLabel(km);
+          score = reason(key);
           order = km;
         }
-      } else if (key === "community" && sameCommunity(myCommunity, community)) {
-        score = community;
+      } else if (key === "community") {
+        if (sameCommunity(myCommunity, community)) score = reason(key);
+      } else if (key === "open") {
+        if (isOpenToAnyCommunity(row)) score = reason(key);
+      } else if (key === "active") {
+        if (isActiveRow(row, now)) {
+          score = reason(key);
+          order = -Date.parse(String(row.last_seen_at));
+        }
       }
       if (score !== null) {
         included = true;
@@ -147,7 +204,7 @@ function rankDiscoverRows({
       const aEvidence = evidence.get(a.id);
       const bEvidence = evidence.get(b.id);
       const byEvidence = key === "smart" && aEvidence && bEvidence ? compareSmartEvidence(aEvidence, bEvidence) : 0;
-      const byCategory = key === "kundali" || key === "nearby" ? a.order - b.order : 0;
+      const byCategory = key === "new" || key === "nearby" || key === "active" ? a.order - b.order : 0;
       return byEvidence || byCategory || compareBrowsePriority(priority.get(a.id), priority.get(b.id));
       // Stable sort preserves the database's created_at/id order on any remaining tie.
     });
@@ -221,10 +278,18 @@ export async function discoverResults({
       lists.custom.push({ id: row.id, score: null, order: 0 });
       cards.set(row.id, { row, matchPercent: smartPreferenceMatch(resolvedMine, row, mySelf, self(row)).percent });
     }
+    let info = result.info;
+    if (!browseFiltersActive(filters)) {
+      // The page query stops counting at 1000; the database knows the real total of everyone eligible.
+      const exact = (await exactTabCounts(rpc, mineId, resolvedMine))?.custom;
+      if (typeof exact === "number" && exact >= info.total) {
+        info = { ...discoverPageInfo(exact, info.page), exact: true, ...(exact > TAB_BROWSE_CAP ? { browseCap: TAB_BROWSE_CAP } : {}) };
+      }
+    }
     return {
       cards,
       lists: { ...lists, custom: lists.custom.map(({ id, score }) => ({ id, score })) },
-      info: result.info,
+      info,
       viewNotes,
     };
   }
@@ -242,6 +307,10 @@ export async function discoverResults({
     const activeView = FEED_VIEWS.includes(view as RankedView) ? (view as RankedView) : undefined;
     if (!views.length || (activeView && notes[activeView])) {
       return { cards: new Map(), lists: emptyBrowseBuckets(), info: discoverPageInfo(0, 1), viewNotes: notes };
+    }
+    if (activeView && fixedNow === undefined) {
+      const tabPage = await loadTabPage(rpc, mineId, activeView, nearCities(resolvedMine), page);
+      if (tabPage) return resultsFromTabPage(activeView, tabPage, resolvedMine, notes, now);
     }
     const hit = fixedNow === undefined ? scanCache.get(mineId) : undefined;
     let general: { ok: boolean; capped: boolean };
@@ -264,7 +333,7 @@ export async function discoverResults({
     if (general.capped) {
       // Large catalogue: the newest-rows scan can miss relevant people, so Community and Nearby
       // are narrowed in SQL (exact name / city list) and scanned on their own.
-      inexact.push("smart", "kundali");
+      inexact.push("smart", "new", "open", "active");
       const narrow: [RankedView, Record<string, unknown> | null][] = [
         ["community", views.includes("community") ? { community: [browseName(resolvedMine.communities)] } : null],
         ["nearby", views.includes("nearby") ? { city: citiesWithinKm(browseText(resolvedMine.current_city)) } : null],
@@ -295,6 +364,16 @@ export async function discoverResults({
       now,
       activeView: activeView && !notes[activeView] ? activeView : views[0],
     });
+  }
+
+  if (fixedNow === undefined) {
+    const resolved = await mineReady;
+    if (!resolved) return null;
+    const home = await loadTabHome(rpc, mineId, nearCities(resolved));
+    if (home) {
+      rememberTabCounts(mineId, home.counts);
+      return resultsFromTabHome(home, resolved, emptyNotes(resolved), now);
+    }
   }
 
   const [resolvedMine, ok] = await Promise.all([

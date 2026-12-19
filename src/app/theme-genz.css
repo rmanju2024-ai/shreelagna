@@ -405,7 +405,9 @@ main { animation: gz-rise 0.35s ease both; }
 }
 /* Keep one calm banner chrome — section colour used to jump on every tab click. */
 .discover-lane-lead.is-smart,
-.discover-lane-lead.is-kundali,
+.discover-lane-lead.is-new,
+.discover-lane-lead.is-open,
+.discover-lane-lead.is-active,
 .discover-lane-lead.is-nearby,
 .discover-lane-lead.is-community,
 .discover-lane-lead.is-filter,
