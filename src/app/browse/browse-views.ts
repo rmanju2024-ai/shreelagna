@@ -22,10 +22,10 @@ export const ALL_VIEWS: ViewItem[] = [
   },
   {
     id: "kundali",
-    label: "Kundali match / New",
-    short: "Kundali / New",
-    hint: "New profiles (last 30 days) first, then Kundali score 18+.",
-    emptyTitle: "No Kundali matches or new profiles yet",
+    label: "New",
+    short: "New",
+    hint: "Profiles that joined in the last 30 days.",
+    emptyTitle: "No new profiles yet",
     emptyLead: "Try Smart picks.",
   },
   {

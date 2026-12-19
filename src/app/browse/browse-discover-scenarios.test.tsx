@@ -156,7 +156,7 @@ describe("Discover happy path", () => {
     });
     expect(screen.getByRole("tab", { name: /smart picks/i }).textContent).toMatch(/12/);
     expect(screen.getByRole("tab", { name: /nearby/i }).textContent).toMatch(/5/);
-    expect(screen.getByRole("tab", { name: /kundali/i }).textContent).toMatch(/3/);
+    expect(screen.getByRole("tab", { name: /^new\b/i }).textContent).toMatch(/3/);
     expect(screen.getByRole("tab", { name: /smart picks/i }).textContent).not.toMatch(/^.*\b0\b.*Smart/i);
   });
 
@@ -177,7 +177,7 @@ describe("Discover happy path", () => {
     expect(screen.getByRole("tab", { name: /smart picks/i }).textContent).toMatch(/11/);
     expect(screen.getByRole("tab", { name: /nearby/i }).textContent).toMatch(/1/);
     expect(screen.getByRole("tab", { name: /same community/i }).textContent).toMatch(/3/);
-    expect(screen.getByRole("tab", { name: /kundali/i }).textContent).toMatch(/0/);
+    expect(screen.getByRole("tab", { name: /^new\b/i }).textContent).toMatch(/0/);
   });
 
   it("filter-only page still shows remembered category counts", () => {

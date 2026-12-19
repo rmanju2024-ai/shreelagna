@@ -96,7 +96,7 @@ describe("Discover server results", () => {
     expect(results?.info?.inexact).toBeUndefined();
   });
 
-  it("lists only new profiles on Kundali / New when the viewer has no chart details", async () => {
+  it("lists only new profiles on the New tab, newest first", async () => {
     const rows = Array.from({ length: 20 }, (_, i) => ({
       ...match,
       id: `${i}`,
@@ -115,6 +115,20 @@ describe("Discover server results", () => {
     expect(results?.lists.kundali).toEqual([{ id: "0", score: "New profile" }]);
     expect(results?.feedInfo?.counts?.kundali).toBe(1);
     expect(results?.lists.smart.length).toBeGreaterThan(0);
+  });
+
+  it("lists New profiles newest first and ignores Kundali scores", async () => {
+    const rows = [
+      { ...match, id: "old", created_at: "2025-11-01", birth_time: "06:30", rashi: "Mesha", nakshatra: "Ashwini" },
+      { ...match, id: "newer", created_at: "2025-12-25" },
+      { ...match, id: "newest", created_at: "2025-12-28" },
+    ];
+    const rpc = vi.fn(async () => ({ data: { rows }, error: null }));
+    const results = await discoverResults({
+      ...base, full: false, rpc, now: Date.parse("2025-12-30"),
+      mine: { ...mine, current_city: "Mysuru", communities: { name: "Iyer" } },
+    });
+    expect(results?.lists.kundali.map((row) => row.id)).toEqual(["newest", "newer"]);
   });
 
   it("always reports a count for every feed tab, marking it a lower bound on a large catalogue", async () => {

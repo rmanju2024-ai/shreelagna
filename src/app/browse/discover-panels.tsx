@@ -60,8 +60,9 @@ export function DiscoverTabButtons({
           feedCounts,
           rememberedCounts,
         });
-        const count = tab.count;
         const lowerBound = tab.preview || Boolean(inexact?.includes(item.id));
+        // "0+" from a short sample says nothing about the catalogue, so show no number until a real count arrives.
+        const count = tab.count === 0 && lowerBound ? undefined : tab.count;
         const shownCount = count == null ? "" : `${count}${lowerBound ? "+" : ""}`;
         const selected = !filterTabOn && (tapped ? item.id === tapped : !allOn && item.id === selectedId);
         const countLabel =

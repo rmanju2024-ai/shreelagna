@@ -1,5 +1,5 @@
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
-import { DISCOVER_MINE_SELECT } from "@/lib/match/browse-query";
+import { loadDiscoverMine } from "@/lib/match/discover-mine";
 import { discoverTabCounts } from "@/lib/match/discover-tab-counts";
 import { listOwnProfiles } from "@/lib/profile/own-profile";
 import { canBrowseDiscover } from "@/lib/profile/visibility";
@@ -19,13 +19,9 @@ export async function GET() {
     const status = listed.find((row) => row.id === mineId)?.status;
     if (!mineId || !canBrowseDiscover(status)) return empty();
 
-    const { data: mine } = await supabase.from("profiles").select(DISCOVER_MINE_SELECT).eq("id", mineId).maybeSingle();
+    const mine = await loadDiscoverMine(supabase, mineId);
     if (!mine) return empty();
-    const result = await discoverTabCounts(
-      (fn, args) => supabase.rpc(fn, args),
-      mineId,
-      mine as unknown as Record<string, unknown>,
-    );
+    const result = await discoverTabCounts((fn, args) => supabase.rpc(fn, args), mineId, mine);
     return result ? Response.json(result, { headers: { "Cache-Control": "private, no-store" } }) : empty();
   } catch {
     return empty();

@@ -16,4 +16,22 @@ describe("Discover tab counts", () => {
     await discoverTabCounts(rpc, "counts-mine", mine);
     expect(rpc).toHaveBeenCalledTimes(2);
   });
+
+  it("still returns the All profiles total when the ranked scan fails, without remembering the partial answer", async () => {
+    const rpc = vi.fn(async (_name: string, args: Record<string, unknown>) =>
+      args.p_exact ? { data: { rows: [match], total: 9000 }, error: null } : { data: null, error: { message: "timeout" } });
+    const result = await discoverTabCounts(rpc, "counts-partial", mine);
+    expect(result?.counts).toEqual({ custom: 9000 });
+    expect(result?.inexact).toEqual(["custom"]);
+    await discoverTabCounts(rpc, "counts-partial", mine);
+    expect(rpc.mock.calls.length).toBeGreaterThan(2);
+  });
+
+  it("returns the ranked counts when the All profiles total fails", async () => {
+    const rpc = vi.fn(async (_name: string, args: Record<string, unknown>) =>
+      args.p_exact ? { data: null, error: { message: "timeout" } } : { data: { rows: [match] }, error: null });
+    const result = await discoverTabCounts(rpc, "counts-ranked-only", mine);
+    expect(result?.counts.smart).toBe(1);
+    expect(result?.counts.custom).toBeUndefined();
+  });
 });

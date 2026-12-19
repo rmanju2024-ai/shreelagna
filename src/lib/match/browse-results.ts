@@ -1,13 +1,12 @@
 import { citiesWithinKm, kmApart, nearbyLabel, sameCommunity } from "@/lib/geo/city-distance";
 import {
-  browseRank, compareSmartEvidence, emptyBrowseBuckets, meetsCorePreferences, smartPreferenceMatch, type BrowseScoreRow, type BrowseView,
+  compareSmartEvidence, emptyBrowseBuckets, meetsCorePreferences, smartPreferenceMatch, type BrowseScoreRow, type BrowseView,
 } from "@/lib/match/browse-match";
 import { activityTier, compareBrowsePriority, incomeRank, isSubscribedRow, UNKNOWN_NEARBY_KM } from "@/lib/match/browse-priority";
 import {
   DISCOVER_BATCH_SIZE, DISCOVER_FEED_LIMIT, discoverPageInfo, loadDiscoverCandidates, loadDiscoverCustom, scanDiscover,
   type DiscoverFeedInfo, type DiscoverPageInfo, type DiscoverRow, type DiscoverRpc,
 } from "@/lib/match/browse-query";
-import { hasKundaliDetails } from "@/lib/match/kundali";
 import { matchSelfFromProfile } from "@/lib/profile/match-compare";
 import { type BrowseFilters } from "@/lib/match/browse-filters";
 
@@ -83,7 +82,6 @@ function rankDiscoverRows({
 
   const myCommunity = browseName(mine.communities);
   const myPlace = { city: browseText(mine.current_city), state: browseText(mine.current_state) };
-  const canCompareKundali = hasKundaliDetails(mine);
   const self = (row: Record<string, unknown>) => matchSelfFromProfile(row, {
     religion: browseName(row.religions), community: browseName(row.communities),
   });
@@ -108,11 +106,10 @@ function rankDiscoverRows({
       } else if (!fitsCore) {
         continue;
       } else if (key === "kundali") {
-        const rank = canCompareKundali ? browseRank("kundali", mine, row, mySelf, theirSelf) : null;
-        const fresh = isNewProfile(row.created_at, now);
-        if (fresh || rank?.pass) {
-          score = fresh ? (rank?.pass ? `New · ${rank.label}` : "New profile") : rank!.label;
-          order = (fresh ? -1000 : 0) - (rank?.pass ? rank.score ?? 0 : 0);
+        // The "kundali" list is the New tab: profiles from the last 30 days, newest first.
+        if (isNewProfile(row.created_at, now)) {
+          score = "New profile";
+          order = -Date.parse(row.created_at);
         }
       } else if (key === "nearby") {
         if (km != null && km <= 100) {

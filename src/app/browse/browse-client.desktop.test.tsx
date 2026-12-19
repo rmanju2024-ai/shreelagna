@@ -86,7 +86,7 @@ describe("laptop Discover browsing", () => {
     show({ catalog, lists: { ...emptyLists(), smart: rows } });
     expect(screen.getByRole("tab", { name: /smart picks/i }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByText(/Closest to the preferences on your profile/i)).toBeTruthy();
-    expect(screen.getByRole("tab", { name: /kundali/i })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^new\b/i })).toBeTruthy();
     expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(6);
     expect(screen.queryByRole("link", { name: /view all/i })).toBeNull();
   });
@@ -119,8 +119,8 @@ describe("laptop Discover browsing", () => {
       },
     });
     expect(screen.getAllByRole("link", { name: /name 0/i })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("tab", { name: /kundali/i }));
-    expect(screen.getByText(/Kundali score 18\+/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /^new\b/i }));
+    expect(screen.getByText(/joined in the last 30 days/i)).toBeTruthy();
     expect(screen.getByRole("link", { name: /name 0/i })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /nearby/i }));
     expect(screen.getByText(/Profiles close to where you live/i)).toBeTruthy();

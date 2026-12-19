@@ -24,23 +24,30 @@ export async function discoverTabCounts(
   if (hit && Date.now() - hit.at < TTL_MS) return hit.value;
 
   const filters = parseBrowseFilters({});
+  // Each count stands alone: a failed scan must not hide the All profiles total, or the other way round.
   const [ranked, all] = await Promise.all([
-    discoverResults({ rpc, mine, mineId, filters, full: true, showCustom: false, view: "smart", page: 1 }),
-    loadDiscoverCustom(rpc, mineId, filters, 1),
+    discoverResults({ rpc, mine, mineId, filters, full: true, showCustom: false, view: "smart", page: 1 }).catch(() => null),
+    loadDiscoverCustom(rpc, mineId, filters, 1).catch(() => null),
   ]);
-  if (!ranked) return null;
+  if (!ranked && !all) return null;
 
   const counts: DiscoverTabCounts["counts"] = {};
-  for (const tab of TABS) counts[tab] = ranked.lists[tab].length;
-  const inexact: BrowseView[] = [...(ranked.info?.inexact ?? [])];
+  const inexact: BrowseView[] = [];
+  if (ranked) {
+    for (const tab of TABS) counts[tab] = ranked.lists[tab].length;
+    inexact.push(...(ranked.info?.inexact ?? []));
+  }
   if (all) {
     counts.custom = all.info.total;
     if (all.info.total >= DISCOVER_EXACT_MAX_ROWS) inexact.push("custom");
   }
 
   const value = { counts, inexact };
-  cache.delete(mineId);
-  cache.set(mineId, { at: Date.now(), value });
-  while (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value as string);
+  // A partial answer is shown now but not remembered, so the next visit tries again.
+  if (ranked && all) {
+    cache.delete(mineId);
+    cache.set(mineId, { at: Date.now(), value });
+    while (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value as string);
+  }
   return value;
 }

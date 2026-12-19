@@ -6,11 +6,11 @@ import { ownerGateLine } from "@/components/owner-gate";
 import { ensureAppUser, getAuth } from "@/lib/auth/session";
 import { parseBrowseFilters } from "@/lib/match/browse-filters";
 import { emptyBrowseBuckets, parseBrowseView, type BrowseScoreRow, type BrowseView } from "@/lib/match/browse-match";
-import { DISCOVER_MINE_SELECT, loadDiscoverPhotos, parseDiscoverPage, type DiscoverFeedInfo, type DiscoverPageInfo } from "@/lib/match/browse-query";
+import { loadDiscoverMine } from "@/lib/match/discover-mine";
+import { loadDiscoverPhotos, parseDiscoverPage, type DiscoverFeedInfo, type DiscoverPageInfo } from "@/lib/match/browse-query";
 import { browseName, browseSubscribed, browseText, discoverResults } from "@/lib/match/browse-results";
 import { inboxLastOnlineNow, publicMediaUrl } from "@/lib/match/inbox-card";
 import { timed } from "@/lib/perf";
-import { createServiceClient } from "@/lib/supabase/server";
 import { yearsFromDob } from "@/lib/profile/completeness";
 import { loadFaithCatalog } from "@/lib/profile/load-form-lists";
 import { formatHeightImperial } from "@/lib/profile/match-compare";
@@ -137,21 +137,7 @@ async function BrowseFeed({
       if (listed.length === 1) {
         await syncSingleActiveProfile(supabase, me.id, me.active_profile_id, mineId);
       }
-      const minePromise: Promise<Record<string, unknown> | null> = (async () => {
-        const owner = await supabase
-          .from("profiles")
-          .select(DISCOVER_MINE_SELECT)
-          .eq("id", mineId)
-          .maybeSingle();
-        if (!owner.error) return owner.data as Record<string, unknown> | null;
-        // Prefer the slim Discover select; fall back if a column drifts in production.
-        const fallback = await (createServiceClient() ?? supabase)
-          .from("profiles")
-          .select("*, religions(name), communities(name)")
-          .eq("id", mineId)
-          .maybeSingle();
-        return fallback.error ? null : fallback.data as Record<string, unknown> | null;
-      })();
+      const minePromise = loadDiscoverMine(supabase, mineId);
       if (!canBrowseDiscover(listedMine?.status)) {
         mine = await minePromise;
         noticeKind = "restricted";
