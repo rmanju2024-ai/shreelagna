@@ -100,7 +100,8 @@ const cachedLookups = unstable_cache(
     return loadLookups(service);
   },
   ["marriageconnect-form-lookups"],
-  { revalidate: 3600 },
+  // These lookups (cities and states come from code) almost never change, so refresh once a day, or on deploy.
+  { revalidate: 86400 },
 );
 
 const cachedFaith = unstable_cache(
