@@ -8,6 +8,32 @@ import { BrowseFilterDesk } from "@/app/browse/browse-filter-desk";
 import { NavGlyph } from "@/components/nav-icons";
 import { btnGhost } from "@/lib/ui/classes";
 
+/** Starts a slow move to another page and says what is loading; set by the page so it can show the wait. */
+export type DiscoverGo = (href: string, label: string) => void;
+
+/**
+ * Turns a plain click on a link into an in-app move that reports its wait. Ctrl/Cmd/Shift/middle clicks keep
+ * their normal meaning (new tab or window), and without a handler the link works as an ordinary link.
+ */
+export function goOnClick(go: DiscoverGo | undefined, href: string, label: string) {
+  return (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!go || event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    go(href, label);
+  };
+}
+
+/** The small "Loading …" pill and a progress line: the answer to "did my tap work?" while a page is on its way. */
+export function DiscoverWaiting({ label }: { label: string }) {
+  return (
+    <div className="sx-waiting" role="status" aria-live="polite">
+      <span className="sx-waiting-spin" aria-hidden />
+      <span>Loading {label}…</span>
+    </div>
+  );
+}
+
 export function DiscoverLaneEmpty({
   title,
   lead,
@@ -39,10 +65,17 @@ export function DiscoverLaneEmpty({
 }
 
 /** End-of-list nudge so a profile outside every category is still one tap away. */
-export function DiscoverAllNudge({ label, href }: { label: string; href: string }) {
+export function DiscoverAllNudge({ label, href, onGo }: { label: string; href: string; onGo?: DiscoverGo }) {
   return (
     <div className="sx-discover-actions">
-      <Link className="sx-view-all is-3d" href={href} prefetch scroll={false} title={`End of ${label}`}>
+      <Link
+        className="sx-view-all is-3d"
+        href={href}
+        prefetch
+        scroll={false}
+        title={`End of ${label}`}
+        onClick={goOnClick(onGo, href, "All profiles")}
+      >
         All profiles <span aria-hidden>→</span>
       </Link>
     </div>
@@ -142,10 +175,13 @@ export function DiscoverPager({
   pages,
   hrefFor,
   onStep,
+  onGo,
 }: {
   page: number;
   pages: number;
   hrefFor: (page: number) => string;
+  /** Reports the wait when a page is fetched from the server. */
+  onGo?: DiscoverGo;
   /** When set, paging stays on the client instead of navigating. */
   onStep?: (page: number) => void;
 }) {
@@ -155,7 +191,15 @@ export function DiscoverPager({
         {label}
       </button>
     ) : (
-      <Link className={btnGhost} href={hrefFor(target)} prefetch scroll={false}>{label}</Link>
+      <Link
+        className={btnGhost}
+        href={hrefFor(target)}
+        prefetch
+        scroll={false}
+        onClick={goOnClick(onGo, hrefFor(target), `page ${target}`)}
+      >
+        {label}
+      </Link>
     );
   }
   return (

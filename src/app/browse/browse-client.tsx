@@ -16,7 +16,7 @@ import { btnGhost, btnPrimary, cardClass } from "@/lib/ui/classes";
 import { profileOpenHref, withDiscoverResultsReturn } from "@/lib/ui/dismiss";
 import { CategoryTabStrip } from "@/components/category-tab-strip";
 import { OwnerGate } from "@/components/owner-gate";
-import { DiscoverFilterModal, DiscoverJourney } from "@/app/browse/discover-parts";
+import { DiscoverFilterModal, DiscoverJourney, DiscoverWaiting } from "@/app/browse/discover-parts";
 import { DiscoverFeedPanel, DiscoverResultsPanel, DiscoverTabButtons } from "@/app/browse/discover-panels";
 import { useDiscoverTabCounts, useFilterPanel, useRememberedFeedCounts } from "@/app/browse/browse-state";
 import { ALL_VIEWS, filterHref, formatCount, notesFor, PREVIEW_VIEWS, profilesLabel, discoverResultsHref, discoverFeedHref, discoverFilterFeedHref } from "@/app/browse/browse-views";
@@ -249,6 +249,15 @@ export function BrowseClient({
   const router = useRouter();
   const tabAllOn = tapped ? tapped === "custom" : allOn;
   const [navPending, startNav] = useTransition();
+  // What the member just asked for, so the wait can say it ("Loading All profiles…"). Only shown while navPending.
+  const [waitLabel, setWaitLabel] = useState("profiles");
+  const waiting = navPending ? waitLabel : null;
+
+  /** Opens another page of Discover from the server and shows the wait at once, until the list arrives. */
+  function goTo(href: string, label: string) {
+    setWaitLabel(label);
+    startNav(() => router.push(href, { scroll: false }));
+  }
 
   useEffect(() => {
     const tabId = filterTabOn ? "discover-tab-filter" : allOn ? "discover-tab-all" : `discover-tab-${panelId}`;
@@ -275,9 +284,10 @@ export function BrowseClient({
     if (fullResults) {
       setFeedTab(itemId);
       setTapped(itemId);
-      startNav(() => router.push(
+      goTo(
         currentView.id === "custom" ? discoverFeedHref(itemId) : discoverResultsHref(itemId),
-      ));
+        ALL_VIEWS.find((item) => item.id === itemId)?.label ?? "profiles",
+      );
       return;
     }
     setFeedTab(itemId);
@@ -291,7 +301,7 @@ export function BrowseClient({
     setFilterOpen(false);
     setFeedTab("custom");
     setTapped("custom");
-    startNav(() => router.push(allHref));
+    goTo(allHref, "All profiles");
   }
 
   function openFilterTab() {
@@ -363,6 +373,7 @@ export function BrowseClient({
                     />
                   </CategoryTabStrip>
                 </div>
+                {waiting ? <div className="sx-progress" aria-hidden /> : null}
               </div>
               {/* The description scrolls away; only the tab bar stays, and it hides while you scroll down. */}
                 <div className={`discover-lane-lead-row is-${panelTone}`} data-tone={panelTone}>
@@ -397,7 +408,9 @@ export function BrowseClient({
                   aria-labelledby={`discover-tab-${panelId}`}
                   aria-describedby={`discover-context-${panelId}`}
                   aria-live="polite"
+                  aria-busy={waiting ? true : undefined}
                 >
+                  {waiting ? <DiscoverWaiting label={waiting} /> : null}
                   {fullResults ? (
                     <DiscoverResultsPanel
                       view={activeResultsView}
@@ -413,7 +426,8 @@ export function BrowseClient({
                       filtersOn={filtersOn}
                       rescue={rescue}
                       allHref={allHref}
-                      pending={navPending && !softResults}
+                      pending={navPending}
+                      onGo={goTo}
                       capNote={capNote}
                       onStep={softResults ? (next) => {
                         setPage(next);
@@ -433,6 +447,8 @@ export function BrowseClient({
                       pageSize={pageSize}
                       rescue={rescue}
                       allHref={allHref}
+                      pending={navPending}
+                      onGo={goTo}
                     />
                   )}
                 </div>

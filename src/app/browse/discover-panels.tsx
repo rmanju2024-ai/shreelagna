@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { BrowseCard, type BrowseCardNote } from "@/app/browse/browse-card";
-import { DiscoverAllNudge, DiscoverLaneEmpty, DiscoverPager } from "@/app/browse/discover-parts";
+import {
+  DiscoverAllNudge,
+  DiscoverLaneEmpty,
+  DiscoverPager,
+  goOnClick,
+  type DiscoverGo,
+} from "@/app/browse/discover-parts";
 import { emptyCopy, discoverResultsHref, formatCount, PREVIEW_VIEWS } from "@/app/browse/browse-views";
 import { type BrowseView } from "@/lib/match/browse-match";
 import { discoverCategoryTab, type DiscoverFeedCounts } from "@/lib/match/discover-feed-counts";
@@ -139,6 +145,7 @@ export function DiscoverResultsPanel({
   rescue,
   allHref,
   onStep,
+  onGo,
   pending = false,
   capNote = null,
 }: {
@@ -156,6 +163,8 @@ export function DiscoverResultsPanel({
   rescue: Rescue;
   allHref: string;
   onStep: ((page: number) => void) | undefined;
+  /** Reports the wait when the server is asked for another page or list. */
+  onGo?: DiscoverGo;
   /** A tab or page change is on its way: show placeholders at once instead of the old list. */
   pending?: boolean;
   /** Said when the list is shorter than the count (only the first 1,000 can be paged through). */
@@ -197,7 +206,7 @@ export function DiscoverResultsPanel({
         />
       )}
       {shown.length && currentPage >= pages && view.id !== "custom" ? (
-        <DiscoverAllNudge label={view.label} href={allHref} />
+        <DiscoverAllNudge label={view.label} href={allHref} onGo={onGo} />
       ) : null}
       {pages > 1 ? (
         <DiscoverPager
@@ -205,6 +214,7 @@ export function DiscoverResultsPanel({
           pages={pages}
           hrefFor={pageHref}
           onStep={onStep}
+          onGo={onGo}
         />
       ) : null}
     </>
@@ -223,6 +233,8 @@ export function DiscoverFeedPanel({
   pageSize,
   rescue,
   allHref,
+  onGo,
+  pending = false,
 }: {
   activeFeed: { id: BrowseView; label: string };
   feedNotes: BrowseCardNote[];
@@ -235,12 +247,23 @@ export function DiscoverFeedPanel({
   pageSize: number;
   rescue: Rescue;
   allHref: string;
+  /** Reports the wait when "View all", "Next" or "All profiles" is opened. */
+  onGo?: DiscoverGo;
+  /** A move to another list is on its way: show placeholders at once instead of the old preview. */
+  pending?: boolean;
 }) {
+  if (pending) return <DiscoverSkeletonList />;
   return (
     <>
       {feedMore ? (
         <div className="sx-discover-actions">
-          <Link className="sx-view-all" href={discoverResultsHref(activeFeed.id)} prefetch scroll={false}>
+          <Link
+            className="sx-view-all"
+            href={discoverResultsHref(activeFeed.id)}
+            prefetch
+            scroll={false}
+            onClick={goOnClick(onGo, discoverResultsHref(activeFeed.id), activeFeed.label)}
+          >
             View all{feedTotal == null ? "" : ` ${formatCount(feedTotal)}${feedTotalLower ? "+" : ""}`} profiles <span aria-hidden>→</span>
           </Link>
         </div>
@@ -268,13 +291,21 @@ export function DiscoverFeedPanel({
         <DiscoverLaneEmpty {...emptyCopy(activeFeed.id, houseCount, false)} rescue={rescue} />
       )}
       {feedNotes.length && !feedMore && activeFeed.id !== "custom" ? (
-        <DiscoverAllNudge label={activeFeed.label} href={allHref} />
+        <DiscoverAllNudge label={activeFeed.label} href={allHref} onGo={onGo} />
       ) : null}
       {feedNotes.length && feedMore ? (
         <nav className="sx-pager" aria-label="Search pages">
           <span />
           <p>Page 1{feedTotal == null ? "" : ` of ${pageCount(feedTotal, pageSize)}${feedTotalLower ? "+" : ""}`}</p>
-          <Link className={btnGhost} href={`${discoverResultsHref(activeFeed.id)}&page=2`} prefetch scroll={false}>Next</Link>
+          <Link
+            className={btnGhost}
+            href={`${discoverResultsHref(activeFeed.id)}&page=2`}
+            prefetch
+            scroll={false}
+            onClick={goOnClick(onGo, `${discoverResultsHref(activeFeed.id)}&page=2`, "page 2")}
+          >
+            Next
+          </Link>
         </nav>
       ) : null}
     </>

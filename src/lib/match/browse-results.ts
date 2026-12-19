@@ -286,6 +286,11 @@ export async function discoverResults({
   const mineReady = resolveMine ? resolveMine() : Promise.resolve(mine ?? null);
 
   if (full && view === "custom") {
+    // The page query stops counting at 1000; the database knows the real total of everyone eligible. That
+    // count starts as soon as the profile is known, alongside the page, instead of after it (a second wait).
+    const exactReady = showCustom && !browseFiltersActive(filters)
+      ? mineReady.then((found) => (found ? exactTabCounts(rpc, mineId, found) : null)).catch(() => null)
+      : null;
     const [resolvedMine, result] = await Promise.all([
       mineReady,
       showCustom ? loadDiscoverCustom(rpc, mineId, filters, page) : Promise.resolve({ rows: [] as DiscoverRow[], info: discoverPageInfo(0, 1) }),
@@ -305,9 +310,8 @@ export async function discoverResults({
       cards.set(row.id, { row, matchPercent: other.total ? Math.round((other.hit / other.total) * 100) : null });
     }
     let info = result.info;
-    if (!browseFiltersActive(filters)) {
-      // The page query stops counting at 1000; the database knows the real total of everyone eligible.
-      const exact = (await exactTabCounts(rpc, mineId, resolvedMine))?.custom;
+    if (exactReady) {
+      const exact = (await exactReady)?.custom;
       if (typeof exact === "number" && exact >= info.total) {
         info = { ...discoverPageInfo(exact, info.page), exact: true, ...(exact > TAB_BROWSE_CAP ? { browseCap: TAB_BROWSE_CAP } : {}) };
       }

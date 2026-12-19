@@ -141,3 +141,39 @@ describe("Discover server results", () => {
     expect(results?.feedInfo?.inexact).toEqual(["smart", "new", "active", "open"]);
   });
 });
+
+describe("All profiles loading", () => {
+  it("asks for the exact total while the page is still loading, not after it", async () => {
+    const order: string[] = [];
+    let finishPage: (value: unknown) => void = () => undefined;
+    const rpc = vi.fn((name: string) => {
+      order.push(`start ${name}`);
+      if (name === "discover_page") {
+        return new Promise((resolve) => {
+          finishPage = (value) => {
+            order.push("finish discover_page");
+            resolve(value);
+          };
+        });
+      }
+      return Promise.resolve({
+        data: {
+          counts: Object.fromEntries(["smart", "new", "nearby", "community", "open", "active"].map((tab) => [tab, 1]).concat([["custom", 1234]])),
+          ids: {},
+          shown: {},
+          rows: [],
+        },
+        error: null,
+      });
+    });
+    const pending = discoverResults({ ...base, rpc: rpc as never, mineId: "parallel-total", view: "custom" });
+    // Let the profile resolve and the count call go out; the page is still outstanding.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(order).toContain("start discover_tab_home");
+    expect(order).not.toContain("finish discover_page");
+    finishPage({ data: { rows: [match], total: 1 }, error: null });
+    const results = await pending;
+    expect(results?.info?.total).toBe(1234);
+    expect(results?.info?.exact).toBe(true);
+  });
+});
