@@ -28,12 +28,18 @@ export function useDiscoverTabCounts(enabled: boolean): DiscoverTabCounts | null
   useEffect(() => {
     if (!enabled) return;
     const abort = new AbortController();
-    fetch("/api/discover/counts", { credentials: "same-origin", signal: abort.signal })
-      .then((res) => (res.ok && res.status !== 204 ? res.json() : null))
-      .then((data: DiscoverTabCounts | null) => {
-        if (data && typeof data === "object" && data.counts) setTabCounts({ counts: data.counts, inexact: data.inexact ?? [] });
-      })
-      .catch(() => {});
+    const load = (retries: number): Promise<void> =>
+      fetch("/api/discover/counts", { credentials: "same-origin", signal: abort.signal })
+        .then((res) => (res.ok && res.status !== 204 ? res.json() : null))
+        .then((data: DiscoverTabCounts | null) => {
+          if (data && typeof data === "object" && data.counts) {
+            setTabCounts({ counts: data.counts, inexact: data.inexact ?? [] });
+          } else if (retries > 0) {
+            return new Promise<void>((resolve) => setTimeout(resolve, 3000)).then(() => load(retries - 1));
+          }
+        })
+        .catch(() => {});
+    void load(2);
     return () => abort.abort();
   }, [enabled]);
   return tabCounts;

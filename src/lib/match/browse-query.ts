@@ -35,6 +35,8 @@ export type DiscoverPageInfo = {
 export type DiscoverFeedInfo = {
   sampled: number;
   counts?: Partial<Record<import("@/lib/match/browse-match").BrowseView, number>>;
+  /** Tabs counted from a full sample only, so their number is a lower bound. */
+  inexact?: import("@/lib/match/browse-match").BrowseView[];
   /** Every ranked profile id per category, so swiping can cover more than the 10 shown. */
   trails?: Partial<Record<import("@/lib/match/browse-match").BrowseView, string[]>>;
 };

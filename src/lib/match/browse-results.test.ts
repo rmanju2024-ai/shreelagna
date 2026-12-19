@@ -116,4 +116,12 @@ describe("Discover server results", () => {
     expect(results?.feedInfo?.counts?.kundali).toBe(1);
     expect(results?.lists.smart.length).toBeGreaterThan(0);
   });
+
+  it("always reports a count for every feed tab, marking it a lower bound on a large catalogue", async () => {
+    const rows = Array.from({ length: 48 }, (_, i) => ({ id: `${i}`, created_at: "2021-01-01" }));
+    const rpc = vi.fn(async () => ({ data: { rows }, error: null }));
+    const results = await discoverResults({ ...base, rpc, full: false, showCustom: false });
+    expect(results?.feedInfo?.counts).toEqual({ smart: 0, kundali: 0, nearby: 0, community: 0 });
+    expect(results?.feedInfo?.inexact).toEqual(["smart", "kundali"]);
+  });
 });

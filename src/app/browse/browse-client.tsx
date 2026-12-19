@@ -34,8 +34,9 @@ function feedHasMore(
   notes: BrowseCardNote[],
   count: number | undefined,
   gate: string | undefined,
+  lowerBound: boolean,
 ): boolean {
-  if (typeof count === "number") return count > notes.length;
+  if (typeof count === "number") return count > notes.length || (lowerBound && notes.length >= DISCOVER_PREVIEW_LIMIT);
   // No authoritative total: only offer View all when the preview is full.
   // Fewer cards than the cap means we already listed everyone in this sample.
   if (gate || notes.length === 0) return false;
@@ -126,7 +127,7 @@ export function BrowseClient({
   const softResults = fullResults && initialView !== "custom";
   const fetchedTabs = useDiscoverTabCounts(user && !notice);
   const knownCounts = useMemo(() => {
-    const merged = { ...fetchedTabs?.counts, ...feedInfo?.counts };
+    const merged = { ...feedInfo?.counts, ...fetchedTabs?.counts };
     return Object.keys(merged).length ? merged : undefined;
   }, [fetchedTabs, feedInfo]);
   const rememberedCounts = useRememberedFeedCounts(knownCounts, softResults, rankedByView);
@@ -199,13 +200,14 @@ export function BrowseClient({
   const feedNotes = rankedByView[activeFeed.id] ?? [];
   // View-all needs a true total from the server — preview length is not the catalogue size.
   const feedTotal = knownCounts?.[activeFeed.id];
-  const feedTotalLower = feedInfo?.counts?.[activeFeed.id] === undefined && Boolean(fetchedTabs?.inexact.includes(activeFeed.id));
+  const lowerTabs = fetchedTabs ? fetchedTabs.inexact : feedInfo?.inexact;
+  const feedTotalLower = Boolean(lowerTabs?.includes(activeFeed.id));
   const feedGate = viewNotes?.[activeFeed.id];
   const feedTrailIds = feedInfo?.trails?.[activeFeed.id];
   const feedTrail = feedTrailIds && feedTrailIds.length > feedNotes.length
     ? feedTrailIds.map((id) => profileOpenHref(id, "discover"))
     : undefined;
-  const feedMore = feedHasMore(feedNotes, feedTotal, feedGate);
+  const feedMore = feedHasMore(feedNotes, feedTotal, feedGate, feedTotalLower);
   const customResults = fullResults && currentView.id === "custom";
   const filtersOn = browseFiltersActive(initialFilters);
   const allOn = customResults;
@@ -221,7 +223,7 @@ export function BrowseClient({
   const rangeLabel = `Showing ${rangeStart}–${rangeStart + shown.length   - 1}${countIsExact ? ` of ${
       profilesLabel(softResults || customResults || currentPage >= pages ? resultCount : currentPage * pageSize)}` : ` of ${resultCount}+ profiles`}`;
   const allCount = customResults && !filtersOn ? resultCount : knownCounts?.custom ?? rememberedCounts.custom;
-  const allLowerBound = customResults && !filtersOn ? !countIsExact : Boolean(fetchedTabs?.inexact.includes("custom"));
+  const allLowerBound = customResults && !filtersOn ? !countIsExact : Boolean(lowerTabs?.includes("custom"));
   const panelId = fullResults ? activeResultsView.id : activeFeed.id;
   const panelTone = panelId;
   const panelLead = (() => {
@@ -337,7 +339,7 @@ export function BrowseClient({
                       resultCount={resultCount}
                       feedCounts={knownCounts}
                       rememberedCounts={rememberedCounts}
-                      inexact={serverResults?.inexact ?? fetchedTabs?.inexact}
+                      inexact={serverResults?.inexact ?? lowerTabs}
                       allCount={allCount}
                       allLowerBound={allLowerBound}
                       filterTabOn={filterTabOn}

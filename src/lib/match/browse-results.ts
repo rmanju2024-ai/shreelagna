@@ -142,8 +142,9 @@ function rankDiscoverRows({
   const shown = emptyBrowseBuckets<BrowseScoreRow>();
   let info: DiscoverPageInfo | undefined;
   const sampled = rows.length;
-  const counts: DiscoverFeedInfo["counts"] = !full && sampled < DISCOVER_BATCH_SIZE ? {} : undefined;
-  const trails: DiscoverFeedInfo["trails"] = counts ? {} : undefined;
+  const wholeCatalogue = sampled < DISCOVER_BATCH_SIZE;
+  const counts: DiscoverFeedInfo["counts"] = full ? undefined : {};
+  const trails: DiscoverFeedInfo["trails"] = counts && wholeCatalogue ? {} : undefined;
   for (const key of rankedViews) {
     const ranked = lists[key].sort((a, b) => {
       const aEvidence = evidence.get(a.id);
@@ -178,7 +179,7 @@ function rankDiscoverRows({
   }
   const visible = new Set(rankedViews.flatMap((key) => shown[key].map((row) => row.id)));
   for (const id of cards.keys()) if (!visible.has(id)) cards.delete(id);
-  return { cards, lists: shown, info, feedInfo: full ? undefined : { sampled, counts, trails }, viewNotes };
+  return { cards, lists: shown, info, feedInfo: full ? undefined : { sampled, counts, trails, inexact: wholeCatalogue ? undefined : [...rankedViews] }, viewNotes };
 }
 
 /** Warm-instance cache of the View all scan so tab and page changes skip the 10 sequential RPC batches. */
