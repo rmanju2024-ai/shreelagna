@@ -1,7 +1,10 @@
+import { INDIA_PLACES } from "@/lib/geo/india-places";
 import { INDIAN_STATES } from "@/lib/profile/options";
 
 /** Statutory towns, municipal bodies, and well-known census towns. */
-export const CITIES_BY_STATE: Record<(typeof INDIAN_STATES)[number], readonly string[]> = {
+type StateCities = Record<(typeof INDIAN_STATES)[number], readonly string[]>;
+
+const BASE_CITIES_BY_STATE: StateCities = {
   "Andhra Pradesh": [
     "Addanki",
     "Adoni",
@@ -1863,3 +1866,24 @@ export const CITIES_BY_STATE: Record<(typeof INDIAN_STATES)[number], readonly st
     "Yanam",
   ],
 };
+
+/**
+ * The curated list above plus every town in INDIA_PLACES that it lacks, so the profile form and Nearby
+ * agree on the same names. Delhi is left exactly as curated.
+ */
+function withPlaces(base: StateCities): StateCities {
+  const out: Record<string, string[]> = {};
+  for (const state of Object.keys(base)) out[state] = [...base[state as keyof StateCities]];
+  for (const [name, state] of INDIA_PLACES) {
+    const list = out[state];
+    if (!list || state === "Delhi") continue;
+    const key = name.toLowerCase();
+    if (!list.some((city) => city.toLowerCase() === key)) list.push(name);
+  }
+  for (const state of Object.keys(out)) {
+    if (state !== "Delhi") out[state].sort((a, b) => a.localeCompare(b));
+  }
+  return out as unknown as StateCities;
+}
+
+export const CITIES_BY_STATE: StateCities = withPlaces(BASE_CITIES_BY_STATE);

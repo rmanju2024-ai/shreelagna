@@ -1,3 +1,5 @@
+import { INDIA_PLACES } from "@/lib/geo/india-places";
+
 const EARTH_KM = 6371;
 export const NEARBY_KM = 100;
 
@@ -28,8 +30,8 @@ const ALIAS: Record<string, string> = {
   allahabad: "prayagraj",
 };
 
-/** Major Indian cities — enough to judge a 100 km ring around the member. */
-const CITY_COORDS: Record<string, readonly [number, number]> = {
+/** The biggest metros, kept as written. */
+const CORE_CITY_COORDS: Record<string, readonly [number, number]> = {
   mumbai: [19.076, 72.8777],
   delhi: [28.6139, 77.209],
   "new delhi": [28.6139, 77.209],
@@ -163,6 +165,31 @@ const CITY_COORDS: Record<string, readonly [number, number]> = {
   jamnagar: [22.4707, 70.0577],
   gandhinagar: [23.2156, 72.6369],
 };
+
+/**
+ * Names that exist in more than one state: only the best-known one gets a position, because the place
+ * is looked up by name alone. A member from the other one simply has no Nearby ring rather than a wrong one.
+ */
+const AMBIGUOUS_HOME: Record<string, string> = {
+  bilaspur: "Chhattisgarh",
+  udaipur: "Rajasthan",
+  srinagar: "Jammu and Kashmir",
+  sagar: "Madhya Pradesh",
+  puttur: "Karnataka",
+};
+
+/** Metros plus every town in INDIA_PLACES, so a 100 km ring works for far more than the biggest cities. */
+const CITY_COORDS: Record<string, readonly [number, number]> = (() => {
+  const all: Record<string, readonly [number, number]> = { ...CORE_CITY_COORDS };
+  for (const [name, state, lat, lng] of INDIA_PLACES) {
+    const key = name.trim().toLowerCase().replace(/\s+/g, " ");
+    if (all[key] || ALIAS[key]) continue;
+    const home = AMBIGUOUS_HOME[key];
+    if (home && home !== state) continue;
+    all[key] = [lat, lng];
+  }
+  return all;
+})();
 
 function rad(deg: number): number {
   return (deg * Math.PI) / 180;

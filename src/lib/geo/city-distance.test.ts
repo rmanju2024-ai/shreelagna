@@ -41,3 +41,35 @@ describe("city distance", () => {
     expect(sameCommunity("", "Iyer")).toBe(false);
   });
 });
+
+describe("india places table", () => {
+  it("keeps every position inside India and every state valid", async () => {
+    const { INDIA_PLACES } = await import("@/lib/geo/india-places");
+    const { INDIAN_STATES } = await import("@/lib/profile/options");
+    expect(INDIA_PLACES.length).toBeGreaterThan(800);
+    for (const [name, state, lat, lng] of INDIA_PLACES) {
+      expect(INDIAN_STATES as readonly string[], name).toContain(state);
+      expect(lat, name).toBeGreaterThan(6);
+      expect(lat, name).toBeLessThan(37.5);
+      expect(lng, name).toBeGreaterThan(68);
+      expect(lng, name).toBeLessThan(98);
+    }
+  });
+
+  it("lists every town that has a position, in its state", async () => {
+    const { INDIA_PLACES } = await import("@/lib/geo/india-places");
+    const { CITIES_BY_STATE } = await import("@/lib/profile/cities-by-state");
+    for (const [name, state] of INDIA_PLACES) {
+      const list = (CITIES_BY_STATE as Record<string, readonly string[]>)[state];
+      expect(list.map((city) => city.toLowerCase()), `${name}, ${state}`).toContain(name.toLowerCase());
+    }
+    expect(CITIES_BY_STATE.Delhi).toEqual(["Delhi", "New Delhi"]);
+  });
+
+  it("works out Nearby for smaller towns that used to have no position", () => {
+    expect(kmApart({ city: "Madikeri" }, { city: "Mysuru" })).toBeLessThan(100);
+    expect(isWithinKm({ city: "Channapatna" }, { city: "Bengaluru" })).toBe(true);
+    expect(isWithinKm({ city: "Chittoor" }, { city: "Tirupati" })).toBe(true);
+    expect(isWithinKm({ city: "Madikeri" }, { city: "Mumbai" })).toBe(false);
+  });
+});
