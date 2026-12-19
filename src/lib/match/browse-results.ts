@@ -1,6 +1,6 @@
 import { citiesWithinKm, kmApart, sameCommunity } from "@/lib/geo/city-distance";
 import {
-  compareSmartEvidence, emptyBrowseBuckets, fitsBothWays, preferenceEvidence, smartPreferenceMatch, type BrowseScoreRow, type BrowseView,
+  COMMON_FOUR, allowsCommunity, compareSmartEvidence, emptyBrowseBuckets, fitsCommonThree, fitsExtras, preferenceEvidence, type BrowseScoreRow, type BrowseView,
 } from "@/lib/match/browse-match";
 import {
   TAB_BROWSE_CAP, exactTabCounts, isActiveRow, isNewRow, isOpenToAnyCommunity, loadTabHome, loadTabPage,
@@ -27,7 +27,7 @@ export function browseSubscribed(row: Record<string, unknown>): boolean {
   return row.paid === true || isSubscribedRow(row);
 }
 
-const FEED_VIEWS = ["smart", "new", "nearby", "community", "open", "active"] as const;
+const FEED_VIEWS = ["smart", "new", "nearby", "community", "active", "open"] as const;
 type RankedView = (typeof FEED_VIEWS)[number];
 type Ranked = BrowseScoreRow & { order: number };
 type ResultCard = { row: DiscoverRow; matchPercent: number | null };
@@ -137,25 +137,36 @@ function rankDiscoverRows({
   const priority = new Map<string, Parameters<typeof compareBrowsePriority>[0]>();
   const evidence = new Map<string, { hit: number; total: number }>();
 
+  // Smart picks takes everyone at 60%+ of your other stated choices; under 10 people relaxes it to 40%, then to everyone.
+  const smartPool: { id: string; pct: number | null }[] = [];
   for (const row of rows) {
     const place = { city: browseText(row.current_city), state: browseText(row.current_state) ?? browseText(row.native_state) };
     const km = kmApart(myPlace, place);
     const community = browseName(row.communities);
     const theirSelf = self(row);
-    const smart = smartPreferenceMatch(mine, row, mySelf, theirSelf);
-    // Hidden gate on every tab: both profiles must allow each other on age, marital status, religion and height.
-    if (!fitsBothWays(mine, row, mySelf, theirSelf)) continue;
-    const viewerStatesNothing = preferenceEvidence(mine, theirSelf).total === 0;
-    const reason = (key: RankedView) => tabReason(key, row, { now, myCity: myPlace.city, myState: myPlace.state, percent: smart.percent });
+    // The common four, on every tab except All profiles: age, marital status and mother tongue allowed by both
+    // profiles, the mother tongue and the community you chose (nothing chosen, or "Any", allows everyone).
+    if (!fitsCommonThree(mine, row, mySelf, theirSelf)) continue;
+    const sameCaste = allowsCommunity(mine, community);
+    // Caste no bar skips only the community rule: those profiles chose to consider every community.
+    const open = isOpenToAnyCommunity(row);
+    if (!sameCaste && !open) continue;
+    // Each tab then adds only its own rule, never one of the four. Smart picks and Same community rank on the
+    // viewer's other stated choices (height, religion, diet, education, work, income, place).
+    const other = preferenceEvidence(mine, theirSelf, undefined, COMMON_FOUR);
+    const percent = other.total ? Math.round((other.hit / other.total) * 100) : null;
+    const extras = fitsExtras(mine, row, mySelf, theirSelf);
+    const reason = (key: RankedView) => tabReason(key, row, { now, myCity: myPlace.city, myState: myPlace.state, percent });
     let included = false;
     for (const key of rankedViews) {
       let score: string | null = null;
       let order = 0;
-      if (key === "smart") {
-        if (smart.pass || viewerStatesNothing) {
-          score = reason(key);
-          evidence.set(row.id, smart);
-        }
+      if (key === "open") {
+        if (open) score = reason(key);
+      } else if (!sameCaste) {
+        continue;
+      } else if (key === "smart") {
+        if (extras) smartPool.push({ id: row.id, pct: percent });
       } else if (key === "new") {
         if (isNewRow(row, now)) {
           score = reason(key);
@@ -167,9 +178,7 @@ function rankDiscoverRows({
           order = km;
         }
       } else if (key === "community") {
-        if (sameCommunity(myCommunity, community)) score = reason(key);
-      } else if (key === "open") {
-        if (isOpenToAnyCommunity(row)) score = reason(key);
+        if (myCommunity && sameCommunity(myCommunity, community)) score = reason(key);
       } else if (key === "active") {
         if (isActiveRow(row, now)) {
           score = reason(key);
@@ -181,8 +190,10 @@ function rankDiscoverRows({
         lists[key].push({ id: row.id, score, order });
       }
     }
+    if (extras && sameCaste && rankedViews.includes("smart")) included = true;
     if (!included) continue;
-    cards.set(row.id, { row, matchPercent: smart.percent });
+    evidence.set(row.id, other);
+    cards.set(row.id, { row, matchPercent: percent });
     priority.set(row.id, {
       subscribed: browseSubscribed(row),
       complete: row.is_complete === true,
@@ -191,6 +202,21 @@ function rankDiscoverRows({
       income: incomeRank(row.income_band),
       ageGap: theirSelf.ageYears != null && mySelf.ageYears != null ? Math.abs(theirSelf.ageYears - mySelf.ageYears) : 99,
     });
+  }
+  if (rankedViews.includes("smart")) {
+    const at = (min: number) => smartPool.filter((item) => item.pct != null && item.pct >= min).length;
+    const bar = at(60) >= 10 ? 60 : at(40) >= 10 ? 40 : 0;
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    for (const item of smartPool) {
+      if (item.pct != null && item.pct < bar) continue;
+      const row = byId.get(item.id);
+      if (!row) continue;
+      lists.smart.push({
+        id: item.id,
+        order: 0,
+        score: tabReason("smart", row, { now, myCity: myPlace.city, myState: myPlace.state, percent: item.pct }),
+      });
+    }
   }
 
   const shown = emptyBrowseBuckets<BrowseScoreRow>();
@@ -203,7 +229,7 @@ function rankDiscoverRows({
     const ranked = lists[key].sort((a, b) => {
       const aEvidence = evidence.get(a.id);
       const bEvidence = evidence.get(b.id);
-      const byEvidence = key === "smart" && aEvidence && bEvidence ? compareSmartEvidence(aEvidence, bEvidence) : 0;
+      const byEvidence = (key === "smart" || key === "community") && aEvidence && bEvidence ? compareSmartEvidence(aEvidence, bEvidence) : 0;
       const byCategory = key === "new" || key === "nearby" || key === "active" ? a.order - b.order : 0;
       return byEvidence || byCategory || compareBrowsePriority(priority.get(a.id), priority.get(b.id));
       // Stable sort preserves the database's created_at/id order on any remaining tie.
@@ -273,10 +299,10 @@ export async function discoverResults({
     const self = (row: Record<string, unknown>) => matchSelfFromProfile(row, {
       religion: browseName(row.religions), community: browseName(row.communities),
     });
-    const mySelf = self(resolvedMine);
     for (const row of result.rows) {
       lists.custom.push({ id: row.id, score: null, order: 0 });
-      cards.set(row.id, { row, matchPercent: smartPreferenceMatch(resolvedMine, row, mySelf, self(row)).percent });
+      const other = preferenceEvidence(resolvedMine, self(row), undefined, COMMON_FOUR);
+      cards.set(row.id, { row, matchPercent: other.total ? Math.round((other.hit / other.total) * 100) : null });
     }
     let info = result.info;
     if (!browseFiltersActive(filters)) {
@@ -333,7 +359,7 @@ export async function discoverResults({
     if (general.capped) {
       // Large catalogue: the newest-rows scan can miss relevant people, so Community and Nearby
       // are narrowed in SQL (exact name / city list) and scanned on their own.
-      inexact.push("smart", "new", "open", "active");
+      inexact.push("smart", "new", "active", "open");
       const narrow: [RankedView, Record<string, unknown> | null][] = [
         ["community", views.includes("community") ? { community: [browseName(resolvedMine.communities)] } : null],
         ["nearby", views.includes("nearby") ? { city: citiesWithinKm(browseText(resolvedMine.current_city)) } : null],

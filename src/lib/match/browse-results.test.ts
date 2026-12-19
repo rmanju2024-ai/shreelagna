@@ -23,7 +23,8 @@ describe("Discover server results", () => {
     expect(results?.lists.smart.map((row) => row.id)).toEqual(["a", "b"]);
     expect(results?.info).toEqual({ total: 2, page: 1, pageSize: 10 });
     expect(results?.cards.get("a")?.matchPercent).toBe(100);
-    expect(results?.cards.get("b")?.matchPercent).toBe(67);
+    // Mother tongue is one of the common four, so it is not part of the percentage: diet and city remain.
+    expect(results?.cards.get("b")?.matchPercent).toBe(50);
   });
 
   it("returns every ranked row so Discover can soft-switch tabs without remounting", async () => {
@@ -84,7 +85,7 @@ describe("Discover server results", () => {
     expect(calls.some((args) => (args.p_filters as { community?: string[] } | undefined)?.community?.[0] === "Iyer")).toBe(true);
     expect(calls.some((args) => (args.p_filters as { city?: string[] } | undefined)?.city?.includes("mysuru"))).toBe(true);
     expect(results?.lists.nearby.map((row) => row.id)).toContain("old-near");
-    expect(results?.info?.inexact).toEqual(["smart", "new", "open", "active"]);
+    expect(results?.info?.inexact).toEqual(["smart", "new", "active", "open"]);
     expect(results?.info?.more).toBeUndefined();
   });
 
@@ -137,6 +138,6 @@ describe("Discover server results", () => {
     const rpc = vi.fn(async () => ({ data: { rows }, error: null }));
     const results = await discoverResults({ ...base, rpc, full: false, showCustom: false });
     expect(results?.feedInfo?.counts).toEqual({ smart: 0, new: 0, nearby: 0, community: 0, open: 0, active: 0 });
-    expect(results?.feedInfo?.inexact).toEqual(["smart", "new", "open", "active"]);
+    expect(results?.feedInfo?.inexact).toEqual(["smart", "new", "active", "open"]);
   });
 });

@@ -12,8 +12,8 @@ export const BROWSE_VIEWS = [
   "new",
   "nearby",
   "community",
-  "open",
   "active",
+  "open",
   "custom",
 ] as const;
 
@@ -73,7 +73,7 @@ function rangeBound(value: unknown): number | null {
 
 /** Unset and unrestricted preferences are not evidence. Kundali is a separate rank. */
 export function preferenceEvidence(
-  owner: Record<string, unknown>, details: MatchSelf, onMatch?: (label: string) => void,
+  owner: Record<string, unknown>, details: MatchSelf, onMatch?: (label: string) => void, skip?: ReadonlySet<string>,
 ): PreferenceEvidence {
   const score = { hit: 0, total: 0 };
   const legacyBag = unpackHopeBag(owner.pref_community_mode);
@@ -88,11 +88,13 @@ export function preferenceEvidence(
     [details.ageYears, "pref_age_min", "pref_age_max", "age range"],
     [details.heightCm, "pref_height_min", "pref_height_max", "height range"],
   ] as const) {
+    if (skip?.has(label === "age range" ? "age" : "height")) continue;
     const min = rangeBound(owner[minKey]);
     const max = rangeBound(owner[maxKey]);
     if (min != null && max != null && min <= max) add(rangeFits(actual, min, max) === true, label);
   }
   for (const [key, any, primary, legacy] of FACETS) {
+    if (skip?.has(key)) continue;
     const values = restrictedValues(owner, key, any, primary, legacy, legacyBag);
     if (values) add(listedFits(details[key], values, any), FACET_LABELS[key]);
   }
@@ -115,7 +117,7 @@ function restrictedValues(
   return values;
 }
 
-/** Kundali, Nearby and Same community only list people who fit the owner's age, marital status and mother tongue. */
+/** Does this person fit the owner's own age, marital status and mother tongue choices? */
 export function meetsCorePreferences(owner: Record<string, unknown>, details: MatchSelf): boolean {
   const min = rangeBound(owner.pref_age_min);
   const max = rangeBound(owner.pref_age_max);
@@ -140,7 +142,7 @@ function inRange(actual: number | null, min: unknown, max: unknown, unknownPasse
 const maritalKey = (value: string) => value.trim().toLowerCase().replace(/[\s-]+/g, "_");
 
 /** Does this owner's stated choice for the facet allow the value? Unset or "any" allows everyone. */
-function facetAllows(owner: Record<string, unknown>, key: "maritalStatus" | "religionName", value: string | null, unknownPasses: boolean): boolean {
+function facetAllows(owner: Record<string, unknown>, key: "maritalStatus" | "religionName" | "communityName", value: string | null, unknownPasses: boolean): boolean {
   const facet = FACETS.find((item) => item[0] === key);
   if (!facet) return true;
   const values = restrictedValues(owner, key, facet[1], facet[2], facet[3], unpackHopeBag(owner.pref_community_mode));
@@ -150,23 +152,40 @@ function facetAllows(owner: Record<string, unknown>, key: "maritalStatus" | "rel
   return listedFits(value, values, facet[1]);
 }
 
+/** What the common four leave to the tabs: Smart picks and Same community rank on everything else a member stated. */
+export const COMMON_FOUR = new Set(["age", "maritalStatus", "motherTongue", "communityName"]);
+
 /**
- * The hidden gate behind every Discover tab except All profiles: age, marital status, religion and height must be
- * allowed by both profiles' stated choices, and mother tongue by the viewer's. Unset or "any" never restricts, and an
- * unknown height never hides anyone.
+ * Three of the common four: age and marital status allowed by both profiles, and the mother tongue you chose.
+ * (The fourth, community, is allowsCommunity.) Unset or "any" never restricts.
  */
-export function fitsBothWays(
+export function fitsCommonThree(
   mine: Record<string, unknown>,
   their: Record<string, unknown>,
   mySelf: MatchSelf,
   theirSelf: MatchSelf,
 ): boolean {
   if (!meetsCorePreferences(mine, theirSelf)) return false;
+  if (!inRange(mySelf.ageYears, their.pref_age_min, their.pref_age_max, true)) return false;
+  if (!facetAllows(their, "maritalStatus", mySelf.maritalStatus, true)) return false;
+  return true;
+}
+
+/** Community, the fourth of the common four: one of the communities the viewer chose; nothing chosen or "Any community" allows all. */
+export function allowsCommunity(mine: Record<string, unknown>, communityName: string | null): boolean {
+  return facetAllows(mine, "communityName", communityName, false);
+}
+
+/** What Smart picks adds on top of the common four: height and religion, allowed by both. */
+export function fitsExtras(
+  mine: Record<string, unknown>,
+  their: Record<string, unknown>,
+  mySelf: MatchSelf,
+  theirSelf: MatchSelf,
+): boolean {
   if (!inRange(theirSelf.heightCm, mine.pref_height_min, mine.pref_height_max, true)) return false;
   if (!facetAllows(mine, "religionName", theirSelf.religionName, false)) return false;
-  if (!inRange(mySelf.ageYears, their.pref_age_min, their.pref_age_max, true)) return false;
   if (!inRange(mySelf.heightCm, their.pref_height_min, their.pref_height_max, true)) return false;
-  if (!facetAllows(their, "maritalStatus", mySelf.maritalStatus, true)) return false;
   if (!facetAllows(their, "religionName", mySelf.religionName, true)) return false;
   return true;
 }

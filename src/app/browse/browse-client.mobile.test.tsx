@@ -121,7 +121,7 @@ describe("Discover feed", () => {
       expect(screen.getByRole("tab", { name: new RegExp(label, "i") })).toBeTruthy();
     }
     expect(screen.getByRole("tab", { name: /smart picks/i }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByText(/Best two-way fit with the preferences on both profiles/i)).toBeTruthy();
+    expect(screen.getByText(/Best fit with the preferences on your profile/i)).toBeTruthy();
     expect(screen.queryByRole("link", { name: /view all/i })).toBeNull();
   });
 
@@ -229,7 +229,7 @@ describe("Discover results", () => {
     show({ notice: "Create a profile first, then search.", user: false });
     expect(screen.getByRole("heading", { name: /begin with a profile/i })).toBeTruthy();
     expect(screen.getByRole("link", { name: /sign in with google/i })).toBeTruthy();
-    expect(screen.queryByText(/Best two-way fit with the preferences on both profiles/i)).toBeNull();
+    expect(screen.queryByText(/Best fit with the preferences on your profile/i)).toBeNull();
 
     cleanup();
     show({ error: "unavailable" });

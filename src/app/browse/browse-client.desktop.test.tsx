@@ -87,7 +87,7 @@ describe("laptop Discover browsing", () => {
     const { catalog, rows } = makeProfiles(6);
     show({ catalog, lists: { ...emptyLists(), smart: rows } });
     expect(screen.getByRole("tab", { name: /smart picks/i }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByText(/Best two-way fit with the preferences on both profiles/i)).toBeTruthy();
+    expect(screen.getByText(/Best fit with the preferences on your profile/i)).toBeTruthy();
     expect(screen.getByRole("tab", { name: /^new\b/i })).toBeTruthy();
     expect(screen.getAllByRole("link", { name: /name \d/i })).toHaveLength(6);
     expect(screen.queryByRole("link", { name: /view all/i })).toBeNull();
@@ -152,6 +152,6 @@ describe("laptop Discover browsing", () => {
     show({ user: false, notice: "Sign in and create a profile to search." });
     expect(screen.getByRole("link", { name: /sign in with google/i }).getAttribute("href")).toBe("/login?next=%2Fbrowse");
     expect(screen.queryByRole("navigation", { name: "Your Discover journey" })).toBeNull();
-    expect(screen.queryByText(/Best two-way fit with the preferences on both profiles/i)).toBeNull();
+    expect(screen.queryByText(/Best fit with the preferences on your profile/i)).toBeNull();
   });
 });

@@ -4,7 +4,7 @@ import { discoverPageInfo, type DiscoverRow, type DiscoverRpc } from "@/lib/matc
 import { hopeValues } from "@/lib/profile/multi-values";
 
 /** Tabs the database counts and lists itself (migration 129). "custom" is All profiles. */
-export const SQL_TABS = ["smart", "new", "nearby", "community", "open", "active"] as const;
+export const SQL_TABS = ["smart", "new", "nearby", "community", "active", "open"] as const;
 export type SqlTab = (typeof SQL_TABS)[number];
 export const COUNT_TABS = [...SQL_TABS, "custom"] as const;
 

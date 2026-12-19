@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { citiesNearestFirst } from "@/lib/geo/city-distance";
-import { fitsBothWays } from "./browse-match";
+import { allowsCommunity, fitsCommonThree, fitsExtras } from "./browse-match";
 import {
   isActiveRow, isNewRow, isOpenToAnyCommunity, loadTabHome, loadTabPage, nearCities, resetTabAvailability, tabPageInfo, tabReason,
 } from "./discover-tabs";
@@ -102,20 +102,39 @@ describe("tab membership and reasons", () => {
   });
 });
 
-describe("two-way fit", () => {
+describe("the common four and each tab's own rules", () => {
   const self = (partial: Record<string, unknown>) => ({
-    ageYears: null, heightCm: null, maritalStatus: null, religionName: null, ...partial,
+    ageYears: null, heightCm: null, maritalStatus: null, motherTongue: null, religionName: null, ...partial,
   }) as never;
 
-  it("hides someone whose own preference excludes the viewer, and the other way round", () => {
+  it("hides someone whose own age or marital choice excludes the viewer, and the other way round", () => {
     const mine = { pref_age_min: 25, pref_age_max: 32 };
-    expect(fitsBothWays(mine, { pref_age_min: 30, pref_age_max: 40 }, self({ ageYears: 28 }), self({ ageYears: 28 }))).toBe(false);
-    expect(fitsBothWays(mine, { pref_age_min: 24, pref_age_max: 40 }, self({ ageYears: 28 }), self({ ageYears: 28 }))).toBe(true);
-    expect(fitsBothWays(mine, {}, self({ ageYears: 28 }), self({ ageYears: 40 }))).toBe(false);
+    expect(fitsCommonThree(mine, { pref_age_min: 30, pref_age_max: 40 }, self({ ageYears: 28 }), self({ ageYears: 28 }))).toBe(false);
+    expect(fitsCommonThree(mine, { pref_age_min: 24, pref_age_max: 40 }, self({ ageYears: 28 }), self({ ageYears: 28 }))).toBe(true);
+    expect(fitsCommonThree(mine, {}, self({ ageYears: 28 }), self({ ageYears: 40 }))).toBe(false);
+    expect(fitsCommonThree({}, { pref_maritals: ["never_married"] }, self({ maritalStatus: "divorced" }), self({}))).toBe(false);
   });
 
-  it("never hides anyone for a preference that was not stated or a height that is unknown", () => {
-    expect(fitsBothWays({}, {}, self({ ageYears: 28 }), self({ ageYears: 28 }))).toBe(true);
-    expect(fitsBothWays({ pref_height_min: 170, pref_height_max: 190 }, {}, self({}), self({ heightCm: null }))).toBe(true);
+  it("applies the mother tongue the viewer chose, and nothing when none or Any was chosen", () => {
+    expect(fitsCommonThree({ pref_tongues: ["Kannada"] }, {}, self({}), self({ motherTongue: "Tamil" }))).toBe(false);
+    expect(fitsCommonThree({ pref_tongues: ["Kannada"] }, {}, self({}), self({ motherTongue: "Kannada" }))).toBe(true);
+    expect(fitsCommonThree({ pref_tongues: ["Any language"] }, {}, self({}), self({ motherTongue: "Tamil" }))).toBe(true);
+    expect(fitsCommonThree({}, {}, self({}), self({ motherTongue: "Tamil" }))).toBe(true);
+  });
+
+  it("lists only the community the viewer chose, or everyone for Any community or nothing chosen", () => {
+    expect(allowsCommunity({ pref_communities: ["Kuruba"] }, "Kuruba")).toBe(true);
+    expect(allowsCommunity({ pref_communities: ["Kuruba"] }, "Iyer")).toBe(false);
+    expect(allowsCommunity({ pref_communities: ["Kuruba"] }, null)).toBe(false);
+    expect(allowsCommunity({ pref_communities: ["Any community"] }, "Iyer")).toBe(true);
+    expect(allowsCommunity({}, "Iyer")).toBe(true);
+    expect(allowsCommunity({ pref_community_mode: JSON.stringify({ pref_communities: ["Kuruba"] }) }, "Iyer")).toBe(false);
+  });
+
+  it("adds height and religion for Smart picks, and never hides anyone for an unknown height", () => {
+    expect(fitsExtras({}, {}, self({}), self({ heightCm: null }))).toBe(true);
+    expect(fitsExtras({ pref_height_min: 170, pref_height_max: 190 }, {}, self({}), self({ heightCm: null }))).toBe(true);
+    expect(fitsExtras({ pref_height_min: 170, pref_height_max: 190 }, {}, self({}), self({ heightCm: 150 }))).toBe(false);
+    expect(fitsExtras({}, { pref_height_min: 185, pref_height_max: 200 }, self({ heightCm: 170 }), self({}))).toBe(false);
   });
 });
