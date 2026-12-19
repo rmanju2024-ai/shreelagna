@@ -1,5 +1,16 @@
-import { describe, expect, it } from "vitest";
-import { inboxLastOnline, inboxPhotoPath, pageCount, pageItems, pickPrimaryPhotoMap, PROFILE_PAGE_SIZE } from "./inbox-card";
+import { describe, expect, it, vi } from "vitest";
+import { inboxLastOnline, inboxPhotoPath, pageCount, pageItems, pickPrimaryPhotoMap, PROFILE_PAGE_SIZE, publicMediaUrl, thumbMediaUrl } from "./inbox-card";
+
+describe("card photo thumbnails", () => {
+  it("asks Supabase for a small resized copy instead of the original", () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://x.supabase.co/");
+    expect(thumbMediaUrl("a/b.jpg")).toBe("https://x.supabase.co/storage/v1/render/image/public/profile-media/a/b.jpg?width=480&quality=72");
+    expect(thumbMediaUrl("a/b.jpg", 240)).toContain("width=240");
+    expect(publicMediaUrl("a/b.jpg")).toBe("https://x.supabase.co/storage/v1/object/public/profile-media/a/b.jpg");
+    expect(thumbMediaUrl(null)).toBeNull();
+    vi.unstubAllEnvs();
+  });
+});
 
 describe("inbox cards", () => {
   it("pages 20 profiles at a time", () => {

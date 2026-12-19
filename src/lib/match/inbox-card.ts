@@ -67,6 +67,18 @@ export function publicMediaUrl(path: string | null | undefined): string | null {
   return `${base}/storage/v1/object/public/profile-media/${path}`;
 }
 
+/**
+ * A small copy of a photo for list cards. The original is a phone photo (often 0.5 to 3 MB); a card is about
+ * 120 to 260 px wide, so Supabase resizes it to a few KB, as WebP where the browser supports it, and the
+ * browser can cache it for an hour (the original is served "no-cache").
+ */
+export function thumbMediaUrl(path: string | null | undefined, width = 480): string | null {
+  if (!path) return null;
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+  if (!base) return null;
+  return `${base}/storage/v1/render/image/public/profile-media/${path}?width=${width}&quality=72`;
+}
+
 export type PrimaryPhotoRow = {
   profile_id: string;
   storage_path: string | null;

@@ -363,6 +363,8 @@ export function BrowseClient({
                     />
                   </CategoryTabStrip>
                 </div>
+              </div>
+              {/* The description scrolls away; only the tab bar stays, and it hides while you scroll down. */}
                 <div className={`discover-lane-lead-row is-${panelTone}`} data-tone={panelTone}>
                   <p className={`discover-lane-lead is-${panelTone}`} id={`discover-context-${panelId}`}>
                     {panelLead}
@@ -373,7 +375,6 @@ export function BrowseClient({
                     </button>
                   ) : null}
                 </div>
-              </div>
 
               {showFilterPanel && mounted ? createPortal(
                 <DiscoverFilterModal

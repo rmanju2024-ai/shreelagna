@@ -9,7 +9,7 @@ import { emptyBrowseBuckets, parseBrowseView, type BrowseScoreRow, type BrowseVi
 import { loadDiscoverMine } from "@/lib/match/discover-mine";
 import { loadDiscoverPhotos, parseDiscoverPage, type DiscoverFeedInfo, type DiscoverPageInfo } from "@/lib/match/browse-query";
 import { browseName, browseSubscribed, browseText, discoverResults } from "@/lib/match/browse-results";
-import { inboxLastOnlineNow, publicMediaUrl } from "@/lib/match/inbox-card";
+import { inboxLastOnlineNow, thumbMediaUrl } from "@/lib/match/inbox-card";
 import { timed } from "@/lib/perf";
 import { yearsFromDob } from "@/lib/profile/completeness";
 import { loadFaithCatalog } from "@/lib/profile/load-form-lists";
@@ -31,7 +31,7 @@ function cardFromRow(
   const age = dob ? yearsFromDob(dob) : null;
   const reviewing = row.status === "pending_review";
   const photoUrls = (reviewing ? [] : allowedPhotos ?? [])
-    .map(publicMediaUrl)
+    .map((path) => thumbMediaUrl(path))
     .filter((url): url is string => Boolean(url));
   return {
     id: row.id,

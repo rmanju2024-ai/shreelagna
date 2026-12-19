@@ -26,13 +26,37 @@ export function DiscoverScrollport({ children }: { children: ReactNode }) {
     bindDiscoverScrollport(port);
     restoreDiscoverPort(readDiscoverPortY());
 
-    function onScroll() {
+    // Saving the place writes to sessionStorage, which is synchronous. Doing that on every scroll event
+    // steals time from the frames that make scrolling smooth, so it waits until the finger pauses.
+    let saveTimer: number | undefined;
+    // The tab bar slips away while you scroll down and comes back the moment you scroll up, so the list
+    // gets the whole screen. Only a data attribute changes, and CSS moves the bar on the compositor.
+    let lastY = port.scrollTop;
+    let frame = 0;
+    function syncBar() {
+      frame = 0;
       const node = ref.current;
-      if (!node || node.dataset.frozen === "1") return;
-      rememberDiscoverPort(node.scrollTop);
+      if (!node) return;
+      const y = node.scrollTop;
+      const delta = y - lastY;
+      if (y < 72) node.dataset.bar = "shown";
+      else if (delta > 10) node.dataset.bar = "hidden";
+      else if (delta < -10) node.dataset.bar = "shown";
+      if (Math.abs(delta) > 10 || y < 72) lastY = y;
+    }
+    function onScroll() {
+      if (!frame) frame = window.requestAnimationFrame(syncBar);
+      window.clearTimeout(saveTimer);
+      saveTimer = window.setTimeout(() => {
+        const node = ref.current;
+        if (!node || node.dataset.frozen === "1") return;
+        rememberDiscoverPort(node.scrollTop);
+      }, 160);
     }
     port.addEventListener("scroll", onScroll, { passive: true });
     return () => {
+      window.clearTimeout(saveTimer);
+      if (frame) window.cancelAnimationFrame(frame);
       rememberDiscoverPort(port.scrollTop);
       port.removeEventListener("scroll", onScroll);
       bindDiscoverScrollport(null);

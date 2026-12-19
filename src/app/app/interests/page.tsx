@@ -16,7 +16,7 @@ import {
   isHistoryStatus,
   type InterestStatus,
 } from "@/lib/match/interest-status";
-import { pageCount, pageItems, publicMediaUrl } from "@/lib/match/inbox-card";
+import { pageCount, pageItems, thumbMediaUrl } from "@/lib/match/inbox-card";
 import { DISCOVER_PAGE_SIZE } from "@/lib/match/browse-query";
 import { yearsFromDob } from "@/lib/profile/completeness";
 import { formatHeightImperial } from "@/lib/profile/match-compare";
@@ -322,7 +322,7 @@ async function InterestsBoardSection({
     const other = isListedProfileStatus(profile?.status) ? profile : undefined;
     const { visible, held } = photoPrivacy(profileId);
     const photoUrls = visible
-      ? (photoLists.get(profileId) ?? []).map(publicMediaUrl).filter((url): url is string => Boolean(url))
+      ? (photoLists.get(profileId) ?? []).map((path) => thumbMediaUrl(path)).filter((url): url is string => Boolean(url))
       : [];
     const age = other?.date_of_birth ? yearsFromDob(other.date_of_birth) : null;
     const height = typeof other?.height_cm === "number" ? formatHeightImperial(other.height_cm) : null;
