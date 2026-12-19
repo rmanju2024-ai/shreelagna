@@ -1,7 +1,16 @@
 import { INDIA_PLACES } from "@/lib/geo/india-places";
 import { INDIAN_STATES } from "@/lib/profile/options";
 
-/** Statutory towns, municipal bodies, and well-known census towns. */
+/**
+ * THE list of cities the app offers, per state. It is the single source of truth for the profile form,
+ * partner preferences and the browse filter (the database only adds places outside these states).
+ *
+ * To add or remove a city: edit the list below. If the city should also work in Nearby, add its
+ * [name, state, latitude, longitude] to src/lib/geo/india-places.ts (a city listed there is added here
+ * automatically). Cities only: no districts, localities or villages, and one spelling per town.
+ *
+ * Statutory towns, municipal bodies, and well-known census towns.
+ */
 type StateCities = Record<(typeof INDIAN_STATES)[number], readonly string[]>;
 
 const BASE_CITIES_BY_STATE: StateCities = {

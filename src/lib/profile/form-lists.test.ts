@@ -88,6 +88,22 @@ describe("form lists", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
+  it("lets the list in code decide for every Indian state, and the database add only other places", () => {
+    const loaded = listsFromSeed();
+    loaded.cities = [
+      ...loaded.cities,
+      { state: "Delhi", name: "Saket" },
+      { state: "Bihar", name: "Ara" },
+      { state: "Other", name: "Singapore" },
+    ];
+    const lists = enrichFormLists(loaded);
+    const names = (state: string) => lists.cities.filter((row) => row.state === state).map((row) => row.name);
+    expect(names("Delhi")).toEqual(["Delhi", "New Delhi"]);
+    expect(names("Bihar")).not.toContain("Ara");
+    expect(names("Bihar")).toContain("Arrah");
+    expect(names("Other")).toEqual(["Singapore"]);
+  });
+
   it("keeps seed catalogs for every registration list", () => {
     const seed = listsFromSeed();
     expect(seed.countries).toContain("India");

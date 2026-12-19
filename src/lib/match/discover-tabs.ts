@@ -62,7 +62,8 @@ function rowMap(value: unknown): Map<string, DiscoverRow> | null {
 /** Lower-cased city names within 100 km, nearest first. Empty when the member has no city. */
 export function nearCities(mine: Record<string, unknown>): string[] {
   const city = typeof mine.current_city === "string" ? mine.current_city.trim() : "";
-  return city ? citiesNearestFirst(city) : [];
+  const state = typeof mine.current_state === "string" ? mine.current_state.trim() : "";
+  return city ? citiesNearestFirst(city, undefined, state || null) : [];
 }
 
 /** Exact counts plus the first page of every tab. Null when the database function is missing or errors. */

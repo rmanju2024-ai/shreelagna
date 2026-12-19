@@ -90,6 +90,16 @@ export function listsFromSeed(): FormLists {
   };
 }
 
+/**
+ * One rule keeps the City list from drifting: for every state the app knows, the list in code decides, so
+ * removing a town there really removes it. The database only adds places for states the code does not list
+ * (such as the overseas "Other" group).
+ */
+export function cityRowsOutsideCode(rows: { state: string; name: string }[] | undefined) {
+  const known = new Set(Object.keys(CITIES_BY_STATE));
+  return (rows ?? []).filter((row) => row && !known.has(String(row.state ?? "")));
+}
+
 export function enrichFormLists(loaded: Partial<FormLists> | FormLists): FormLists {
   const seed = listsFromSeed();
   const filled = emptyFormLists();
@@ -98,7 +108,7 @@ export function enrichFormLists(loaded: Partial<FormLists> | FormLists): FormLis
     if (Array.isArray(value)) (filled[key] as FormLists[typeof key]) = value as FormLists[typeof key];
   }
   const educations = specificEducations(filled.educations.length ? filled.educations : seed.educations);
-  const citySource = uniqueCities([...(filled.cities.length ? filled.cities : []), ...seed.cities]);
+  const citySource = uniqueCities([...cityRowsOutsideCode(filled.cities), ...seed.cities]);
   const cities = [...citySource].sort((a, b) => {
     const state = compareLabel(a.state, b.state);
     return state || compareLabel(a.name, b.name);

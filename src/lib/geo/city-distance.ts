@@ -166,26 +166,55 @@ const CORE_CITY_COORDS: Record<string, readonly [number, number]> = {
   gandhinagar: [23.2156, 72.6369],
 };
 
-/**
- * Names that exist in more than one state: only the best-known one gets a position, because the place
- * is looked up by name alone. A member from the other one simply has no Nearby ring rather than a wrong one.
- */
-const AMBIGUOUS_HOME: Record<string, string> = {
-  bilaspur: "Chhattisgarh",
-  udaipur: "Rajasthan",
-  srinagar: "Jammu and Kashmir",
-  sagar: "Madhya Pradesh",
-  puttur: "Karnataka",
+const placeKey = (name: string) => name.trim().toLowerCase().replace(/\s+/g, " ");
+const stateKey = (state?: string | null) => (state ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+
+/** Which state's town is the best known when a name is shared; any other shared name goes to the first listed. */
+const PREFERRED_HOME: Record<string, string> = {
+  bilaspur: "chhattisgarh",
+  udaipur: "rajasthan",
+  srinagar: "jammu and kashmir",
+  sagar: "madhya pradesh",
+  puttur: "karnataka",
+  aurangabad: "maharashtra",
 };
+
+/**
+ * Names that exist in more than one state, found from the towns table itself, with the state whose town is
+ * found by name alone. The others are found only when the state is known too (key "name|state"), so a member
+ * from Bilaspur in Himachal is never measured from Bilaspur in Chhattisgarh.
+ */
+const AMBIGUOUS_HOME: Record<string, string> = (() => {
+  const states = new Map<string, string[]>();
+  for (const [name, state] of INDIA_PLACES) {
+    const key = placeKey(name);
+    const list = states.get(key) ?? [];
+    if (!list.includes(stateKey(state))) list.push(stateKey(state));
+    states.set(key, list);
+  }
+  const out: Record<string, string> = {};
+  for (const [key, list] of states) if (list.length > 1) out[key] = PREFERRED_HOME[key] ?? list[0];
+  return out;
+})();
+
+/** Positions of the second and later towns that share a name: key is "name|state". */
+const STATE_COORDS: Record<string, readonly [number, number]> = {};
 
 /** Metros plus every town in INDIA_PLACES, so a 100 km ring works for far more than the biggest cities. */
 const CITY_COORDS: Record<string, readonly [number, number]> = (() => {
   const all: Record<string, readonly [number, number]> = { ...CORE_CITY_COORDS };
   for (const [name, state, lat, lng] of INDIA_PLACES) {
-    const key = name.trim().toLowerCase().replace(/\s+/g, " ");
-    if (all[key] || ALIAS[key]) continue;
+    const key = placeKey(name);
+    if (ALIAS[key]) continue;
     const home = AMBIGUOUS_HOME[key];
-    if (home && home !== state) continue;
+    if (all[key] && (!home || home === stateKey(state))) {
+      if (!(key in CORE_CITY_COORDS)) all[key] = [lat, lng];
+      continue;
+    }
+    if (all[key] || (home && home !== stateKey(state))) {
+      STATE_COORDS[`${key}|${stateKey(state)}`] = [lat, lng];
+      continue;
+    }
     all[key] = [lat, lng];
   }
   return all;
@@ -200,9 +229,21 @@ export function normalizePlace(value?: string | null): string {
   return ALIAS[raw] ?? raw;
 }
 
-function coordsFor(city?: string | null): readonly [number, number] | null {
+/**
+ * Position of a town. With a state, a town that shares its name with another state's is found exactly;
+ * a town in the other state that we have no position for gives null instead of the wrong town's position.
+ */
+function coordsFor(city?: string | null, state?: string | null): readonly [number, number] | null {
   const key = normalizePlace(city);
-  return key ? (CITY_COORDS[key] ?? null) : null;
+  if (!key) return null;
+  const st = stateKey(state);
+  if (st) {
+    const exact = STATE_COORDS[`${key}|${st}`];
+    if (exact) return exact;
+    const home = AMBIGUOUS_HOME[key];
+    if (home && home !== st) return null;
+  }
+  return CITY_COORDS[key] ?? null;
 }
 
 export function kmApart(
@@ -212,9 +253,12 @@ export function kmApart(
   const a = normalizePlace(from.city);
   const b = normalizePlace(to.city);
   if (!a || !b) return null;
-  if (a === b) return 0;
-  const here = coordsFor(a);
-  const there = coordsFor(b);
+  const fromState = stateKey(from.state);
+  const toState = stateKey(to.state);
+  const sameName = a === b;
+  if (sameName && (!fromState || !toState || fromState === toState || !AMBIGUOUS_HOME[a])) return 0;
+  const here = coordsFor(a, from.state);
+  const there = coordsFor(b, to.state);
   if (!here || !there) return null;
   const dLat = rad(there[0] - here[0]);
   const dLng = rad(there[1] - here[1]);
@@ -225,14 +269,14 @@ export function kmApart(
 }
 
 /** Every known spelling of a city within `km` of `city`, so SQL can pre-filter Nearby exactly like kmApart. */
-export function citiesWithinKm(city?: string | null, km = NEARBY_KM): string[] {
+export function citiesWithinKm(city?: string | null, km = NEARBY_KM, state?: string | null): string[] {
   const home = normalizePlace(city);
-  const base = coordsFor(home);
+  const base = coordsFor(home, state);
   if (!home) return [];
   const names = new Set<string>([home, (city ?? "").trim()]);
   if (base) {
     for (const name of [...Object.keys(CITY_COORDS), ...Object.keys(ALIAS)]) {
-      const dist = kmApart({ city: home }, { city: name });
+      const dist = kmApart({ city: home, state }, { city: name });
       if (dist != null && dist <= km) names.add(name);
     }
   }
@@ -250,11 +294,11 @@ export function isWithinKm(
 }
 
 /** Same names as citiesWithinKm, nearest first, so the database can order the Nearby tab by distance. */
-export function citiesNearestFirst(city?: string | null, km = NEARBY_KM): string[] {
+export function citiesNearestFirst(city?: string | null, km = NEARBY_KM, state?: string | null): string[] {
   const home = normalizePlace(city);
-  const distance = (name: string) => kmApart({ city: home }, { city: name }) ?? 0;
+  const distance = (name: string) => kmApart({ city: home, state }, { city: name }) ?? 0;
   const own = new Set([home, (city ?? "").trim().toLowerCase()]);
-  return citiesWithinKm(city, km)
+  return citiesWithinKm(city, km, state)
     .map((name) => name.toLowerCase())
     .sort((a, b) => Number(own.has(b)) - Number(own.has(a)) || distance(a) - distance(b));
 }

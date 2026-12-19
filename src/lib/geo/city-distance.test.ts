@@ -73,3 +73,36 @@ describe("india places table", () => {
     expect(isWithinKm({ city: "Madikeri" }, { city: "Mumbai" })).toBe(false);
   });
 });
+
+describe("towns that share a name", () => {
+  it("measures each Bilaspur from its own state", () => {
+    const cg = kmApart({ city: "Bilaspur", state: "Chhattisgarh" }, { city: "Raipur", state: "Chhattisgarh" });
+    expect(cg).not.toBeNull();
+    expect(cg!).toBeGreaterThan(80);
+    expect(cg!).toBeLessThan(130);
+    const hp = kmApart({ city: "Bilaspur", state: "Himachal Pradesh" }, { city: "Shimla", state: "Himachal Pradesh" });
+    expect(hp).not.toBeNull();
+    expect(hp!).toBeLessThan(100);
+    expect(kmApart({ city: "Bilaspur", state: "Himachal Pradesh" }, { city: "Raipur", state: "Chhattisgarh" })).toBeGreaterThan(1000);
+  });
+
+  it("does not treat two same-named towns in different states as the same place", () => {
+    const apart = kmApart({ city: "Udaipur", state: "Rajasthan" }, { city: "Udaipur", state: "Tripura" });
+    expect(apart).not.toBeNull();
+    expect(apart!).toBeGreaterThan(1000);
+    expect(kmApart({ city: "Udaipur", state: "Rajasthan" }, { city: "Udaipur", state: "Rajasthan" })).toBe(0);
+    expect(kmApart({ city: "Udaipur" }, { city: "Udaipur", state: "Tripura" })).toBe(0);
+  });
+
+  it("gives no distance, not a wrong one, for a same-named town it cannot place", () => {
+    expect(kmApart({ city: "Srinagar", state: "Gujarat" }, { city: "Jammu", state: "Jammu and Kashmir" })).toBeNull();
+  });
+
+  it("builds the Nearby list for the member's own state", () => {
+    const himachal = citiesWithinKm("Bilaspur", 100, "Himachal Pradesh");
+    expect(himachal).toContain("shimla");
+    expect(himachal).not.toContain("raipur");
+    const chhattisgarh = citiesWithinKm("Bilaspur", 100, "Chhattisgarh");
+    expect(chhattisgarh).toContain("korba");
+  });
+});

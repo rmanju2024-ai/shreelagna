@@ -362,7 +362,7 @@ export async function discoverResults({
       inexact.push("smart", "new", "active", "open");
       const narrow: [RankedView, Record<string, unknown> | null][] = [
         ["community", views.includes("community") ? { community: [browseName(resolvedMine.communities)] } : null],
-        ["nearby", views.includes("nearby") ? { city: citiesWithinKm(browseText(resolvedMine.current_city)) } : null],
+        ["nearby", views.includes("nearby") ? { city: citiesWithinKm(browseText(resolvedMine.current_city), undefined, browseText(resolvedMine.current_state)) } : null],
       ];
       const extra = await Promise.all(narrow.map(async ([key, filters]) => {
         if (!filters) return null;
