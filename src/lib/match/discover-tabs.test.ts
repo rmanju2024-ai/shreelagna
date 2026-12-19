@@ -32,6 +32,14 @@ describe("discover tab data", () => {
     expect(home?.rows.get("b")?.id).toBe("b");
   });
 
+  it("treats a tab the database left out as empty, as it does for an empty tab or a counts-only call", async () => {
+    const sparse = { counts: Object.fromEntries([...tabs, "custom"].map((tab) => [tab, 0])), ids: {}, shown: {}, rows: [] };
+    const home = await loadTabHome(vi.fn(async () => ({ data: sparse, error: null })), "me", [], 0, 0);
+    expect(home?.counts.smart).toBe(0);
+    expect(home?.ids.nearby).toEqual([]);
+    expect(home?.shown.community).toEqual([]);
+  });
+
   it("returns null for a malformed answer instead of showing wrong numbers", async () => {
     const bad = homePayload();
     bad.counts.smart = -3;

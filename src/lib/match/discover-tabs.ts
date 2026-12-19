@@ -93,8 +93,9 @@ export async function loadTabHome(
     const n = counts[tab];
     if (typeof n !== "number" || !Number.isSafeInteger(n) || n < 0) return null;
     out.counts[tab] = n;
-    const all = idList(ids[tab]);
-    const first = idList(shown[tab]);
+    // The database leaves out a tab that has nobody in it (or when no cards were asked for); that means an empty list.
+    const all = ids[tab] === undefined ? [] : idList(ids[tab]);
+    const first = shown[tab] === undefined ? [] : idList(shown[tab]);
     if (tab !== "custom") {
       if (!all || !first) return null;
       out.ids[tab] = all;
