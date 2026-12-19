@@ -1106,8 +1106,8 @@ export async function BrowseProfileView({
     Horoscope: "horoscope",
   } as const;
   const hope = [
-    { k: "Age", v: profile.pref_age_min && profile.pref_age_max ? `${profile.pref_age_min}–${profile.pref_age_max}` : "—" },
-    { k: "Height", v: profile.pref_height_min && profile.pref_height_max ? `${profile.pref_height_min}–${profile.pref_height_max} cm` : "—" },
+    { k: "Age", v: profile.pref_age_min && profile.pref_age_max ? `${profile.pref_age_min}–${profile.pref_age_max}` : "Any age" },
+    { k: "Height", v: profile.pref_height_min && profile.pref_height_max ? `${profile.pref_height_min}–${profile.pref_height_max} cm` : "Any height" },
     {
       k: "Marital status",
       v: hopeDisplay(
@@ -1129,7 +1129,7 @@ export async function BrowseProfileView({
       k: "Horoscope",
       v:
         staffPreview || kundali?.total == null
-          ? dash(profile.pref_horoscope)
+          ? hopeValues(profile, "pref_horoscope")[0] || "Does not matter"
           : `${kundali.total}/${kundali.max ?? 36}`,
     },
   ].map((item) => ({

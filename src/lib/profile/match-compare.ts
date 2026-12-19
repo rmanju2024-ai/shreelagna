@@ -54,12 +54,12 @@ export function formatHeightImperial(cm: number): string {
 }
 
 export function formatHeightRange(min: number | null, max: number | null): string {
-  if (min == null || max == null) return "—";
+  if (min == null || max == null) return "Any height";
   return `${formatHeightImperial(min)} to ${formatHeightImperial(max)}`;
 }
 
 export function formatAgeRange(min: number | null, max: number | null): string {
-  if (min == null || max == null) return "—";
+  if (min == null || max == null) return "Any age";
   return `${min} to ${max}`;
 }
 

@@ -64,8 +64,11 @@ export default async function ProfilePage({
     }
   }
 
+  // Member sessions are refused "select *" (subject_mobile is server-only), so the full row is read with
+  // the server key. Access is still decided below: only the owner or permitted staff ever see it.
+  const reader = createServiceClient() ?? db;
   const [profileJoin, media] = await Promise.all([
-    db
+    reader
       .from("profiles")
       .select("*, religions(name), communities(name)")
       .eq("id", id)
@@ -74,19 +77,19 @@ export default async function ProfilePage({
   ]);
   let profile = profileJoin.error ? null : profileJoin.data;
   if (!profile) {
-    const plain = await db.from("profiles").select("*").eq("id", id).maybeSingle();
+    const plain = await reader.from("profiles").select("*").eq("id", id).maybeSingle();
     if (plain.error) profile = null;
     profile = plain.data;
   }
   if (!profile && /^(SL\d{6,}|MC-[A-Z]{2}-[FMX]-\d{6,8})$/i.test(id)) {
-    const byCode = await db
+    const byCode = await reader
       .from("profiles")
       .select("*, religions(name), communities(name)")
       .eq("member_code", id.toUpperCase())
       .maybeSingle();
     if (!byCode.error) profile = byCode.data;
     if (!profile) {
-      const plainCode = await db.from("profiles").select("*").eq("member_code", id.toUpperCase()).maybeSingle();
+      const plainCode = await reader.from("profiles").select("*").eq("member_code", id.toUpperCase()).maybeSingle();
       if (plainCode.error) profile = null;
       profile = plainCode.data;
     }

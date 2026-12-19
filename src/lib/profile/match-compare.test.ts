@@ -87,6 +87,15 @@ describe("match compare", () => {
     expect(formatAgeRange(34, 38)).toBe("34 to 38");
   });
 
+  it("shows a readable default instead of a dash when a range is not set", () => {
+    expect(formatAgeRange(null, null)).toBe("Any age");
+    expect(formatHeightRange(null, 180)).toBe("Any height");
+    const rows = preferenceSheetRows({}, { ageYears: 30 } as never);
+    expect(rows.find((row) => row.k === "Age")?.v).toBe("Any age");
+    expect(rows.find((row) => row.k === "Height")?.v).toBe("Any height");
+    expect(rows.find((row) => row.k === "Horoscopic match")?.v).toBe("Does not matter");
+  });
+
   it("lists every preference row with a match count", () => {
     const rows = preferenceSheetRows(
       {

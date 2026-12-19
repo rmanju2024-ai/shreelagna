@@ -285,13 +285,13 @@ export function ProfilePortrait({
           "Age",
           profile.pref_age_min && profile.pref_age_max
             ? `${profile.pref_age_min}–${profile.pref_age_max} years`
-            : "—",
+            : "Any age",
         ),
         hopeFact(
           "Height",
           typeof profile.pref_height_min === "number" && typeof profile.pref_height_max === "number"
             ? `${profile.pref_height_min}–${profile.pref_height_max} cm`
-            : "—",
+            : "Any height",
         ),
         hopeFact(
           "Marital status",
