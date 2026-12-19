@@ -1,5 +1,4 @@
 import { CITIES_BY_STATE, EDUCATION_OPTIONS, EMPLOYED_IN, FAMILY_TYPES, HEIGHT_CM_OPTIONS, HOPE_INCOME_BANDS, INCOME_BANDS, OCCUPATION_OPTIONS, specificEducations } from "@/lib/profile/catalog";
-import { DISTRICTS_BY_STATE } from "@/lib/profile/districts-by-state";
 import { GOTRA_CHOICES } from "@/lib/profile/gotras";
 import {
   BLOOD_GROUPS,
@@ -31,8 +30,8 @@ function cityKey(state: string, name: string) {
   return `${state}\0${name.trim().toLowerCase()}`;
 }
 
-/** Towns already on file, plus every district, with no duplicate names in a state. */
-export function citiesWithDistricts(rows: { state: string; name: string }[]) {
+/** Cities only (districts are not listed as cities), with no duplicate names in a state. */
+export function uniqueCities(rows: { state: string; name: string }[]) {
   const seen = new Set<string>();
   const out: { state: string; name: string }[] = [];
   const add = (state: string, name: string) => {
@@ -47,9 +46,6 @@ export function citiesWithDistricts(rows: { state: string; name: string }[]) {
     if (!row || typeof row !== "object") continue;
     add(String(row.state ?? ""), String(row.name ?? ""));
   }
-  for (const [state, names] of Object.entries(DISTRICTS_BY_STATE)) {
-    for (const name of names) add(state, name);
-  }
   return out;
 }
 
@@ -61,7 +57,7 @@ function take(loaded: string[] | undefined, seed: readonly string[], sort: "alph
 export function listsFromSeed(): FormLists {
   return {
     states: [...INDIAN_STATES],
-    cities: citiesWithDistricts(
+    cities: uniqueCities(
       Object.entries(CITIES_BY_STATE).flatMap(([state, names]) => names.map((name) => ({ state, name }))),
     ),
     educations: [...EDUCATION_OPTIONS],
@@ -102,7 +98,7 @@ export function enrichFormLists(loaded: Partial<FormLists> | FormLists): FormLis
     if (Array.isArray(value)) (filled[key] as FormLists[typeof key]) = value as FormLists[typeof key];
   }
   const educations = specificEducations(filled.educations.length ? filled.educations : seed.educations);
-  const citySource = citiesWithDistricts([...(filled.cities.length ? filled.cities : []), ...seed.cities]);
+  const citySource = uniqueCities([...(filled.cities.length ? filled.cities : []), ...seed.cities]);
   const cities = [...citySource].sort((a, b) => {
     const state = compareLabel(a.state, b.state);
     return state || compareLabel(a.name, b.name);
